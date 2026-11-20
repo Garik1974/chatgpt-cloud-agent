@@ -1,0 +1,16 @@
+{
+  "schema": "chat-cloud-job/v2",
+  "job_id": "c3d11a8645014b65a84dbcd8fb835e5e",
+  "operation": "python",
+  "filename": "encode_existing_ciphertext.py",
+  "timeout_seconds": 180,
+  "input_files": [
+    {
+      "path": "uploads/c3d11a8645014b65a84dbcd8fb835e5e/backup.encrypted",
+      "name": "backup.encrypted",
+      "size": 41870304,
+      "sha256": "36e711d6bef7c0459dad8067f03f25f607bb26820f78ce1a50ec6dcc761629eb"
+    }
+  ],
+  "python_code": "from pathlib import Path\nimport base64,hashlib,json,os\nsource=Path(os.environ[\"CLOUD_AGENT_INPUT_DIR\"])/\"backup.encrypted\"\nout=Path(os.environ[\"CLOUD_AGENT_OUTPUT_DIR\"]);out.mkdir(parents=True,exist_ok=True)\nsize=source.stat().st_size\nencoded_size=(size//4)*5+(size%4+1 if size%4 else 0)+1\nif size>50*1024*1024 or encoded_size>50*1024*1024:\n    raise RuntimeError(\"A single encoded artifact would exceed the 50 MiB file limit. No file splitting is used.\")\ndestination=out/\"encrypted_backup_base85.txt\"\nsource_hash=hashlib.sha256();encoded_hash=hashlib.sha256()\nwith source.open(\"rb\") as inp,destination.open(\"wb\") as target:\n    while True:\n        block=inp.read(1024*1024)\n        if not block:\n            break\n        source_hash.update(block)\n        encoded=base64.b85encode(block)\n        target.write(encoded);encoded_hash.update(encoded)\n    target.write(b\"\\n\");encoded_hash.update(b\"\\n\")\nif destination.stat().st_size != encoded_size:\n    raise RuntimeError(\"Encoded size mismatch\")\nreport={\"status\":\"existing_ciphertext_encoded\",\"encoding\":\"base85\",\"contains_plaintext_hosting_files\":False,\"source_bytes\":size,\"source_sha256\":source_hash.hexdigest(),\"encoded_bytes\":encoded_size,\"encoded_sha256\":encoded_hash.hexdigest(),\"split_into_parts\":False,\"final_repository\":\"Garik1974/COPY-VikSale\"}\n(out/\"encoding_report.json\").write_text(json.dumps(report,indent=2),encoding=\"utf-8\")\nprint(json.dumps(report))\n"
+}
