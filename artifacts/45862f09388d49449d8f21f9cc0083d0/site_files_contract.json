@@ -1,0 +1,24 @@
+{
+  "sources": {
+    "list": "    def list(self, path=\"\", limit=200):\n        return self._call({\"op\": \"list\", \"path\": self._path(path, allow_root=True), \"limit\": int(limit)})\n",
+    "stat": "    def stat(self, path):\n        return self._call({\"op\": \"stat\", \"path\": self._path(path)})\n",
+    "read_bytes": "    def read_bytes(self, path, offset=0, limit=96 * 1024):\n        result = self._call({\"op\": \"read\", \"path\": self._path(path),\n                             \"offset\": int(offset), \"limit\": int(limit)})\n        if result.get(\"ok\") and isinstance(result.get(\"json\"), dict):\n            fs_data = result[\"json\"].get(\"fs\")\n            if isinstance(fs_data, dict) and isinstance(fs_data.get(\"content_base64\"), str):\n                try:\n                    result[\"content\"] = base64.b64decode(fs_data[\"content_base64\"], validate=True)\n                except Exception as exc:\n                    raise SbxError(\"Site Files API returned invalid Base64 file content.\") from exc\n        return result\n",
+    "_call": "    def _call(self, payload):\n        _require_broker(\"files\")\n        if _broker_enabled():\n            try:\n                return _broker_request(\"fs\", payload, timeout_ms=30_000)\n            except _BrokerError as exc:\n                raise SbxError(str(exc)) from exc\n        cfg = _config()\n        form = {\"dch_action\": \"site_files_v1\",\n                \"payload\": json.dumps(payload, ensure_ascii=False, separators=(\",\", \":\"))}\n        req = urllib.request.Request(\n            cfg[\"url\"], data=urllib.parse.urlencode(form).encode(\"utf-8\"), method=\"POST\",\n            headers={\"Content-Type\": \"application/x-www-form-urlencoded; charset=utf-8\",\n                     \"X-Api-Key\": cfg[\"api_key\"]})\n        return _do(req, 30)\n"
+  },
+  "ping": {
+    "api": "deepseekchat-site-files",
+    "version": 1,
+    "operations": [
+      "ping",
+      "list",
+      "read",
+      "write",
+      "delete",
+      "mkdir",
+      "rmdir",
+      "copy",
+      "move",
+      "stat"
+    ]
+  }
+}
