@@ -1,0 +1,9 @@
+{
+  "schema": "chat-cloud-job/v2",
+  "job_id": "062672f1c6624d78b89e2c828f0cee3e",
+  "operation": "python",
+  "filename": "backup_capabilities.py",
+  "timeout_seconds": 120,
+  "input_files": [],
+  "python_code": "import os,json,re,importlib.util,shutil\nfrom pathlib import Path\nimport sbx\nout=Path(os.environ[\"CLOUD_AGENT_OUTPUT_DIR\"]);out.mkdir(parents=True,exist_ok=True)\nreport={\"crypto_available\":importlib.util.find_spec(\"cryptography\") is not None,\"powershell_available\":bool(shutil.which(\"powershell\")),\"references\":{}}\nfor path in [\"js/vs-veh.min.js\",\"api/v7/veh.php\",\"cron/veh-index.php\",\"lib/VsVeh.php\"]:\n    try:\n        r=sbx.files.read_bytes(path,offset=0,limit=96*1024);j=r.get(\"json\",{});f=j.get(\"fs\",{})\n        if not (r.get(\"ok\") is True and r.get(\"status\")==200 and not r.get(\"truncated\") and j.get(\"ok\") is True and f.get(\"eof\") is True and isinstance(r.get(\"content\"),bytes)):\n            raise RuntimeError(\"read_not_complete\")\n        text=r[\"content\"].decode(\"utf-8\",errors=\"replace\")\n        # Export only a fixed schema of filesystem metadata, never source lines.\n        kinds=[k for k in [\"cars\",\"moto\",\"truck\",\"water\"] if re.search(r\"\"\"['\"]\"\"\"+re.escape(k)+r\"\"\"['\"]\"\"\",text)]\n        fixed_json=sorted(set(re.findall(r\"\"\"['\"]((?:content/veh/)?(?:cars|moto|truck|water)(?:-[a-z0-9_-]+)?\\\\.json)['\"]\"\"\",text)))\n        report[\"references\"][path]={\"kind_literals\":kinds,\"fixed_json_paths\":fixed_json,\"has_json_extension_literal\":bool(re.search(r\"\"\"['\"]\\\\.json['\"]\"\"\",text)),\"references_veh_directory\":\"content/veh\" in text}\n    except Exception as e:\n        report[\"references\"][path]={\"error_type\":type(e).__name__}\n(out/\"backup_capabilities.json\").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding=\"utf-8\")\nprint(\"Metadata-only capability check finished. No hosting source contents exported.\")\n"
+}
