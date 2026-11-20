@@ -1,0 +1,1174 @@
+{
+  "modules": {
+    "sbx.py": {
+      "functions": [
+        {
+          "function": "_appcontainer_mode",
+          "args": [],
+          "doc": ""
+        },
+        {
+          "function": "_require_broker",
+          "args": [
+            "operation"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "_config",
+          "args": [],
+          "doc": ""
+        },
+        {
+          "function": "_host",
+          "args": [
+            "url"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "_clip",
+          "args": [
+            "text"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "_do",
+          "args": [
+            "req",
+            "timeout"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "_wrap_php",
+          "args": [
+            "filename",
+            "code"
+          ],
+          "doc": "handler.php принимает PHP-скрипт с константами FILE_PATH и FILE_CONTENT (nowdoc).\nСобираем его здесь, чтобы ИИ присылал просто содержимое PHP-файла."
+        },
+        {
+          "function": "site",
+          "args": [],
+          "doc": "Адрес сайта проекта без завершающего «/», например \"https://site.ru\". Ключ не раскрывает."
+        },
+        {
+          "function": "php",
+          "args": [
+            "filename",
+            "code",
+            "run",
+            "timeout",
+            "raw"
+          ],
+          "doc": "Отправить PHP-файл обработчику сайта (handler.php). Ключ подставляется сам.\n\nfilename — относительный путь сайта, например «Translate.php» или «assets/app.php».\ncode     — обычное содержимое"
+        },
+        {
+          "function": "http",
+          "args": [
+            "url",
+            "method",
+            "data",
+            "headers",
+            "timeout"
+          ],
+          "doc": "HTTP/HTTPS request without an API key.\n\nIn AppContainer mode Stage 12F2-C permits read-only GET/HEAD requests only;\nPOST bodies, cookies and authorization headers are denied by the host gate"
+        },
+        {
+          "function": "screenshot",
+          "args": [
+            "url",
+            "filename",
+            "full_page",
+            "width",
+            "height",
+            "wait",
+            "wait_for",
+            "max_height",
+            "timeout"
+          ],
+          "doc": "Снимок страницы чистым headless Chrome (без ваших кук и входа в админку).\nФайл временно создаётся в рабочей папке задачи; обработчик переносит его в DEEPSEEKCHAT_OUTPUT_DIR на Рабочем столе."
+        },
+        {
+          "function": "_call",
+          "args": [
+            "self",
+            "payload"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "_path",
+          "args": [
+            "path",
+            "allow_root"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "ping",
+          "args": [
+            "self"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "list",
+          "args": [
+            "self",
+            "path",
+            "limit"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "stat",
+          "args": [
+            "self",
+            "path"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "read_bytes",
+          "args": [
+            "self",
+            "path",
+            "offset",
+            "limit"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "read_text",
+          "args": [
+            "self",
+            "path",
+            "offset",
+            "limit",
+            "encoding",
+            "errors"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "write",
+          "args": [
+            "self",
+            "path",
+            "content",
+            "create_parents"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "delete",
+          "args": [
+            "self",
+            "path"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "mkdir",
+          "args": [
+            "self",
+            "path",
+            "parents"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "rmdir",
+          "args": [
+            "self",
+            "path"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "copy",
+          "args": [
+            "self",
+            "path",
+            "destination",
+            "create_parents"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "move",
+          "args": [
+            "self",
+            "path",
+            "destination",
+            "create_parents"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "_broker_enabled",
+          "args": [],
+          "doc": ""
+        },
+        {
+          "function": "_broker_request",
+          "args": [
+            "operation",
+            "payload",
+            "timeout_ms"
+          ],
+          "doc": ""
+        }
+      ],
+      "interesting_literals": [
+        "';\nconst FILE_CONTENT = <<<'",
+        "<?php\nconst FILE_PATH = '",
+        "Credential, key and handler-control files are protected.",
+        "Site Files API returned invalid Base64 file content.",
+        "X-Api-Key",
+        "api.key",
+        "api_key",
+        "api_key.php",
+        "apikey",
+        "application/x-www-form-urlencoded; charset=utf-8",
+        "authorized_keys",
+        "config.php",
+        "credentials.php",
+        "database.php",
+        "database_credentials.php",
+        "db.php",
+        "db_credentials.php",
+        "dch_action",
+        "file",
+        "filename",
+        "filename: только имя .png без пути",
+        "files",
+        "files.write content must be str or bytes-like.",
+        "final_url",
+        "handler.php",
+        "handler_security.php",
+        "http(): поддерживаются только URL с http:// или https://",
+        "list",
+        "method",
+        "mysql.php",
+        "php",
+        "provision_handler_key.php",
+        "read",
+        "secret.php",
+        "secrets.php",
+        "site_files_v1",
+        "status",
+        "url",
+        "wp-config.php",
+        "В sbx_config.json нет api_key или url.",
+        "В режиме AppContainer PHP-скрипт ограничен 64 КиБ."
+      ]
+    },
+    "network_gateway.py": {
+      "functions": [
+        {
+          "function": "_reject_duplicate_json_keys",
+          "args": [
+            "pairs"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "_safe_regular_config",
+          "args": [
+            "path"
+          ],
+          "doc": "Read the host-side sandbox config without following links or accepting loose JSON."
+        },
+        {
+          "function": "_domain_from_handler_key",
+          "args": [
+            "api_key"
+          ],
+          "doc": "Validate the existing three-part key and return only its embedded domain."
+        },
+        {
+          "function": "_validate_php_filename",
+          "args": [
+            "filename"
+          ],
+          "doc": "Require a conservative relative PHP path below the dedicated _sandbox directory."
+        },
+        {
+          "function": "_validate_php_wrapper",
+          "args": [
+            "filename",
+            "code"
+          ],
+          "doc": "Accept only sbx._wrap_php output whose embedded FILE_PATH matches the form field."
+        },
+        {
+          "function": "_validate_site_file_path",
+          "args": [
+            "value"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "_validate_site_files_payload",
+          "args": [
+            "payload"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "_parse_url",
+          "args": [
+            "url"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "_is_public_ip",
+          "args": [
+            "value"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "resolve_public_addresses",
+          "args": [
+            "host",
+            "port",
+            "resolver"
+          ],
+          "doc": "Resolve once, reject the whole DNS set if any answer is not globally routable."
+        },
+        {
+          "function": "_validate_headers",
+          "args": [
+            "headers"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "_fit_result_for_ipc",
+          "args": [
+            "result"
+          ],
+          "doc": "Bound the serialized result below the Named Pipe frame limit.\n\nThe HTTP body read limit is intentionally larger than the IPC frame because\nthe host may inspect a larger upstream response, bu"
+        },
+        {
+          "function": "encoded_size",
+          "args": [
+            "value"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "_default_socket_connector",
+          "args": [
+            "sockaddr"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "__init__",
+          "args": [
+            "self",
+            "site_config_path",
+            "resolver",
+            "socket_connector",
+            "ca_bundle_path"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "_get_ssl_context",
+          "args": [
+            "self"
+          ],
+          "doc": "Create a verified TLS context using OS roots plus the bundled Certifi roots.\n\nCertificate verification and hostname checking are mandatory. There is no\ninsecure fallback when the CA bundle i"
+        },
+        {
+          "function": "_read_site_config",
+          "args": [
+            "self"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "site",
+          "args": [
+            "self"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "_php_handler_settings",
+          "args": [
+            "self"
+          ],
+          "doc": "Return the fixed HTTPS handler URL, canonical host and secret from host config."
+        },
+        {
+          "function": "php",
+          "args": [
+            "self",
+            "payload"
+          ],
+          "doc": "POST a bounded PHP wrapper to the configured handler without following redirects.\n\nThe API key is read only by this trusted host-side gateway and added to the\nfixed X-Api-Key header. It is n"
+        },
+        {
+          "function": "_site_files_handler_settings",
+          "args": [
+            "self"
+          ],
+          "doc": "Read the handler bearer key only in the trusted host process."
+        },
+        {
+          "function": "fs",
+          "args": [
+            "self",
+            "payload"
+          ],
+          "doc": "Perform a bounded, authenticated file operation in the configured web root."
+        },
+        {
+          "function": "_one_request",
+          "args": [
+            "self",
+            "url",
+            "method",
+            "headers",
+            "timeout"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "http",
+          "args": [
+            "self",
+            "payload"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "dispatch",
+          "args": [
+            "self",
+            "operation",
+            "payload",
+            "context"
+          ],
+          "doc": ""
+        }
+      ],
+      "interesting_literals": [
+        ".php",
+        "/handler.php",
+        "A bounded upstream operation failed.",
+        "HTTPS trust bundle must be a regular non-symlink file",
+        "Operation ",
+        "PHP gateway is not configured with a valid handler key",
+        "PHP handler TLS verification failed (verify_code=",
+        "PHP handler connection failed: ",
+        "PHP handler domain does not match the saved key",
+        "PHP handler key contains invalid characters",
+        "PHP handler key domain is invalid",
+        "PHP handler key format is invalid",
+        "PHP handler key must contain a DNS name, not an IP literal",
+        "PHP handler must be the fixed HTTPS /handler.php endpoint",
+        "PHP handler request failed: ",
+        "Site Files handler TLS certificate verification failed",
+        "Site Files handler connection failed: ",
+        "Site Files handler domain does not match the saved API key",
+        "Site Files handler request failed: ",
+        "User-Agent: DeepSeekChat-PHP-Broker/1.0",
+        "User-Agent: DeepSeekChat-SiteFiles/1.0",
+        "X-Api-Key: ",
+        "api.key",
+        "api_key",
+        "api_key.php",
+        "apikey",
+        "authenticated",
+        "authorized_keys",
+        "config.php",
+        "const FILE_CONTENT = <<<'",
+        "credentials.php",
+        "database.php",
+        "database_credentials.php",
+        "db.php",
+        "db_credentials.php",
+        "dch_action",
+        "enabled_operations",
+        "filename",
+        "files.list: limit must be from 1 to 500",
+        "files.mkdir: parents must be boolean",
+        "files.write: content exceeds 96 KiB",
+        "files.write: content is missing or exceeds 96 KiB",
+        "files.write: content_base64 is invalid",
+        "files.write: create_parents must be boolean",
+        "files: create_parents must be boolean",
+        "files: credential directories are protected",
+        "files: empty, dot and parent path segments are forbidden",
+        "files: encoded request exceeds 256 KiB",
+        "files: internal DeepSeekChat directories are protected",
+        "files: invalid request envelope",
+        "files: only relative website paths are allowed",
+        "files: path contains control characters",
+        "files: path is required",
+        "files: path must be a string of at most 1024 characters",
+        "files: request contains unsupported fields",
+        "files: request form could not be encoded",
+        "files: serialized request exceeds limit",
+        "files: unsupported operation",
+        "final_url",
+        "handler.php",
+        "handler_security.php",
+        "http(): URL contains forbidden control characters",
+        "http(): URL credentials or missing hostname are forbidden",
+        "http(): URL fragments are not allowed",
+        "http(): URL is empty or exceeds 4096 characters",
+        "http(): malformed URL or port",
+        "http(): only http:// and https:// URLs are allowed",
+        "http(): request bodies are disabled in read-only gateway",
+        "list",
+        "method",
+        "mysql.php",
+        "php",
+        "php(): NUL characters are forbidden",
+        "php(): PHP wrapper must be between 1 byte and 64 KiB",
+        "php(): code must be a string",
+        "php(): encoded request exceeds 1 MiB",
+        "php(): filename contains an unsupported path segment",
+        "php(): filename is empty or too long",
+        "php(): invalid broker request envelope",
+        "php(): invalid filename characters"
+      ]
+    },
+    "shared_client.py": {
+      "functions": [
+        {
+          "function": "__init__",
+          "args": [
+            "self",
+            "sandbox_root",
+            "client_id"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "base_url",
+          "args": [
+            "self"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "_request",
+          "args": [
+            "self",
+            "method",
+            "path",
+            "payload",
+            "timeout"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "_heartbeat_loop",
+          "args": [
+            "self"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "close",
+          "args": [
+            "self"
+          ],
+          "doc": "Release this client session without stopping the shared service globally."
+        },
+        {
+          "function": "__enter__",
+          "args": [
+            "self"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "__exit__",
+          "args": [
+            "self",
+            "exc_type",
+            "exc",
+            "tb"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "health",
+          "args": [
+            "self",
+            "timeout"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "submit",
+          "args": [
+            "self",
+            "code",
+            "filename",
+            "timeout_seconds"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "get",
+          "args": [
+            "self",
+            "job_id"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "cancel",
+          "args": [
+            "self",
+            "job_id"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "wait",
+          "args": [
+            "self",
+            "job_id",
+            "timeout_seconds",
+            "poll_interval"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "run",
+          "args": [
+            "self",
+            "code",
+            "filename",
+            "timeout_seconds"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "result_dir",
+          "args": [
+            "self",
+            "job_id"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "_validate_job",
+          "args": [
+            "job_id"
+          ],
+          "doc": ""
+        }
+      ],
+      "interesting_literals": [
+        "Authorization",
+        "filename",
+        "status"
+      ]
+    },
+    "appcontainer_broker.py": {
+      "functions": [
+        {
+          "function": "_raise_overlapped_completion_error",
+          "args": [
+            "code"
+          ],
+          "doc": "Map expected pipe EOF/cancellation to lifecycle events, not broker faults."
+        },
+        {
+          "function": "make_pipe_name",
+          "args": [],
+          "doc": "Return a cryptographically unpredictable, per-task local pipe name."
+        },
+        {
+          "function": "_reject_duplicate_keys",
+          "args": [
+            "pairs"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "_reject_json_constant",
+          "args": [
+            "value"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "parse_request_body",
+          "args": [
+            "body"
+          ],
+          "doc": "Strictly parse and validate a Stage 12F2 request frame body."
+        },
+        {
+          "function": "build_response",
+          "args": [
+            "request_id"
+          ],
+          "doc": "Build a bounded response body without serializing exception internals."
+        },
+        {
+          "function": "_sid_string_from_token",
+          "args": [
+            "token",
+            "advapi",
+            "kernel32"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "current_user_sid",
+          "args": [],
+          "doc": "Return the current service process's user SID for the pipe DACL."
+        },
+        {
+          "function": "__init__",
+          "args": [
+            "self",
+            "request_id",
+            "code",
+            "message"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "__init__",
+          "args": [
+            "self"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "_default_dispatch",
+          "args": [
+            "operation",
+            "payload",
+            "context"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "_api",
+          "args": [
+            "self"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "start",
+          "args": [
+            "self",
+            "ready_timeout"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "_serve_guarded",
+          "args": [
+            "self"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "_create_pipe",
+          "args": [
+            "self",
+            "first_instance"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "_new_overlapped",
+          "args": [
+            "self"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "_await_io",
+          "args": [
+            "self",
+            "pipe",
+            "event",
+            "overlapped",
+            "deadline"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "_connect",
+          "args": [
+            "self",
+            "pipe",
+            "deadline"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "_io",
+          "args": [
+            "self",
+            "pipe",
+            "data_or_size"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "_read_exact",
+          "args": [
+            "self",
+            "pipe",
+            "size"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "_write_all",
+          "args": [
+            "self",
+            "pipe",
+            "data"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "_verify_identity",
+          "args": [
+            "self",
+            "pipe"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "_send_error",
+          "args": [
+            "self",
+            "pipe",
+            "request_id",
+            "code",
+            "message"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "_process_body",
+          "args": [
+            "self",
+            "pipe",
+            "body",
+            "context"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "_serve",
+          "args": [
+            "self"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "stop",
+          "args": [
+            "self"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "join",
+          "args": [
+            "self",
+            "timeout"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "snapshot",
+          "args": [
+            "self"
+          ],
+          "doc": ""
+        }
+      ],
+      "interesting_literals": [
+        "Broker has already been started.",
+        "Broker operation failed.",
+        "Named pipe broker did not become ready.",
+        "Named pipe client closed during frame read",
+        "Named pipe client disconnected during frame read",
+        "OpenThreadToken failed: Win32 ",
+        "ReadFile",
+        "WriteFile",
+        "advapi32",
+        "api_key",
+        "apikey",
+        "authenticated",
+        "authorization",
+        "enabled_operations",
+        "operation",
+        "operation_failed",
+        "operation_not_allowed",
+        "operation_not_enabled",
+        "php",
+        "proxy-authorization",
+        "x-api-key",
+        "x-auth-token"
+      ]
+    },
+    "appcontainer_runner.py": {
+      "functions": [
+        {
+          "function": "_winerror",
+          "args": [
+            "api"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "_kernel32",
+          "args": [],
+          "doc": ""
+        },
+        {
+          "function": "_userenv",
+          "args": [],
+          "doc": ""
+        },
+        {
+          "function": "_advapi32",
+          "args": [],
+          "doc": ""
+        },
+        {
+          "function": "_local_free",
+          "args": [
+            "pointer"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "_copy_safe_tree",
+          "args": [
+            "source",
+            "destination",
+            "stats"
+          ],
+          "doc": "Copy runtime files without traversing symlinks/junctions/reparse points."
+        },
+        {
+          "function": "_create_profile",
+          "args": [
+            "profile_name"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "_create_job",
+          "args": [
+            "k32"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "_create_pipe",
+          "args": [
+            "k32"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "_read_pipe",
+          "args": [
+            "k32",
+            "handle",
+            "capture"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "_stage_outputs",
+          "args": [
+            "source_roots",
+            "destination"
+          ],
+          "doc": "Copy regular top-level output files from the completed container to host staging."
+        },
+        {
+          "function": "run_appcontainer",
+          "args": [],
+          "doc": "Execute one task in a new, capability-free AppContainer and collect outputs.\n\n`runner_source_factory(task_path, sandbox_path)` must return the guarded runner\nsource. The callback is intentio"
+        },
+        {
+          "function": "_drain_file",
+          "args": [
+            "file_obj",
+            "capture"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "broker_dispatch",
+          "args": [
+            "operation",
+            "payload",
+            "context"
+          ],
+          "doc": ""
+        }
+      ],
+      "interesting_literals": [
+        "An AppContainer launch or cleanup operation failed.",
+        "CreateAppContainerProfile failed: HRESULT 0x",
+        "CreateFileW(NUL)",
+        "DeleteAppContainerProfile HRESULT 0x",
+        "DeleteAppContainerProfile: ",
+        "InitializeProcThreadAttributeList",
+        "InitializeProcThreadAttributeList sizing failed: Win32 ",
+        "Named pipe broker thread did not stop.",
+        "OtherOperationCount",
+        "ReadOperationCount",
+        "ReadTransferCount",
+        "ResumeThread",
+        "SetHandleInformation(pipe read handle)",
+        "USERPROFILE",
+        "UpdateProcThreadAttribute(HANDLE_LIST)",
+        "UpdateProcThreadAttribute(SECURITY_CAPABILITIES)",
+        "Windows API error",
+        "Windows returned an empty AppContainer profile path.",
+        "WriteOperationCount",
+        "advapi32",
+        "cleanup_profile",
+        "dwThreadId",
+        "files",
+        "files_skipped",
+        "hThread",
+        "lpAttributeList",
+        "st_file_attributes",
+        "status"
+      ]
+    },
+    "sbx_ipc.py": {
+      "functions": [
+        {
+          "function": "broker_enabled",
+          "args": [],
+          "doc": ""
+        },
+        {
+          "function": "_close_handle",
+          "args": [],
+          "doc": ""
+        },
+        {
+          "function": "_win32_error",
+          "args": [
+            "operation"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "_encode_frame",
+          "args": [
+            "message"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "_decode_frame_header",
+          "args": [
+            "header"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "_reject_duplicate_keys",
+          "args": [
+            "pairs"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "_reject_constant",
+          "args": [
+            "value"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "_validate_payload",
+          "args": [
+            "payload"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "_get_pipe_handle",
+          "args": [
+            "pipe_name",
+            "timeout_ms"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "_write_all",
+          "args": [
+            "handle",
+            "data"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "_read_exact",
+          "args": [
+            "handle",
+            "size"
+          ],
+          "doc": ""
+        },
+        {
+          "function": "request",
+          "args": [
+            "operation",
+            "payload",
+            "timeout_ms"
+          ],
+          "doc": "Send one bounded JSON request over the per-job named pipe."
+        }
+      ],
+      "interesting_literals": [
+        "CreateFileW(named pipe)",
+        "Operation is not allowed: ",
+        "ReadFile(named pipe)",
+        "Windows API error",
+        "WriteFile(named pipe)",
+        "api_key",
+        "apikey",
+        "authorization",
+        "operation",
+        "operation_failed",
+        "operation_not_enabled",
+        "php",
+        "proxy-authorization",
+        "x-api-key",
+        "x-auth-token"
+      ]
+    }
+  },
+  "errors": []
+}
