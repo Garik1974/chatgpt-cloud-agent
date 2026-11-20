@@ -1,0 +1,9 @@
+{
+  "schema": "chat-cloud-job/v2",
+  "job_id": "b4e528d720c04c0aa25f623b91d5c806",
+  "operation": "python",
+  "filename": "discover_backup.py",
+  "timeout_seconds": 120,
+  "input_files": [],
+  "python_code": "import os,json,sys\nfrom pathlib import Path\nout=Path(os.environ[\"CLOUD_AGENT_OUTPUT_DIR\"]);out.mkdir(parents=True,exist_ok=True)\npaths=[Path(sys.executable).resolve().parent,Path.cwd(),Path(os.environ[\"CLOUD_AGENT_INPUT_DIR\"]).resolve()]\nroots=[]\nfor p in paths:\n for root in [p,*list(p.parents)[:5]]:\n  if root not in roots and ((root/\"sandbox\"/\"sbx_config.json\").is_file() or (root/\"bootstrap\"/\"package\").is_dir()):roots.append(root)\nreport={\"status\":\"discovery_only\",\"site\":\"https://2.mebelshop-24.ru/\",\"root_found\":bool(roots),\"config_files\":[],\"config_keys_only\":{},\"candidate_sources\":[],\"backup_created\":False}\nfor root in roots[:2]:\n for rel in (\"config.json\",\"sandbox/sbx_config.json\"):\n  f=root/rel\n  if f.is_file():\n   report[\"config_files\"].append(rel)\n   try:\n    obj=json.loads(f.read_text(encoding=\"utf-8-sig\"))\n    if isinstance(obj,dict):report[\"config_keys_only\"][rel]=list(obj.keys())\n   except Exception:report[\"config_keys_only\"][rel]=[\"unreadable\"]\n for p in list(root.glob(\"*.py\"))+list(root.glob(\"sandbox/*.py\"))+list(root.glob(\"docs/*.md\")):\n  if any(s in p.name.lower() for s in (\"host\",\"php\",\"handler\",\"site\",\"backup\",\"sandbox\")):report[\"candidate_sources\"].append(p.name)\n(out/\"discovery.json\").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding=\"utf-8\")\nprint(\"Discovery complete. No backup attempted; no secrets exported.\")"
+}
