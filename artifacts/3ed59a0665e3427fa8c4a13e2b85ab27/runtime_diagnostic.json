@@ -1,0 +1,168 @@
+{
+  "job_id": "3ed59a0665e3427fa8c4a13e2b85ab27",
+  "stream_id": "main",
+  "operation": "read_only_copy_runtime_diagnostic",
+  "copy_job_id": "face32a7e1374ae4867a163c2ed47956",
+  "max_concurrent_jobs": 2,
+  "service_interface": [
+    {
+      "class": "SharedSandboxError",
+      "methods": []
+    },
+    {
+      "class": "SharedSandboxClient",
+      "methods": [
+        {
+          "name": "__init__",
+          "code": "def __init__(self, sandbox_root: str | Path, client_id: str | None = None):\n        self.root = Path(sandbox_root).expanduser().resolve()\n        try:\n            self.settings = json.loads((self.root / SETTINGS_NAME).read_text(encoding=\"utf-8\"))\n            self.token = (self.root / TOKEN_NAME).read_text(encoding=\"ascii\").strip()\n        except OSError as exc:\n            raise SharedSandboxError(\n                \"Не найдены настройки/токен общего сервиса. Сначала запусти DeepSeekChat и подключи общую песочницу.\"\n            ) from exc\n        self.host = \"127.0.0.1\"  # never connect to a non-loopback host\n        self.port = max(1024, min(65535, int(self.settings.get(\"port\", 18765))))\n        self.client_id = client_id or (\"client_\" + uuid.uuid4().hex)\n        if not _CLIENT_RE.fullmatch(self.client_id):\n            raise ValueError(\"client_id должен содержать 8–80 символов: буквы, цифры, точка, подчёркивание или дефис.\")\n        if len(self.token) < 40:\n            raise SharedSandboxError(\"Токен общего сервиса некорректен.\")\n        # Each live object owns a distinct leased session. Two apps can safely use\n        # the same logical client_id without overwriting each other's presence.\n        self.session_id = uuid.uuid4().hex\n        self._closed = False\n        self._heartbeat_stop = threading.Event()\n        self._heartbeat_thread = threading.Thread(\n            target=self._heartbeat_loop, name=f\"SharedSandboxHeartbeat-{self.session_id[:8]}\", daemon=True\n        )\n        self._heartbeat_thread.start()"
+        },
+        {
+          "name": "base_url",
+          "code": "def base_url(self) -> str:\n        return f\"http://{self.host}:{self.port}\""
+        },
+        {
+          "name": "_request",
+          "code": "def _request(self, method: str, path: str, payload: dict | None = None, timeout: float = 5) -> dict[str, Any]:\n        body = json.dumps(payload, ensure_ascii=False).encode(\"utf-8\") if payload is not None else None\n        headers = {\n            \"Authorization\": f\"Bearer {self.token}\",\n            \"X-Client-ID\": self.client_id,\n            \"Accept\": \"application/json\",\n        }\n        if not self._closed or path.endswith(\"/unregister\"):\n            headers[\"X-Client-Session-ID\"] = self.session_id\n        if body is not None:\n            headers[\"Content-Type\"] = \"application/json; charset=utf-8\"\n        request = urllib.request.Request(self.base_url + path, data=body, headers=headers, method=method)\n        try:\n            with urllib.request.urlopen(request, timeout=timeout) as response:\n                result = json.loads(response.read(4 * 1024 * 1024).decode(\"utf-8\"))\n        except urllib.error.HTTPError as exc:\n            try:\n                data = json.loads(exc.read(64_000).decode(\"utf-8\"))\n            except Exception:\n                data = {}\n            raise SharedSandboxError(str(data.get(\"error\") or f\"Shared sandbox HTTP {exc.code}\")) from exc\n        except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError) as exc:\n            raise SharedSandboxError(f\"Общий сервис недоступен: {type(exc).__name__}: {exc}\") from exc\n        if not isinstance(result, dict):\n            raise SharedSandboxError(\"Общий сервис вернул некорректный ответ.\")\n        return result"
+        },
+        {
+          "name": "close",
+          "code": "def close(self) -> None:\n        \"\"\"Release this client session without stopping the shared service globally.\"\"\"\n        self._closed = True\n        self._heartbeat_stop.set()\n        if self._heartbeat_thread.is_alive() and self._heartbeat_thread is not threading.current_thread():\n            self._heartbeat_thread.join(timeout=2.5)\n        try:\n            self._request(\"POST\", \"/v1/clients/unregister\", {}, timeout=2)\n        except Exception:\n            # Server-side lease expiration is the fallback for an unreachable service.\n            pass"
+        },
+        {
+          "name": "health",
+          "code": "def health(self, timeout: float = 2) -> dict[str, Any]:\n        try:\n            with urllib.request.urlopen(self.base_url + \"/health\", timeout=timeout) as response:\n                data = json.loads(response.read(64_000).decode(\"utf-8\"))\n        except Exception as exc:\n            raise SharedSandboxError(f\"Общий сервис не запущен: {type(exc).__name__}: {exc}\") from exc\n        if not isinstance(data, dict) or data.get(\"ok\") is not True:\n            raise SharedSandboxError(\"Ответ проверки общего сервиса некорректен.\")\n        return data"
+        },
+        {
+          "name": "get",
+          "code": "def get(self, job_id: str) -> dict[str, Any]:\n        self._validate_job(job_id)\n        response = self._request(\"GET\", f\"/v1/jobs/{job_id}\", timeout=5)\n        job = response.get(\"job\")\n        if not isinstance(job, dict):\n            raise SharedSandboxError(\"Сервис не вернул состояние задания.\")\n        return job"
+        },
+        {
+          "name": "cancel",
+          "code": "def cancel(self, job_id: str) -> bool:\n        self._validate_job(job_id)\n        response = self._request(\"DELETE\", f\"/v1/jobs/{job_id}\", timeout=5)\n        return bool(response.get(\"ok\"))"
+        }
+      ]
+    }
+  ],
+  "active_job_files": [],
+  "python_process_stats": [
+    {
+      "Id": 6056,
+      "ProcessName": "python",
+      "CPU": 3.921875,
+      "StartTime": "/Date(1795156649376)/",
+      "WorkingSet64": 13021184
+    },
+    {
+      "Id": 7456,
+      "ProcessName": "python",
+      "CPU": 10.953125,
+      "StartTime": "/Date(1795194309260)/",
+      "WorkingSet64": 84111360
+    },
+    {
+      "Id": 10324,
+      "ProcessName": "python",
+      "CPU": 79.578125,
+      "StartTime": "/Date(1795156334678)/",
+      "WorkingSet64": 79499264
+    },
+    {
+      "Id": 12096,
+      "ProcessName": "python",
+      "CPU": 4.640625,
+      "StartTime": "/Date(1795156651934)/",
+      "WorkingSet64": 12918784
+    },
+    {
+      "Id": 14768,
+      "ProcessName": "python",
+      "CPU": 4.8125,
+      "StartTime": "/Date(1795195001557)/",
+      "WorkingSet64": 89374720
+    },
+    {
+      "Id": 16208,
+      "ProcessName": "python",
+      "CPU": 473.140625,
+      "StartTime": "/Date(1795156342516)/",
+      "WorkingSet64": 28700672
+    },
+    {
+      "Id": 21176,
+      "ProcessName": "python",
+      "CPU": 4.109375,
+      "StartTime": "/Date(1795156654493)/",
+      "WorkingSet64": 12963840
+    },
+    {
+      "Id": 22444,
+      "ProcessName": "python",
+      "CPU": 783.703125,
+      "StartTime": "/Date(1795156643947)/",
+      "WorkingSet64": 25554944
+    },
+    {
+      "Id": 24336,
+      "ProcessName": "python",
+      "CPU": 86.9375,
+      "StartTime": "/Date(1795156338222)/",
+      "WorkingSet64": 23687168
+    },
+    {
+      "Id": 33540,
+      "ProcessName": "python",
+      "CPU": 5.40625,
+      "StartTime": "/Date(1795156656879)/",
+      "WorkingSet64": 13889536
+    },
+    {
+      "Id": 33772,
+      "ProcessName": "python",
+      "CPU": 4.453125,
+      "StartTime": "/Date(1795156646744)/",
+      "WorkingSet64": 13090816
+    },
+    {
+      "Id": 33820,
+      "ProcessName": "python",
+      "CPU": 0.265625,
+      "StartTime": "/Date(1795195060214)/",
+      "WorkingSet64": 27246592
+    },
+    {
+      "Id": 36140,
+      "ProcessName": "python",
+      "CPU": 5679,
+      "StartTime": "/Date(1795164587648)/",
+      "WorkingSet64": 105631744
+    },
+    {
+      "Id": 42976,
+      "ProcessName": "python",
+      "CPU": 1026.46875,
+      "StartTime": "/Date(1795193961189)/",
+      "WorkingSet64": 112594944
+    },
+    {
+      "Id": 59916,
+      "ProcessName": "python",
+      "CPU": 6.75,
+      "StartTime": "/Date(1795194937866)/",
+      "WorkingSet64": 85237760
+    },
+    {
+      "Id": 60824,
+      "ProcessName": "python",
+      "CPU": 796.25,
+      "StartTime": "/Date(1795194180299)/",
+      "WorkingSet64": 115523584
+    },
+    {
+      "Id": 61168,
+      "ProcessName": "python",
+      "CPU": 0.5625,
+      "StartTime": "/Date(1795195059428)/",
+      "WorkingSet64": 34488320
+    }
+  ]
+}
