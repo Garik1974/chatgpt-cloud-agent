@@ -1,9 +1,0 @@
-{
-  "schema": "chat-cloud-job/v2",
-  "job_id": "937c667d3255423491b449e3c67f8097",
-  "operation": "python",
-  "filename": "verify_single_file_access.py",
-  "timeout_seconds": 60,
-  "input_files": [],
-  "python_code": "from pathlib import Path\nimport json,os\nimport sbx\nout=Path(os.environ[\"CLOUD_AGENT_OUTPUT_DIR\"]);out.mkdir(parents=True,exist_ok=True)\npath=\"templates/auth-original-page.php\"\nreport={\"path\":path,\"operation\":\"stat\",\"file_contents_exported\":False}\ntry:\n    r=sbx.files.stat(path);j=r.get(\"json\",{});f=j.get(\"fs\",{})\n    report.update({\"http_ok\":r.get(\"ok\") is True,\"status\":r.get(\"status\"),\"json_ok\":j.get(\"ok\") is True,\"type\":f.get(\"type\"),\"size\":f.get(\"size\")})\nexcept Exception as e:\n    # Categorize errors locally. Do not return exception text, keys, or headers.\n    message=str(e).lower()\n    category=\"unclassified\"\n    if any(w in message for w in (\"protected\",\"credential\",\"forbidden\",\"not allowed\",\"denied\")): category=\"protected_by_file_api\"\n    elif any(w in message for w in (\"timeout\",\"timed out\")): category=\"timeout\"\n    elif any(w in message for w in (\"not found\",\"404\")): category=\"not_found\"\n    report.update({\"error_type\":type(e).__name__,\"category\":category})\n(out/\"file_access_check.json\").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding=\"utf-8\")\nprint(json.dumps(report,ensure_ascii=False))\n"
-}
