@@ -1,0 +1,9 @@
+{
+  "schema": "chat-cloud-job/v2",
+  "job_id": "b2bf7cb8408e4749bba89e9e7bd5bc09",
+  "operation": "python",
+  "filename": "backup_read_contract.py",
+  "timeout_seconds": 120,
+  "input_files": [],
+  "python_code": "import os, json, hashlib\nfrom pathlib import Path\nimport sbx\nout=Path(os.environ[\"CLOUD_AGENT_OUTPUT_DIR\"]);out.mkdir(parents=True,exist_ok=True)\ndef safe_result(r):\n    j=r.get(\"json\") if isinstance(r,dict) else None\n    f=j.get(\"fs\") if isinstance(j,dict) else None\n    return {\n      \"http_ok\":r.get(\"ok\"),\"status\":r.get(\"status\"),\"truncated\":r.get(\"truncated\"),\n      \"json_ok\":j.get(\"ok\") if isinstance(j,dict) else None,\n      \"fs\":{k:v for k,v in f.items() if k not in (\"content_base64\",\"content\",\"items\")} if isinstance(f,dict) else None,\n      \"content_type\":type(r.get(\"content\")).__name__,\n      \"content_length\":len(r[\"content\"]) if isinstance(r.get(\"content\"),bytes) else None,\n      \"content_sha256\":hashlib.sha256(r[\"content\"]).hexdigest() if isinstance(r.get(\"content\"),bytes) else None\n    }\nreport={}\nfor label,fn in [\n  (\"file_stat\",lambda:sbx.files.stat(\".htaccess\")),\n  (\"file_read\",lambda:sbx.files.read_bytes(\".htaccess\",offset=0,limit=96*1024)),\n  (\"directory_stat\",lambda:sbx.files.stat(\"content/veh\")),\n  (\"directory_list\",lambda:sbx.files.list(\"content/veh\",limit=500))\n]:\n    try:\n        report[label]=safe_result(fn())\n    except Exception as e:\n        report[label]={\"error_type\":type(e).__name__}\n(out/\"read_contract.json\").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding=\"utf-8\")\nprint(\"Read-only contract probe completed; file contents were not exported.\")\n"
+}
