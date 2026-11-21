@@ -1,0 +1,10 @@
+{
+  "schema": "chat-cloud-job/v2",
+  "job_id": "030b61327cd20380adeb25ece6d92144",
+  "stream_id": "main",
+  "operation": "python",
+  "filename": "inspect_omitted_documentation_directories.py",
+  "timeout_seconds": 60,
+  "input_files": [],
+  "python_code": "import os,json,stat\nfrom pathlib import Path\nout=Path(os.environ[\"CLOUD_AGENT_OUTPUT_DIR\"]);out.mkdir(parents=True,exist_ok=True)\nbase=Path(r\"C:\\Users\\igor_\\Desktop\")\npaths=[base/root/relative for root in (\"КОД ВС интернет магазин\",\"интернет-магазин\") for relative in (\"www/shop/docs/cookies\",\"tmp/docs_bak_2610_fix/cookies\")]\nrows=[]\nfor root in paths:\n    if not root.exists():continue\n    for current,dirs,files in os.walk(root,followlinks=False):\n        dirs[:]=[d for d in dirs if not (getattr((Path(current)/d).lstat(),\"st_file_attributes\",0)&0x400)]\n        for name in files:\n            p=Path(current)/name;st=p.lstat()\n            if stat.S_ISREG(st.st_mode) and not(getattr(st,\"st_file_attributes\",0)&0x400):rows.append({\"source_path\":str(p),\"repository_path\":str(p.relative_to(base)).replace(\"\\\\\",\"/\"),\"size_bytes\":st.st_size,\"mtime_ns\":str(st.st_mtime_ns),\"ext\":p.suffix.lower(),\"origin\":\"requested_root\",\"source_id\":\"requested_1\" if \"КОД ВС интернет магазин\" in p.parts else \"requested_2\"})\n            if len(rows)>5000:raise RuntimeError(\"Targeted documentation inventory exceeded bound\")\n(out/\"documentation_metadata.json\").write_text(json.dumps(rows,ensure_ascii=False)+\"\\n\",encoding=\"utf-8\")\nprint(json.dumps({\"inspected_directories\":len(paths),\"files\":len(rows),\"bytes\":sum(x[\"size_bytes\"] for x in rows),\"source_content_read\":False},ensure_ascii=False))\n"
+}
