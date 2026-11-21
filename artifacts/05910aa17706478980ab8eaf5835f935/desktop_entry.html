@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ВикСейл — открываем сайт…</title>
+<meta name="color-scheme" content="dark light">
+<style>
+:root{--bg:#14142A;--tx:#E9E9F5;--acc:#A99FFF}
+@media (prefers-color-scheme:light){:root{--bg:#FFFFFF;--tx:#1B1C33;--acc:#5047C9}}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--tx);font:16px/1.5 Inter,Manrope,"Segoe UI",Arial,sans-serif}
+a{color:var(--acc)}
+</style>
+<script>
+/* ТОЛЬКО ДЕМО для Игоря: одна точка входа «Сайт целиком». Открывает главную (44 «Витрина»), дальше всё связывает демо-маршрутизатор.
+   На сайт не ставится. Ничего никуда не отправляет. */
+(function () {
+  var home = 'ЛК ВикСейл — для Виктора (GPT)/44_Главная — варианты дизайна/Вариант_1_Витрина/index.html';
+  var u = new URL(encodeURI(home), location.href).href;
+  if (/[?&]reset=1/.test(location.search)) {   // «начать с чистого листа»: гость, без демо-входа и демо-объявлений (тема сохраняется)
+    try { Object.keys(localStorage).forEach(function (k) { if (/^(vsdemo_(?!route_theme|panels)|vs_vikcoin|vs_fav|vs_mascot|vssa_)/.test(k)) localStorage.removeItem(k); }); } catch (e) {}
+  }
+  location.replace(u);
+  window.__home = u;
+})();
+</script>
+</head>
+<body>
+<p>Открываем ВикСейл… Если не открылось — <a id="go" href="ЛК ВикСейл — для Виктора (GPT)/44_Главная — варианты дизайна/Вариант_1_Витрина/index.html">нажмите сюда</a>.</p>
+</body>
+</html>
