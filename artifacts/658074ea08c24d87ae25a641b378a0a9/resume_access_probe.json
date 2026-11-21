@@ -1,0 +1,99 @@
+{
+  "schema": "viksale-resume-access-probe/v1",
+  "stream_id": "main",
+  "job_id": "658074ea08c24d87ae25a641b378a0a9",
+  "created_at_utc": "2026-11-21T11:12:07.167835+00:00",
+  "read_only": true,
+  "source_bytes_exported": false,
+  "source_modified": false,
+  "checks": [
+    {
+      "operation": "list",
+      "path": "",
+      "requested_limit": 5000,
+      "result": {
+        "ok": false,
+        "status": 400,
+        "truncated": false,
+        "body_ok": false,
+        "body_keys": [
+          "ok",
+          "outcome",
+          "request_id",
+          "message",
+          "site_files_api",
+          "site_files_api_version",
+          "handler_version",
+          "error_code"
+        ]
+      }
+    },
+    {
+      "operation": "list",
+      "path": "assets/auth-original",
+      "requested_limit": 5000,
+      "error": {
+        "type": "SbxError",
+        "category": "operation_denied_or_unavailable"
+      }
+    },
+    {
+      "operation": "list",
+      "path": "lib/auth",
+      "requested_limit": 5000,
+      "error": {
+        "type": "SbxError",
+        "category": "operation_denied_or_unavailable"
+      }
+    },
+    {
+      "operation": "list",
+      "path": "content/veh",
+      "requested_limit": 5000,
+      "result": {
+        "ok": false,
+        "status": 400,
+        "truncated": false,
+        "body_ok": false,
+        "body_keys": [
+          "ok",
+          "outcome",
+          "request_id",
+          "message",
+          "site_files_api",
+          "site_files_api_version",
+          "handler_version",
+          "error_code"
+        ]
+      }
+    },
+    {
+      "operation": "stat_and_read",
+      "path": "templates/auth-original-page.php",
+      "error": {
+        "type": "SbxError",
+        "category": "operation_denied_or_unavailable"
+      }
+    }
+  ],
+  "status": "completed",
+  "files_public_methods": [
+    "copy",
+    "delete",
+    "list",
+    "mkdir",
+    "move",
+    "ping",
+    "read_bytes",
+    "read_text",
+    "rmdir",
+    "stat",
+    "write"
+  ],
+  "method_signatures": {
+    "list": "(path='', limit=200)",
+    "stat": "(path)",
+    "read_bytes": "(path, offset=0, limit=98304)"
+  },
+  "list_method_shape": "def list(self, path='<text>', limit=200):\n    return self._call({'op': 'list', 'path': self._path(path, allow_root=True), 'limit': int(limit)})"
+}
