@@ -1,0 +1,560 @@
+/* ВикСейл — пакет 65, раздел «Модерация → Затирка номеров» (модуль vs-dash-plates.js для дашборда 59, 17.10.2026; v3 — 18.10.2026: живые цифры, состояние ботов,
+   график 24 ч, «Закрыто верно», горячие клавиши модератора; утверждено Игорем). v4 — 19.10.2026 (пакет 68 v4): вкладка «Контроль и реклама» —
+   «Контролёр чистоты» и «Детектор текста и рекламы» (карточки ботов, выключатели с «?» и «Подробнее», живые цифры), виды рамок «Телефон / ссылка / QR» и «Водяной знак».
+   Подключается ПОСЛЕ vs-dash.min.js, регистрируется через VSDashPlugins (VSDash.screen/ui не переопределяет). Экран 'plates'.
+   Данные — API /api/v7/admin/plates (api/v7/admin-plates.php). Вывод — только textContent (без innerHTML и eval).
+   Смотрят: Владелец, Администратор, Модератор (очередь, ручная доводка рамки, «до/после»); Бухгалтер — «Провайдеры и ключи», статистика, журнал (фото не видит).
+   «До» (исходник с номером) — по умолчанию РАЗМЫТ на сервере; чёткий — только кнопкой, каждый показ пишется в журнал.
+   Ключи сервисов меняют ТОЛЬКО Владелец и Бухгалтер (код из письма). Рублей в разделе нет — только число запросов; расход — «Финансы → Затирка номеров». */
+(function () {
+  'use strict';
+  function plug(VD) {
+  if (!VD || !VD.ui || !(VD.registerScreen || VD.screen)) return;
+  var U = VD.ui, h = U.h, add = U.add, clear = U.clear, q = U.q, tabs = U.tabs, tile = U.tile, card = U.card, btn = U.btn, field = U.field, input = U.input,
+    select = U.select, loading = U.loading, errorBox = U.errorBox, dialog = U.dialog, req = U.req, qs = U.qs, table = U.table, sw = U.sw;
+  var D = document, root = D.querySelector('[data-vd-root]');
+  var toast = U.toast || VD.toast || function () {};
+  var API = (root && root.getAttribute('data-plates-api')) || '/api/v7/admin/plates';
+  var ROLE = VD.role || (root && root.getAttribute('data-role')) || 'owner', DEMO = !!VD.demo || !!(root && root.hasAttribute('data-demo'));
+  var OWNER = ROLE === 'owner', EDIT = OWNER || ROLE === 'admin', MOD = EDIT || ROLE === 'moderator', KEYS = OWNER || ROLE === 'accountant';
+  var HELPS = (root && root.getAttribute('data-plates-help')) || (DEMO ? 'help-plates.html' : '/admin2/help/plates.html');
+  var ST = { new: ['wait', 'в очереди'], work: ['wait', 'обрабатывается'], check: ['wait', 'перепроверка («Затирка-2»)'], review: ['wait', 'ждёт модератора'], done: ['on', 'готово'], rejected: ['bad', 'отклонено'], error: ['bad', 'ошибка'] };
+  var ACT = { reveal: 'показан исходник', manual_apply: 'закрыто вручную', no_plate: 'номера нет', reject: 'фото отклонено', rerun: 'возвращено боту', flag: 'выключатель', num: 'число',
+    prov: 'назначен сервис', key_save: 'ключ сохранён', key_toggle: 'ключ включён/выключен', key_del: 'ключ удалён', key_test: 'проверка ключа', run_now: 'запуск бота', backfill_reset: 'догон — сначала',
+    audit_fix: 'дотёрто контролем', to_review: 'передано модератору', done: 'готово', dup: 'дубль фото — рамки из прошлой обработки', auto_thread: 'добавлен бот (большая очередь)', tune: 'самонастройка порогов' };
+  var WHO = { owner: 'Владелец', admin: 'Администратор', moderator: 'Модератор', accountant: 'Бухгалтер', bot: 'бот', editor: 'Редактор', support: 'Поддержка' };
+  var BOTT = { plates_new: 'Затирка-1', plates_new_2: 'Затирка-1 (поток 2)', plates_new_3: 'Затирка-1 (поток 3)', plates_new_4: 'Затирка-1 (поток 4)', plates_check: 'Затирка-2', plates_purge: 'Удаление исходников', plates_purge_full: 'Удаление исходников (полное)', plates_report: 'Сводка' };
+  function actT(r) { return ACT[r.act] || r.act; } function whoT(r) { return WHO[r.role] || r.role; }
+  var KIND = [['plate', 'Номер'], ['vin', 'VIN / текст'], ['face', 'Лицо (размыть)'], ['ad', 'QR / вывеска (плашка)'], ['adblur', 'Телефон / ссылка (размыть строку)']];
+  var HT = {
+    pl_sum: ['Затирка номеров', 'Боты сами находят госномера на фото машин (в любом ракурсе, несколько машин, мото, прицепы, номер за стеклом) и закрывают их белой плашкой с логотипом ВикСейл по перспективе. Фото публикуется только после обработки, исходник с номером удаляется. Кнопки у продавца нет.'],
+    pl_queue: ['Очередь', 'Фото, которые бот не смог закрыть уверенно: сервис сомневается, номер грязный, на главном фото машина без найденного номера, нет ключа сервиса. Объявление ждёт, пока вы не решите. Исходник хранится не дольше срока (по умолчанию 48 часов).'],
+    pl_before: ['«До» — исходник', 'По умолчанию показан размытым: видно, где номер, но цифры не читаются. Кнопка «Показать исходник» открывает чёткое фото — это записывается в журнал (кто и когда). Не сохраняйте и не пересылайте его.'],
+    pl_after: ['«После» — как увидят покупатели', 'Плашка ВикСейл по перспективе на месте каждого отмеченного номера, края мягкие. Так фото уйдёт на сайт после вашего решения.'],
+    pl_edit: ['Ручная доводка рамки', 'Тяните углы рамки к углам номера (4 точки — под любым углом). «Добавить рамку» — если бот пропустил номер. Тип «Лицо» размывает, а не закрывает плашкой. Стрелки на клавиатуре двигают выбранную рамку.'],
+    pl_prov: ['Сервисы распознавания', 'На хостинге «только PHP» нейросеть не запускается, поэтому номера находит внешний российский сервис по ключу: основной, запасной (второе мнение для спорных) и детектор текста (VIN, номер на табличке за стеклом). Без ключа все фото авто уходят модератору до публикации — с номерами на сайт ничего не попадает.'],
+    pl_roles: ['Кто чем работает', 'Основной — первым смотрит каждое фото. Запасной — «Затирка-2»: спорные фото и контрольная проверка готовых. Текст — второй проход для VIN и табличек. Лица — только если включена опция «Лица».'],
+    pl_key: ['Ключ сервиса', 'Хранится зашифрованным, в админке — только маска. Вставляют и меняют Владелец и Бухгалтер, с кодом из письма. «Проверить» шлёт сервису тестовую картинку без персональных данных.'],
+    pl_limit: ['Предохранитель расходов', 'Не больше стольких запросов к сервисам в сутки (все сервисы вместе). Достигли — новые фото ждут следующих суток или модератора, Владельцу — тревога. Рубли за запросы — в «Финансах».'],
+    pl_flags: ['Выключатели', 'У каждого — для чего он, что будет при включении и выключении и кого касается. Главный выключатель и «все категории» меняет только Владелец с кодом из письма.'],
+    pl_nums: ['Числа', 'Порции и потоки ботов (нагрузка на хостинг), порог уверенности, сроки хранения исходника, предохранитель расходов.'],
+    pl_stats: ['Статистика', 'Сколько фото за 14 дней, сколько номеров закрыто, сколько вручную, почему фото уходили модератору, сколько запросов к каждому сервису, когда работали боты.'],
+    pl_log: ['Журнал', 'Каждое действие людей (показ исходника, ручная рамка, выключатели, ключи) и каждый запуск ботов. Без персональных данных — только номер задания.'],
+    pl_live: ['Живые цифры', 'Обновляются сами каждые 12 секунд лёгким запросом (только числа, без фото). «В очереди» — новые и перепроверка; «Обработано» — за минуту, час и сутки; «Закрыто автоматически» — доля фото без модератора за сутки; «Ошибки» — сбойные фото и запуски ботов за сутки.'],
+    pl_bots: ['Боты-обработчики', 'Сколько копий «Затирки-1» работают сразу (1–4, число «Параллельных потоков»). При большой очереди бот сам добавляет ещё 1–2 потока (выключатель «Сам добавлять бота» и порог). Каждое фото блокируется одним ботом — двойной обработки нет. «Работает» — запуск идёт сейчас, «ждёт» — прошлый запуск прошёл, ждёт следующей минуты, «упал» — ошибка или завис (тревога через диспетчер 62).'],
+    pl_mode: ['Режим проверки', '«0 пропусков молча» (по умолчанию): всё, в чём бот хоть немного сомневается, идёт модератору ДО публикации. «Меньше модератору»: мягкие сомнения (блик у края, плашку расширяли 2 раза) проходят сами, если серверная проверка краёв чистая. Переключается в «Выключатели».'],
+    pl_keys: ['Горячие клавиши модератора', 'Enter — «Закрыто верно» (или «Закрыть отмеченное», если вы поправили рамки); E — выбрать рамку и править стрелками; Delete — удалить выбранную рамку; R — отклонить фото; N — следующее фото в очереди; ? — эта подсказка. В полях ввода клавиши не работают.'],
+    pl_guard: ['Контроль и реклама', 'Два новых бота пакета 68 v4. «Контролёр чистоты» — вторая, независимая пара глаз: после затирки другим способом проверяет готовое фото. «Детектор текста и рекламы» — на фото любых категорий находит телефоны, ссылки, ники, QR-коды, водяные знаки чужих магазинов, вывески поверх товара.'],
+    pl_ctl: ['Контролёр чистоты', 'Не знает, как работал бот номеров. Берёт готовое фото и исходник: цвет поля знака «разливается» от середины плашки — вышел за край, значит знак закрыт не весь; знаки внутри плашки слишком мелкие — плашка закрыла лишнее; штрихи знака сразу за краем (по каждому цвету отдельно, в двух масштабах, в координатах самой плашки); весь кадр заново — текст и QR. Сомнение — фото модератору до публикации, место подсвечено.'],
+    pl_text: ['Детектор текста и рекламы', 'Ищет строки текста (знаки одной высоты цепочкой, под углом до ±40°, тёмное на светлом и наоборот, в цвете) и QR по трём «глазкам». Телефон, ссылку, ник, QR закрывает плашкой ВикСейл; водяной знак — предлагает размыть; обычную короткую надпись на товаре (марка, модель, надпись на одежде) не трогает; длинный или непонятный текст — модератору. Букв не читает (это не распознавание текста).'],
+    pl_ocr: ['Нейросеть номеров и распознавание букв (v5)', 'Нейросеть номеров (MIT) и tesseract.js 7.0.0 (Apache 2.0) — файлы на нашем сайте, работают в браузере продавца только на шаге фото. Номер — плашка ровно по 4 углам; телефон/ссылка/ник — лёгкое размытие только строки; QR — маленькая плашка; чужой водяной знак — модератору. Распознанный текст никуда не уходит. Сервер подсказке не верит: ищет сам и проверяет каждую рамку.'],
+    pl_glive: ['Живые цифры текста и контроля', 'Обновляются раз в 15 секунд, только числа. За сутки: сколько фото проверено на текст, сколько нашлось телефонов, ссылок, QR и водяных знаков, сколько готовых фото проверил контролёр и в скольких он засомневался (по видам сомнений).'],
+    pl_backfill: ['Догон старых фото', 'Фото авто, опубликованные до установки пакета, «Затирка-2» обрабатывает порциями (ночью — вдвое больше). Старый файл заменяется фото с плашкой.']
+  };
+  Object.keys(HT).forEach(function (k) { if (U.HINTS) U.HINTS[k] = HT[k]; });
+  function qa(k) { var b = q(k); b.setAttribute('data-help', HELPS + '#' + k); return b; }
+  function fixQ(box) { [].forEach.call(box.querySelectorAll('.vd-q'), function (b) { var k = b.getAttribute('data-q'); if (HT[k]) b.setAttribute('data-help', HELPS + '#' + k); }); }
+
+  if (!D.getElementById('vdpCss')) {
+    var css = D.createElement('style'); css.id = 'vdpCss';
+    css.textContent = '.vdp-fl{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-bottom:12px}.vdp-fl .vd-field{min-width:150px;flex:1 1 160px}'
+      + '.vdp-list{display:flex;flex-direction:column;gap:8px}.vdp-row{display:grid;grid-template-columns:96px 1fr auto;gap:10px 14px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--s1)}'
+      + '.vdp-row__ph{width:96px;height:64px;border-radius:8px;object-fit:cover;background:var(--s2);display:block}.vdp-row__t{font-weight:600;line-height:1.35;overflow-wrap:anywhere}'
+      + '.vdp-row__s{color:var(--tx2);font-size:13px;margin-top:3px;line-height:1.45;overflow-wrap:anywhere}.vdp-acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}'
+      + '.vdp-ba{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}.vdp-pane{border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--s0,var(--s1));min-width:0}'
+      + '.vdp-pane__h{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-weight:600;margin:0 0 8px}.vdp-stage{position:relative;width:100%;border-radius:8px;overflow:hidden;background:#111;touch-action:none}'
+      + '.vdp-stage img{display:block;width:100%;height:100%;object-fit:fill;user-select:none;-webkit-user-drag:none}.vdp-stage svg{position:absolute;inset:0;width:100%;height:100%}'
+      + '.vdp-q{fill:rgba(90,200,140,.18);stroke:#3DDC97;stroke-width:3;vector-effect:non-scaling-stroke;cursor:move}.vdp-q.is-face{fill:rgba(169,159,255,.2);stroke:#A99FFF}.vdp-q.is-vin{fill:rgba(241,201,138,.2);stroke:#F1C98A}'
+      + '.vdp-q.is-sel{stroke:#fff;stroke-dasharray:6 4}.vdp-h{fill:#fff;stroke:#1B1C33;stroke-width:2;vector-effect:non-scaling-stroke;cursor:grab}'
+      + '.vdp-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}.vdp-tools .vd-sel{width:auto;min-width:150px}'
+      + '.vdp-note{padding:10px 14px;border-radius:10px;background:var(--s2);color:var(--tx);font-size:14px;line-height:1.5;margin:0 0 12px}.vdp-note--bad{border-left:4px solid var(--bad)}.vdp-note--ok{border-left:4px solid var(--ok-tx,#1f7a4d)}'
+      + '.vdp-kv{display:grid;grid-template-columns:max-content 1fr;gap:4px 12px;font-size:13.5px;margin:8px 0}.vdp-kv b{color:var(--tx2);font-weight:600}.vdp-kv span{overflow-wrap:anywhere;min-width:0}'
+      + '.vdp-flag{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--s1);display:grid;grid-template-columns:1fr auto;gap:6px 14px;margin-bottom:8px}.vdp-flag__t{font-weight:600}'
+      + '.vdp-flag__w{font-size:13.5px;color:var(--tx2);line-height:1.45}.vdp-flag__d{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-size:12.5px;color:var(--tx2)}'
+      + '.vdp-flag__d span{background:var(--s2);border-radius:8px;padding:6px 8px;line-height:1.4}.vdp-flag__d b{display:block;color:var(--tx);font-weight:600;margin-bottom:2px}.vdp-lock{font-size:12px;color:var(--mute)}'
+      + '.vdp-prov{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--s1);margin-bottom:10px}.vdp-prov__h{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}'
+      + '.vdp-prov__t{font-weight:600}.vdp-prov p{margin:6px 0 0;font-size:13.5px;color:var(--tx2);line-height:1.45}.vdp-roles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}'
+      + '.vdp-bars{display:flex;align-items:flex-end;gap:4px;height:96px;padding:6px 0}.vdp-bar{flex:1;background:var(--acc);opacity:.85;border-radius:4px 4px 0 0;position:relative;min-height:2px}'
+      + '.vdp-bar i{position:absolute;left:0;right:0;bottom:0;background:var(--wait-tx,#b7791f);border-radius:4px 4px 0 0}.vdp-days{display:flex;gap:4px;font-size:11px;color:var(--mute)}.vdp-days span{flex:1;text-align:center;overflow:hidden}'
+      + '.vdp-sec{margin:14px 0 6px;font-size:15px}.vdp-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--tx2)}.vdp-legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}'
+      + '.vdp-live{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--s1);margin-bottom:14px}.vdp-live__h{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px;font-weight:600}'
+      + '.vdp-live__at{font-weight:400;font-size:12.5px;color:var(--mute)}.vdp-lt{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}.vdp-lt div{background:var(--s2);border-radius:10px;padding:8px 10px;min-width:0}'
+      + '.vdp-lt b{display:block;font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.25}.vdp-lt span{display:block;font-size:12.5px;color:var(--tx2);line-height:1.35;overflow-wrap:anywhere}'
+      + '.vdp-ch{display:flex;align-items:flex-end;gap:3px;height:70px;margin-top:10px}.vdp-ch i{flex:1;background:var(--acc);opacity:.8;border-radius:3px 3px 0 0;min-height:2px;position:relative}.vdp-ch i b{position:absolute;left:0;right:0;bottom:0;background:var(--wait-tx,#b7791f);border-radius:3px 3px 0 0}'
+      + '.vdp-chx{display:flex;gap:3px;font-size:10.5px;color:var(--mute)}.vdp-chx span{flex:1;text-align:center;overflow:hidden}.vdp-bots{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.vdp-bots span{font-size:12.5px}'
+      + '.vdp-q.is-ad{fill:rgba(244,169,163,.22);stroke:#F4A9A3}.vdp-q.is-adblur{fill:rgba(111,183,255,.2);stroke:#6FB7FF;stroke-dasharray:8 5}'
+      + '.vdp-bots3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}.vdp-bot{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--s1);min-width:0}'
+      + '.vdp-bot__h{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-weight:600;margin-bottom:6px}.vdp-bot p{margin:0;font-size:13.5px;color:var(--tx2);line-height:1.45}'
+      + '.vdp-more{font-size:12.5px;color:var(--acc);text-decoration:underline;cursor:pointer;margin-left:4px}@media (max-width:900px){.vdp-bots3{grid-template-columns:1fr}}'
+      + '.vdp-kb{font:600 11px/1 system-ui,sans-serif;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:2px 5px;margin-left:6px;color:var(--tx2)}'
+      + '@media (max-width:1100px){.vdp-lt{grid-template-columns:repeat(3,minmax(0,1fr))}}@media (max-width:520px){.vdp-lt{grid-template-columns:repeat(2,minmax(0,1fr))}}'
+      + '@media (max-width:900px){.vdp-ba{grid-template-columns:1fr}.vdp-roles{grid-template-columns:1fr}}'
+      + '@media (max-width:640px){.vdp-row{grid-template-columns:72px 1fr}.vdp-row__ph{width:72px;height:50px}.vdp-acts{grid-column:1/-1;justify-content:flex-start}.vdp-fl .vd-field{flex-basis:100%}.vdp-kv{grid-template-columns:1fr}'
+      + '.vdp-flag{grid-template-columns:1fr}.vdp-flag__d{grid-template-columns:1fr}.vdp-tools .vd-btn,.vdp-tools .vd-sel{flex:1 1 100%}}';
+    D.head.appendChild(css);
+  }
+  function get(a, p) { return req(API + '?action=' + encodeURIComponent(a) + (p ? '&' + qs(p) : '')); }
+  function post(a, body) {
+    return req(API + '?action=' + encodeURIComponent(a), { method: 'POST', body: body || {} }).catch(function (e) {
+      if (e.code !== 'CONFIRM_REQUIRED' || !U.codeDialog) throw e;
+      return new Promise(function (ok, no) { U.codeDialog('confirm', function () { post(a, body).then(ok, no); }); });
+    });
+  }
+  function fail(e) { toast(e && e.message ? e.message : 'Не получилось. Попробуйте ещё раз'); }
+  function num(v) { return v == null ? '—' : Number(v).toLocaleString('ru-RU'); }
+  function st(k) { var s = ST[k] || ['off', k]; return U.status ? U.status(s[0], s[1]) : h('span', { text: s[1] }); }
+  function sec(t) { return h('h3.vdp-sec', { text: t }); }
+  /** Картинка задания: в демо — готовые файлы, на сайте — через fetch (cookie, без кэша) → blob. */
+  var URLS = [];
+  function img(el, id, kind) {
+    if (DEMO && window.VSD_PLATES_IMG) { el.src = window.VSD_PLATES_IMG(id, kind); return Promise.resolve(); }
+    return fetch(API + '?action=img&' + qs({ id: id, kind: kind }), { credentials: 'same-origin', cache: 'no-store' }).then(function (r) {
+      if (!r.ok) return r.json().catch(function () { return {}; }).then(function (j) { throw new Error((j.error && j.error.message) || 'Картинка недоступна'); });
+      return r.blob();
+    }).then(function (b) { var u = URL.createObjectURL(b); URLS.push(u); el.src = u; });
+  }
+  function freeUrls() { URLS.splice(0).forEach(function (u) { try { URL.revokeObjectURL(u); } catch (e) { /* уже освобождён */ } }); }
+
+  var S = { tab: 'sum', q: { status: 'review', src: '', page: 1 }, job: 0 };
+  var ALL = [['sum', 'Сводка'], ['queue', 'Очередь'], ['guard', 'Контроль и реклама'], ['prov', 'Провайдеры и ключи'], ['flags', 'Выключатели'], ['stats', 'Статистика'], ['log', 'Журнал']];
+  function list() {
+    if (ROLE === 'accountant') return ALL.filter(function (x) { return ['sum', 'guard', 'prov', 'stats', 'log'].indexOf(x[0]) > -1; });
+    if (ROLE === 'moderator') return ALL.filter(function (x) { return ['sum', 'queue', 'guard', 'flags', 'stats', 'log'].indexOf(x[0]) > -1; });
+    return ALL;
+  }
+
+  function screen(box, opt) {
+    clear(box); freeUrls();
+    if (['owner', 'admin', 'moderator', 'accountant'].indexOf(ROLE) < 0) { box.appendChild(h('div.vd-note.vd-note--info', { text: 'Раздел «Затирка номеров» видят Владелец, Администратор, Модератор и Бухгалтер.' })); return; }
+    var P = new URLSearchParams(location.search), L = list(), t0 = P.get('tab');
+    if (t0 && L.some(function (x) { return x[0] === t0; })) S.tab = t0;
+    if (P.get('job') && MOD) { S.tab = 'queue'; S.job = +P.get('job') || 0; }
+    if (L.every(function (x) { return x[0] !== S.tab; })) S.tab = 'sum';
+    if (opt && opt.ad && MOD && L.some(function (x) { return x[0] === 'queue'; })) { S.tab = 'queue'; S.job = 0; S.q = { status: 'all', src: '', ad: String(opt.ad).replace(/[^0-9A-Za-z_-]/g, '').slice(0, 24), page: 1 }; }   // 17.10 связи: из карточки объявления
+    if (opt && opt.ad && MOD && L.some(function (x) { return x[0] === 'queue'; })) { S.tab = 'queue'; S.job = 0; S.q = { status: 'all', src: '', ad: String(opt.ad).replace(/[^0-9A-Za-z_-]/g, '').slice(0, 24), page: 1 }; }   // 17.10 связи: из карточки объявления
+    var tb = h('div'), body = h('div');
+    add(box, [card('Затирка номеров и рекламы на фото', [h('p.vd-tx2', { text: 'Госномера на фото машин, а на фото любых категорий — телефоны, ссылки, QR-коды и водяные знаки чужих магазинов закрываются автоматически плашкой ВикСейл; «Контролёр чистоты» перепроверяет готовое фото. Фото публикуется только после обработки; исходник удаляется. Здесь — очередь спорных фото, боты, сервисы, выключатели и статистика.' })], { q: 'pl_sum' }), tb, body]);
+    fixQ(box);
+    tb.appendChild(tabs(L, S.tab, function (t) { S.tab = t; S.job = 0; draw(); }, 'Разделы затирки номеров'));
+    function draw() {
+      [].forEach.call(tb.querySelectorAll('[role=tab]'), function (x) { x.setAttribute('aria-selected', x.getAttribute('data-tab') === S.tab ? 'true' : 'false'); });
+      clear(body); freeUrls(); if (S.liveT) { clearInterval(S.liveT); S.liveT = 0; } if (S.keyH) { D.removeEventListener('keydown', S.keyH); S.keyH = null; }
+      if (S.tab === 'queue' && S.job) { jobCard(body, S.job); return; }
+      ({ sum: summary, queue: queue, guard: guard, prov: providers, flags: flags, stats: stats, log: journal })[S.tab](body);
+      fixQ(body);
+    }
+    S.go = function (t, f) { S.tab = t; S.job = 0; if (f) f(); draw(); };
+    S.open = function (id) { S.tab = 'queue'; S.job = id; draw(); try { body.scrollIntoView({ block: 'start' }); } catch (e) { /* старый браузер */ } };
+    draw();
+  }
+
+  /* ---------- v3: живые цифры (раз в 12 с, только числа) ---------- */
+  var BST = { run: ['on', 'работает'], wait: ['off', 'ждёт'], down: ['bad', 'упал'] };
+  function live(box) {
+    var wrap = h('section.vdp-live', { 'aria-label': 'Живые цифры затирки' }), at = h('span.vdp-live__at', { 'aria-live': 'off' }), lt = h('div.vdp-lt'), meta = h('p.vd-help', { style: 'margin:8px 0 0' }),
+      ch = h('div.vdp-ch', { role: 'img' }), chx = h('div.vdp-chx'), bots = h('div.vdp-bots');
+    add(wrap, [h('div.vdp-live__h', null, ['Сейчас', qa('pl_live'), h('span.vd-sp'), at]), lt, meta, ch, chx, h('p.vd-help', { style: 'margin:4px 0 0', text: 'Фото за 24 часа по часам (МСК); тёмная часть — решено модератором.' }), bots]);
+    box.appendChild(wrap);
+    function tileL(v, t) { return h('div', null, [h('b', { text: v }), h('span', { text: t })]); }
+    function load() {
+      if (!D.body.contains(wrap)) { if (S.liveT) { clearInterval(S.liveT); S.liveT = 0; } return; }
+      if (D.hidden) return;                                                                   // вкладка в фоне — не нагружаем сервер
+      get('live').then(function (j) {
+        clear(lt); clear(ch); clear(chx); clear(bots);
+        add(lt, [tileL(num(j.queue), 'в очереди' + (j.work ? ' · в работе ' + j.work : '') + (j.oldest_min ? ' · ждёт до ' + j.oldest_min + ' мин' : '')),
+          tileL(num(j.per_min) + ' / ' + num(j.per_hour), 'обработано за минуту / час (за сутки ' + num(j.per_day) + ')'),
+          tileL(j.avg_ms ? (j.avg_ms / 1000).toFixed(1).replace('.', ',') + ' с' : '—', 'среднее время на фото'),
+          tileL(num(j.review), 'у модератора'), tileL(j.auto_pct == null ? '—' : String(j.auto_pct).replace('.', ',') + ' %', 'закрыто автоматически за сутки'),
+          tileL(num(j.errors), 'ошибки за сутки')]);
+        meta.textContent = 'Ботов-обработчиков сейчас: ' + j.threads + ' (настройка ' + j.threads_set + (j.auto ? ', при большой очереди добавляются сами' : '') + '). Режим: '
+          + (j.mode === 'less' ? '«меньше модератору».' : '«0 пропусков молча» — всё спорное идёт модератору до публикации.');
+        meta.appendChild(qa('pl_mode'));
+        var mx = Math.max.apply(null, [1].concat(j.chart.map(function (c) { return c.n; })));
+        ch.setAttribute('aria-label', 'Фото по часам за 24 часа, всего ' + j.chart.reduce(function (s, c) { return s + c.n; }, 0));
+        j.chart.forEach(function (c, i) {
+          var b = h('i', { style: 'height:' + Math.max(2, Math.round(c.n / mx * 100)) + '%', title: c.h + ':00 — фото ' + c.n + ', модератор ' + c.man }); b.appendChild(h('b', { style: 'height:' + (c.n ? Math.round(c.man / c.n * 100) : 0) + '%' }));
+          ch.appendChild(b); chx.appendChild(h('span', { text: i % 3 === 0 ? c.h : '' }));
+        });
+        j.bots.forEach(function (b) { var s2 = BST[b.state] || BST.wait; bots.appendChild(h('span', { title: b.note || '' }, [U.status ? U.status(s2[0], (BOTT[b.bot] || b.bot) + ': ' + s2[1] + ' · ' + b.at) : (BOTT[b.bot] || b.bot) + ': ' + s2[1]])); });
+        if (!j.bots.length) bots.appendChild(h('span.vd-mute', { text: 'Боты ещё не запускались.' }));
+        bots.appendChild(qa('pl_bots'));
+        at.textContent = 'обновлено ' + j.at;
+      }).catch(function () { at.textContent = 'нет связи — повторю через 12 с'; });
+    }
+    load(); if (S.liveT) clearInterval(S.liveT); S.liveT = setInterval(load, 12000);
+  }
+
+  /* ---------- сводка ---------- */
+  function summary(box) {
+    live(box);
+    var tl = h('div.vd-tiles'), out = h('div'); add(box, [tl, out]); loading(out);
+    get('summary').then(function (j) {
+      clear(out);
+      var Q = j.queue, Dy = j.day, t = [];
+      if (MOD) t.push(
+        tile('Ждут модератора', num(Q.review), Q.oldest ? 'самое старое — ' + Q.oldest : 'очередь пуста', { tone: Q.review > 20 ? 'bad' : (Q.review ? 'wait' : 'ok'), badge: Q.review, go: function () { S.go('queue', function () { S.q = { status: 'review', src: '', page: 1 }; }); } }),
+        tile('Обрабатываются', num(Q.new + Q.check), 'новые ' + Q.new + ' · перепроверка ' + Q.check, { tone: (Q.new + Q.check) > 200 ? 'wait' : '', go: function () { S.go('queue', function () { S.q = { status: 'new', src: '', page: 1 }; }); } }));
+      t.push(
+        tile('Фото за сутки', num(Dy.n), 'готово ' + num(Dy.done) + ' · вручную ' + num(Dy.manual), { go: function () { S.go('stats'); } }),
+        tile('Номеров закрыто за сутки', num(Dy.plates), 'плашка ВикСейл по перспективе', { go: function () { S.go('stats'); } }),
+        tile('Основной сервис', j.prov.main.ready ? 'подключён' : 'нет ключа', j.prov.main.t, { tone: j.prov.main.ready ? 'ok' : 'bad', go: (EDIT || KEYS) ? function () { S.go('prov'); } : null }),
+        tile('Запасной сервис', j.prov.reserve.ready ? 'подключён' : 'нет ключа', j.prov.reserve.t, { tone: j.prov.reserve.ready ? 'ok' : 'wait', go: (EDIT || KEYS) ? function () { S.go('prov'); } : null }));
+      add(tl, t);
+      if (!j.on) out.appendChild(h('p.vdp-note.vdp-note--bad', { text: 'Автозатирка выключена: все фото авто идут модератору до публикации (номера на сайт не попадают, но объявления ждут дольше).' }));
+      if (j.no_key) out.appendChild(h('p.vdp-note.vdp-note--bad', null, ['Нет ни одного ключа сервиса распознавания — все фото авто ждут модератора, объявления не публикуются, пока он не закроет номер вручную. ', (EDIT || KEYS) ? btn('Подключить сервис', function () { S.go('prov'); }, '.vd-btn--sm.vd-btn--main', 'key') : null]));
+      if (j.day_left <= 0) out.appendChild(h('p.vdp-note.vdp-note--bad', { text: 'Суточный предохранитель расходов исчерпан — новые фото ждут следующих суток или модератора.' }));
+      var bf = j.backfill || {};
+      out.appendChild(h('p.vd-help', null, ['Догон старых фото: ' + (bf.on ? (bf.done_at && bf.done_at !== '—' ? 'завершён ' + bf.done_at : 'идёт порциями') : 'выключен') + '. ', qa('pl_backfill')]));
+      if (EDIT) out.appendChild(h('p.vd-help', { text: 'Сервер: ' + (j.imagick || '') + '.' }));
+      out.appendChild(h('p.vd-help', { text: 'Сводка уходит главному боту каждое утро в 07:50 (в письмо 08:00). Персональных данных и рублей в сводке нет; расход на сервисы — «Финансы → Затирка номеров».' }));
+    }).catch(function (e) { errorBox(out, e, function () { summary(clear(box)); }); });
+  }
+
+  /* ---------- очередь ---------- */
+  function queue(box) {
+    if (!MOD) { box.appendChild(h('p.vd-help', { text: 'Очередь видят Владелец, Администратор и Модератор.' })); return; }
+    var fs = select([['all', 'Все состояния'], ['review', 'Ждут модератора'], ['check', 'Перепроверка'], ['new', 'В очереди у бота'], ['done', 'Готово'], ['rejected', 'Отклонено'], ['error', 'Ошибки']], S.q.status, { 'aria-label': 'Состояние' });
+    var fsrc = select([['', 'Все источники'], ['ad', 'Объявления'], ['biz', 'Бизнес-кабинеты'], ['shop', 'Магазин'], ['cover', 'Обложки роликов'], ['backfill', 'Догон старых'], ['recheck', 'Жалобы «виден номер»']], S.q.src, { 'aria-label': 'Источник' });
+    fs.addEventListener('change', function () { S.q.status = fs.value; S.q.page = 1; load(); });
+    fsrc.addEventListener('change', function () { S.q.src = fsrc.value; S.q.page = 1; load(); });
+    var lst = h('div.vdp-list'), more = h('div');
+    var adNote = S.q.ad ? h('div.vd-note.vd-note--info', { style: 'margin:8px 0' }, [h('span', { style: 'flex:1', text: 'Только фото объявления № ' + S.q.ad + ' (переход из карточки объявления).' }), btn('Вся очередь', function () { delete S.q.ad; S.q.status = 'review'; S.q.page = 1; S.go('queue'); }, '.vd-btn--sm.vd-btn--ghost')]) : null;
+    add(box, [card('Очередь фото', [h('div.vdp-fl', null, [field('Состояние', fs), field('Источник', fsrc)]), adNote, lst, more], { q: 'pl_queue' })]);
+    function load() {
+      loading(lst); clear(more);
+      get('queue', S.q).then(function (j) {
+        clear(lst);
+        if (!j.rows.length) { lst.appendChild(h('p.vd-mute', { text: S.q.ad ? 'У этого объявления нет фото в очереди затирки: номеров не нашлось или всё уже закрыто.' : S.q.status === 'review' ? 'Спорных фото нет — бот справляется сам.' : 'Ничего не найдено по фильтрам.' })); return; }
+        j.rows.forEach(function (r) {
+          var ph = h('img.vdp-row__ph', { alt: 'Фото №' + r.id + ' (превью с плашками)', loading: 'lazy', decoding: 'async' });
+          if (r.orig) img(ph, r.id, 'prev').catch(function () { ph.removeAttribute('src'); });
+          lst.appendChild(h('div.vdp-row', null, [ph,
+            h('div', null, [h('div.vdp-row__t', null, ['Фото №' + r.id + ' · ' + r.src_t + (r.ad_id ? ' · объявление ' + r.ad_id : '') + (r.slot === 0 ? ' · главное' : ''), ' ', st(r.status)]),
+              h('div.vdp-row__s', { text: (r.reason_t ? 'Почему: ' + r.reason_t + '. ' : '') + 'Номеров найдено: ' + r.plates + (r.conf != null ? ', уверенность ' + r.conf + ' %' : '') + (r.prov ? ' · сервис: ' + r.prov : '') }),
+              h('div.vdp-row__s', { text: 'Загружено ' + r.created + (r.until ? ' · исходник удалится ' + r.until : '') + (r.manual ? ' · закрыто вручную' : '') })]),
+            h('div.vdp-acts', null, [btn(r.status === 'review' ? 'Открыть и решить' : 'Открыть', function () { S.open(r.id); }, r.status === 'review' ? '.vd-btn--sm.vd-btn--main' : '.vd-btn--sm', 'eye')])]));
+        });
+        if (j.more || S.q.page > 1) add(more, h('div.vd-row', { style: 'margin-top:10px;gap:8px' }, [S.q.page > 1 ? btn('‹ Назад', function () { S.q.page--; load(); }, '.vd-btn--sm') : null, j.more ? btn('Дальше ›', function () { S.q.page++; load(); }, '.vd-btn--sm') : null]));
+      }).catch(function (e) { errorBox(lst, e, load); });
+    }
+    load();
+  }
+
+  /* ---------- карточка: до/после и ручная доводка ---------- */
+  function jobCard(box, id) {
+    loading(box);
+    get('job', { id: id }).then(function (j) {
+      clear(box);
+      var back = btn('К очереди', function () { S.go('queue'); }, '.vd-btn--sm', 'left');
+      var areas = (j.areas || []).map(function (a) { return { kind: a.kind, quad: a.quad.map(function (p) { return [p[0], p[1]]; }), conf: a.conf, src: a.src }; });
+      var ratio = (j.h || 2) / (j.w || 3), sel = areas.length ? 0 : -1;
+      var info = h('div.vdp-kv', null, [h('b', { text: 'Источник' }), h('span', { text: j.src_t + (j.ad_id ? ' · объявление ' + j.ad_id : '') + (j.slot === 0 ? ' · главное фото' : '') }),
+        h('b', { text: 'Состояние' }), h('span', null, [st(j.status), j.reason_t ? ' ' + j.reason_t : '']),
+        h('b', { text: 'Найдено' }), h('span', { text: 'рамок ' + areas.length + (j.conf != null ? ', минимальная уверенность ' + j.conf + ' %' : '') + (j.prov ? ' · ' + j.prov : '') }),
+        h('b', { text: 'Исходник' }), h('span', { text: j.orig ? 'в зашифрованном карантине, удалится ' + (j.until || 'по сроку') : 'удалён' })]);
+      add(box, [h('div.vd-row', { style: 'margin-bottom:10px' }, back), card('Фото №' + j.id, [info], { q: 'pl_queue' })]);
+      if (j.guard && j.guard.c === 'doubt') add(box, h('p.vdp-note.vdp-note--bad', null, ['Контролёр чистоты: ' + (j.guard.notes || []).join('; ') + '.', qa('pl_ctl')]));      // 68 v4
+      if (!j.can_decide) {
+        var outImg = h('img', { alt: 'Готовое фото с плашкой', style: 'width:100%;border-radius:8px;display:block' });
+        if (DEMO && window.VSD_PLATES_IMG) outImg.src = window.VSD_PLATES_IMG(j.id, 'out'); else if (j.out) outImg.src = j.out;
+        add(box, card('Как опубликовано', [j.out || DEMO ? outImg : h('p.vd-mute', { text: 'Фото не опубликовано.' }), h('p.vd-help', { style: 'margin-top:8px', text: 'Исходник уже удалён — показать «до» нельзя (так требует закон о персональных данных).' })], { q: 'pl_after' }));
+        logCard(box, j.log); fixQ(box); return;
+      }
+      /* «До»: размыто по умолчанию + редактор рамок; «После»: предпросмотр сервера */
+      var stage = h('div.vdp-stage', { style: 'aspect-ratio:' + (j.w || 3) + '/' + (j.h || 2) });
+      var before = h('img', { alt: 'Исходник (размыт)', draggable: 'false' }); stage.appendChild(before);
+      var NS = 'http://www.w3.org/2000/svg', svg = D.createElementNS(NS, 'svg'), VH = Math.round(1000 * ratio);
+      svg.setAttribute('viewBox', '0 0 1000 ' + VH); svg.setAttribute('preserveAspectRatio', 'none'); svg.setAttribute('aria-label', 'Рамки номеров на фото'); svg.setAttribute('role', 'group');
+      stage.appendChild(svg); stage.tabIndex = 0;
+      var revealed = false;
+      var revealBtn = btn('Показать исходник (запишется в журнал)', function () {
+        dialog('Показать чёткий исходник?', h('p', { text: 'На нём виден номер. Показ запишется в журнал (кто и когда). Не сохраняйте и не пересылайте фото.' }), [{ t: 'Отмена' }, { t: 'Показать', main: true, fn: function () {
+          img(before, j.id, 'orig').then(function () { revealed = true; before.alt = 'Исходник (чётко)'; revealBtn.disabled = true; revealBtn.lastChild.textContent = 'Исходник открыт — записано в журнал'; }).catch(fail);
+        } }]);
+      }, '.vd-btn--sm', 'eye');
+      img(before, j.id, 'blur').catch(fail);
+      var after = h('img', { alt: 'Как увидят покупатели (с плашками)', style: 'width:100%;border-radius:8px;display:block;aspect-ratio:' + (j.w || 3) + '/' + (j.h || 2) + ';background:#111' });
+      img(after, j.id, 'prev').catch(fail);
+      var kindSel = select(KIND, sel > -1 ? areas[sel].kind : 'plate', { 'aria-label': 'Тип выбранной рамки' });
+      kindSel.addEventListener('change', function () { if (sel > -1) { areas[sel].kind = kindSel.value; paint(); } });
+      var cnt = h('span.vd-mute', { 'aria-live': 'polite' });
+      var tools = h('div.vdp-tools', null, [btn('Добавить рамку', function () { areas.push({ kind: 'plate', quad: [[0.4, 0.45], [0.6, 0.45], [0.6, 0.53], [0.4, 0.53]] }); sel = areas.length - 1; paint(); }, '.vd-btn--sm', 'plus'),
+        kindSel, btn('Удалить выбранную', function () { if (sel > -1) { areas.splice(sel, 1); sel = areas.length ? 0 : -1; paint(); } }, '.vd-btn--sm.vd-btn--bad', 'trash'), cnt]);
+      var snap = JSON.stringify(areas.map(function (a) { return [a.kind, a.quad]; }));
+      function changed() { return JSON.stringify(areas.map(function (a) { return [a.kind, a.quad]; })) !== snap; }
+      function next() { get('queue', { status: 'review', page: 1 }).then(function (q2) { var r = (q2.rows || []).filter(function (x) { return x.id !== j.id; })[0]; if (r) S.open(r.id); else { toast('Очередь пуста'); S.go('queue'); } }).catch(fail); }
+      var okBtn = btn('Закрыто верно', function () { if (changed()) decide('apply'); else decide('ok'); }, '.vd-btn--main', 'check');
+      okBtn.appendChild(h('kbd.vdp-kb', { text: 'Enter' }));
+      var acts = h('div.vdp-tools', null, [
+        areas.length ? okBtn : null,
+        btn(areas.length ? 'Закрыть с моими правками' : 'Закрыть отмеченное и опубликовать', function () { decide('apply'); }, areas.length ? '' : '.vd-btn--main', 'pen'),
+        btn('Номера на фото нет', function () { dialog('Номера на фото нет?', h('p', { text: 'Фото опубликуется без плашки' + (areas.length ? ' (отмеченные рамки тоже закроются)' : '') + '. Это решение запишется в журнал.' }), [{ t: 'Отмена' }, { t: 'Да, опубликовать', main: true, fn: function () { decide('apply'); } }]); }, ''),
+        btn('Ещё раз ботом', function () { decide('rerun'); }, '.vd-btn--sm', 'refresh'),
+        btn('Отклонить фото', rejectAsk, '.vd-btn--bad', 'x'),
+        btn('Следующее фото', next, '.vd-btn--sm', 'right'), qa('pl_keys')]);
+      function rejectAsk() { dialog('Отклонить фото?', h('p', { text: 'Фото не опубликуется, исходник удалится. Продавцу придёт: «На фото не удалось надёжно скрыть госномер. Загрузите другое фото».' }), [{ t: 'Отмена' }, { t: 'Отклонить', bad: true, fn: function () { decide('reject'); } }]); }
+      /* горячие клавиши: только пока открыта карточка и фокус не в поле ввода / диалоге */
+      S.keyH = function (e) {
+        if (!D.body.contains(stage)) { D.removeEventListener('keydown', S.keyH); S.keyH = null; return; }
+        var t = e.target, tag = t && t.tagName; if (e.ctrlKey || e.metaKey || e.altKey || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable) || D.querySelector('[role=dialog],dialog[open]')) return;
+        var k = (e.key || '').toLowerCase();
+        if (k === 'enter' && t === stage) { e.preventDefault(); if (areas.length) okBtn.click(); return; }
+        if (k === 'enter' && (!t || t === D.body)) { e.preventDefault(); if (areas.length) okBtn.click(); return; }
+        if (k === 'e' || k === 'у') { e.preventDefault(); if (sel < 0 && areas.length) sel = 0; stage.focus(); paint(); return; }
+        if ((k === 'delete' || k === 'backspace') && t === stage && sel > -1) { e.preventDefault(); areas.splice(sel, 1); sel = areas.length ? 0 : -1; paint(); return; }
+        if (k === 'r' || k === 'к') { e.preventDefault(); rejectAsk(); return; }
+        if (k === 'n' || k === 'т') { e.preventDefault(); next(); return; }
+        if (k === '?' || k === ',') { e.preventDefault(); dialog('Горячие клавиши', h('p', { text: HT.pl_keys[1] }), [{ t: 'Понятно', main: true }]); }
+      };
+      D.addEventListener('keydown', S.keyH);
+      add(box, h('div.vdp-ba', null, [
+        h('section.vdp-pane', { 'aria-label': 'До' }, [h('div.vdp-pane__h', null, ['До — исходник', qa('pl_before'), h('span.vd-sp'), qa('pl_edit')]), stage, h('div.vdp-tools', null, revealBtn), tools,
+          h('div.vdp-legend', null, [h('span', null, [h('i', { style: 'background:#3DDC97' }), 'номер']), h('span', null, [h('i', { style: 'background:#F1C98A' }), 'VIN / текст']), h('span', null, [h('i', { style: 'background:#A99FFF' }), 'лицо — размыть'])])]),
+        h('section.vdp-pane', { 'aria-label': 'После' }, [h('div.vdp-pane__h', null, ['После — как увидят покупатели', qa('pl_after')]), after,
+          h('p.vd-help', { style: 'margin-top:8px', text: 'Предпросмотр по рамкам, которые сохранены сейчас. Ваши правки слева применятся кнопкой «Закрыть отмеченное и опубликовать».' })])]));
+      add(box, card('Решение', [acts, h('p.vd-help', { style: 'margin-top:8px', text: 'Объявление ждёт этого решения. Исходник удалится сразу после решения (или по сроку).' })]));
+      logCard(box, j.log); fixQ(box);
+
+      /* --- редактор рамок: углы тянутся мышью/пальцем, рамка — целиком; стрелки двигают выбранную --- */
+      var drag = null;
+      function pt(e) { var r = svg.getBoundingClientRect(); return [Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), Math.max(0, Math.min(1, (e.clientY - r.top) / r.height))]; }
+      function el(n, a) { var x = D.createElementNS(NS, n); Object.keys(a).forEach(function (k) { x.setAttribute(k, a[k]); }); return x; }
+      function paint() {
+        while (svg.firstChild) svg.removeChild(svg.firstChild);
+        areas.forEach(function (a, i) {
+          var poly = el('polygon', { points: a.quad.map(function (p) { return (p[0] * 1000).toFixed(1) + ',' + (p[1] * VH).toFixed(1); }).join(' '), 'class': 'vdp-q' + (a.kind === 'face' ? ' is-face' : a.kind === 'vin' ? ' is-vin' : a.kind === 'ad' ? ' is-ad' : a.kind === 'adblur' ? ' is-adblur' : '') + (i === sel ? ' is-sel' : '') });
+          var tt = D.createElementNS(NS, 'title'); tt.textContent = (KIND.filter(function (k) { return k[0] === a.kind; })[0] || KIND[0])[1] + (a.conf != null ? ', уверенность ' + a.conf + ' %' : ''); poly.appendChild(tt);
+          poly.addEventListener('pointerdown', function (e) { e.preventDefault(); sel = i; kindSel.value = a.kind; drag = { i: i, c: -1, p: pt(e), q0: a.quad.map(function (p) { return p.slice(); }) }; svg.setPointerCapture && svg.setPointerCapture(e.pointerId); paint(); });
+          svg.appendChild(poly);
+          if (i === sel) a.quad.forEach(function (p, c) {
+            var hd = el('circle', { cx: (p[0] * 1000).toFixed(1), cy: (p[1] * VH).toFixed(1), r: 11, 'class': 'vdp-h' });
+            hd.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); drag = { i: i, c: c }; svg.setPointerCapture && svg.setPointerCapture(e.pointerId); });
+            svg.appendChild(hd);
+          });
+        });
+        cnt.textContent = 'Рамок: ' + areas.length;
+      }
+      svg.addEventListener('pointermove', function (e) {
+        if (!drag) return; var p = pt(e), a = areas[drag.i]; if (!a) return;
+        if (drag.c > -1) a.quad[drag.c] = p;
+        else { var dx = p[0] - drag.p[0], dy = p[1] - drag.p[1]; a.quad = drag.q0.map(function (o) { return [Math.max(0, Math.min(1, o[0] + dx)), Math.max(0, Math.min(1, o[1] + dy))]; }); }
+        paint();
+      });
+      ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { svg.addEventListener(ev, function () { drag = null; }); });
+      stage.addEventListener('keydown', function (e) {
+        if (sel < 0) return; var d = { ArrowLeft: [-0.005, 0], ArrowRight: [0.005, 0], ArrowUp: [0, -0.005], ArrowDown: [0, 0.005] }[e.key]; if (!d) return;
+        e.preventDefault(); areas[sel].quad = areas[sel].quad.map(function (o) { return [Math.max(0, Math.min(1, o[0] + d[0])), Math.max(0, Math.min(1, o[1] + d[1]))]; }); paint();
+      });
+      paint();
+      function decide(act) {
+        post('manual', { id: j.id, act: act, areas: act === 'apply' ? areas.map(function (a) { return { kind: a.kind, quad: a.quad }; }) : [] }).then(function (r) {   // act ok — «закрыто верно» (рамки бота)
+          toast({ done: 'Готово: фото опубликуется с плашкой', rejected: 'Фото отклонено, продавцу отправлена причина', new: 'Фото вернулось боту' }[r.status] || 'Сохранено');
+          if (VD.refreshBadges) VD.refreshBadges();
+          if (act === 'rerun') S.go('queue'); else next();                                        // v3: сразу следующее спорное фото
+        }).catch(fail);
+      }
+      void revealed;
+    }).catch(function (e) { errorBox(box, e, function () { jobCard(clear(box), id); }); });
+  }
+  function logCard(box, log) {
+    if (!log || !log.length) return;
+    add(box, card('История фото', [table([{ t: 'Когда', k: 'at' }, { t: 'Кто', f: whoT }, { t: 'Действие', f: actT }, { t: 'Подробно', k: 'note' }], log)], { q: 'pl_log' }));
+  }
+
+  /* ---------- провайдеры и ключи ---------- */
+  var FIELDS = {
+    yandex_plates: [['api_key', 'API-ключ', 'Yandex Cloud → сервисный аккаунт с ролью ai.vision.user → «Создать API-ключ». Пример: AQVN1x…(40 знаков)', true], ['folder_id', 'Идентификатор каталога', 'Вкладка каталога в консоли. Пример: b1g8a1b2c3d4e5f6g7h8', false]],
+    yandex_text: [['api_key', 'API-ключ', 'Тот же ключ, что у «номеров» (роль ai.vision.user).', true], ['folder_id', 'Идентификатор каталога', 'Пример: b1g8a1b2c3d4e5f6g7h8', false]],
+    vk_vision: [['client_id', 'Client ID', 'VK Cloud → «Машинное обучение» → Vision → OAuth. Пример: mcs1234567890.ml.vision.abcd', false], ['client_secret', 'Secret key', 'Там же, «Secret key». Токен на 1 час бот берёт сам.', true]],
+    vk_faces: [['client_id', 'Client ID', 'Тот же, что у VK Cloud Vision.', false], ['client_secret', 'Secret key', 'Тот же, что у VK Cloud Vision.', true]],
+    custom_http: [['url', 'Адрес сервера', 'Только https:// и имя сервера. Пример: https://plates.viksale.ru/detect', false], ['token', 'Токен', 'Секрет, который сервер проверяет в заголовке Authorization.', true]],
+    ext_generic: [['url', 'Адрес API', 'Только https:// и имя сервера (не IP). Пример: https://api.сервис.ru/v1/plates', false], ['token', 'Ключ / токен', 'Из личного кабинета сервиса. Хранится зашифрованным, дальше видна только маска.', true],
+      ['auth', 'Как передать ключ', 'bearer — заголовок Authorization: Bearer …; header:X-Api-Key — свой заголовок; query:api_key — параметр в адресе. Смотрите документацию сервиса.', false, ['bearer', 'header:X-Api-Key', 'query:api_key']],
+      ['send', 'Как отправить фото', 'json_b64 — {"image": "base64"}; multipart — поле image (JPEG); binary — тело запроса = JPEG.', false, ['json_b64', 'multipart', 'binary']],
+      ['answer', 'Что возвращает сервис', 'boxes — рамки номеров (JSON); image — готовое фото с закрытыми номерами (мы найдём, где закрыто, и поставим СВОЮ плашку).', false, ['boxes', 'image']],
+      ['path', 'Где в ответе рамки / фото', 'Путь в JSON: например plates, result.boxes, data.image.', false],
+      ['box', 'Формат рамки', 'quad — 4 точки; xyxy — [x1,y1,x2,y2]; xywh — [x,y,ширина,высота].', false, ['quad', 'xyxy', 'xywh']],
+      ['coord', 'Координаты', 'px — пиксели присланного фото; frac — доли 0..1.', false, ['px', 'frac']],
+      ['contract', 'Договор с сервисом (152-ФЗ)', 'Номер и дата договора поручения обработки, например 12-ПД/2026-10-18. Без договора фото с номерами сервису отправлять нельзя.', false]]
+  };
+  var ROLE_T = [['main', 'Основной', 'Первым смотрит каждое фото.'], ['reserve', 'Запасной («Затирка-2»)', 'Спорные фото и контрольная проверка готовых. Должен отличаться от основного.'], ['text', 'Текст (VIN, таблички)', 'Второй проход: VIN на стекле, номер на табличке, бортовые номера.'], ['faces', 'Лица (опция)', 'Работает, только если включён выключатель «Лица людей на фоне».']];
+  function providers(box) {
+    var out = h('div'); box.appendChild(out); loading(out);
+    get('providers').then(function (j) {
+      clear(out);
+      out.appendChild(h('p.vdp-note', null, ['Без ключа фото авто НЕ публикуются: все уходят модератору, он закрывает номера вручную. Расход в рублях — в «Финансах → Затирка номеров», здесь — только число запросов. ', qa('pl_prov')]));
+      if (j.mode) {                                                                          // кто закрывает номера: свой бот / внешний сервис / оба
+        var MT = [['own', 'Свой бот (в браузере продавца и на сервере)'], ['ext', 'Внешний сервис (платный, «Основной» в «Кто чем работает»)'], ['both', 'Оба — сверка: плашки объединяются, расхождение — модератору']];
+        var ms = select(MT, j.mode, { 'aria-label': 'Кто закрывает номера', disabled: !j.can_mode });
+        ms.addEventListener('change', function () { post('own_mode', { mode: ms.value }).then(function () { toast('Режим: ' + MT.filter(function (m) { return m[0] === ms.value; })[0][1]); }).catch(function (e) { fail(e); providers(clear(box)); }); });
+        add(out, card('Кто закрывает номера', [field('Режим', ms, 'Свой бот — бесплатно, фото никуда не уходит. Внешний сервис — платно, фото уходит сервису по договору (152-ФЗ). Оба — для сверки 1–2 недели. Результат сервиса всегда перепроверяет наш сервер (калибровка + контролёр чистоты).', 'pl_mode'),
+          j.can_mode ? null : h('p.vdp-lock', { text: 'Режим меняет только Владелец (код из письма).' })], { q: 'pl_mode' }));
+      }
+      var roles = h('div.vdp-roles');
+      ROLE_T.forEach(function (r) {
+        var opts = [['none', '— не использовать —']].concat(j.providers.filter(function (p) { return r[0] === 'faces' ? p.code === 'vk_faces' || p.code === 'custom_http' : p.code !== 'vk_faces'; }).map(function (p) { return [p.code, p.t + (p.ready ? '' : ' (нет ключа)')]; }));
+        var s = select(opts, j.roles[r[0]] || 'none', { 'aria-label': r[1], disabled: !j.can_roles });
+        s.addEventListener('change', function () { post('prov_set', { role: r[0], prov: s.value }).then(function () { toast('Сохранено: ' + r[1]); }).catch(function (e) { fail(e); providers(clear(box)); }); });
+        roles.appendChild(field(r[1], s, r[2]));
+      });
+      add(out, card('Кто чем работает', [roles, j.can_roles ? null : h('p.vdp-lock', { text: 'Назначать сервисы могут Владелец и Администратор.' })], { q: 'pl_roles' }));
+      add(out, card('Предохранитель расходов', [h('p.vd-tx2', { text: 'Сегодня осталось запросов: ' + num(j.day_left) + ' из ' + num(j.day_limit) + ' (все сервисы вместе). Меняет Владелец во вкладке «Выключатели → Числа».' })], { q: 'pl_limit' }));
+      j.providers.forEach(function (p) {
+        var keys = table([{ t: 'Название', k: 'name' }, { t: 'Ключ', f: function (k) { return h('span.vd-mono', { text: k.mask }); } },
+          { t: 'Сегодня / лимит', f: function (k) { return num(k.used) + ' / ' + (k.limit ? num(k.limit) : 'без лимита'); } }, { t: 'Всего', f: function (k) { return num(k.total); } },
+          { t: 'Последний запрос', f: function (k) { return k.last + (k.err ? ' · ошибка ' + k.err : ''); } },
+          { t: 'Состояние', f: function (k) { return k.state === 'on' ? (k.blocked ? U.status('wait', 'пауза до ' + k.blocked) : U.status('on', 'работает')) : k.state === 'blocked' ? U.status('bad', 'не принят — замените') : U.status('off', 'выключен'); } },
+          { t: 'Действия', cls: 'vd-acts', f: function (k) {
+            return h('span.vd-row', { style: 'justify-content:flex-end;flex-wrap:wrap;gap:6px' }, [
+              (KEYS || EDIT) ? btn('Проверить', function () { post('key_test', { id: k.id }).then(function (r) { toast(r.msg); }).catch(fail); }, '.vd-btn--sm') : null,
+              KEYS ? sw(k.state === 'on', 'Ключ включён', function (on, done) { post('key_toggle', { id: k.id, on: on }).then(function () { toast(on ? 'Ключ включён' : 'Ключ выключен'); }).catch(function (e) { fail(e); done(false); }); }) : null,
+              KEYS ? btn('Заменить', function () { keyForm(p, k); }, '.vd-btn--sm', 'pen') : null,
+              KEYS ? h('button.vd-btn.vd-btn--sm.vd-btn--ic.vd-btn--bad', { type: 'button', 'aria-label': 'Удалить ключ «' + k.name + '»', on: { click: function () { dialog('Удалить ключ «' + k.name + '»?', h('p', { text: 'Запросы пойдут через другие ключи этого сервиса; если их нет — фото будут ждать модератора. Нужен код из письма.' }), [{ t: 'Отмена' }, { t: 'Удалить', bad: true, fn: function () { post('key_del', { id: k.id }).then(function () { toast('Ключ удалён'); providers(clear(box)); }).catch(fail); } }]); } } }, U.svg ? U.svg('trash') : '×') : null]);
+          } }], p.keys, { min: 820, empty: 'Ключей нет — сервис не используется.' });
+        out.appendChild(h('section.vdp-prov', { 'aria-label': p.t }, [h('div.vdp-prov__h', null, [h('span.vdp-prov__t', { text: p.t }), p.ready ? U.status('on', 'подключён') : U.status('off', 'нет ключа')]),
+          h('p', { text: p.d }), h('p', { text: 'Где взять: ' + p.where + ' Обработка: ' + p.country + '.' }),
+          h('div', { style: 'margin-top:8px' }, keys),
+          (KEYS && (p.code !== 'ext_generic' || j.can_mode)) ? h('div.vd-row', { style: 'margin-top:8px' }, btn('Добавить ключ', function () { keyForm(p, null); }, '.vd-btn--sm.vd-btn--main', 'plus')) : h('p.vdp-lock', { text: p.code === 'ext_generic' ? 'Ключ внешнего сервиса вставляет только Владелец (с кодом из письма).' : 'Ключи вставляют и меняют только Владелец и Бухгалтер (с кодом из письма).' })]));
+      });
+      if (EDIT) out.appendChild(h('p.vd-help', { text: 'Сервер: ' + (j.imagick || '') + '.' }));
+      fixQ(out);
+      function keyForm(p, k) {
+        var nm = input(k ? k.name : '', { 'aria-label': 'Название ключа', placeholder: 'Например: основной' }), lim = input(k ? String(k.limit || '') : '', { type: 'number', min: '0', 'aria-label': 'Лимит в сутки', placeholder: '0 — без лимита' });
+        var ins = {}, rows = [field('Название', nm)];
+        (FIELDS[p.code] || []).forEach(function (f) { ins[f[0]] = f[4] ? select(f[4].map(function (o) { return [o, o]; }), f[4][0], { 'aria-label': f[1] }) : input('', { type: f[3] ? 'password' : '***', autocomplete: 'off', spellcheck: 'false', 'aria-label': f[1] }); rows.push(field(f[1], ins[f[0]], f[2], 'pl_key')); });
+        rows.push(field('Лимит запросов в сутки для этого ключа', lim, 'Пусто или 0 — без лимита (действует общий предохранитель).'));
+        rows.push(h('p.vd-help', { text: 'Без ключа: этот сервис не используется; если ключей нет ни у основного, ни у запасного — все фото авто ждут модератора. Ключ хранится зашифрованным, показывается маской. Нужен код из письма.' }));
+        dialog(k ? 'Заменить ключ: ' + p.t : 'Новый ключ: ' + p.t, h('div.vd-stack', null, rows), [{ t: 'Отмена' }, { t: 'Сохранить', main: true, fn: function () {
+          var f = {}; Object.keys(ins).forEach(function (n) { f[n] = ins[n].value.trim(); });
+          post('key_save', { prov: p.code, name: nm.value.trim(), fields: f, day_limit: +lim.value || 0, id: k ? k.id : 0 }).then(function () { Object.keys(ins).forEach(function (n) { ins[n].value = ''; }); toast('Ключ сохранён'); providers(clear(box)); }).catch(fail);
+        } }]);
+      }
+    }).catch(function (e) { errorBox(out, e, function () { providers(clear(box)); }); });
+  }
+
+  /* ---------- выключатели и числа ---------- */
+  function flags(box) {
+    var out = h('div'); box.appendChild(out); loading(out);
+    get('flags').then(function (j) {
+      clear(out);
+      var fl = h('div');
+      j.flags.forEach(function (f) {
+        var lock = !j.can || ((f.name === 'auto_mask' || f.name === 'cat_all') && !OWNER);
+        fl.appendChild(h('div.vdp-flag', null, [h('div', null, [h('div.vdp-flag__t', { text: f.t }), h('div.vdp-flag__w', { text: f.why })]),
+          sw(f.on, f.t, function (on, done) {
+            post('flag_save', { name: f.name, on: on }).then(function () { toast(f.t + ': ' + (on ? 'включено' : 'выключено')); }).catch(function (e) { fail(e); done(false); });
+          }, { disabled: lock, locked: lock }),
+          h('div.vdp-flag__d', null, [h('span', null, [h('b', { text: 'Включено' }), f.on_t]), h('span', null, [h('b', { text: 'Выключено' }), f.off_t]), h('span', null, [h('b', { text: 'Кого касается' }), f.who])]),
+          lock ? h('div.vdp-lock', { style: 'grid-column:1/-1', text: (f.name === 'auto_mask' || f.name === 'cat_all') ? 'Меняет только Владелец (код из письма). По умолчанию: ' + (f.def ? 'включено' : 'выключено') + '.' : 'Меняют Владелец и Администратор.' }) : null]));
+      });
+      add(out, card('Выключатели', [fl], { q: 'pl_flags' }));
+      var nb = h('div.vd-stack');
+      j.nums.forEach(function (n) {
+        var lockN = !j.can || ((n.name === 'day_limit' || n.name === 'orig_hours') && !OWNER);
+        var inp = input(String(n.v), { type: 'number', min: String(n.min), max: String(n.max), 'aria-label': n.t, disabled: lockN });
+        nb.appendChild(h('div.vd-row', { style: 'gap:10px;align-items:flex-end;flex-wrap:wrap' }, [field(n.t + ' (' + n.min + '–' + n.max + ', по умолчанию ' + n.def + ')', inp, n.d),
+          lockN ? null : btn('Сохранить', function () { post('num_save', { name: n.name, value: +inp.value }).then(function () { toast('Сохранено'); }).catch(fail); }, '.vd-btn--sm')]));
+      });
+      add(out, card('Числа', [nb], { q: 'pl_nums' }));
+      fixQ(out);
+    }).catch(function (e) { errorBox(out, e, function () { flags(clear(box)); }); });
+  }
+
+  /* ---------- статистика ---------- */
+  function stats(box) {
+    var out = h('div'); box.appendChild(out); loading(out);
+    get('stats').then(function (j) {
+      clear(out);
+      var mx = Math.max.apply(null, [1].concat(j.days.map(function (d) { return d.n; })));
+      var bars = h('div.vdp-bars', { role: 'img', 'aria-label': 'Фото по дням за 14 дней' }), days = h('div.vdp-days');
+      j.days.forEach(function (d) {
+        var b = h('div.vdp-bar', { style: 'height:' + Math.max(2, Math.round(d.n / mx * 100)) + '%', title: d.d + ': фото ' + d.n + ', вручную ' + d.manual + ', номеров ' + d.plates }); b.appendChild(h('i', { style: 'height:' + (d.n ? Math.round(d.manual / d.n * 100) : 0) + '%' }));
+        bars.appendChild(b); days.appendChild(h('span', { text: d.d.slice(8) }));
+      });
+      add(out, card('Фото за 14 дней', [j.days.length ? bars : h('p.vd-mute', { text: 'Данных пока нет.' }), j.days.length ? days : null, h('p.vd-help', { style: 'margin-top:6px', text: 'Высота — всего фото, тёмная часть — закрыто вручную.' })], { q: 'pl_stats' }));
+      add(out, card('Почему фото уходили модератору (30 дней)', [table([{ t: 'Причина', k: 't' }, { t: 'Фото', f: function (r) { return num(r.n); } }], j.why, { empty: 'Спорных фото не было.' })]));
+      add(out, card('Запросы к сервисам (30 дней)', [table([{ t: 'Сервис', k: 't' }, { t: 'Запросов', f: function (r) { return num(r.req); } }, { t: 'Ошибок', f: function (r) { return num(r.err); } }], j.usage, { empty: 'Запросов не было.' }), h('p.vd-help', { style: 'margin-top:6px', text: 'Рубли — в «Финансах → Затирка номеров» (по тарифу сервиса).' })]));
+      add(out, card('Контрольная проверка (7 дней)', [h('p.vd-tx2', { text: 'Проверено готовых фото: ' + num(j.audit.n) + ', найдено и дотёрто остатков: ' + num(j.audit.fix) + (j.audit.n ? ' (' + (Math.round(j.audit.fix / j.audit.n * 1000) / 10) + ' %)' : '') + '.' })]));
+      var runs = {}; j.runs.forEach(function (r) { runs[r.bot] = r; });
+      add(out, card('Боты', [table([{ t: 'Бот', f: function (b) { return h('span', null, [h('b', { text: b.t }), h('br'), h('small.vd-mute', { text: b.d })]); } },
+        { t: 'Последний запуск', f: function (b) { var r = runs[b.code]; return r ? r.at + (r.note ? ' · ' + r.note : '') : '—'; } },
+        { t: 'Итог', f: function (b) { var r = runs[b.code]; return r ? (r.ok ? U.status('on', 'ок') : U.status('bad', 'ошибка')) : U.status('off', 'не запускался'); } },
+        { t: '', cls: 'vd-acts', f: function (b) { return EDIT ? btn('Запустить', function () { post('run_now', { bot: b.code }).then(function (r) { toast(r.msg); }).catch(fail); }, '.vd-btn--sm') : null; } }], j.bots, { min: 700 })]));
+    }).catch(function (e) { errorBox(out, e, function () { stats(clear(box)); }); });
+  }
+
+  /* ---------- v4: «Контроль и реклама» — два новых бота (пакет 68 v4) ---------- */
+  var GBOT = { plates_new: ['Затирка-1 (номера)', 'Находит госномера на фото авто и закрывает плашкой по 4 углам знака; спорное — модератору.', 'pl_bots'],
+    plates_guard: ['Контролёр чистоты', 'Вторая, независимая пара глаз: другим способом проверяет ГОТОВОЕ фото — край знака, «закрыла лишнее», текст и QR по всему кадру.', 'pl_ctl'],
+    plates_text: ['Детектор текста и рекламы', 'На фото любых категорий: телефоны, ссылки, ники, QR, водяные знаки чужих магазинов, вывески. Закрывает плашкой, сомнение — модератору.', 'pl_text'] };
+  function more(k) { var a = h('a.vdp-more', { href: HELPS + '#' + k, target: '_blank', rel: 'noopener', text: 'Подробнее' }); return a; }
+  function guard(box) {
+    var out = h('div'); box.appendChild(out); loading(out);
+    get('guard').then(function (j) {
+      clear(out);
+      if (!j.installed) { add(out, card('Контроль и реклама', [h('p.vdp-note', { text: 'Пакет 68 v4 («Контролёр чистоты» и «Детектор текста и рекламы») ещё не установлен на сайте. Затирка номеров работает как раньше.' })], { q: 'pl_guard' })); fixQ(out); return; }
+      var bots = h('div.vdp-bots3');
+      j.bots.forEach(function (b) { var g = GBOT[b.code] || [b.code, '', 'pl_guard'];
+        bots.appendChild(h('div.vdp-bot', null, [h('div.vdp-bot__h', null, [g[0], U.status ? U.status(b.on ? 'on' : 'off', b.on ? 'включён' : 'выключен') : (b.on ? ' · включён' : ' · выключен'), qa(g[2])]), h('p', null, [g[1], more(g[2])])])); });
+      add(out, card('Боты', [bots], { q: 'pl_guard' }));
+      var lt = h('div.vdp-lt'), at = h('span.vdp-live__at'), ch = h('div.vdp-ch', { role: 'img' }), chx = h('div.vdp-chx');
+      add(out, h('section.vdp-live', { 'aria-label': 'Живые цифры текста и контроля' }, [h('div.vdp-live__h', null, ['Сейчас', qa('pl_glive'), h('span.vd-sp'), at]), lt, ch, chx,
+        h('p.vd-help', { style: 'margin:4px 0 0', text: 'Фото, проверенные на текст, по часам за 24 часа; тёмная часть — найдены телефон, ссылка или QR.' })]));
+      function tileL(v, t) { return h('div', null, [h('b', { text: v }), h('span', { text: t })]); }
+      function drawLive(L) {
+        clear(lt); clear(ch); clear(chx); var d = L.day;
+        add(lt, [tileL(num(d.checked), 'фото проверено на текст за сутки'), tileL(num(d.phone) + ' / ' + num(d.link) + ' / ' + num(d.qr), 'телефонов / ссылок / QR найдено'), tileL(num(d.wm), 'водяных знаков'),
+          tileL(num(d.ctl), 'готовых фото проверил контролёр'), tileL(d.ctl ? String(Math.round(d.ctl_doubt / d.ctl * 1000) / 10).replace('.', ',') + ' %' : '—', 'контролёр засомневался (за край ' + num(d.ctl_edge) + ', лишнее ' + num(d.ctl_over) + ', знаки ' + num(d.ctl_chars) + ', текст ' + num(d.ctl_text) + ')'),
+          tileL(num(L.review), 'ждут модератора по тексту и контролю')]);
+        var mx = Math.max.apply(null, [1].concat(L.chart.map(function (c) { return c.t; })));
+        L.chart.forEach(function (c, i) { var b = h('i', { style: 'height:' + Math.max(2, Math.round(c.t / mx * 100)) + '%', title: c.h + ':00 — фото ' + c.t + ', реклама ' + c.f + ', сомнений контролёра ' + c.c });
+          b.appendChild(h('b', { style: 'height:' + (c.t ? Math.round(c.f / c.t * 100) : 0) + '%' })); ch.appendChild(b); chx.appendChild(h('span', { text: i % 3 === 0 ? String(c.h) : '' })); });
+        ch.setAttribute('aria-label', 'Проверено фото за 24 часа: ' + L.chart.reduce(function (s2, c) { return s2 + c.t; }, 0));
+        at.textContent = 'обновлено ' + new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      }
+      drawLive(j.live);
+      if (S.liveT) clearInterval(S.liveT);
+      S.liveT = setInterval(function () { if (!D.body.contains(lt)) { clearInterval(S.liveT); S.liveT = 0; return; } if (D.hidden) return; get('guard').then(function (k) { if (k.installed) drawLive(k.live); }).catch(function () { at.textContent = 'нет связи — повторю через 15 с'; }); }, 15000);
+      if (ROLE === 'accountant') { fixQ(out); return; }
+      var fl = h('div'), HELPK = { guard_on: 'pl_ctl', ad_on: 'pl_text', ad_auto_close: 'pl_text', ad_srv_scan: 'pl_text', wm_auto: 'pl_text', ocr_b: 'pl_ocr' };
+      j.flags.forEach(function (f) {
+        var lock = !j.can || f.locked || (f.owner && !OWNER);
+        fl.appendChild(h('div.vdp-flag', null, [h('div', null, [h('div.vdp-flag__t', null, [f.t, qa(HELPK[f.name] || 'pl_guard')]), h('div.vdp-flag__w', null, [f.why, more(HELPK[f.name] || 'pl_guard')])]),
+          sw(f.on, f.t, function (on, done) { post('guard_flag', { name: f.name, on: on }).then(function () { toast(f.t + ': ' + (on ? 'включено' : 'выключено')); }).catch(function (e) { fail(e); done(false); }); }, { disabled: lock, locked: lock }),
+          h('div.vdp-flag__d', null, [h('span', null, [h('b', { text: 'Включено' }), f.on_t]), h('span', null, [h('b', { text: 'Выключено' }), f.off_t]), h('span', null, [h('b', { text: 'Кого касается' }), f.who])]),
+          lock ? h('div.vdp-lock', { style: 'grid-column:1/-1', text: f.locked ? 'Включается только после решения Владельца и установки файлов библиотеки (протокол 68, раздел 12).' : (f.owner ? 'Меняет только Владелец (код из письма). По умолчанию: ' + (f.def ? 'включено' : 'выключено') + '.' : 'Меняют Владелец и Администратор.') }) : null]));
+      });
+      add(out, card('Выключатели ботов', [fl], { q: 'pl_flags' }));
+      var nb = h('div.vd-stack');
+      j.nums.forEach(function (n) {
+        var inp = input(String(n.v), { type: 'number', min: String(n.min), max: String(n.max), 'aria-label': n.t, disabled: !j.can });
+        nb.appendChild(h('div.vd-row', { style: 'gap:10px;align-items:flex-end;flex-wrap:wrap' }, [field(n.t + ' (' + n.min + '–' + n.max + ', по умолчанию ' + n.def + ')', inp, n.d),
+          j.can ? btn('Сохранить', function () { post('guard_num', { name: n.name, value: +inp.value }).then(function () { toast('Сохранено'); }).catch(fail); }, '.vd-btn--sm') : null]));
+      });
+      add(out, card('Числа', [nb], { q: 'pl_nums' }));
+      fixQ(out);
+    }).catch(function (e) { errorBox(out, e, function () { guard(clear(box)); }); });
+  }
+
+  /* ---------- журнал ---------- */
+  function journal(box) {
+    var out = h('div'), pg = 1; box.appendChild(out);
+    function load() {
+      loading(out);
+      get('journal', { page: pg }).then(function (j) {
+        clear(out);
+        add(out, card('Действия людей', [table([{ t: 'Когда', k: 'at' }, { t: 'Роль', f: whoT }, { t: 'Действие', f: actT }, { t: 'Фото №', f: function (r) { return r.job ? (MOD ? btn('№' + r.job, function () { S.open(r.job); }, '.vd-btn--sm.vd-btn--ghost') : '№' + r.job) : '—'; } }, { t: 'Подробно', k: 'note' }], j.people, { min: 640 }),
+          (j.more || pg > 1) ? h('div.vd-row', { style: 'margin-top:8px;gap:8px' }, [pg > 1 ? btn('‹ Назад', function () { pg--; load(); }, '.vd-btn--sm') : null, j.more ? btn('Дальше ›', function () { pg++; load(); }, '.vd-btn--sm') : null]) : null], { q: 'pl_log' }));
+        if (j.runs.length) add(out, card('Запуски ботов', [table([{ t: 'Когда', k: 'at' }, { t: 'Бот', f: function (r) { return BOTT[r.bot] || r.bot; } }, { t: 'Итог', f: function (r) { return r.ok ? U.status('on', 'ок') : U.status('bad', 'ошибка'); } }, { t: 'Сек', f: function (r) { return r.sec == null ? '—' : String(r.sec); } }, { t: 'Что сделал', k: 'note' }], j.runs, { min: 640 })]));
+        fixQ(out);
+      }).catch(function (e) { errorBox(out, e, load); });
+    }
+    load();
+  }
+
+  (VD.registerScreen || VD.screen)('plates', screen);
+  }
+  if (window.VSDashPlugins && !Array.isArray(window.VSDashPlugins)) window.VSDashPlugins.push(plug);
+  else if (window.VSDash && window.VSDash.ui) plug(window.VSDash);
+  else (window.VSDashPlugins = window.VSDashPlugins || []).push(plug);
+})();

@@ -1,0 +1,212 @@
+/* ВикСейл — пакет 74 «Подключения и дополнения», экран «Система → Подключения» дашборда 59 (vs-dash-connect.js, 19.10.2026).
+   Подключается ПОСЛЕ vs-dash.min.js, регистрируется через VSDashPlugins (ядро дашборда не трогает); на сайт скрипт добавляет
+   lib/hooks/74_connect.hook.php (хук admin2.scripts) — правки _layout.php не нужно.
+   Что здесь: ВСЕ внешние подключения сайта по группам (Деньги, Доставка, Путешествия, Касса, Связь, ИИ, Данные): состояние,
+   режим тест/бой, есть ли ключи, «Проверить», «Настроить» (ведёт в существующий экран модуля), последняя ошибка, журнал проверок.
+   Владелец — всё; Бухгалтер — только «Деньги» и «Касса», только смотреть (сервер проверяет сам).
+   Ключи сюда НЕ приходят никогда: только «есть / нет» и маска у «новых сервисов». Вывод — только textContent (без innerHTML и eval).
+   API: /api/v7/admin/connect (api/v7/admin-connect.php, lib/connect/VsConnect.php). */
+(function () {
+  'use strict';
+  function plug(VD) {
+  if (!VD || !VD.SCREENS || !VD.ui || VD.SCREENS.connect) return;
+  var U = VD.ui, h = U.h, add = U.add, clear = U.clear, status = U.status, card = U.card, btn = U.btn, tile = U.tile, sw = U.sw,
+    loading = U.loading, errorBox = U.errorBox, dialog = U.dialog, input = U.input, select = U.select, field = U.field, tabs = U.tabs;
+  var D = document, root = D.querySelector('[data-vd-root]');
+  var toast = VD.toast || U.toast || function () {};
+  var DEMO = !!VD.demo;
+  var API = (root && root.getAttribute('data-connect-api')) || '/api/v7/admin/connect';
+  var HELP = (root && root.getAttribute('data-connect-help')) || (DEMO ? 'help.html' : '/admin2/help/');
+  var KEY = 'connect';
+
+  var HT = {
+    cn_section: ['Подключения', 'Все внешние сервисы сайта в одном месте: банки, службы доставки, партнёры Путешествий, касса, SMS и звонки, нейросети, подсказки адресов и другие. Здесь видно, что включено, в каком режиме, есть ли ключи и когда была последняя ошибка. Настраивается каждое подключение в своём разделе — кнопка «Настроить».'],
+    cn_status: ['Состояние', '«Работает» — включено и последняя проверка прошла. «Тест» — включено в тестовом режиме (настоящие деньги/SMS не идут). «Выключено» — сайт этим сервисом не пользуется. «Нет связи» — последняя проверка не прошла. «Заморожено» — сторож остановил подключение (деньги в безопасности), разморозить может только Владелец кодом из письма.'],
+    cn_keys: ['Ключи', 'Пароли и ключи сервисов хранятся на сервере зашифрованными и в браузер не попадают никогда — даже Владельцу здесь видно только «есть / нет». Вставляет и меняет ключи только Владелец, с кодом из письма, в разделе подключения.'],
+    cn_ping: ['Проверить', 'Сайт делает один безопасный запрос к сервису (например, «покажи баланс») и показывает ответ: связь есть или нет и почему. Ключ в ответе не показывается. Чтобы не надоедать сервису, одно подключение можно проверять не чаще раза в 10 секунд и не больше 30 раз в час. Выключенные подключения раз в 30 минут никто не трогает; включённые сам проверяет «Сторож подключений».'],
+    cn_setup: ['Настроить', 'Открывает раздел, где это подключение настраивается (ключи, включение, режим). У денежных подключений там же коды из письма, карантин изменений и журнал — второй «пульт» не делали специально, чтобы не было двух мест, где меняют ключи.'],
+    cn_mode: ['Тест и бой', '«Тест» — подключение работает с тестовым магазином/кабинетом сервиса: можно проверять, настоящие деньги и SMS не идут. «Бой» — настоящая работа. Переключение в «бой» — только Владелец, с кодом из письма.'],
+    cn_err: ['Последняя ошибка', 'Когда и что ответил сервис в последний раз, когда связи не было. Три ошибки подряд у включённого подключения — тревога Владельцу (письмо и колокольчик).'],
+    cn_new: ['Как добавить новое подключение', 'Новый банк, служба доставки, касса, SMS-сервис или нейросеть добавляются программистом одним файлом-адаптером и одной строкой в реестре — ядро сайта и этот экран не переписываются. Партнёры Путешествий добавляются вообще без программиста — строкой в «Путешествия → Партнёры». Инструкция для программиста — «КАК ДОБАВИТЬ НОВОЕ ПОДКЛЮЧЕНИЕ».'],
+    cn_watch: ['Сторож подключений', 'Бот раз в 30 минут нажимает «Проверить» у включённых подключений. Платные проверки (нейросети) и подключения со своей кнопкой проверки он не трогает. Отчитывается главному боту; при трёх сбоях подряд — тревога Владельцу.']
+  };
+  Object.keys(HT).forEach(function (k) { if (VD.HINTS && !VD.HINTS[k]) VD.HINTS[k] = HT[k]; });
+  function q(k) { var b = U.q(k); b.setAttribute('data-help', HELP); return b; }
+
+  function cget(a, p) { return U.req(API + '?action=' + encodeURIComponent(a) + (p ? '&' + U.qs(p) : '')); }
+  function cpost(a, b) {
+    b = b || {}; b.action = a;
+    return U.req(API, { method: 'POST', body: b }).catch(function (e) {
+      if (e.code !== 'CONFIRM_REQUIRED' || !U.codeDialog) throw e;
+      return new Promise(function (ok, no) { U.codeDialog('confirm', function () { cpost(a, b).then(ok, no); }); });
+    });
+  }
+  function fail(e) { toast(e && e.message ? e.message : 'Не получилось. Попробуйте ещё раз'); }
+  function msk(utc) {
+    var m = /^(\d{4})-(\d\d)-(\d\d)[ T](\d\d):(\d\d)/.exec(String(utc || '')); if (!m) return '—';
+    var d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]) + 3 * 3600e3), z = function (n) { return (n < 10 ? '0' : '') + n; };
+    return z(d.getUTCDate()) + '.' + z(d.getUTCMonth() + 1) + ' ' + z(d.getUTCHours()) + ':' + z(d.getUTCMinutes());
+  }
+
+  /* состояние → лампочка */
+  function lamp(it) {
+    if (it.frozen) return status('broken', 'заморожено');
+    if (!it.on) return status('off', 'выключено');
+    if (it.last && !it.last.ok && it.err && it.err.fails > 0) return status('bad', 'нет связи');
+    if (!it.ready) return status('wait', 'модуль не готов');
+    if (it.keys === 'none' || it.keys === 'need') return status('wait', 'нужны ключи');
+    return it.mode === 'test' ? status('wait', 'тест') : status('on', 'работает');
+  }
+  var KEYS_T = { ok: 'ключи есть', need: 'не все ключи', none: 'ключей нет', na: 'ключи не нужны' };
+  var MODE_T = { test: 'тест', live: 'бой', '': '—' };
+
+  var F = { grp: 'all', q: '', only: 'all' }, DATA = null;
+
+  VD.SCREENS.connect = function (box) {
+    var head = h('div.vd-row', { style: 'margin-bottom:12px;flex-wrap:wrap;gap:8px' }, [q('cn_section'),
+      h('span.vd-mute', { text: 'Все внешние сервисы сайта: что включено, режим, ключи, проверка связи, последняя ошибка' })]);
+    var body = h('div');
+    add(box, [head, body]);
+    load(body);
+  };
+  function load(body) {
+    clear(body); loading(body);
+    cget('list').then(function (j) { DATA = j; draw(body); }).catch(function (e) { clear(body); errorBox(body, e, function () { load(body); }); });
+  }
+  function draw(body) {
+    clear(body);
+    var j = DATA, items = j.items || [], canPing = !!j.can_ping;
+    var nOn = 0, nBad = 0, nKeys = 0;
+    items.forEach(function (it) { if (it.on) nOn++; if (it.on && it.err && it.err.fails > 0 && it.last && !it.last.ok) nBad++; if (it.on && (it.keys === 'none' || it.keys === 'need')) nKeys++; });
+    add(body, [h('div.vd-tiles', { style: 'margin-bottom:12px' }, [
+      tile('Всего подключений', String(items.length), 'по ' + (j.groups || []).length + ' группам', { ic: 'link' }),
+      tile('Включено', String(nOn), 'остальные выключены', { ic: 'check', tone: nOn ? 'ok' : null }),
+      tile('Нет связи', String(nBad), nBad ? 'нажмите «Проверить»' : 'всё в порядке', { ic: 'bell', tone: nBad ? 'bad' : 'ok', go: nBad ? function () { F.only = 'bad'; draw(body); } : null }),
+      tile('Ждут ключей', String(nKeys), 'включены, но без ключей', { ic: 'key', tone: nKeys ? 'wait' : 'ok', go: nKeys ? function () { F.only = 'keys'; draw(body); } : null })])]);
+    if (j.role !== 'owner') body.appendChild(h('div.vd-note.vd-note--info', { role: 'status', text: 'Бухгалтер видит денежные подключения (банки и касса) только для просмотра. Проверять и настраивать — Владелец.' }));
+
+    var search = input(F.q, { type: 'search', placeholder: 'Найти: банк, служба, сервис…', 'aria-label': 'Поиск подключения', style: 'max-width:320px' });
+    search.addEventListener('input', function () { F.q = search.value; paint(); });
+    var only = select([['all', 'Все'], ['on', 'Только включённые'], ['bad', 'Нет связи'], ['keys', 'Ждут ключей']], F.only, { 'aria-label': 'Показать' });
+    only.addEventListener('change', function () { F.only = only.value; paint(); });
+    var grpList = [['all', 'Все']].concat((j.groups || []).map(function (g) { return [g.key, g.t, items.filter(function (i) { return i.group === g.key; }).length]; }));
+    var list = h('div');
+    add(body, [h('div.vd-row', { style: 'flex-wrap:wrap;gap:8px;margin-bottom:10px' }, [search, only, q('cn_status'), q('cn_keys'), q('cn_ping'), q('cn_new')]),
+      tabs(grpList, F.grp, function (t) { F.grp = t; paint(); }, 'Группы подключений'), list]);
+    function paint() {
+      clear(list);
+      var s = F.q.trim().toLowerCase();
+      (j.groups || []).forEach(function (g) {
+        if (F.grp !== 'all' && F.grp !== g.key) return;
+        var rows = items.filter(function (it) {
+          if (it.group !== g.key) return false;
+          if (s && (it.title + ' ' + it.type + ' ' + it.id).toLowerCase().indexOf(s) < 0) return false;
+          if (F.only === 'on' && !it.on) return false;
+          if (F.only === 'bad' && !(it.on && it.last && !it.last.ok)) return false;
+          if (F.only === 'keys' && !(it.on && (it.keys === 'none' || it.keys === 'need'))) return false;
+          return true;
+        });
+        if (!rows.length && (s || F.only !== 'all')) return;
+        var ul = h('ul.vd-list', { style: 'list-style:none;margin:0;padding:0' });
+        if (!rows.length) ul.appendChild(h('li.vd-mute', { text: 'В этой группе подключений пока нет — модуль не установлен.' }));
+        rows.forEach(function (it) { ul.appendChild(row(it, canPing, body)); });
+        list.appendChild(h('div', { style: 'margin-top:12px' }, card(g.t + ' · ' + rows.length, [h('p.vd-help', { text: g.d }), ul])));
+      });
+      if (!list.childNodes.length) list.appendChild(h('p.vd-mute', { text: 'Ничего не найдено. Сбросьте поиск или фильтр.' }));
+    }
+    paint();
+    body.appendChild(h('p.vd-help', { style: 'margin-top:14px' }, [h('span', { text: 'Сторож подключений проверяет включённые подключения раз в 30 минут и отчитывается главному боту. ' }), q('cn_watch')]));
+  }
+
+  function row(it, canPing, body) {
+    var res = h('div.vd-mute', { role: 'status', 'aria-live': 'polite', style: 'font-size:13px;margin-top:4px' });
+    function showLast() {
+      clear(res);
+      if (it.last) res.appendChild(h('span', { text: 'Проверка ' + msk(it.last.at) + ': ' + (it.last.ok ? 'связь есть' : 'нет связи') + (it.last.ms ? ' · ' + it.last.ms + ' мс' : '') + (it.last.msg ? ' — ' + it.last.msg : '') }));
+      else res.appendChild(h('span', { text: 'Ещё не проверяли.' }));
+      if (it.err && (!it.last || !it.last.ok || it.err.at !== it.last.at)) res.appendChild(h('div', { style: 'color:var(--vd-bad, #b3261e)' }, [h('span', { text: 'Последняя ошибка ' + msk(it.err.at) + ': ' + (it.err.msg || '—') + (it.err.fails > 1 ? ' (подряд: ' + it.err.fails + ')' : '') })]));
+      if (it.note) res.appendChild(h('div', { text: it.note }));
+    }
+    showLast();
+    var acts = h('div.vd-row', { style: 'flex-wrap:wrap;gap:6px;margin-top:6px' });
+    if (canPing) acts.appendChild(btn('Проверить', function (e) {
+      var b = e && e.currentTarget; if (b) b.disabled = true;
+      clear(res); res.appendChild(h('span', { text: 'Проверяю…' }));
+      cpost('ping', { id: it.id }).then(function (j) {
+        var r = j.result || {};
+        it.last = { at: r.at || null, ok: !!r.ok, code: r.code, msg: r.message, ms: r.ms };
+        if (!r.ok && r.code !== 'TOO_OFTEN' && r.code !== 'LIMIT') it.err = { at: r.at, msg: r.message, fails: ((it.err && it.err.fails) || 0) + 1 };
+        if (r.ok && it.err) it.err.fails = 0;
+        showLast(); toast(r.ok ? 'Связь есть' : (r.message || 'Нет связи'));
+      }).catch(function (er) { showLast(); fail(er); }).then(function () { if (b) b.disabled = false; });
+    }, '.vd-btn--sm', 'refresh'));
+    if (it.screen && VD.item && VD.item(it.screen)) acts.appendChild(btn('Настроить', function () { VD.go(it.screen); }, '.vd-btn--sm.vd-btn--ghost', 'ext'));
+    else if (it.url && /^\/[A-Za-z0-9/_.?=&\-]*$/.test(it.url)) acts.appendChild(btn('Настроить', function () { location.href = it.url; }, '.vd-btn--sm.vd-btn--ghost', 'ext'));
+    if (it.own && canPing) acts.appendChild(btn('Ключи', function () { keysDialog(it); }, '.vd-btn--sm.vd-btn--ghost', 'key'));
+    acts.appendChild(btn('Журнал', function () { logDialog(it); }, '.vd-btn--sm.vd-btn--ghost', 'list'));
+    var chips = h('div.vd-row', { style: 'flex-wrap:wrap;gap:6px;align-items:center' }, [lamp(it),
+      h('span.vd-chip', { text: 'режим: ' + (MODE_T[it.mode] || it.mode || '—') }), h('span.vd-chip', { text: KEYS_T[it.keys] || it.keys })]);
+    if (it.own && canPing) {
+      chips.appendChild(sw(!!it.on, 'Включить «' + it.title + '»', function (v, done) { cpost('toggle', { id: it.id, on: v ? 1 : 0 }).then(function () { it.on = v; toast(v ? 'Включено' : 'Выключено'); done(true); }).catch(function (e) { fail(e); done(false); }); }));
+      var ms = select([['test', 'тест'], ['live', 'бой']], it.mode || 'test', { 'aria-label': 'Режим «' + it.title + '»', style: 'width:auto;min-width:96px;flex:0 0 auto' });
+      ms.addEventListener('change', function () { var v = ms.value; cpost('mode', { id: it.id, mode: v }).then(function () { it.mode = v; toast('Режим: ' + MODE_T[v]); }).catch(function (e) { ms.value = it.mode; fail(e); }); });
+      chips.appendChild(ms);
+    }
+    return h('li', { style: 'padding:10px 0;border-top:1px solid var(--vd-line, rgba(127,127,127,.25))' }, [
+      h('div.vd-row', { style: 'flex-wrap:wrap;gap:8px;align-items:baseline' }, [h('b', { text: it.title }), h('span.vd-mute', { style: 'font-size:13px', text: it.type + (it.pack ? ' · пакет ' + it.pack : '') }),
+        it.doc ? (function () { var k = 'cn_it_' + it.id.replace(/[^a-z0-9_]/g, '_'); if (VD.HINTS) VD.HINTS[k] = [it.title, it.doc]; return q(k); })() : null]),
+      chips, res, acts]);
+  }
+
+  function logDialog(it) {
+    var b = h('div', { style: 'min-width:260px;max-width:640px' }); loading(b);
+    dialog('Журнал: ' + it.title, b, [{ t: 'Закрыть' }]);
+    cget('log', { id: it.id }).then(function (j) {
+      clear(b);
+      var log = j.log || [];
+      if (!log.length) { b.appendChild(h('p.vd-mute', { text: 'Записей пока нет.' })); return; }
+      var A = { ping: 'проверка', watch: 'сторож', keys: 'ключи', toggle: 'выключатель', mode: 'режим' };
+      var ul = h('ul', { style: 'list-style:none;margin:0;padding:0;max-height:60vh;overflow:auto' });
+      log.forEach(function (r) { ul.appendChild(h('li', { style: 'padding:6px 0;border-top:1px solid var(--vd-line, rgba(127,127,127,.25))' }, [status(r.ok ? 'on' : 'bad', r.ok ? 'ок' : 'ошибка'),
+        h('span', { text: ' ' + msk(r.at) + ' · ' + (A[r.action] || r.action) + ' · ' + r.who + (r.ms != null ? ' · ' + r.ms + ' мс' : '') }), r.msg ? h('div.vd-mute', { style: 'font-size:13px', text: r.msg }) : null])); });
+      b.appendChild(ul);
+    }).catch(function (e) { clear(b); errorBox(b, e); });
+  }
+
+  function keysDialog(it) {
+    var b = h('div.vd-stack', { style: 'min-width:260px;max-width:520px' }); loading(b);
+    var mode = 'test', ins = {};
+    var close = dialog('Ключи: ' + it.title, b, [{ t: 'Отмена' }, { t: 'Сохранить', main: true, fn: function (cl) {
+      var vals = {}, n = 0; Object.keys(ins).forEach(function (k) { var v = ins[k].value.trim(); if (v) { vals[k] = v; n++; } });
+      if (!n) { toast('Впишите хотя бы одно значение — пустые поля не меняются'); return false; }
+      cpost('keys', { id: it.id, mode: mode, values: vals }).then(function (j) {
+        Object.keys(ins).forEach(function (k) { ins[k].value = ''; });
+        toast('Сохранено: ' + (j.saved || []).length + ' поле(й). Ключи зашифрованы на сервере'); it.keys = 'ok'; cl();
+      }).catch(fail);
+      return false;
+    } }]);
+    cget('keys', { id: it.id }).then(function (j) {
+      clear(b);
+      b.appendChild(h('p.vd-help', { text: 'Поля всегда пустые: сохранённые ключи не показываются, видна только маска. Пустое поле = «не менять». Сохранение — только Владелец, с кодом из письма.' }));
+      var ms = select([['test', 'Тестовый режим'], ['live', 'Боевой режим']], mode, { 'aria-label': 'Для какого режима ключи' });
+      var fl = h('div.vd-stack');
+      function drawF() {
+        clear(fl); ins = {};
+        (j.fields || []).forEach(function (f) {
+          var m = ((j.masks || {})[mode] || {})[f.k] || '';
+          var inp = input('', { type: f.t === 'secret' ? 'password' : '***', autocomplete: 'off', spellcheck: 'false', placeholder: m ? 'сохранено: ' + m : 'не задано', 'aria-label': f.l });
+          ins[f.k] = inp; fl.appendChild(field(f.l + (f.req ? ' *' : ''), inp));
+        });
+      }
+      ms.addEventListener('change', function () { mode = ms.value; drawF(); });
+      add(b, [field('Режим', ms), fl]); drawF();
+    }).catch(function (e) { clear(b); errorBox(b, e); });
+    return close;
+  }
+
+  if (VD.state && VD.state.screen === KEY && VD.render && !(window.VSDashPlugins && !Array.isArray(window.VSDashPlugins))) VD.render();
+  }
+  if (window.VSDashPlugins && !Array.isArray(window.VSDashPlugins)) window.VSDashPlugins.push(plug);   // ядро уже загружено
+  else if (window.VSDash && window.VSDash.SCREENS) plug(window.VSDash);
+  else (window.VSDashPlugins = window.VSDashPlugins || []).push(plug);
+})();

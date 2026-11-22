@@ -1,0 +1,380 @@
+/* ВикСейл — ДЕМО пакета 53. Подменяет fetch('/api/v7/…'), sendBeacon('/ads/nv') и кассу VS7Pay данными в формате настоящего API.
+   На сайт НЕ ставится. Робот рекламы ускорен: 5 минут = 5 секунд. Все суммы — копейки, как в API. */
+(function () {
+  'use strict';
+  var Q = new URLSearchParams(location.search), ROLE = ['owner', 'ads', 'accountant'].indexOf(Q.get('role')) > -1 ? Q.get('role') : 'owner';
+  function d(n) { var x = new Date(Date.now() + n * 864e5); return x.getFullYear() + '-' + ('0' + (x.getMonth() + 1)).slice(-2) + '-' + ('0' + x.getDate()).slice(-2); }
+  function now() { var x = new Date(); return d(0) + ' ' + ('0' + x.getHours()).slice(-2) + ':' + ('0' + x.getMinutes()).slice(-2) + ':' + ('0' + x.getSeconds()).slice(-2); }
+  var PLACES = [
+    ['home_feed_native', 'Главная — нативная карточка в ленте «Свежие»', 150, 18, 8, 10, 3, 8, 30, 'organic', 1.20, 1200, 13000, 1, null],
+    ['cat_native', 'Категории — нативная карточка в выдаче', 20, 9, 2, 6, 2, 6, 8, 'house', 1.00, 1000, 11000, 1, 1],
+    ['search_native', 'Поиск по сайту — нативная карточка', 20, 9, 2, 6, 2, 6, 8, 'house', 1.00, 1000, 11000, 1, 1],
+    ['realty_native', 'Недвижимость — нативная карточка в выдаче', 20, 9, 2, 6, 2, 6, 8, 'house', 1.30, 1500, 15000, 1, 1],
+    ['auto_native', 'Транспорт — нативная карточка в выдаче', 20, 9, 2, 6, 2, 6, 8, 'house', 1.30, 1500, 15000, 1, 1],
+    ['similar_native', 'Похожие объявления — нативная карточка', 4, 4, 1, 2, 1, 4, 4, 'organic', 0.95, 900, 9000, 1, null],
+    ['shop_native', 'Витрина компании — нативная карточка', 30, 20, 1, 8, 3, 8, 12, 'house', 0.95, 900, 9000, 1, null],
+    ['seller_native', 'Страница продавца — нативная карточка', 30, 20, 0, 8, 3, 8, 12, 'house', 0.95, 900, 9000, 0, 0],
+    ['blog_native', 'Блог и журнал — нативная карточка в списке статей', 12, 12, 1, 3, 1, 6, 6, 'house', 0.95, 900, 9000, 0, null]
+  ].map(function (p) { return { place_code: p[0], name: p[1], portion: p[2], every_n: p[3], max_per_portion: p[4], first_min: p[5], jitter: p[6], min_gap: p[7], min_organic: p[8], vip_gap: 1, banner_gap: 4, fill_mode: p[9], devices: 'all', coef: p[10].toFixed(2), cpc_kop: p[11], week_kop: null, month_kop: null, cpm_kop: p[12], is_active: p[13], max_first: p[14], rules: p[0] === 'seller_native' ? { not_for_sale: 1 } : (p[0] === 'shop_native' ? { shop_consent: 1, exclude_same_cat: 1 } : {}) }; });
+  var GROUPS = [['msk_mo', 'Москва и область', 1.5], ['spb_lo', 'Санкт-Петербург и область', 1.3], ['subj_mln', 'Регионы-миллионники', 1.1], ['ru', 'Вся Россия', 1.0], ['subj', 'Другие регионы', 0.85], ['city_small', 'Малые города', 0.7]];
+  var SUBJ = [['77', 'Москва', 'msk_mo'], ['50', 'Московская область', 'msk_mo'], ['78', 'Санкт-Петербург', 'spb_lo'], ['24', 'Красноярский край', 'subj_mln'], ['23', 'Краснодарский край', 'subj_mln'], ['54', 'Новосибирская область', 'subj_mln'], ['43', 'Кировская область', 'subj'], ['11', 'Республика Коми', 'subj']];
+  var ADV = { 1: 'ООО «Дом и сад»', 2: 'ИП Петров А. С.', 3: 'ООО «АвтоЛайн»', 4: 'ООО «Кухни Север»', 5: 'ООО «ТёплыйДом»', 6: 'ООО «СтройМаркет»', 7: 'ООО «Мебель-Онлайн»' };
+  function camp(id, adv, title, offer, price, domain, model, bid, budget, spentRub, state, places, img, from, to, shows, clicks) {
+    return { id: id, adv_id: adv, adv: ADV[adv], inn: '24••••••12', title: title, offer: offer, price: price, domain: domain, model: model, bid_kop: bid, budget_kop: budget, spent_mk: spentRub * 100000,
+      state: state, note: null, places: places, img: img, date_from: d(from), date_to: d(to), pay: state === 'draft' ? 'none' : 'paid', erid: ['active', 'paused', 'limit', 'ended', 'review'].indexOf(state) > -1 ? '2SDnje' + (id * 7919).toString(36) + 'Kq' : '',
+      shows: shows, clicks: clicks, bad: Math.round(clicks * 0.12), ctr_est: 0.005, refund_state: 'none', refund_kop: 0, target: 'https://' + domain + '/catalog/', owner: adv === 2 ? 'me' : '' };
+  }
+  var S = {
+    master: true, flag: true, places: PLACES, groups: GROUPS,
+    camps: [
+      camp(101, 1, 'Теплицы из поликарбоната с доставкой', 'Монтаж за 1 день, гарантия 3 года на каркас', 'от 18 900 ₽', 'domisad.ru', 'cpc', 1000, 1500000, 6240, 'active', ['cat_native', 'search_native', 'home_feed_native', 'similar_native', 'shop_native'], 'garden', -12, 18, 41200, 208),
+      camp(102, 3, 'Шины и диски — подбор по марке авто', 'Шиномонтаж в подарок при покупке комплекта', 'от 4 500 ₽', 'avtoline.ru', 'cpm', 23400, 900000, 3120, 'active', ['auto_native', 'home_feed_native'], 'car', -8, 22, 133000, 410),
+      camp(103, 4, 'Кухни на заказ по вашим размерам', 'Замер и 3D-проект бесплатно', 'от 59 000 ₽', 'kuhni-sever.ru', 'cpc', 1500, 600000, 5980, 'active', ['realty_native', 'cat_native'], 'kitchen', -20, 10, 30500, 153),
+      camp(104, 5, 'Утепление домов и бань под ключ', 'Выезд специалиста в день обращения', 'от 350 ₽/м²', 'teplyidom.ru', 'cpc', 1500, 117000, 0, 'moderation', ['realty_native', 'similar_native'], 'house', 1, 30, 0, 0),
+      camp(105, 2, 'Ремонт квартир под ключ в Норильске', 'Смета за 1 день, работаем по договору', 'от 4 900 ₽/м²', 'remont-petrov.ru', 'cpc', 3000, 300000, 2970, 'limit', ['cat_native', 'search_native'], 'tools', -25, -2, 14800, 99),
+      camp(106, 1, 'Газонная трава и семена', 'Весенняя поставка — бронируйте заранее', 'от 390 ₽', 'domisad.ru', 'cpc', 3000, 200000, 640, 'review', ['cat_native'], 'garden', -5, 25, 2100, 77),
+      camp(108, 6, 'Инструмент для дома и дачи', 'Самовывоз сегодня из 12 пунктов', 'от 590 ₽', 'stroymarket.ru', 'cpc', 3000, 800000, 1880, 'active', ['home_feed_native', 'cat_native', 'search_native', 'similar_native', 'shop_native'], 'tools', -6, 24, 15600, 71),
+      camp(109, 7, 'Диваны от фабрики с доставкой', 'Рассрочка без переплаты на 6 месяцев', 'от 21 900 ₽', 'mebel-online.ru', 'cpm', 18000, 700000, 2210, 'active', ['home_feed_native', 'search_native', 'cat_native', 'shop_native'], 'sofa', -9, 21, 122000, 380),
+      camp(107, 2, 'Натяжные потолки за 1 день', 'Без пыли и переездов', 'от 290 ₽/м²', 'remont-petrov.ru', 'cpm', 18000, 150000, 0, 'draft', ['cat_native'], 'tools', 2, 32, 0, 0)
+    ],
+    domains: [{ id: 1, adv_id: 1, domain: 'domisad.ru', state: 'ok' }, { id: 2, adv_id: 3, domain: 'avtoline.ru', state: 'ok' }, { id: 3, adv_id: 4, domain: 'kuhni-sever.ru', state: 'ok' }, { id: 4, adv_id: 5, domain: 'teplyidom.ru', state: 'wait' }, { id: 5, adv_id: 2, domain: 'remont-petrov.ru', state: 'ok' }, { id: 6, adv_id: 6, domain: 'stroymarket.ru', state: 'ok' }, { id: 7, adv_id: 7, domain: 'mebel-online.ru', state: 'ok' }],
+    notify: [], notifyId: 500, nset: { email_duty: ['igor_ivanov1974@internet.ru'], email_to: 'kalmar1974@mail.ru', email_on: true, telegram_on: false }, docs: [], consents: [], shop: { consent: false, shop_cat: 'repair', blocked_cats: [], blocked_adv: [], shows: 2400, bumps: 2, admin_off: false }, complaints: [],
+    runs: [], day: {}, place: {}, fill: {}, bad: {}, received: 0, refunded: 0, files: {}, seen: {}, page: { offered: 0, paid: 0, house: 0, shows: 0, clicks: 0, bad: 0, spend: 0 }, log: []
+  };
+  var CATS_OF = { 101: 'home', 102: 'auto', 103: 'furniture', 104: 'repair', 105: 'repair', 106: 'home', 107: 'repair', 108: 'repair', 109: 'furniture' };
+  S.camps.forEach(function (c) { c.cat = CATS_OF[c.id] || 'other'; });
+  S.camps[4].state_note = 'Бюджет израсходован'; S.camps[4].refund_state = 'none';
+  S.camps[5].note = 'Робот: необычно много переходов за час — проверьте';
+  S.camps.forEach(function (c) { if (c.pay === 'paid') S.received += c.budget_kop + 14900; });
+  setTimeout(function () { S.camps.forEach(function (c) { if (c.pay === 'paid') { S.docAdd('offer', c, c.budget_kop + 14900); if (c.spent_mk > 0) S.docAdd('act', c, Math.floor(c.spent_mk / 1000 * 0.6), '2026-09'); } }); }, 0);
+  /* история за 30 дней — для «Выручки» и тепловой карты */
+  (function () {
+    for (var i = 29; i >= 0; i--) {
+      var k = d(-i), base = 0.6 + 0.4 * Math.sin(i / 4) * Math.sin(i / 4);
+      S.day[k] = { shows: Math.round(9000 * base + 2000), clicks: Math.round(48 * base + 10), spent: Math.round(120000 * base + 25000) };
+    }
+    S.received += 4200000;
+    PLACES.forEach(function (p, i) { S.place[p.place_code] = { shows: [52000, 61000, 9800, 30500, 41000, 12000, 0, 0, 0][i], clicks: [260, 300, 47, 152, 120, 41, 0, 0, 0][i], spent: [780000, 905000, 141000, 594000, 560000, 98000, 0, 0, 0][i] }; });
+    var lv = { home_feed_native: 0.42, cat_native: 0.61, search_native: 0.35, realty_native: 0.55, auto_native: 0.48, similar_native: 0.22, shop_native: 0, seller_native: 0, blog_native: 0 };
+    PLACES.forEach(function (p) { GROUPS.forEach(function (g, j) { var o = p.is_active ? Math.round((6 - j) * 900 * (p.portion > 10 ? 1 : 0.4)) : 0; S.fill[p.place_code + '|' + g[0]] = { o: o, p: Math.round(o * Math.max(0, lv[p.place_code] - j * 0.06)) }; }); });
+    for (var r = 0; r < 6; r++) S.runs.push({ id: 900 - r, started_at: now(), finished_at: now(), ok: 1, buckets: 9 + r, shows: 380 + r * 13, clicks: 2 + r % 3, spent_kop: 9300 + r * 410, stopped: r === 3 ? 1 : 0, note: null });
+  })();
+  window.VSNAT_DEMO = S;
+  var KLB = { ad_request: 'Заявка на рекламу', ad_moderation: 'Реклама на проверку', ad_review: 'Подозрительные переходы', ad_domain: 'Сайт рекламодателя на проверку', ad_refund: 'Возврат остатка рекламы', shop_complaint: 'Жалоба магазина на рекламу', biz_request: 'Заявка бизнеса', payout: 'Вывод денег' };
+  S.notifyAdd = function (kind, title, link, text, sev) { S.notify.unshift({ id: ++S.notifyId, kind: kind, label: KLB[kind] || 'Событие', severity: sev || 'warn', title: title, text: text || '', link: link, created_at: new Date().toISOString().slice(0, 19).replace('T', ' '), is_read: false }); setTimeout(function () { if (window.VSAdminNotify) VSAdminNotify.refresh(); }, 60); };
+  S.notifyAdd('biz_request', 'Новая заявка «Я — бизнес»', '/admin/business.php?tab=requests', 'ООО «СеверСтрой»', 'info'); S.notify[0].is_read = true;
+  setTimeout(function () { S.notifyAdd('ad_request', 'Новая заявка на рекламу', '/admin/ads-manager.php?tab=requests&id=41', 'ООО «Окна Норд» · места: главная, категории'); }, 12000);
+  S.docAdd = function (kind, c, amount, period) {
+    var n = kind === 'act' ? 'АКТ-' + period + '-' + ('00000' + c.id).slice(-6) : 'ДО-2026-' + ('00000' + c.id).slice(-6) + '-' + Math.random().toString(16).slice(2, 5);
+    var stamp = kind === 'offer' ? '<div class="vsd__ok"><b>Оферта принята.</b> ' + escH(c.adv) + ' — отметка «Принимаю оферту» ' + new Date().toLocaleString('ru-RU') + ' МСК, редакция draft-2026-10, договор № ' + n + '.</div>' : '';
+    S.docs.unshift({ id: S.docs.length + 1, kind: kind, number: n, accepted_by: kind === 'offer' ? c.adv : null, period: period || null, amount_kop: amount, created_at: new Date().toISOString().slice(0, 19).replace('T', ' '), campaign_id: c.id, adv: c.adv, inn_mask: c.inn, offer_version: kind === 'offer' ? 'draft-2026-10' : null, owner: c.adv_id, html: S.offerHtml(c, n, kind, amount, period) + stamp });
+    return n;
+  };
+  function emit() { try { document.dispatchEvent(new CustomEvent('vsnat:tick')); } catch (e) {} }
+  function rub(k) { return (Math.round(k) / 100).toLocaleString('ru-RU') + ' ₽'; }
+  function bidFor(c, place) { var p = PLACES.filter(function (x) { return x.place_code === place; })[0]; return c.model === 'cpc' ? (p ? p.cpc_kop : c.bid_kop) : c.model === 'cpm' ? (p ? p.cpm_kop : c.bid_kop) : c.bid_kop; }
+  /* ---------- «робот»: показы и списание (тот же порядок, что vsNatRobot) ---------- */
+  S.charge = function (c, mk) { var room = c.budget_kop * 1000 - c.spent_mk, x = Math.max(0, Math.min(mk, room)); c.spent_mk += x; return x; };
+  S.addDay = function (field, n) { var k = d(0); S.day[k] = S.day[k] || { shows: 0, clicks: 0, spent: 0 }; S.day[k][field] += n; };
+  S.addPlace = function (pl, field, n) { S.place[pl] = S.place[pl] || { shows: 0, clicks: 0, spent: 0 }; S.place[pl][field] += n; };
+  S.view = function (c, place) {
+    S.page.shows++; c.shows++; S.addDay('shows', 1); S.addPlace(place, 'shows', 1);
+    if (c.model === 'cpm') { var x = S.charge(c, bidFor(c, place)); S.page.spend += x / 1000; S.addDay('spent', x / 1000); S.addPlace(place, 'spent', x / 1000); }
+  };
+  S.click = function (c, place, why) {
+    S.page.clicks++;
+    if (why) { S.page.bad++; c.bad++; S.bad[why] = (S.bad[why] || 0) + 1; return 0; }
+    c.clicks++; S.addDay('clicks', 1); S.addPlace(place, 'clicks', 1);
+    if (c.model !== 'cpc') return 0;
+    var x = S.charge(c, bidFor(c, place) * 1000); if (!x) return -1;
+    S.page.spend += x / 1000; S.addDay('spent', x / 1000); S.addPlace(place, 'spent', x / 1000); return x / 1000;
+  };
+  function tick() {
+    var shows = 0, clicks = 0, spent = 0, stopped = 0;
+    S.camps.forEach(function (c) {
+      if (c.state === 'erid' && !c.erid) { c.erid = '2SDnje' + (c.id * 7919).toString(36) + 'Kq'; return; }
+      if (c.state === 'erid' && c.erid) { c.state = 'active'; c.note = null; return; }
+      if (c.state !== 'active') return;
+      var place = c.places[0], sh = 40 + Math.round(Math.random() * 40), cl = Math.random() < 0.45 ? 1 : 0, before = c.spent_mk;
+      for (var i = 0; i < sh; i++) S.view(c, place);
+      if (cl) S.click(c, place, '');
+      if (c.model === 'fix') S.charge(c, Math.round(c.budget_kop * 1000 / 30 / 288));
+      shows += sh; clicks += cl; spent += (c.spent_mk - before) / 1000;
+      if (c.spent_mk >= c.budget_kop * 1000) { c.state = 'limit'; c.note = 'Бюджет израсходован'; stopped++; }
+    });
+    S.page.shows -= shows; S.page.clicks -= clicks; S.page.spend -= spent;   // фоновые показы других посетителей — не «на этой странице»
+    S.runs.unshift({ id: (S.runs[0] ? S.runs[0].id : 900) + 1, started_at: now(), finished_at: now(), ok: 1, buckets: 3 + (shows % 7), shows: shows, clicks: clicks, spent_kop: Math.round(spent), stopped: stopped, note: null });
+    S.runs = S.runs.slice(0, 50);
+    emit();
+  }
+  setInterval(tick, 5000);
+  /* ---------- ответы API ---------- */
+  function escH(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  S.offerHtml = function (c, num, kind, amount, period) {
+    var text = kind === 'act' ? 'АКТ ОБ ОКАЗАННЫХ УСЛУГАХ № {{number}}\n1. УСЛУГИ\nРазмещение нативной рекламы «{{title}}» на сайте viksale.ru за {{period}}. Стоимость: {{total}}. НДС не облагается (УСН).\nЗаказчик: {{adv_name}}.' : (window.VSNAT_OFFER || '');
+    var mp = { cpc: 'за засчитанный переход (CPC)', cpm: 'за 1000 показов (CPM)' }, f = { version: 'draft-2026-10', number: num, date: new Date().toLocaleDateString('ru-RU'), adv_name: c.adv, adv_type: c.adv_id === 2 ? 'индивидуальный предприниматель' : 'юридическое лицо', adv_inn: '8401••••92',
+      adv_email: 'adv@example.ru', places: c.places.join('; '), region: 'вся Россия', period: period || (c.date_from + ' — ' + c.date_to), domain: c.domain, model: mp[c.model] || c.model, prices: c.places.map(function (p) { return p + ' — ' + rub(bidFor(c, p)); }).join('; '),
+      budget: rub(c.budget_kop), erid_fee: '149 ₽', total: rub(amount != null ? amount : c.budget_kop + 14900), title: c.title };
+    return text.split('\n').map(function (l, i) { if (!l.trim()) return ''; var h = escH(l).replace(/\{\{([a-z_]+)\}\}/g, function (m, k) { return '<b>' + escH(f[k] || '—') + '</b>'; });
+      return i === 0 ? '<h1>' + h + '</h1>' : (/^\d{1,2}\. [А-ЯЁA-Z ,\-]+$/.test(l.trim()) ? '<h2>' + h + '</h2>' : '<p>' + h + '</p>'); }).join('');
+  };
+  function J(status, data) { return Promise.resolve(new Response(JSON.stringify(data), { status: status, headers: { 'Content-Type': 'application/json' } })); }
+  function err(status, code, msg) { return J(status, { error: { code: code, message: msg || '', details: {} } }); }
+  function out(c) {
+    return { id: c.id, title: c.title, offer: c.offer, price: c.price, domain: c.domain, adv: c.adv, inn: c.inn, model: c.model, bid_kop: c.bid_kop, budget_kop: c.budget_kop, spent_kop: Math.floor(c.spent_mk / 1000), state: c.state,
+      note: c.note || c.state_note || null, places: c.places, date_from: c.date_from, date_to: c.date_to, pay: c.pay, erid: c.erid, img: c.imgData || (window.VSNAT_IMG ? VSNAT_IMG(c.img) : ''), ctr_est: c.ctr_est, refund_state: c.refund_state, refund_kop: c.refund_kop,
+      cat: c.cat, shows: c.shows, clicks: c.clicks, target: c.target, url: c.target, img_file: 'demo' + c.id + '.webp', img_small: 'demo' + c.id + 's.webp', day_cap_kop: null };
+  }
+  function rev() {
+    var days = Object.keys(S.day).sort(), spent = 0, by = [];
+    days.forEach(function (k) { spent += S.day[k].spent; by.push({ day: k, shows: S.day[k].shows, clicks: S.day[k].clicks, spent: Math.round(S.day[k].spent) }); });
+    var all = S.camps.filter(function (c) { return c.pay === 'paid'; }), left = 0;
+    all.forEach(function (c) { left += Math.max(0, c.budget_kop - Math.floor(c.spent_mk / 1000) - c.refund_kop); });
+    var bp = Object.keys(S.place).map(function (k) { return { place_code: k, shows: S.place[k].shows, clicks: S.place[k].clicks, spent: Math.round(S.place[k].spent) }; }).filter(function (x) { return x.shows; }).sort(function (a, b) { return b.spent - a.spent; });
+    return { from: days[0], to: days[days.length - 1], orders: all.length + 37, received_kop: S.received, erid_kop: (all.length + 37) * 14900, spent_kop: Math.round(spent), refunded_kop: S.refunded, left_kop: left,
+      usn_kop: Math.round((S.received - S.refunded) * 0.06), fee3_kop: Math.round(spent * 0.03), by_day: by, by_place: bp };
+  }
+  function autocheck(c) {
+    var dm = S.domains.filter(function (x) { return x.adv_id === c.adv_id && x.domain === c.domain; })[0], txt = (c.title + ' ' + c.offer + ' ' + c.price).toLowerCase();
+    var law = /лучш|гарант|№ ?1|займ|кредит|рассрочк/.test(txt), dirty = /(https?:\/\/|www\.|\+?\d[\d\s()\-]{9,}|<)/.test(txt);
+    var it = [{ k: 'file', ok: 'ok', text: 'Фото 600×450 WebP, 74 КБ — перекодировано сервером (вредоносный код и метаданные удалены)' }, { k: 'file2', ok: 'ok', text: 'Фото 300×225 WebP, 19 КБ' },
+      { k: 'text_clean', ok: dirty ? 'fail' : 'ok', text: dirty ? 'В тексте ссылка, телефон или код — уберите' : 'Текст без ссылок, телефонов и кода' },
+      { k: 'text_law', ok: law ? 'warn' : 'ok', text: law ? 'Проверьте по закону: обещания/финансовые условия (ст. 5, 28)' : 'Стоп-слов закона о рекламе нет' },
+      { k: 'link', ok: dm && dm.state === 'ok' ? 'ok' : 'fail', text: dm && dm.state === 'ok' ? 'Сайт ' + c.domain + ' открывается (код 200), переадресаций на чужие сайты нет' : 'Домен не одобрен по договору' }];
+    var lvl = 'ok'; it.forEach(function (x) { if (x.ok === 'fail') lvl = 'fail'; else if (x.ok === 'warn' && lvl === 'ok') lvl = 'warn'; });
+    return (c.autocheck = { level: lvl, items: it });
+  }
+  function find(id) { return S.camps.filter(function (c) { return c.id === +id; })[0]; }
+  /* Правка 17.10 — как сервер: роль «Реклама» сумм не получает (ключи-деньги убраны, «NNN ₽» в строках вырезано) */
+  var MONEY_K = /(_kop|_rub|_mk)$|^(amount|price|revenue|total|budget|fee|cost|income|spent|spend|sum$)/i, MONEY_S = /[-−]?\d[\d\s.,]*\s*(?:₽|руб\.?(?:лей|ля|ль)?|коп\.?(?:еек|ейки|ейка)?)/g;
+  function noMoney(v) {
+    if (typeof v === 'string') return v.replace(MONEY_S, '—');
+    if (!v || typeof v !== 'object') return v;
+    if (Array.isArray(v)) return v.map(noMoney);
+    var o = {}; Object.keys(v).forEach(function (k) { if (k === 'price' && typeof v[k] === 'string') o[k] = v[k]; else if (!MONEY_K.test(k)) o[k] = noMoney(v[k]); }); return o;
+  }
+  function admin(a, q, b) {
+    if (ROLE === 'owner' || ROLE === 'accountant') return admin0(a, q, b);
+    if (a === 'doc' || (a === 'export' && q.get('what') !== 'campaign')) return err(403, 'FORBIDDEN', 'Доходы — в «Финансах → Доходы рекламы» (видят Владелец и Бухгалтер)');
+    return Promise.resolve(admin0(a, q, b)).then(function (res) {
+      return res.json().then(function (j) { return new Response(JSON.stringify(noMoney(j)), { status: res.status, headers: { 'Content-Type': 'application/json' } }); });
+    });
+  }
+  function admin0(a, q, b) {
+    if (ROLE === 'accountant' && ['revenue', 'export', 'overview', 'docs', 'doc'].indexOf(a) < 0) return err(403, 'FORBIDDEN', 'Бухгалтеру доступна вкладка «Выручка»');
+    var own = ROLE === 'owner';
+    switch (a) {
+      case 'overview': {
+        var o = 0, p = 0, h = 0; Object.keys(S.fill).forEach(function (k) { o += S.fill[k].o; p += S.fill[k].p; }); h = o - p;
+        var t = S.day[d(0)] || { shows: 0, clicks: 0, spent: 0 }, att = [];
+        [['moderation', 'на модерации'], ['review', 'на проверке роботом (подозрительные переходы)'], ['erid', 'ждут erid']].forEach(function (x) { var n = S.camps.filter(function (c) { return c.state === x[0]; }).length; if (n) att.push({ n: n, text: x[1], go: 'campaigns?state=' + x[0] }); });
+        var rf = S.camps.filter(function (c) { return c.refund_state === 'due'; }).length; if (rf) att.push({ n: rf, text: 'остаток к возврату деньгами', go: 'campaigns?state=refund' });
+        var dw = S.domains.filter(function (x) { return x.state === 'wait'; }).length; if (dw) att.push({ n: dw, text: 'домены ждут проверки', go: 'domains' });
+        var r = rev(), res = { master: S.master, flag: true, role: ROLE, places_on: PLACES.filter(function (x) { return +x.is_active; }).length, places_total: PLACES.length, fill_pct: o ? Math.round(p * 1000 / o) / 10 : 0, offered: o, paid: p, house: h,
+          shows: t.shows, clicks: t.clicks, bad: Object.keys(S.bad).reduce(function (s, k) { return s + S.bad[k]; }, 9), spent_kop: Math.round(t.spent), month_received_kop: r.received_kop, month_spent_kop: r.spent_kop, left_kop: r.left_kop, attention: att, last_run: S.runs[0] };
+        if (ROLE === 'accountant') res = { role: ROLE, month_received_kop: r.received_kop, month_spent_kop: r.spent_kop, left_kop: r.left_kop };
+        return J(200, res);
+      }
+      case 'shops': return J(200, { items: [{ shop_user_id: 7001, consent: S.shop.consent ? 1 : 0, consent_at: null, shop_cat: S.shop.shop_cat, admin_state: S.shop.admin_off ? 'off' : 'ok', shows_total: S.shop.shows, bumps_given: S.shop.bumps, complaints: S.complaints.filter(function (c) { return c.state === 'new'; }).length },
+          { shop_user_id: 7002, consent: 1, shop_cat: 'electronics', admin_state: 'ok', shows_total: 9100, bumps_given: 9, complaints: 0 }, { shop_user_id: 7003, consent: 0, shop_cat: 'clothes', admin_state: 'ok', shows_total: 0, bumps_given: 0, complaints: 0 }] });
+      case 'complaints': return J(200, { items: S.complaints });
+      case 'docs': { var dq = (q.get('q') || '').toLowerCase(), dk = q.get('kind') || 'all';
+        return J(200, { items: S.docs.filter(function (x) { return (dk === 'all' || x.kind === dk) && (!dq || (x.number + ' ' + x.adv + ' ' + x.inn_mask).toLowerCase().indexOf(dq) > -1); }) }); }
+      case 'shop_state': S.shop.admin_off = !b.on; return J(200, { ok: true });
+      case 'complaint': { var cc = S.complaints.filter(function (x) { return x.id === +b.id; })[0]; if (!cc) return err(404, 'NOT_FOUND'); if (cc.state !== 'new') return err(409, 'DONE', 'Жалоба уже рассмотрена');
+        cc.state = b.accept ? 'accepted' : 'rejected'; if (b.accept && cc.reason !== 'competitor') { var k2 = find(cc.campaign_id); if (k2 && k2.state === 'active') { k2.state = 'review'; k2.note = 'Жалоба магазина принята — проверьте карточку'; } } return J(200, { ok: true }); }
+      case 'places': return J(200, { items: PLACES.map(function (p) { var x = JSON.parse(JSON.stringify(p)); x.active_campaigns = S.camps.filter(function (c) { return c.state === 'active' && c.places.indexOf(p.place_code) > -1; }).length; if (!own) delete x.cpc_kop; return x; }), master: S.master, can_switch: own });
+      case 'campaigns': {
+        var st = q.get('state') || 'all', list = S.camps.filter(function (c) { return st === 'all' || (st === 'refund' ? c.refund_state === 'due' : c.state === st); });
+        var cn = {}; S.camps.forEach(function (c) { cn[c.state] = (cn[c.state] || 0) + 1; }); cn.refund = S.camps.filter(function (c) { return c.refund_state === 'due'; }).length;
+        return J(200, { items: list.map(out), counts: cn });
+      }
+      case 'campaign': {
+        var c = find(q.get('id')); if (!c) return err(404, 'NOT_FOUND', 'Кампания не найдена');
+        var bp = c.places.map(function (p, i) { var k = i ? 0.35 : 0.65; return { place_code: p, shows: Math.round(c.shows * k), clicks: Math.round(c.clicks * k), bad: Math.round(c.bad * k), spent: Math.round(c.spent_mk / 1000 * k) }; });
+        var bd = []; for (var i = 0; i < 7; i++) bd.push({ day: d(-i), shows: Math.round(c.shows / 9), clicks: Math.round(c.clicks / 9), spent: Math.round(c.spent_mk / 9000) });
+        return J(200, { item: (function () { var o2 = out(c); o2.autocheck = c.autocheck || autocheck(c); return o2; })(), by_place: bp, by_day: c.shows ? bd : [], bad: c.bad ? [{ reason: 'repeat', n: Math.ceil(c.bad * 0.5) }, { reason: 'bot', n: Math.ceil(c.bad * 0.3) }, { reason: 'device', n: Math.ceil(c.bad * 0.2) }] : [], domains: S.domains.filter(function (x) { return x.adv_id === c.adv_id; }) });
+      }
+      case 'heatmap': {
+        var k = { '1': 0.15, '7': 1, '30': 4 }[q.get('days') || '7'] || 1, dv = { all: 1, d: 0.45, m: 0.55 }[q.get('dev') || 'all'] || 1, cells = [];
+        Object.keys(S.fill).forEach(function (key) { var f = S.fill[key], pp = key.split('|'); cells.push({ place_code: pp[0], grp: pp[1], o: Math.round(f.o * k * dv), p: Math.round(f.p * k * dv), h: Math.round((f.o - f.p) * k * dv) }); });
+        return J(200, { cells: cells, groups: GROUPS.map(function (g) { return { code: g[0], name: g[1] }; }), places: PLACES.map(function (p) { return { code: p.place_code, name: p.name }; }) });
+      }
+      case 'revenue': return J(200, rev());
+      case 'runs': return J(200, { items: S.runs });
+      case 'domains': return J(200, { items: S.domains.map(function (x) { return { id: x.id, domain: x.domain, state: x.state, created_at: d(-2), adv: ADV[x.adv_id] }; }) });
+      case 'prices': if (!own) return err(403, 'FORBIDDEN', 'Это действие доступно только Владельцу');
+        return J(200, { items: PLACES.map(function (p) { return { place_code: p.place_code, name: p.name, coef: p.coef, cpc_kop: p.cpc_kop, week_kop: p.week_kop, month_kop: p.month_kop, cpm_kop: p.cpm_kop }; }), ecpm_floor_kop: 4000, min_budget_kop: 99000, erid_fee_kop: 14900, min_cpc_kop: 800, min_cpm_kop: 8000 });
+      case 'preview_link': return J(200, { url: '/?vs_nat_preview=demo', ttl_min: 30 });
+      case 'master': if (!own) return err(403, 'FORBIDDEN', 'Это действие доступно только Владельцу'); S.master = !!b.on; emit(); return J(200, { ok: true, master: S.master });
+      case 'place_save': {
+        var pl = PLACES.filter(function (x) { return x.place_code === b.code; })[0]; if (!pl) return err(422, 'BAD_PLACE');
+        if (b.max_per_portion > Math.max(1, Math.floor(b.portion / 10))) return err(422, 'TOO_MANY', 'Не больше 10 % карточек порции (в блоках меньше 10 — одна)');
+        if (b.first_min >= b.portion) return err(422, 'BAD_FIRST', 'Первая карточка должна быть внутри порции');
+        if (b.on && pl.rules.not_for_sale) return err(409, 'NOT_FOR_SALE', 'Решение совета: это место не продаётся');
+        if ('on' in b && !!b.on !== !!+pl.is_active) { if (!own) return err(403, 'FORBIDDEN', 'Это действие доступно только Владельцу'); pl.is_active = b.on ? 1 : 0; }
+        ['portion', 'every_n', 'max_per_portion', 'max_first', 'first_min', 'jitter', 'min_gap', 'fill_mode', 'devices'].forEach(function (k2) { if (k2 in b) pl[k2] = b[k2]; });
+        emit(); return J(200, { ok: true });
+      }
+      case 'price_save': {
+        if (!own) return err(403, 'FORBIDDEN', 'Это действие доступно только Владельцу');
+        var pp2 = PLACES.filter(function (x) { return x.place_code === b.code; })[0]; if (!pp2) return err(422, 'BAD_PLACE');
+        if (!(b.cpc_kop >= 800 && b.cpc_kop <= 100000)) return err(422, 'BELOW_COST', 'Ниже себестоимости: переход — от 8 ₽');
+        if (!(b.cpm_kop >= 8000)) return err(422, 'BELOW_COST', 'Ниже себестоимости: 1000 показов — от 80 ₽');
+        pp2.cpc_kop = b.cpc_kop; pp2.cpm_kop = b.cpm_kop; return J(200, { ok: true });
+      }
+      case 'moderate': {
+        var m = find(b.id); if (!m) return err(404, 'NOT_FOUND'); if (m.state !== 'moderation') return err(409, 'NATIVE_STATE', 'Кампания не на модерации');
+        if (b.ok) { var dm = S.domains.filter(function (x) { return x.adv_id === m.adv_id && x.domain === m.domain; })[0]; if (!dm || dm.state !== 'ok') return err(409, 'DOMAIN', 'Домен ссылки не одобрен — сначала вкладка «Домены»');
+          var acr = autocheck(m); if (acr.level === 'fail') return err(409, 'AUTOCHECK', 'Автопроверка не пройдена'); m.state = 'erid'; m.note = null; }
+        else { m.state = 'rejected'; m.note = b.note; if (m.pay === 'paid') m.refund_state = 'due'; }
+        emit(); return J(200, { ok: true });
+      }
+      case 'state': {
+        var c2 = find(b.id); if (!c2) return err(404, 'NOT_FOUND');
+        var map = { pause: [['active', 'review'], 'paused'], resume: [['paused', 'review'], 'active'], stop: [['active', 'paused', 'review'], 'ended'] }[b.to];
+        if (!map || map[0].indexOf(c2.state) < 0) return err(409, 'NATIVE_STATE', 'Сейчас это действие недоступно');
+        c2.state = map[1]; if (b.to === 'stop') { c2.note = 'Остановлена сотрудником'; if (c2.budget_kop * 1000 - c2.spent_mk >= 100000) c2.refund_state = 'due'; } else c2.note = null;
+        emit(); return J(200, { ok: true });
+      }
+      case 'refund': {
+        if (!own) return err(403, 'FORBIDDEN', 'Это действие доступно только Владельцу');
+        var c3 = find(b.id); if (!c3 || c3.refund_state !== 'due') return err(409, 'NO_REFUND', 'Возвращать нечего');
+        var kop = c3.state === 'rejected' ? c3.budget_kop + 14900 : Math.max(0, c3.budget_kop - Math.floor(c3.spent_mk / 1000));
+        c3.refund_state = 'done'; c3.refund_kop = kop; S.refunded += kop; emit(); return J(200, { ok: true, kop: kop });
+      }
+      case 'domain': { var x = S.domains.filter(function (y) { return y.id === +b.id; })[0]; if (!x) return err(404, 'NOT_FOUND'); x.state = b.ok ? 'ok' : 'no'; return J(200, { ok: true }); }
+      case 'autocheck': { var ca = find(b.id); if (!ca) return err(404, 'NOT_FOUND'); return J(200, autocheck(ca)); }
+      case 'robot_run': if (!own) return err(403, 'FORBIDDEN'); tick(); return J(200, { ok: true, buckets: S.runs[0].buckets, shows: S.runs[0].shows, clicks: S.runs[0].clicks, spend_mk: S.runs[0].spent_kop * 1000, stopped: S.runs[0].stopped });
+    }
+    return err(404, 'NOT_FOUND');
+  }
+  /* ---------- кабинет рекламодателя (рекламодатель — «ИП Петров А. С.», adv_id 2) ---------- */
+  var ME = 2, OFFER = false;
+  function lkQuote(b) {
+    var places = (b.places || []).filter(function (p) { return PLACES.some(function (x) { return x.place_code === p && +x.is_active; }); });
+    if (!places.length) return [422, 'NO_PLACES', 'Выберите, где показывать'];
+    if (['cpc', 'cpm'].indexOf(b.model) < 0) return [422, 'BAD_MODEL', 'Для нативных карточек — оплата за переход или за 1000 показов'];
+    if (!b.date_from || !b.date_to || b.date_from < d(0) || b.date_to < b.date_from) return [422, 'BAD_DATE', 'Срок — от сегодня, не больше 180 дней'];
+    var k = 1; if (b.geo_mode === 'subjects') { if (!(b.geo || []).length) return [422, 'NO_GEO', 'Выберите регион']; var ks = b.geo.map(function (g) { var s = SUBJ.filter(function (x) { return x[0] === g; })[0], gr = s && GROUPS.filter(function (x) { return x[0] === s[2]; })[0]; return gr ? gr[2] : 1; }); k = Math.max.apply(null, ks); }
+    var days = Math.round((new Date(b.date_to) - new Date(b.date_from)) / 864e5) + 1, bids = {}, budget = 0;
+    places.forEach(function (p) { var pl = PLACES.filter(function (x) { return x.place_code === p; })[0], base = b.model === 'cpc' ? pl.cpc_kop : b.model === 'cpm' ? pl.cpm_kop : Math.ceil(pl.week_kop / 7); bids[p] = Math.ceil(base * k / 100) * 100; if (b.model === 'fix') budget += bids[p] * days; });
+    if (b.model !== 'fix') { budget = Math.floor((+b.budget_kop || 0) / 100) * 100; if (budget < 99000) return [422, 'BAD_BUDGET', 'Бюджет — от 990 ₽']; } else budget = Math.max(budget, 99000);
+    var mx = 0; Object.keys(bids).forEach(function (x) { mx = Math.max(mx, bids[x]); });
+    return { places: places, model: b.model, geo_mode: b.geo_mode || 'ru', geo: b.geo || [], k_region: Math.round(k * 1000) / 1000, bids: bids, bid_kop: mx, budget_kop: budget, day_cap_kop: b.day_cap_kop || null, device: b.device || 'all', date_from: b.date_from, date_to: b.date_to, days: days, erid_fee_kop: 14900, total_kop: budget + 14900 };
+  }
+  function lk(a, q, b) {
+    var mine = S.camps.filter(function (c) { return c.adv_id === ME; });
+    switch (a) {
+      case 'list': {
+        var t = { active: mine.filter(function (c) { return c.state === 'active'; }).length, shows30: 0, clicks30: 0, spent30_kop: 0 };
+        mine.forEach(function (c) { t.shows30 += c.shows; t.clicks30 += c.clicks; t.spent30_kop += Math.floor(c.spent_mk / 1000); });
+        return J(200, { allowed: true, contact: S.nset.email_to, advertiser: { name: ADV[ME], inn: '84••••••92' }, items: mine.map(out), tiles: t });
+      }
+      case 'form': return J(200, { adv: ADV[ME], places: PLACES.filter(function (p) { return +p.is_active; }).map(function (p) { return { code: p.place_code, name: p.name, cpc_kop: p.cpc_kop, cpm_kop: p.cpm_kop, day_kop: Math.ceil(p.week_kop / 7), shows_day: { home_feed_native: 3100, cat_native: 4200, search_native: 900, realty_native: 2100, auto_native: 2600, similar_native: 1500 }[p.place_code] || null }; }),
+        groups: GROUPS.map(function (g) { return { code: g[0], name: g[1], k_region: g[2] }; }), subjects: SUBJ.map(function (s) { return { code: s[0], name: s[1] }; }), min_budget_kop: 99000, erid_fee_kop: 14900,
+        domains: S.domains.filter(function (x) { return x.adv_id === ME; }).map(function (x) { return { id: x.id, domain: x.domain, state: x.state }; }), offer_version: 'draft-2026-10', offer_accepted: OFFER });
+      case 'campaign': {
+        var c = find(q.get('id')); if (!c || c.adv_id !== ME) return err(404, 'NOT_FOUND', 'Не найдено');
+        var bp = c.places.map(function (p, i) { var k = i ? 0.4 : 0.6; return { place_code: p, shows: Math.round(c.shows * k), clicks: Math.round(c.clicks * k), spent: Math.round(c.spent_mk / 1000 * k) }; });
+        var bd = []; for (var i = 0; i < 5; i++) bd.push({ day: d(-i), shows: Math.round(c.shows / 6), clicks: Math.round(c.clicks / 6), spent: Math.round(c.spent_mk / 6000) });
+        return J(200, { item: out(c), by_place: c.shows ? bp : [], by_day: c.shows ? bd : [], bad: c.bad });
+      }
+      case 'quote': { var r = lkQuote(b); return Array.isArray(r) ? err(r[0], r[1], r[2]) : J(200, r); }
+      case 'domain_add': {
+        var dm = String(b.domain || '').toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0];
+        if (!/^([a-z0-9\-]{1,63}\.)+[a-z\-]{2,63}$|^([a-zа-я0-9\-]{1,63}\.)+(рф|xn--p1ai)$/.test(dm)) return err(422, 'BAD_DOMAIN', 'Проверьте адрес сайта: например, example.ru');
+        if (!S.domains.some(function (x) { return x.adv_id === ME && x.domain === dm; })) { S.domains.push({ id: S.domains.length + 1, adv_id: ME, domain: dm, state: 'wait' }); S.notifyAdd('ad_domain', 'Сайт рекламодателя на проверку', '/admin/ads-native.php?tab=domains', dm + ' · ' + ADV[ME], 'info'); }
+        return J(200, { ok: true, domain: dm });
+      }
+      case 'save': {
+        var qq = lkQuote(b); if (Array.isArray(qq)) return err(qq[0], qq[1], qq[2]);
+        if (!b.title || b.title.length < 5) return err(422, 'BAD_TITLE', 'Заголовок — от 5 до 60 знаков');
+        if (!b.cat) return err(422, 'BAD_CAT', 'Выберите категорию предложения');
+        if (!/^https:\/\/[^\s"<>\\]+$/.test(b.url || '')) return err(422, 'BAD_URL', 'Ссылка — только https://, без пробелов и логинов');
+        var host = (/^https:\/\/([^\/?#:]+)/.exec(b.url) || [])[1] || '';
+        var okd = S.domains.filter(function (x) { return x.adv_id === ME && x.state !== 'no' && (host === x.domain || host.slice(-x.domain.length - 1) === '.' + x.domain); })[0];
+        if (!okd) return err(422, 'DOMAIN', 'Сначала добавьте этот сайт в «Мои сайты» — менеджер проверит его по договору');
+        if (!b.img_file || !(S.files[b.img_file] || /^demo\d+/.test(b.img_file))) return err(422, 'NO_PHOTO', 'Загрузите фото');
+        var c4 = b.id ? find(b.id) : null;
+        if (c4 && (c4.adv_id !== ME)) return err(404, 'NOT_FOUND');
+        if (c4 && ['draft', 'pay'].indexOf(c4.state) < 0) return err(409, 'NATIVE_STATE', 'После оплаты кампанию меняет только менеджер');
+        if (!c4) { c4 = camp(200 + S.camps.length, ME, '', '', '', okd.domain, qq.model, qq.bid_kop, qq.budget_kop, 0, 'draft', qq.places, 'tools', 0, 1, 0, 0); S.camps.push(c4); }
+        c4.title = b.title.slice(0, 60); c4.offer = String(b.offer || '').slice(0, 90); c4.price = String(b.price || '').slice(0, 30); c4.domain = okd.domain; c4.model = qq.model; c4.bid_kop = qq.bid_kop; c4.budget_kop = qq.budget_kop;
+        c4.cat = b.cat; c4.places = qq.places; c4.date_from = qq.date_from; c4.date_to = qq.date_to; c4.target = b.url; c4.state = 'draft'; c4.pay = 'none';
+        if (S.files[b.img_file]) c4.imgData = S.files[b.img_file];
+        emit(); return J(200, { ok: true, id: c4.id, quote: qq });
+      }
+      case 'pay': { var c5 = find(b.id); if (!c5 || c5.adv_id !== ME) return err(404, 'NOT_FOUND'); if (['draft', 'pay'].indexOf(c5.state) < 0) return err(409, 'NATIVE_STATE', 'Кампания уже оплачена');
+        if (b.offer_ok !== true || b.offer_version !== 'draft-2026-10') return err(422, 'AD_OFFER_REQUIRED', 'Отметьте «Принимаю оферту» — без этого оплата недоступна');
+        c5.state = 'pay'; var dn = S.docAdd('offer', c5, c5.budget_kop + 14900); S.consents.unshift({ type: 'ad_offer', doc: dn, at: new Date().toISOString() });
+        return J(200, { doc: dn, product_type: 'ad_banner', product_code: 'native:' + c5.id, return_to: '/account/ads/native/?id=' + c5.id }); }
+      case 'offer': { var co = find(q.get('id')); if (!co || co.adv_id !== ME) return err(404, 'NOT_FOUND'); return J(200, { version: 'draft-2026-10', html: S.offerHtml(co, 'будет присвоен при оплате', 'offer') }); }
+      case 'docs': return J(200, { items: S.docs.filter(function (x) { return x.owner === ME; }) });
+      case 'shop': return J(200, { consent: S.shop.consent, shop_cat: S.shop.shop_cat, shop_cat_name: 'Ремонт и стройка', blocked_cats: S.shop.blocked_cats, blocked_adv_n: S.shop.blocked_adv.length, admin_off: S.shop.admin_off, shows: S.shop.shows, bumps: S.shop.bumps,
+        cats: { realty: 'Недвижимость', auto: 'Транспорт', home: 'Дом и сад', repair: 'Ремонт и стройка', furniture: 'Мебель и интерьер', electronics: 'Электроника', clothes: 'Одежда и обувь', kids: 'Детские товары', services: 'Услуги', business: 'Для бизнеса', other: 'Другое' } });
+      case 'shop_save': S.shop.consent = !!b.consent; S.shop.blocked_cats = (b.blocked_cats || []).slice(0, 20); emit(); return J(200, { ok: true });
+      case 'shop_complain': { var tk = String(b.tok || '').split('.'), cx = find(tk[0]); if (tk.length !== 6 || tk[1] !== 'shop_native' || !cx) return err(422, 'BAD_TOKEN', 'Жалобу можно отправить только с карточки на своей витрине');
+        if (S.shop.blocked_adv.indexOf(cx.adv_id) < 0) S.shop.blocked_adv.push(cx.adv_id);
+        S.complaints.unshift({ id: S.complaints.length + 1, shop_user_id: 7001, campaign_id: cx.id, reason: b.reason || 'other', note: b.note || '', state: 'new', created_at: d(0), title: cx.title, adv: cx.adv });
+        S.notifyAdd('shop_complaint', 'Жалоба магазина на рекламу на витрине', '/admin/ads-native.php?tab=shops', 'Кампания № ' + cx.id); emit(); return J(200, { ok: true }); }
+      case 'pause': case 'resume': {
+        var c6 = find(b.id); if (!c6 || c6.adv_id !== ME) return err(404, 'NOT_FOUND');
+        var fr = a === 'pause' ? 'active' : 'paused'; if (c6.state !== fr) return err(409, 'NATIVE_STATE', 'Сейчас это действие недоступно');
+        c6.state = a === 'pause' ? 'paused' : 'active'; emit(); return J(200, { ok: true });
+      }
+    }
+    return err(404, 'NOT_FOUND');
+  }
+  var realFetch = window.fetch.bind(window);
+  window.fetch = function (url, o) {
+    var u = String(url);
+    if (u.indexOf('/api/v7/') !== 0) return realFetch(url, o);
+    var nm = /^\/api\/v7\/admin\/notify\?action=(list|read|settings)/.exec(u);
+    if (nm) {
+      if (nm[1] === 'settings') { var sb = {}; try { sb = JSON.parse(o.body); } catch (e) {} if (ROLE !== 'owner') return err(403, 'FORBIDDEN'); if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(sb.email_to || '')) return err(422, 'BAD_EMAIL'); S.nset.email_to = sb.email_to; S.nset.telegram_on = !!sb.telegram_on; return J(200, { ok: true }); }
+      if (nm[1] === 'read') { var rb = {}; try { rb = JSON.parse(o.body); } catch (e) {} S.notify.forEach(function (x) { if (rb.all || (rb.ids || []).indexOf(x.id) > -1) x.is_read = true; }); return J(200, { ok: true }); }
+      var un = S.notify.filter(function (x) { return !x.is_read; }).length; return J(200, { unread: un, items: S.notify.slice(0, 30), last_id: S.notify[0] ? S.notify[0].id : 0, settings: ROLE === 'owner' ? S.nset : undefined });
+    }
+    var m = /^\/api\/v7\/(admin|lk)\/ads-native\?action=([a-z_]+)(.*)$/.exec(u); if (!m) return err(404, 'NOT_FOUND');
+    var q = new URLSearchParams('action=' + m[2] + m[3]), body = {};
+    if (o && o.body && typeof o.body === 'string') { try { body = JSON.parse(o.body); } catch (e) { return err(400, 'BAD_JSON'); } }
+    if (o && o.method === 'POST' && m[2] !== 'photo' && !(o.headers && o.headers['X-CSRF-Token'])) return err(403, 'CSRF', 'Сессия устарела — обновите страницу');
+    if (m[2] === 'photo') {
+      var f = o && o.body && o.body.get ? o.body.get('file') : null; if (!f) return err(415, 'BAD_FORM');
+      return new Promise(function (res) {
+        var rd = new FileReader(); rd.onload = function () {
+          var img = new Image(); img.onload = function () {
+            var cv = document.createElement('canvas'); cv.width = 600; cv.height = 450; var x = cv.getContext('2d'), k = Math.max(600 / img.width, 450 / img.height), w = 600 / k, h = 450 / k;
+            x.drawImage(img, (img.width - w) / 2, (img.height - h) / 2, w, h, 0, 0, 600, 450);
+            var data = cv.toDataURL('image/jpeg', 0.82), name = Math.random().toString(16).slice(2) + 'a'.repeat(16); name = name.slice(0, 32) + '.webp';
+            S.files[name] = data; S.files[name.replace('.webp', 's.webp')] = data;
+            res(new Response(JSON.stringify({ file: name, small: name.replace('.webp', 's.webp'), url: data, warnings: img.width < 600 ? [{ code: 'UPSCALE', text: 'Файл меньше 600×450 — будет размытым.' }] : [] }), { status: 200 }));
+          }; img.onerror = function () { res(new Response(JSON.stringify({ error: { code: 'BAD_TYPE', message: 'Файл повреждён или это не картинка' } }), { status: 415 })); }; img.src = rd.result;
+        }; rd.readAsDataURL(f);
+      });
+    }
+    return m[1] === 'admin' ? admin(m[2], q, body) : lk(m[2], q, body);
+  };
+  /* показы из браузера: настоящий vs-ads-native.js шлёт метки сюда */
+  var realBeacon = Navigator.prototype.sendBeacon;
+  Navigator.prototype.sendBeacon = function (url, data) {
+    if (String(url) !== '/ads/nv') return realBeacon.call(this, url, data);
+    var p = new URLSearchParams(String(data)), toks = String(p.get('t') || '').split(',').slice(0, 20);
+    toks.forEach(function (t) { var a = t.split('.'); if (a.length !== 6 || S.seen['v' + a[4] + a[0]]) return; S.seen['v' + a[4] + a[0]] = 1; var c = find(a[0]); if (c && c.state === 'active') { S.view(c, a[1]); S.log.unshift(['Показ засчитан', c.title, a[1]]); } });
+    emit(); return true;
+  };
+  /* касса 26 (демо): окно оплаты → «оплачено» → кампания на проверку */
+  window.VS7Pay = { open: function (o) {
+    var id = +String(o.product_code || '').split(':')[1], c = find(id); if (!c) return;
+    var tot = c.budget_kop + 14900;
+    VSL.dialog('Касса ВикСейл (демо)', 'Нативная карточка «' + VSL.esc(c.title) + '»: бюджет показа ' + rub(c.budget_kop) + ' + erid через ВикСейл 149 ₽. Только деньгами — ВикКойны не списываются.',
+      '<p class="vsl-help">На сайте здесь откроется единая касса (пакет 26): СБП, карта, Кошелёк.</p>',
+      '<button type="button" class="vsl-btn vsl-btn--main" data-pay="1">Оплатить ' + rub(tot) + '</button><button type="button" class="vsl-btn vsl-btn--ghost" data-dlg-x>Отмена</button>').addEventListener('click', function (e) {
+      if (!e.target.closest('[data-pay]')) return;
+      c.pay = 'paid'; c.state = 'moderation'; S.received += tot; VSL.closeDialog(); S.notifyAdd('ad_moderation', 'Нативная карточка оплачена — проверьте', '/admin/ads-native.php?tab=campaigns&state=moderation', 'Кампания № ' + c.id + ' · ' + c.adv); VSL.toast('Оплачено. Карточка на проверке — после неё получим erid и начнём показ'); emit();
+      document.dispatchEvent(new CustomEvent('vsnat:paid'));
+    });
+  } };
+  window.VS_CSRF = 'demo-csrf';
+})();
