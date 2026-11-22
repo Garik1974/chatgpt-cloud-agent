@@ -1,0 +1,1880 @@
+{
+  "schema": "online-store-exact-image-telemetry-reviewed-findings/v1",
+  "review_job_id": "7bfbc07223bd41519174e40f22333e7c",
+  "source_queue_repository": "Garik1974/chatgpt-cloud-agent",
+  "source_queue_branch": "main",
+  "stream_id": "main",
+  "allowed_target_repository": "Garik1974/ONLINE-STORE",
+  "allowed_target_branch": "main",
+  "source_root": "C:/Users/igor_/Desktop/КОД ВС интернет магазин",
+  "purpose": "Exact source-copy telemetry findings review; no project execution or runtime-operation authorization.",
+  "scanner_sha256": "2bc48b1829170a0b603939e9b608ee29fda5a90775ec5b0609e6c98a3cdc4f53",
+  "all_module_sha256": {
+    "scan_secrets_v3.py": "b09d13d01359a238cb9552d3faf673763059229d1b8712e70bd5a64b1f5bdcab",
+    "sanitize_export.py": "ddb06d1747baba0ba4a3c289742894b2910ae53e5aca40c9b77a0a456ba983ae",
+    "sanitize_media_extended.py": "62c8d127c13d5f2a0929efc29b6e43f34fb73b05827d78b9c88b0d954f157bfe",
+    "scoped_scan_driver.py": "84879417ea751984a10f582d20bf8002b4d26cfd60c2a374ffae0c2cc94a5dba",
+    "additional_telemetry_gate.py": "2bc48b1829170a0b603939e9b608ee29fda5a90775ec5b0609e6c98a3cdc4f53"
+  },
+  "review_manifest_sha256": "d0dd1331488bfe5df92c0cfbf798fd925c1f129e3965c1041841f88e3c8aba39",
+  "review_findings_sha256": "e440ffdcee31356cbe4a9cedd447cb0f6f87d5cff202663d87843b955b269058",
+  "reviewed_path_count": 52,
+  "reviewed_unique_blob_count": 20,
+  "reviewed_finding_count": 55,
+  "unique_source_bytes": 269157,
+  "source_bytes_with_aliases": 702019,
+  "known_tracking_replacement_required_count": 0,
+  "match_requirements": [
+    "exact repository path",
+    "fresh source size and mtime_ns",
+    "full-file SHA-256",
+    "full-file Git blob SHA-1",
+    "pinned scanner SHA-256",
+    "exact complete multiset of all additional-gate findings, including path and every field",
+    "all other secret/media/base gates clear",
+    "export bytes identical to reviewed source"
+  ],
+  "unexpected_or_missing_findings_must_be_held": true,
+  "does_not_replace_frozen_gates_or_scope_rules": true,
+  "global_rule_suppression_forbidden": true,
+  "historical_artifacts_unchanged": true,
+  "raw_values_or_literal_value_hashes_output": false,
+  "source_executed": false,
+  "source_modified": false,
+  "target_repository_written": false,
+  "reviews": [
+    {
+      "source_sha256": "05358248e5ad9c29a34712498f7f40399ad31287d9c507860dde454668da619c",
+      "source_git_blob_sha1": "1379301a17fa44baafb1c55d17eb67bda5c323d9",
+      "source_size_bytes": 24589,
+      "repository_paths": [
+        "КОД ВС интернет магазин/_АРХИВ — старый магазин пакета 55 (НЕ ИСПОЛЬЗУЕТСЯ, только для сверки)/www/js/vs-avatar-edit.min.js"
+      ],
+      "classification": "reviewed_false_positive_for_exact_bytes",
+      "reason": "user_selected_avatar_blob_decode_for_local_crop_and_preview",
+      "matched_finding_metadata": [
+        {
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 2,
+          "count": 1
+        }
+      ],
+      "evidence": {
+        "image_source": "URL.createObjectURL of a user-selected file",
+        "image_use": "read dimensions and draw into local canvas for crop and format preparation",
+        "upload_is_separate_explicit_save_handler": true,
+        "upload_destination_callback_not_executed_or_fetched": true,
+        "image_assignment_has_no_network_endpoint_or_identifier_payload": true
+      },
+      "coverage": {
+        "full_unique_source_read": true,
+        "method": "entire_file_static_read"
+      },
+      "source_copy_only": true,
+      "source_executed": false,
+      "other_bytes_or_files_not_allowlisted": true
+    },
+    {
+      "source_sha256": "0721a8562e3c78962c8acc5e7aae647d1d7bd5b8acee38661a0402d6a732d1cd",
+      "source_git_blob_sha1": "9051fbb8cd2c32ee45459726e56c1930e7842a40",
+      "source_size_bytes": 11330,
+      "repository_paths": [
+        "КОД ВС интернет магазин/tmp/css_steps/0/dist/admin+archive.7985bd0e47.js",
+        "КОД ВС интернет магазин/tmp/css_steps/9_cls/dist/admin+archive.7985bd0e47.js",
+        "КОД ВС интернет магазин/www/shop/assets/dist/admin+archive.7985bd0e47.js"
+      ],
+      "classification": "reviewed_false_positive_for_exact_bytes",
+      "reason": "user_selected_banner_or_ad_creative_blob_size_check_and_preview",
+      "matched_finding_metadata": [
+        {
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 73,
+          "count": 1
+        }
+      ],
+      "evidence": {
+        "image_source": "URL.createObjectURL of input.files[0] inside a file-change handler",
+        "image_use": "compare image dimensions and optionally show a local preview",
+        "image_assignment_has_no_network_endpoint_or_identifier_payload": true,
+        "non_image_functions_independently_read": true
+      },
+      "coverage": {
+        "full_unique_source_read": true,
+        "method": "exact_common_prefix_and_full_suffix_read",
+        "shared_prefix_sha256": "58cbc3c27d10690133003564fd5a08cb2a5464c238aab9480f9cbb40b351882e",
+        "shared_prefix_bytes": 10386,
+        "distinct_suffix_bytes": 944,
+        "distinct_suffix_sha256": "fdf7d059e0563782cf8b9c2e2f238451ad6f9042bfe218ced8c88c4db9452084"
+      },
+      "source_copy_only": true,
+      "source_executed": false,
+      "other_bytes_or_files_not_allowlisted": true
+    },
+    {
+      "source_sha256": "100feaf2e1ea239973f9667ebce441710a70b353b71185392c1e5ac6ad0c3162",
+      "source_git_blob_sha1": "6098ed45fd3d5c3f16552179d383f5e780c85085",
+      "source_size_bytes": 11627,
+      "repository_paths": [
+        "КОД ВС интернет магазин/tmp/css_steps/0/dist/admin+moderation+imgmod.b2c4b8fe1b.js",
+        "КОД ВС интернет магазин/tmp/css_steps/9_cls/dist/admin+moderation+imgmod.b2c4b8fe1b.js",
+        "КОД ВС интернет магазин/www/shop/assets/dist/admin+moderation+imgmod.b2c4b8fe1b.js"
+      ],
+      "classification": "reviewed_false_positive_for_exact_bytes",
+      "reason": "user_selected_banner_or_ad_creative_blob_size_check_and_preview",
+      "matched_finding_metadata": [
+        {
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 73,
+          "count": 1
+        }
+      ],
+      "evidence": {
+        "image_source": "URL.createObjectURL of input.files[0] inside a file-change handler",
+        "image_use": "compare image dimensions and optionally show a local preview",
+        "image_assignment_has_no_network_endpoint_or_identifier_payload": true,
+        "non_image_functions_independently_read": true
+      },
+      "coverage": {
+        "full_unique_source_read": true,
+        "method": "exact_common_prefix_and_full_suffix_read",
+        "shared_prefix_sha256": "58cbc3c27d10690133003564fd5a08cb2a5464c238aab9480f9cbb40b351882e",
+        "shared_prefix_bytes": 10386,
+        "distinct_suffix_bytes": 1241,
+        "distinct_suffix_sha256": "eb5c8350bf76211f84ccb6bdb49db09322b3974fe23f99392885f98363207ed9"
+      },
+      "source_copy_only": true,
+      "source_executed": false,
+      "other_bytes_or_files_not_allowlisted": true
+    },
+    {
+      "source_sha256": "1ea14e836dbe8ef135788bdd3a2c8f24fcdfcdab4c6a324666d56319de93cf91",
+      "source_git_blob_sha1": "01610e573c90cef98a7a0b7b527956ffa6c4b020",
+      "source_size_bytes": 15995,
+      "repository_paths": [
+        "КОД ВС интернет магазин/tmp/css_steps/0/dist/admin+ads.21ddbc4b17.js",
+        "КОД ВС интернет магазин/tmp/css_steps/9_cls/dist/admin+ads.21ddbc4b17.js",
+        "КОД ВС интернет магазин/www/shop/assets/dist/admin+ads.21ddbc4b17.js"
+      ],
+      "classification": "reviewed_false_positive_for_exact_bytes",
+      "reason": "user_selected_banner_or_ad_creative_blob_size_check_and_preview",
+      "matched_finding_metadata": [
+        {
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 73,
+          "count": 1
+        },
+        {
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 178,
+          "count": 1
+        }
+      ],
+      "evidence": {
+        "image_source": "URL.createObjectURL of input.files[0] inside a file-change handler",
+        "image_use": "compare image dimensions and optionally show a local preview",
+        "image_assignment_has_no_network_endpoint_or_identifier_payload": true,
+        "non_image_functions_independently_read": true
+      },
+      "coverage": {
+        "full_unique_source_read": true,
+        "method": "exact_common_prefix_and_full_suffix_read",
+        "shared_prefix_sha256": "58cbc3c27d10690133003564fd5a08cb2a5464c238aab9480f9cbb40b351882e",
+        "shared_prefix_bytes": 10386,
+        "distinct_suffix_bytes": 5609,
+        "distinct_suffix_sha256": "0ce13ce1017cf0eeee2084cae0e37216e6b3d06f02c564f9d01a0677837f0df7"
+      },
+      "source_copy_only": true,
+      "source_executed": false,
+      "other_bytes_or_files_not_allowlisted": true
+    },
+    {
+      "source_sha256": "23d50915f7e2648bd600b2c9419e6a202993e19c7021a1cd45bd7137063ac783",
+      "source_git_blob_sha1": "1ac06862b7479c5ae0ea156384956fffc84a4e2c",
+      "source_size_bytes": 6852,
+      "repository_paths": [
+        "КОД ВС интернет магазин/_АРХИВ — старый магазин пакета 55 (НЕ ИСПОЛЬЗУЕТСЯ, только для сверки)/www/js/vs-gallery.min.js"
+      ],
+      "classification": "reviewed_false_positive_for_exact_bytes",
+      "reason": "preload_adjacent_gallery_images_from_the_existing_items_array",
+      "matched_finding_metadata": [
+        {
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 2,
+          "count": 1
+        }
+      ],
+      "evidence": {
+        "image_source": "adjacent item.src passed through the same asset-address function used by displayed images",
+        "image_use": "preload previous and next photo while opening or navigating the gallery",
+        "request_url_is_not_augmented_with_user_or_session_data": true,
+        "cookie_storage_form_capture_absent": true,
+        "caller_supplied_asset_urls_not_fetched": true,
+        "asset_filter_is_not_a_universal_same_origin_guarantee": true,
+        "relative_asset_regex_also_accepts_protocol_relative_addresses": true
+      },
+      "coverage": {
+        "full_unique_source_read": true,
+        "method": "entire_file_static_read"
+      },
+      "source_copy_only": true,
+      "source_executed": false,
+      "other_bytes_or_files_not_allowlisted": true
+    },
+    {
+      "source_sha256": "2df38e01cfcface94c046019c08eb5dc833d266c98199db553f3af9bfbb813b9",
+      "source_git_blob_sha1": "a9af5686257fbe12c4db8b0df58a79725acca05f",
+      "source_size_bytes": 13036,
+      "repository_paths": [
+        "КОД ВС интернет магазин/tmp/css_steps/0/dist/admin+admin_bots.5660d9fd8b.js",
+        "КОД ВС интернет магазин/tmp/css_steps/9_cls/dist/admin+admin_bots.5660d9fd8b.js",
+        "КОД ВС интернет магазин/www/shop/assets/dist/admin+admin_bots.5660d9fd8b.js"
+      ],
+      "classification": "reviewed_false_positive_for_exact_bytes",
+      "reason": "user_selected_banner_or_ad_creative_blob_size_check_and_preview",
+      "matched_finding_metadata": [
+        {
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 73,
+          "count": 1
+        }
+      ],
+      "evidence": {
+        "image_source": "URL.createObjectURL of input.files[0] inside a file-change handler",
+        "image_use": "compare image dimensions and optionally show a local preview",
+        "image_assignment_has_no_network_endpoint_or_identifier_payload": true,
+        "non_image_functions_independently_read": true
+      },
+      "coverage": {
+        "full_unique_source_read": true,
+        "method": "exact_common_prefix_and_full_suffix_read",
+        "shared_prefix_sha256": "58cbc3c27d10690133003564fd5a08cb2a5464c238aab9480f9cbb40b351882e",
+        "shared_prefix_bytes": 10386,
+        "distinct_suffix_bytes": 2650,
+        "distinct_suffix_sha256": "951e1f9aba92db8433805bd077d7476c4d60fe6a867ca06db941b0000a006e3f"
+      },
+      "source_copy_only": true,
+      "source_executed": false,
+      "other_bytes_or_files_not_allowlisted": true
+    },
+    {
+      "source_sha256": "420b259a9eef1aefc871f6d2f9a906ec0c951ed61c77abb7e26c9f2393c776f0",
+      "source_git_blob_sha1": "6fe5dce0304ed11d90b7429466dfc58ae7d02b2b",
+      "source_size_bytes": 14448,
+      "repository_paths": [
+        "КОД ВС интернет магазин/www/shop/assets/admin.js"
+      ],
+      "classification": "reviewed_false_positive_for_exact_bytes",
+      "reason": "user_selected_banner_or_ad_creative_blob_size_check_and_preview",
+      "matched_finding_metadata": [
+        {
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 86,
+          "count": 1
+        }
+      ],
+      "evidence": {
+        "image_source": "URL.createObjectURL of input.files[0] inside a file-change handler",
+        "image_use": "compare image dimensions and optionally show a local preview",
+        "image_assignment_has_no_network_endpoint_or_identifier_payload": true,
+        "non_image_functions_independently_read": true
+      },
+      "coverage": {
+        "full_unique_source_read": true,
+        "method": "entire_file_static_read"
+      },
+      "source_copy_only": true,
+      "source_executed": false,
+      "other_bytes_or_files_not_allowlisted": true
+    },
+    {
+      "source_sha256": "46f0a368ebed4568d5e8aba03cec78a724dddc38aef57a1c022a757e432fe7d8",
+      "source_git_blob_sha1": "8f7d5a37adc8c58d6bd3cd432969c6bfa11d018c",
+      "source_size_bytes": 16893,
+      "repository_paths": [
+        "КОД ВС интернет магазин/tmp/css_steps/0/dist/admin+online.d369772697.js",
+        "КОД ВС интернет магазин/tmp/css_steps/9_cls/dist/admin+online.d369772697.js",
+        "КОД ВС интернет магазин/www/shop/assets/dist/admin+online.d369772697.js"
+      ],
+      "classification": "reviewed_false_positive_for_exact_bytes",
+      "reason": "user_selected_banner_or_ad_creative_blob_size_check_and_preview",
+      "matched_finding_metadata": [
+        {
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 73,
+          "count": 1
+        }
+      ],
+      "evidence": {
+        "image_source": "URL.createObjectURL of input.files[0] inside a file-change handler",
+        "image_use": "compare image dimensions and optionally show a local preview",
+        "image_assignment_has_no_network_endpoint_or_identifier_payload": true,
+        "non_image_functions_independently_read": true
+      },
+      "coverage": {
+        "full_unique_source_read": true,
+        "method": "exact_common_prefix_and_full_suffix_read",
+        "shared_prefix_sha256": "58cbc3c27d10690133003564fd5a08cb2a5464c238aab9480f9cbb40b351882e",
+        "shared_prefix_bytes": 10386,
+        "distinct_suffix_bytes": 6507,
+        "distinct_suffix_sha256": "8c694873bdf1160d7932e52c9cebff0f236837ff91a7a6e2243b1cf744a69ae7"
+      },
+      "source_copy_only": true,
+      "source_executed": false,
+      "other_bytes_or_files_not_allowlisted": true
+    },
+    {
+      "source_sha256": "49a3c3d82d3f01230b83c0debcbbddaff116e885dfe5b0d295b5659cde1ba352",
+      "source_git_blob_sha1": "571d3b26a81340ddfe32574e881bf1f69cd1af8c",
+      "source_size_bytes": 11058,
+      "repository_paths": [
+        "КОД ВС интернет магазин/tmp/css_steps/0/dist/admin+moderation.8a2183143b.js",
+        "КОД ВС интернет магазин/tmp/css_steps/9_cls/dist/admin+moderation.8a2183143b.js",
+        "КОД ВС интернет магазин/www/shop/assets/dist/admin+moderation.8a2183143b.js"
+      ],
+      "classification": "reviewed_false_positive_for_exact_bytes",
+      "reason": "user_selected_banner_or_ad_creative_blob_size_check_and_preview",
+      "matched_finding_metadata": [
+        {
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 73,
+          "count": 1
+        }
+      ],
+      "evidence": {
+        "image_source": "URL.createObjectURL of input.files[0] inside a file-change handler",
+        "image_use": "compare image dimensions and optionally show a local preview",
+        "image_assignment_has_no_network_endpoint_or_identifier_payload": true,
+        "non_image_functions_independently_read": true
+      },
+      "coverage": {
+        "full_unique_source_read": true,
+        "method": "exact_common_prefix_and_full_suffix_read",
+        "shared_prefix_sha256": "58cbc3c27d10690133003564fd5a08cb2a5464c238aab9480f9cbb40b351882e",
+        "shared_prefix_bytes": 10386,
+        "distinct_suffix_bytes": 672,
+        "distinct_suffix_sha256": "4490acc59188db4f265e2ee676e25c168fb9d9e0a3ca52c28743f4ebf8d7d428"
+      },
+      "source_copy_only": true,
+      "source_executed": false,
+      "other_bytes_or_files_not_allowlisted": true
+    },
+    {
+      "source_sha256": "49fb7e808032f93f4cc3a620c50bc88866b7adcd73d363b9ab17eeebeb9f6429",
+      "source_git_blob_sha1": "b5174ad5a9f6772b89484df5cb63573f769fd4f4",
+      "source_size_bytes": 11297,
+      "repository_paths": [
+        "КОД ВС интернет магазин/tmp/css_steps/0/dist/admin+money.642cbec61e.js",
+        "КОД ВС интернет магазин/tmp/css_steps/9_cls/dist/admin+money.642cbec61e.js",
+        "КОД ВС интернет магазин/www/shop/assets/dist/admin+money.642cbec61e.js"
+      ],
+      "classification": "reviewed_false_positive_for_exact_bytes",
+      "reason": "user_selected_banner_or_ad_creative_blob_size_check_and_preview",
+      "matched_finding_metadata": [
+        {
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 73,
+          "count": 1
+        }
+      ],
+      "evidence": {
+        "image_source": "URL.createObjectURL of input.files[0] inside a file-change handler",
+        "image_use": "compare image dimensions and optionally show a local preview",
+        "image_assignment_has_no_network_endpoint_or_identifier_payload": true,
+        "non_image_functions_independently_read": true
+      },
+      "coverage": {
+        "full_unique_source_read": true,
+        "method": "exact_common_prefix_and_full_suffix_read",
+        "shared_prefix_sha256": "58cbc3c27d10690133003564fd5a08cb2a5464c238aab9480f9cbb40b351882e",
+        "shared_prefix_bytes": 10386,
+        "distinct_suffix_bytes": 911,
+        "distinct_suffix_sha256": "8c2566980113369f30b8ce489ebf1ee7e875c48a2e404ae97ade758b9558d4b9"
+      },
+      "source_copy_only": true,
+      "source_executed": false,
+      "other_bytes_or_files_not_allowlisted": true
+    },
+    {
+      "source_sha256": "58cbc3c27d10690133003564fd5a08cb2a5464c238aab9480f9cbb40b351882e",
+      "source_git_blob_sha1": "dd73a1f96a7e82827c4fb605378e11872adf782c",
+      "source_size_bytes": 10386,
+      "repository_paths": [
+        "КОД ВС интернет магазин/tmp/css_steps/0/dist/admin.2e61c8fa3f.js",
+        "КОД ВС интернет магазин/tmp/css_steps/9_cls/dist/admin.2e61c8fa3f.js",
+        "КОД ВС интернет магазин/www/shop/assets/dist/admin.2e61c8fa3f.js"
+      ],
+      "classification": "reviewed_false_positive_for_exact_bytes",
+      "reason": "user_selected_banner_or_ad_creative_blob_size_check_and_preview",
+      "matched_finding_metadata": [
+        {
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 73,
+          "count": 1
+        }
+      ],
+      "evidence": {
+        "image_source": "URL.createObjectURL of input.files[0] inside a file-change handler",
+        "image_use": "compare image dimensions and optionally show a local preview",
+        "image_assignment_has_no_network_endpoint_or_identifier_payload": true,
+        "non_image_functions_independently_read": true
+      },
+      "coverage": {
+        "full_unique_source_read": true,
+        "method": "entire_file_static_read"
+      },
+      "source_copy_only": true,
+      "source_executed": false,
+      "other_bytes_or_files_not_allowlisted": true
+    },
+    {
+      "source_sha256": "71b5d1acf37a85d8247e44b27de5ca2b8224aba073e6649161173c162e53be94",
+      "source_git_blob_sha1": "fa327a1b8c54ca53a9571b88db2b2ee1e467a022",
+      "source_size_bytes": 33371,
+      "repository_paths": [
+        "КОД ВС интернет магазин/tmp/css_steps/0/dist/admin+loadtest.b5677d36fc.js",
+        "КОД ВС интернет магазин/tmp/css_steps/9_cls/dist/admin+loadtest.b5677d36fc.js",
+        "КОД ВС интернет магазин/www/shop/assets/dist/admin+loadtest.b5677d36fc.js"
+      ],
+      "classification": "reviewed_false_positive_for_exact_bytes",
+      "reason": "user_selected_banner_or_ad_creative_blob_size_check_and_preview",
+      "matched_finding_metadata": [
+        {
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 73,
+          "count": 1
+        }
+      ],
+      "evidence": {
+        "image_source": "URL.createObjectURL of input.files[0] inside a file-change handler",
+        "image_use": "compare image dimensions and optionally show a local preview",
+        "image_assignment_has_no_network_endpoint_or_identifier_payload": true,
+        "non_image_functions_independently_read": true
+      },
+      "coverage": {
+        "full_unique_source_read": true,
+        "method": "exact_common_prefix_and_full_suffix_read",
+        "shared_prefix_sha256": "58cbc3c27d10690133003564fd5a08cb2a5464c238aab9480f9cbb40b351882e",
+        "shared_prefix_bytes": 10386,
+        "distinct_suffix_bytes": 22985,
+        "distinct_suffix_sha256": "9d4b4fc044ca191be27d2a882c0dd9c18ed69b5de6486569f91380fd03032756"
+      },
+      "source_copy_only": true,
+      "source_executed": false,
+      "other_bytes_or_files_not_allowlisted": true
+    },
+    {
+      "source_sha256": "76483e6a5cc8667c521fde63c1c34962da4f2747ca9b3938f31308180cdec0a1",
+      "source_git_blob_sha1": "f269998eadb491afb828631c4127a6a110370a7c",
+      "source_size_bytes": 11603,
+      "repository_paths": [
+        "КОД ВС интернет магазин/tmp/css_steps/0/dist/admin+gov.5a18feb79a.js",
+        "КОД ВС интернет магазин/tmp/css_steps/9_cls/dist/admin+gov.5a18feb79a.js",
+        "КОД ВС интернет магазин/www/shop/assets/dist/admin+gov.5a18feb79a.js"
+      ],
+      "classification": "reviewed_false_positive_for_exact_bytes",
+      "reason": "user_selected_banner_or_ad_creative_blob_size_check_and_preview",
+      "matched_finding_metadata": [
+        {
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 73,
+          "count": 1
+        }
+      ],
+      "evidence": {
+        "image_source": "URL.createObjectURL of input.files[0] inside a file-change handler",
+        "image_use": "compare image dimensions and optionally show a local preview",
+        "image_assignment_has_no_network_endpoint_or_identifier_payload": true,
+        "non_image_functions_independently_read": true
+      },
+      "coverage": {
+        "full_unique_source_read": true,
+        "method": "exact_common_prefix_and_full_suffix_read",
+        "shared_prefix_sha256": "58cbc3c27d10690133003564fd5a08cb2a5464c238aab9480f9cbb40b351882e",
+        "shared_prefix_bytes": 10386,
+        "distinct_suffix_bytes": 1217,
+        "distinct_suffix_sha256": "34cb2b6ee9f411072b8c13cd32de8553d2955dab04cf082d8704046a3dfb084c"
+      },
+      "source_copy_only": true,
+      "source_executed": false,
+      "other_bytes_or_files_not_allowlisted": true
+    },
+    {
+      "source_sha256": "7e2108455d23d47f45cb2b7ca8b791e8284d3fe1808ed7d43bc05590ad308f41",
+      "source_git_blob_sha1": "76f8cde2cd7324b2470b30d0f7b9615b0d0515fc",
+      "source_size_bytes": 11836,
+      "repository_paths": [
+        "КОД ВС интернет магазин/tmp/css_steps/0/dist/admin+stats.2736d2eeb5.js",
+        "КОД ВС интернет магазин/tmp/css_steps/9_cls/dist/admin+stats.2736d2eeb5.js",
+        "КОД ВС интернет магазин/www/shop/assets/dist/admin+stats.2736d2eeb5.js"
+      ],
+      "classification": "reviewed_false_positive_for_exact_bytes",
+      "reason": "user_selected_banner_or_ad_creative_blob_size_check_and_preview",
+      "matched_finding_metadata": [
+        {
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 73,
+          "count": 1
+        }
+      ],
+      "evidence": {
+        "image_source": "URL.createObjectURL of input.files[0] inside a file-change handler",
+        "image_use": "compare image dimensions and optionally show a local preview",
+        "image_assignment_has_no_network_endpoint_or_identifier_payload": true,
+        "non_image_functions_independently_read": true
+      },
+      "coverage": {
+        "full_unique_source_read": true,
+        "method": "exact_common_prefix_and_full_suffix_read",
+        "shared_prefix_sha256": "58cbc3c27d10690133003564fd5a08cb2a5464c238aab9480f9cbb40b351882e",
+        "shared_prefix_bytes": 10386,
+        "distinct_suffix_bytes": 1450,
+        "distinct_suffix_sha256": "a25d6581ed3c79011d04f732c458730ba56c8f824a163345835fb804b854d2ff"
+      },
+      "source_copy_only": true,
+      "source_executed": false,
+      "other_bytes_or_files_not_allowlisted": true
+    },
+    {
+      "source_sha256": "a3fcb89561a0a0b31d1c2c37bc46477c8dd54bd449ed9a28e56628c0bad5c563",
+      "source_git_blob_sha1": "62195a164622ea10056751ca5c9673149cb84a4b",
+      "source_size_bytes": 13431,
+      "repository_paths": [
+        "КОД ВС интернет магазин/tmp/css_steps/0/dist/admin+seo.066c1b26e5.js",
+        "КОД ВС интернет магазин/tmp/css_steps/9_cls/dist/admin+seo.066c1b26e5.js",
+        "КОД ВС интернет магазин/www/shop/assets/dist/admin+seo.066c1b26e5.js"
+      ],
+      "classification": "reviewed_false_positive_for_exact_bytes",
+      "reason": "user_selected_banner_or_ad_creative_blob_size_check_and_preview",
+      "matched_finding_metadata": [
+        {
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 73,
+          "count": 1
+        }
+      ],
+      "evidence": {
+        "image_source": "URL.createObjectURL of input.files[0] inside a file-change handler",
+        "image_use": "compare image dimensions and optionally show a local preview",
+        "image_assignment_has_no_network_endpoint_or_identifier_payload": true,
+        "non_image_functions_independently_read": true
+      },
+      "coverage": {
+        "full_unique_source_read": true,
+        "method": "exact_common_prefix_and_full_suffix_read",
+        "shared_prefix_sha256": "58cbc3c27d10690133003564fd5a08cb2a5464c238aab9480f9cbb40b351882e",
+        "shared_prefix_bytes": 10386,
+        "distinct_suffix_bytes": 3045,
+        "distinct_suffix_sha256": "213f9e89edc1d37de627c4f4c9c53c99a12d553303bb949d7cc71e42abad69c8"
+      },
+      "source_copy_only": true,
+      "source_executed": false,
+      "other_bytes_or_files_not_allowlisted": true
+    },
+    {
+      "source_sha256": "abcdedd9729d98fdba99ffc0dae67050653e5f869fd90a15d40433a74df8e583",
+      "source_git_blob_sha1": "c5c290a73c7104d5b77c3eeb2a0a55fe868ef055",
+      "source_size_bytes": 6837,
+      "repository_paths": [
+        "КОД ВС интернет магазин/www/shop/assets/ads.js"
+      ],
+      "classification": "reviewed_false_positive_for_exact_bytes",
+      "reason": "user_selected_banner_or_ad_creative_blob_size_check_and_preview",
+      "matched_finding_metadata": [
+        {
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 56,
+          "count": 1
+        }
+      ],
+      "evidence": {
+        "image_source": "URL.createObjectURL of input.files[0] inside a file-change handler",
+        "image_use": "compare image dimensions and optionally show a local preview",
+        "image_assignment_has_no_network_endpoint_or_identifier_payload": true,
+        "non_image_functions_independently_read": true
+      },
+      "coverage": {
+        "full_unique_source_read": true,
+        "method": "entire_file_static_read"
+      },
+      "source_copy_only": true,
+      "source_executed": false,
+      "other_bytes_or_files_not_allowlisted": true
+    },
+    {
+      "source_sha256": "ac3d6ebaf3283b55018186a2e458f45a927dd0b9c3a528fc72149863cf22c36a",
+      "source_git_blob_sha1": "ac8338d920154fa637f880c974c8acd0238d7c38",
+      "source_size_bytes": 11763,
+      "repository_paths": [
+        "КОД ВС интернет магазин/tmp/css_steps/0/dist/admin+ord.4d0dcdc8a6.js",
+        "КОД ВС интернет магазин/tmp/css_steps/9_cls/dist/admin+ord.4d0dcdc8a6.js",
+        "КОД ВС интернет магазин/www/shop/assets/dist/admin+ord.4d0dcdc8a6.js"
+      ],
+      "classification": "reviewed_false_positive_for_exact_bytes",
+      "reason": "user_selected_banner_or_ad_creative_blob_size_check_and_preview",
+      "matched_finding_metadata": [
+        {
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 73,
+          "count": 1
+        }
+      ],
+      "evidence": {
+        "image_source": "URL.createObjectURL of input.files[0] inside a file-change handler",
+        "image_use": "compare image dimensions and optionally show a local preview",
+        "image_assignment_has_no_network_endpoint_or_identifier_payload": true,
+        "non_image_functions_independently_read": true
+      },
+      "coverage": {
+        "full_unique_source_read": true,
+        "method": "exact_common_prefix_and_full_suffix_read",
+        "shared_prefix_sha256": "58cbc3c27d10690133003564fd5a08cb2a5464c238aab9480f9cbb40b351882e",
+        "shared_prefix_bytes": 10386,
+        "distinct_suffix_bytes": 1377,
+        "distinct_suffix_sha256": "c98692395ed5f9b467f0e6f256f5a5e969550fd8a976581c03f89ddb4b954845"
+      },
+      "source_copy_only": true,
+      "source_executed": false,
+      "other_bytes_or_files_not_allowlisted": true
+    },
+    {
+      "source_sha256": "afaebca059542629ecc04464f8eeae06fea8a252ebaee66075420afb6c29628c",
+      "source_git_blob_sha1": "b54db95762b0b606f67ab6d3abd373fbf0e3ff9f",
+      "source_size_bytes": 5608,
+      "repository_paths": [
+        "КОД ВС интернет магазин/tmp/css_steps/0/dist/ads.e36330c8cb.js",
+        "КОД ВС интернет магазин/tmp/css_steps/9_cls/dist/ads.e36330c8cb.js",
+        "КОД ВС интернет магазин/www/shop/assets/dist/ads.e36330c8cb.js"
+      ],
+      "classification": "reviewed_false_positive_for_exact_bytes",
+      "reason": "user_selected_banner_or_ad_creative_blob_size_check_and_preview",
+      "matched_finding_metadata": [
+        {
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 49,
+          "count": 1
+        }
+      ],
+      "evidence": {
+        "image_source": "URL.createObjectURL of input.files[0] inside a file-change handler",
+        "image_use": "compare image dimensions and optionally show a local preview",
+        "image_assignment_has_no_network_endpoint_or_identifier_payload": true,
+        "non_image_functions_independently_read": true
+      },
+      "coverage": {
+        "full_unique_source_read": true,
+        "method": "entire_file_static_read"
+      },
+      "source_copy_only": true,
+      "source_executed": false,
+      "other_bytes_or_files_not_allowlisted": true
+    },
+    {
+      "source_sha256": "d929d380f1ec8005c4825f1df0b85338e493a2a967efed3b0f55068669d1a125",
+      "source_git_blob_sha1": "b6f5dedc4e2714b18fd621ea02594c4801273cf8",
+      "source_size_bytes": 14941,
+      "repository_paths": [
+        "КОД ВС интернет магазин/tmp/css_steps/0/dist/admin+desk.b427b3b2bb.js",
+        "КОД ВС интернет магазин/tmp/css_steps/9_cls/dist/admin+desk.b427b3b2bb.js",
+        "КОД ВС интернет магазин/www/shop/assets/dist/admin+desk.b427b3b2bb.js"
+      ],
+      "classification": "reviewed_false_positive_for_exact_bytes",
+      "reason": "user_selected_banner_or_ad_creative_blob_size_check_and_preview",
+      "matched_finding_metadata": [
+        {
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 73,
+          "count": 1
+        }
+      ],
+      "evidence": {
+        "image_source": "URL.createObjectURL of input.files[0] inside a file-change handler",
+        "image_use": "compare image dimensions and optionally show a local preview",
+        "image_assignment_has_no_network_endpoint_or_identifier_payload": true,
+        "non_image_functions_independently_read": true
+      },
+      "coverage": {
+        "full_unique_source_read": true,
+        "method": "exact_common_prefix_and_full_suffix_read",
+        "shared_prefix_sha256": "58cbc3c27d10690133003564fd5a08cb2a5464c238aab9480f9cbb40b351882e",
+        "shared_prefix_bytes": 10386,
+        "distinct_suffix_bytes": 4555,
+        "distinct_suffix_sha256": "eb201288cdbf9f1f3ecf34251144396b73e831f20df5e92a09d9ac0871560c3a"
+      },
+      "source_copy_only": true,
+      "source_executed": false,
+      "other_bytes_or_files_not_allowlisted": true
+    },
+    {
+      "source_sha256": "ee1a2ee335846e8f346243d6479049ed9e2fc2d51c4e0bcda982a4694c9509ec",
+      "source_git_blob_sha1": "a16f45945271f8b06912ce243e8b6272d2c9a2e1",
+      "source_size_bytes": 12256,
+      "repository_paths": [
+        "КОД ВС интернет магазин/tmp/css_steps/0/dist/admin+connections.621260e4e6.js",
+        "КОД ВС интернет магазин/tmp/css_steps/9_cls/dist/admin+connections.621260e4e6.js",
+        "КОД ВС интернет магазин/www/shop/assets/dist/admin+connections.621260e4e6.js"
+      ],
+      "classification": "reviewed_false_positive_for_exact_bytes",
+      "reason": "user_selected_banner_or_ad_creative_blob_size_check_and_preview",
+      "matched_finding_metadata": [
+        {
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 73,
+          "count": 1
+        }
+      ],
+      "evidence": {
+        "image_source": "URL.createObjectURL of input.files[0] inside a file-change handler",
+        "image_use": "compare image dimensions and optionally show a local preview",
+        "image_assignment_has_no_network_endpoint_or_identifier_payload": true,
+        "non_image_functions_independently_read": true
+      },
+      "coverage": {
+        "full_unique_source_read": true,
+        "method": "exact_common_prefix_and_full_suffix_read",
+        "shared_prefix_sha256": "58cbc3c27d10690133003564fd5a08cb2a5464c238aab9480f9cbb40b351882e",
+        "shared_prefix_bytes": 10386,
+        "distinct_suffix_bytes": 1870,
+        "distinct_suffix_sha256": "b0e6c317ecc82d5a80813fd0d0f85910b9d48addb072ed9c5b34e6503e0cdc9d"
+      },
+      "source_copy_only": true,
+      "source_executed": false,
+      "other_bytes_or_files_not_allowlisted": true
+    }
+  ],
+  "aliases": [
+    {
+      "source_path": "C:\\Users\\igor_\\Desktop\\КОД ВС интернет магазин\\_АРХИВ — старый магазин пакета 55 (НЕ ИСПОЛЬЗУЕТСЯ, только для сверки)\\www\\js\\vs-avatar-edit.min.js",
+      "repository_path": "КОД ВС интернет магазин/_АРХИВ — старый магазин пакета 55 (НЕ ИСПОЛЬЗУЕТСЯ, только для сверки)/www/js/vs-avatar-edit.min.js",
+      "source_size_bytes": 24589,
+      "source_mtime_ns": "1793008088273298000",
+      "source_sha256": "05358248e5ad9c29a34712498f7f40399ad31287d9c507860dde454668da619c",
+      "source_git_blob_sha1": "1379301a17fa44baafb1c55d17eb67bda5c323d9",
+      "expected_full_extra_findings": [
+        {
+          "path": "КОД ВС интернет магазин/_АРХИВ — старый магазин пакета 55 (НЕ ИСПОЛЬЗУЕТСЯ, только для сверки)/www/js/vs-avatar-edit.min.js",
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 2,
+          "count": 1
+        }
+      ],
+      "expected_base_findings": [],
+      "expected_export_sha256": "05358248e5ad9c29a34712498f7f40399ad31287d9c507860dde454668da619c",
+      "expected_export_size_bytes": 24589,
+      "expected_export_git_blob_sha1": "1379301a17fa44baafb1c55d17eb67bda5c323d9"
+    },
+    {
+      "source_path": "C:\\Users\\igor_\\Desktop\\КОД ВС интернет магазин\\_АРХИВ — старый магазин пакета 55 (НЕ ИСПОЛЬЗУЕТСЯ, только для сверки)\\www\\js\\vs-gallery.min.js",
+      "repository_path": "КОД ВС интернет магазин/_АРХИВ — старый магазин пакета 55 (НЕ ИСПОЛЬЗУЕТСЯ, только для сверки)/www/js/vs-gallery.min.js",
+      "source_size_bytes": 6852,
+      "source_mtime_ns": "1793008088610067200",
+      "source_sha256": "23d50915f7e2648bd600b2c9419e6a202993e19c7021a1cd45bd7137063ac783",
+      "source_git_blob_sha1": "1ac06862b7479c5ae0ea156384956fffc84a4e2c",
+      "expected_full_extra_findings": [
+        {
+          "path": "КОД ВС интернет магазин/_АРХИВ — старый магазин пакета 55 (НЕ ИСПОЛЬЗУЕТСЯ, только для сверки)/www/js/vs-gallery.min.js",
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 2,
+          "count": 1
+        }
+      ],
+      "expected_base_findings": [],
+      "expected_export_sha256": "23d50915f7e2648bd600b2c9419e6a202993e19c7021a1cd45bd7137063ac783",
+      "expected_export_size_bytes": 6852,
+      "expected_export_git_blob_sha1": "1ac06862b7479c5ae0ea156384956fffc84a4e2c"
+    },
+    {
+      "source_path": "C:\\Users\\igor_\\Desktop\\КОД ВС интернет магазин\\tmp\\css_steps\\0\\dist\\admin+admin_bots.5660d9fd8b.js",
+      "repository_path": "КОД ВС интернет магазин/tmp/css_steps/0/dist/admin+admin_bots.5660d9fd8b.js",
+      "source_size_bytes": 13036,
+      "source_mtime_ns": "1793028089887842000",
+      "source_sha256": "2df38e01cfcface94c046019c08eb5dc833d266c98199db553f3af9bfbb813b9",
+      "source_git_blob_sha1": "a9af5686257fbe12c4db8b0df58a79725acca05f",
+      "expected_full_extra_findings": [
+        {
+          "path": "КОД ВС интернет магазин/tmp/css_steps/0/dist/admin+admin_bots.5660d9fd8b.js",
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 73,
+          "count": 1
+        }
+      ],
+      "expected_base_findings": [],
+      "expected_export_sha256": "2df38e01cfcface94c046019c08eb5dc833d266c98199db553f3af9bfbb813b9",
+      "expected_export_size_bytes": 13036,
+      "expected_export_git_blob_sha1": "a9af5686257fbe12c4db8b0df58a79725acca05f"
+    },
+    {
+      "source_path": "C:\\Users\\igor_\\Desktop\\КОД ВС интернет магазин\\tmp\\css_steps\\0\\dist\\admin+ads.21ddbc4b17.js",
+      "repository_path": "КОД ВС интернет магазин/tmp/css_steps/0/dist/admin+ads.21ddbc4b17.js",
+      "source_size_bytes": 15995,
+      "source_mtime_ns": "1793028089886835600",
+      "source_sha256": "1ea14e836dbe8ef135788bdd3a2c8f24fcdfcdab4c6a324666d56319de93cf91",
+      "source_git_blob_sha1": "01610e573c90cef98a7a0b7b527956ffa6c4b020",
+      "expected_full_extra_findings": [
+        {
+          "path": "КОД ВС интернет магазин/tmp/css_steps/0/dist/admin+ads.21ddbc4b17.js",
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 73,
+          "count": 1
+        },
+        {
+          "path": "КОД ВС интернет магазин/tmp/css_steps/0/dist/admin+ads.21ddbc4b17.js",
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 178,
+          "count": 1
+        }
+      ],
+      "expected_base_findings": [],
+      "expected_export_sha256": "1ea14e836dbe8ef135788bdd3a2c8f24fcdfcdab4c6a324666d56319de93cf91",
+      "expected_export_size_bytes": 15995,
+      "expected_export_git_blob_sha1": "01610e573c90cef98a7a0b7b527956ffa6c4b020"
+    },
+    {
+      "source_path": "C:\\Users\\igor_\\Desktop\\КОД ВС интернет магазин\\tmp\\css_steps\\0\\dist\\admin+archive.7985bd0e47.js",
+      "repository_path": "КОД ВС интернет магазин/tmp/css_steps/0/dist/admin+archive.7985bd0e47.js",
+      "source_size_bytes": 11330,
+      "source_mtime_ns": "1793028089912947200",
+      "source_sha256": "0721a8562e3c78962c8acc5e7aae647d1d7bd5b8acee38661a0402d6a732d1cd",
+      "source_git_blob_sha1": "9051fbb8cd2c32ee45459726e56c1930e7842a40",
+      "expected_full_extra_findings": [
+        {
+          "path": "КОД ВС интернет магазин/tmp/css_steps/0/dist/admin+archive.7985bd0e47.js",
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 73,
+          "count": 1
+        }
+      ],
+      "expected_base_findings": [],
+      "expected_export_sha256": "0721a8562e3c78962c8acc5e7aae647d1d7bd5b8acee38661a0402d6a732d1cd",
+      "expected_export_size_bytes": 11330,
+      "expected_export_git_blob_sha1": "9051fbb8cd2c32ee45459726e56c1930e7842a40"
+    },
+    {
+      "source_path": "C:\\Users\\igor_\\Desktop\\КОД ВС интернет магазин\\tmp\\css_steps\\0\\dist\\admin+connections.621260e4e6.js",
+      "repository_path": "КОД ВС интернет магазин/tmp/css_steps/0/dist/admin+connections.621260e4e6.js",
+      "source_size_bytes": 12256,
+      "source_mtime_ns": "1793028089886328900",
+      "source_sha256": "ee1a2ee335846e8f346243d6479049ed9e2fc2d51c4e0bcda982a4694c9509ec",
+      "source_git_blob_sha1": "a16f45945271f8b06912ce243e8b6272d2c9a2e1",
+      "expected_full_extra_findings": [
+        {
+          "path": "КОД ВС интернет магазин/tmp/css_steps/0/dist/admin+connections.621260e4e6.js",
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 73,
+          "count": 1
+        }
+      ],
+      "expected_base_findings": [],
+      "expected_export_sha256": "ee1a2ee335846e8f346243d6479049ed9e2fc2d51c4e0bcda982a4694c9509ec",
+      "expected_export_size_bytes": 12256,
+      "expected_export_git_blob_sha1": "a16f45945271f8b06912ce243e8b6272d2c9a2e1"
+    },
+    {
+      "source_path": "C:\\Users\\igor_\\Desktop\\КОД ВС интернет магазин\\tmp\\css_steps\\0\\dist\\admin+desk.b427b3b2bb.js",
+      "repository_path": "КОД ВС интернет магазин/tmp/css_steps/0/dist/admin+desk.b427b3b2bb.js",
+      "source_size_bytes": 14941,
+      "source_mtime_ns": "1793028089907428100",
+      "source_sha256": "d929d380f1ec8005c4825f1df0b85338e493a2a967efed3b0f55068669d1a125",
+      "source_git_blob_sha1": "b6f5dedc4e2714b18fd621ea02594c4801273cf8",
+      "expected_full_extra_findings": [
+        {
+          "path": "КОД ВС интернет магазин/tmp/css_steps/0/dist/admin+desk.b427b3b2bb.js",
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 73,
+          "count": 1
+        }
+      ],
+      "expected_base_findings": [],
+      "expected_export_sha256": "d929d380f1ec8005c4825f1df0b85338e493a2a967efed3b0f55068669d1a125",
+      "expected_export_size_bytes": 14941,
+      "expected_export_git_blob_sha1": "b6f5dedc4e2714b18fd621ea02594c4801273cf8"
+    },
+    {
+      "source_path": "C:\\Users\\igor_\\Desktop\\КОД ВС интернет магазин\\tmp\\css_steps\\0\\dist\\admin+gov.5a18feb79a.js",
+      "repository_path": "КОД ВС интернет магазин/tmp/css_steps/0/dist/admin+gov.5a18feb79a.js",
+      "source_size_bytes": 11603,
+      "source_mtime_ns": "1793028089902903500",
+      "source_sha256": "76483e6a5cc8667c521fde63c1c34962da4f2747ca9b3938f31308180cdec0a1",
+      "source_git_blob_sha1": "f269998eadb491afb828631c4127a6a110370a7c",
+      "expected_full_extra_findings": [
+        {
+          "path": "КОД ВС интернет магазин/tmp/css_steps/0/dist/admin+gov.5a18feb79a.js",
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 73,
+          "count": 1
+        }
+      ],
+      "expected_base_findings": [],
+      "expected_export_sha256": "76483e6a5cc8667c521fde63c1c34962da4f2747ca9b3938f31308180cdec0a1",
+      "expected_export_size_bytes": 11603,
+      "expected_export_git_blob_sha1": "f269998eadb491afb828631c4127a6a110370a7c"
+    },
+    {
+      "source_path": "C:\\Users\\igor_\\Desktop\\КОД ВС интернет магазин\\tmp\\css_steps\\0\\dist\\admin+loadtest.b5677d36fc.js",
+      "repository_path": "КОД ВС интернет магазин/tmp/css_steps/0/dist/admin+loadtest.b5677d36fc.js",
+      "source_size_bytes": 33371,
+      "source_mtime_ns": "1793028089852684100",
+      "source_sha256": "71b5d1acf37a85d8247e44b27de5ca2b8224aba073e6649161173c162e53be94",
+      "source_git_blob_sha1": "fa327a1b8c54ca53a9571b88db2b2ee1e467a022",
+      "expected_full_extra_findings": [
+        {
+          "path": "КОД ВС интернет магазин/tmp/css_steps/0/dist/admin+loadtest.b5677d36fc.js",
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 73,
+          "count": 1
+        }
+      ],
+      "expected_base_findings": [],
+      "expected_export_sha256": "71b5d1acf37a85d8247e44b27de5ca2b8224aba073e6649161173c162e53be94",
+      "expected_export_size_bytes": 33371,
+      "expected_export_git_blob_sha1": "fa327a1b8c54ca53a9571b88db2b2ee1e467a022"
+    },
+    {
+      "source_path": "C:\\Users\\igor_\\Desktop\\КОД ВС интернет магазин\\tmp\\css_steps\\0\\dist\\admin+moderation+imgmod.b2c4b8fe1b.js",
+      "repository_path": "КОД ВС интернет магазин/tmp/css_steps/0/dist/admin+moderation+imgmod.b2c4b8fe1b.js",
+      "source_size_bytes": 11627,
+      "source_mtime_ns": "1793028089884329100",
+      "source_sha256": "100feaf2e1ea239973f9667ebce441710a70b353b71185392c1e5ac6ad0c3162",
+      "source_git_blob_sha1": "6098ed45fd3d5c3f16552179d383f5e780c85085",
+      "expected_full_extra_findings": [
+        {
+          "path": "КОД ВС интернет магазин/tmp/css_steps/0/dist/admin+moderation+imgmod.b2c4b8fe1b.js",
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 73,
+          "count": 1
+        }
+      ],
+      "expected_base_findings": [],
+      "expected_export_sha256": "100feaf2e1ea239973f9667ebce441710a70b353b71185392c1e5ac6ad0c3162",
+      "expected_export_size_bytes": 11627,
+      "expected_export_git_blob_sha1": "6098ed45fd3d5c3f16552179d383f5e780c85085"
+    },
+    {
+      "source_path": "C:\\Users\\igor_\\Desktop\\КОД ВС интернет магазин\\tmp\\css_steps\\0\\dist\\admin+moderation.8a2183143b.js",
+      "repository_path": "КОД ВС интернет магазин/tmp/css_steps/0/dist/admin+moderation.8a2183143b.js",
+      "source_size_bytes": 11058,
+      "source_mtime_ns": "1793028089903903900",
+      "source_sha256": "49a3c3d82d3f01230b83c0debcbbddaff116e885dfe5b0d295b5659cde1ba352",
+      "source_git_blob_sha1": "571d3b26a81340ddfe32574e881bf1f69cd1af8c",
+      "expected_full_extra_findings": [
+        {
+          "path": "КОД ВС интернет магазин/tmp/css_steps/0/dist/admin+moderation.8a2183143b.js",
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 73,
+          "count": 1
+        }
+      ],
+      "expected_base_findings": [],
+      "expected_export_sha256": "49a3c3d82d3f01230b83c0debcbbddaff116e885dfe5b0d295b5659cde1ba352",
+      "expected_export_size_bytes": 11058,
+      "expected_export_git_blob_sha1": "571d3b26a81340ddfe32574e881bf1f69cd1af8c"
+    },
+    {
+      "source_path": "C:\\Users\\igor_\\Desktop\\КОД ВС интернет магазин\\tmp\\css_steps\\0\\dist\\admin+money.642cbec61e.js",
+      "repository_path": "КОД ВС интернет магазин/tmp/css_steps/0/dist/admin+money.642cbec61e.js",
+      "source_size_bytes": 11297,
+      "source_mtime_ns": "1793028089888841900",
+      "source_sha256": "49fb7e808032f93f4cc3a620c50bc88866b7adcd73d363b9ab17eeebeb9f6429",
+      "source_git_blob_sha1": "b5174ad5a9f6772b89484df5cb63573f769fd4f4",
+      "expected_full_extra_findings": [
+        {
+          "path": "КОД ВС интернет магазин/tmp/css_steps/0/dist/admin+money.642cbec61e.js",
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 73,
+          "count": 1
+        }
+      ],
+      "expected_base_findings": [],
+      "expected_export_sha256": "49fb7e808032f93f4cc3a620c50bc88866b7adcd73d363b9ab17eeebeb9f6429",
+      "expected_export_size_bytes": 11297,
+      "expected_export_git_blob_sha1": "b5174ad5a9f6772b89484df5cb63573f769fd4f4"
+    },
+    {
+      "source_path": "C:\\Users\\igor_\\Desktop\\КОД ВС интернет магазин\\tmp\\css_steps\\0\\dist\\admin+online.d369772697.js",
+      "repository_path": "КОД ВС интернет магазин/tmp/css_steps/0/dist/admin+online.d369772697.js",
+      "source_size_bytes": 16893,
+      "source_mtime_ns": "1793028089887842000",
+      "source_sha256": "46f0a368ebed4568d5e8aba03cec78a724dddc38aef57a1c022a757e432fe7d8",
+      "source_git_blob_sha1": "8f7d5a37adc8c58d6bd3cd432969c6bfa11d018c",
+      "expected_full_extra_findings": [
+        {
+          "path": "КОД ВС интернет магазин/tmp/css_steps/0/dist/admin+online.d369772697.js",
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 73,
+          "count": 1
+        }
+      ],
+      "expected_base_findings": [],
+      "expected_export_sha256": "46f0a368ebed4568d5e8aba03cec78a724dddc38aef57a1c022a757e432fe7d8",
+      "expected_export_size_bytes": 16893,
+      "expected_export_git_blob_sha1": "8f7d5a37adc8c58d6bd3cd432969c6bfa11d018c"
+    },
+    {
+      "source_path": "C:\\Users\\igor_\\Desktop\\КОД ВС интернет магазин\\tmp\\css_steps\\0\\dist\\admin+ord.4d0dcdc8a6.js",
+      "repository_path": "КОД ВС интернет магазин/tmp/css_steps/0/dist/admin+ord.4d0dcdc8a6.js",
+      "source_size_bytes": 11763,
+      "source_mtime_ns": "1793028089904905000",
+      "source_sha256": "ac3d6ebaf3283b55018186a2e458f45a927dd0b9c3a528fc72149863cf22c36a",
+      "source_git_blob_sha1": "ac8338d920154fa637f880c974c8acd0238d7c38",
+      "expected_full_extra_findings": [
+        {
+          "path": "КОД ВС интернет магазин/tmp/css_steps/0/dist/admin+ord.4d0dcdc8a6.js",
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 73,
+          "count": 1
+        }
+      ],
+      "expected_base_findings": [],
+      "expected_export_sha256": "ac3d6ebaf3283b55018186a2e458f45a927dd0b9c3a528fc72149863cf22c36a",
+      "expected_export_size_bytes": 11763,
+      "expected_export_git_blob_sha1": "ac8338d920154fa637f880c974c8acd0238d7c38"
+    },
+    {
+      "source_path": "C:\\Users\\igor_\\Desktop\\КОД ВС интернет магазин\\tmp\\css_steps\\0\\dist\\admin+seo.066c1b26e5.js",
+      "repository_path": "КОД ВС интернет магазин/tmp/css_steps/0/dist/admin+seo.066c1b26e5.js",
+      "source_size_bytes": 13431,
+      "source_mtime_ns": "1793028089889846900",
+      "source_sha256": "a3fcb89561a0a0b31d1c2c37bc46477c8dd54bd449ed9a28e56628c0bad5c563",
+      "source_git_blob_sha1": "62195a164622ea10056751ca5c9673149cb84a4b",
+      "expected_full_extra_findings": [
+        {
+          "path": "КОД ВС интернет магазин/tmp/css_steps/0/dist/admin+seo.066c1b26e5.js",
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 73,
+          "count": 1
+        }
+      ],
+      "expected_base_findings": [],
+      "expected_export_sha256": "a3fcb89561a0a0b31d1c2c37bc46477c8dd54bd449ed9a28e56628c0bad5c563",
+      "expected_export_size_bytes": 13431,
+      "expected_export_git_blob_sha1": "62195a164622ea10056751ca5c9673149cb84a4b"
+    },
+    {
+      "source_path": "C:\\Users\\igor_\\Desktop\\КОД ВС интернет магазин\\tmp\\css_steps\\0\\dist\\admin+stats.2736d2eeb5.js",
+      "repository_path": "КОД ВС интернет магазин/tmp/css_steps/0/dist/admin+stats.2736d2eeb5.js",
+      "source_size_bytes": 11836,
+      "source_mtime_ns": "1793028089906414900",
+      "source_sha256": "7e2108455d23d47f45cb2b7ca8b791e8284d3fe1808ed7d43bc05590ad308f41",
+      "source_git_blob_sha1": "76f8cde2cd7324b2470b30d0f7b9615b0d0515fc",
+      "expected_full_extra_findings": [
+        {
+          "path": "КОД ВС интернет магазин/tmp/css_steps/0/dist/admin+stats.2736d2eeb5.js",
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 73,
+          "count": 1
+        }
+      ],
+      "expected_base_findings": [],
+      "expected_export_sha256": "7e2108455d23d47f45cb2b7ca8b791e8284d3fe1808ed7d43bc05590ad308f41",
+      "expected_export_size_bytes": 11836,
+      "expected_export_git_blob_sha1": "76f8cde2cd7324b2470b30d0f7b9615b0d0515fc"
+    },
+    {
+      "source_path": "C:\\Users\\igor_\\Desktop\\КОД ВС интернет магазин\\tmp\\css_steps\\0\\dist\\admin.2e61c8fa3f.js",
+      "repository_path": "КОД ВС интернет магазин/tmp/css_steps/0/dist/admin.2e61c8fa3f.js",
+      "source_size_bytes": 10386,
+      "source_mtime_ns": "1793028089885327800",
+      "source_sha256": "58cbc3c27d10690133003564fd5a08cb2a5464c238aab9480f9cbb40b351882e",
+      "source_git_blob_sha1": "dd73a1f96a7e82827c4fb605378e11872adf782c",
+      "expected_full_extra_findings": [
+        {
+          "path": "КОД ВС интернет магазин/tmp/css_steps/0/dist/admin.2e61c8fa3f.js",
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 73,
+          "count": 1
+        }
+      ],
+      "expected_base_findings": [],
+      "expected_export_sha256": "58cbc3c27d10690133003564fd5a08cb2a5464c238aab9480f9cbb40b351882e",
+      "expected_export_size_bytes": 10386,
+      "expected_export_git_blob_sha1": "dd73a1f96a7e82827c4fb605378e11872adf782c"
+    },
+    {
+      "source_path": "C:\\Users\\igor_\\Desktop\\КОД ВС интернет магазин\\tmp\\css_steps\\0\\dist\\ads.e36330c8cb.js",
+      "repository_path": "КОД ВС интернет магазин/tmp/css_steps/0/dist/ads.e36330c8cb.js",
+      "source_size_bytes": 5608,
+      "source_mtime_ns": "1793028089911948400",
+      "source_sha256": "afaebca059542629ecc04464f8eeae06fea8a252ebaee66075420afb6c29628c",
+      "source_git_blob_sha1": "b54db95762b0b606f67ab6d3abd373fbf0e3ff9f",
+      "expected_full_extra_findings": [
+        {
+          "path": "КОД ВС интернет магазин/tmp/css_steps/0/dist/ads.e36330c8cb.js",
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 49,
+          "count": 1
+        }
+      ],
+      "expected_base_findings": [],
+      "expected_export_sha256": "afaebca059542629ecc04464f8eeae06fea8a252ebaee66075420afb6c29628c",
+      "expected_export_size_bytes": 5608,
+      "expected_export_git_blob_sha1": "b54db95762b0b606f67ab6d3abd373fbf0e3ff9f"
+    },
+    {
+      "source_path": "C:\\Users\\igor_\\Desktop\\КОД ВС интернет магазин\\tmp\\css_steps\\9_cls\\dist\\admin+admin_bots.5660d9fd8b.js",
+      "repository_path": "КОД ВС интернет магазин/tmp/css_steps/9_cls/dist/admin+admin_bots.5660d9fd8b.js",
+      "source_size_bytes": 13036,
+      "source_mtime_ns": "1793021812089896700",
+      "source_sha256": "2df38e01cfcface94c046019c08eb5dc833d266c98199db553f3af9bfbb813b9",
+      "source_git_blob_sha1": "a9af5686257fbe12c4db8b0df58a79725acca05f",
+      "expected_full_extra_findings": [
+        {
+          "path": "КОД ВС интернет магазин/tmp/css_steps/9_cls/dist/admin+admin_bots.5660d9fd8b.js",
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 73,
+          "count": 1
+        }
+      ],
+      "expected_base_findings": [],
+      "expected_export_sha256": "2df38e01cfcface94c046019c08eb5dc833d266c98199db553f3af9bfbb813b9",
+      "expected_export_size_bytes": 13036,
+      "expected_export_git_blob_sha1": "a9af5686257fbe12c4db8b0df58a79725acca05f"
+    },
+    {
+      "source_path": "C:\\Users\\igor_\\Desktop\\КОД ВС интернет магазин\\tmp\\css_steps\\9_cls\\dist\\admin+ads.21ddbc4b17.js",
+      "repository_path": "КОД ВС интернет магазин/tmp/css_steps/9_cls/dist/admin+ads.21ddbc4b17.js",
+      "source_size_bytes": 15995,
+      "source_mtime_ns": "1793021812081221000",
+      "source_sha256": "1ea14e836dbe8ef135788bdd3a2c8f24fcdfcdab4c6a324666d56319de93cf91",
+      "source_git_blob_sha1": "01610e573c90cef98a7a0b7b527956ffa6c4b020",
+      "expected_full_extra_findings": [
+        {
+          "path": "КОД ВС интернет магазин/tmp/css_steps/9_cls/dist/admin+ads.21ddbc4b17.js",
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 73,
+          "count": 1
+        },
+        {
+          "path": "КОД ВС интернет магазин/tmp/css_steps/9_cls/dist/admin+ads.21ddbc4b17.js",
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 178,
+          "count": 1
+        }
+      ],
+      "expected_base_findings": [],
+      "expected_export_sha256": "1ea14e836dbe8ef135788bdd3a2c8f24fcdfcdab4c6a324666d56319de93cf91",
+      "expected_export_size_bytes": 15995,
+      "expected_export_git_blob_sha1": "01610e573c90cef98a7a0b7b527956ffa6c4b020"
+    },
+    {
+      "source_path": "C:\\Users\\igor_\\Desktop\\КОД ВС интернет магазин\\tmp\\css_steps\\9_cls\\dist\\admin+archive.7985bd0e47.js",
+      "repository_path": "КОД ВС интернет магазин/tmp/css_steps/9_cls/dist/admin+archive.7985bd0e47.js",
+      "source_size_bytes": 11330,
+      "source_mtime_ns": "1793021812088897900",
+      "source_sha256": "0721a8562e3c78962c8acc5e7aae647d1d7bd5b8acee38661a0402d6a732d1cd",
+      "source_git_blob_sha1": "9051fbb8cd2c32ee45459726e56c1930e7842a40",
+      "expected_full_extra_findings": [
+        {
+          "path": "КОД ВС интернет магазин/tmp/css_steps/9_cls/dist/admin+archive.7985bd0e47.js",
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 73,
+          "count": 1
+        }
+      ],
+      "expected_base_findings": [],
+      "expected_export_sha256": "0721a8562e3c78962c8acc5e7aae647d1d7bd5b8acee38661a0402d6a732d1cd",
+      "expected_export_size_bytes": 11330,
+      "expected_export_git_blob_sha1": "9051fbb8cd2c32ee45459726e56c1930e7842a40"
+    },
+    {
+      "source_path": "C:\\Users\\igor_\\Desktop\\КОД ВС интернет магазин\\tmp\\css_steps\\9_cls\\dist\\admin+connections.621260e4e6.js",
+      "repository_path": "КОД ВС интернет магазин/tmp/css_steps/9_cls/dist/admin+connections.621260e4e6.js",
+      "source_size_bytes": 12256,
+      "source_mtime_ns": "1793021812080203600",
+      "source_sha256": "ee1a2ee335846e8f346243d6479049ed9e2fc2d51c4e0bcda982a4694c9509ec",
+      "source_git_blob_sha1": "a16f45945271f8b06912ce243e8b6272d2c9a2e1",
+      "expected_full_extra_findings": [
+        {
+          "path": "КОД ВС интернет магазин/tmp/css_steps/9_cls/dist/admin+connections.621260e4e6.js",
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 73,
+          "count": 1
+        }
+      ],
+      "expected_base_findings": [],
+      "expected_export_sha256": "ee1a2ee335846e8f346243d6479049ed9e2fc2d51c4e0bcda982a4694c9509ec",
+      "expected_export_size_bytes": 12256,
+      "expected_export_git_blob_sha1": "a16f45945271f8b06912ce243e8b6272d2c9a2e1"
+    },
+    {
+      "source_path": "C:\\Users\\igor_\\Desktop\\КОД ВС интернет магазин\\tmp\\css_steps\\9_cls\\dist\\admin+desk.b427b3b2bb.js",
+      "repository_path": "КОД ВС интернет магазин/tmp/css_steps/9_cls/dist/admin+desk.b427b3b2bb.js",
+      "source_size_bytes": 14941,
+      "source_mtime_ns": "1793021812104897200",
+      "source_sha256": "d929d380f1ec8005c4825f1df0b85338e493a2a967efed3b0f55068669d1a125",
+      "source_git_blob_sha1": "b6f5dedc4e2714b18fd621ea02594c4801273cf8",
+      "expected_full_extra_findings": [
+        {
+          "path": "КОД ВС интернет магазин/tmp/css_steps/9_cls/dist/admin+desk.b427b3b2bb.js",
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 73,
+          "count": 1
+        }
+      ],
+      "expected_base_findings": [],
+      "expected_export_sha256": "d929d380f1ec8005c4825f1df0b85338e493a2a967efed3b0f55068669d1a125",
+      "expected_export_size_bytes": 14941,
+      "expected_export_git_blob_sha1": "b6f5dedc4e2714b18fd621ea02594c4801273cf8"
+    },
+    {
+      "source_path": "C:\\Users\\igor_\\Desktop\\КОД ВС интернет магазин\\tmp\\css_steps\\9_cls\\dist\\admin+gov.5a18feb79a.js",
+      "repository_path": "КОД ВС интернет магазин/tmp/css_steps/9_cls/dist/admin+gov.5a18feb79a.js",
+      "source_size_bytes": 11603,
+      "source_mtime_ns": "1793021812096963400",
+      "source_sha256": "76483e6a5cc8667c521fde63c1c34962da4f2747ca9b3938f31308180cdec0a1",
+      "source_git_blob_sha1": "f269998eadb491afb828631c4127a6a110370a7c",
+      "expected_full_extra_findings": [
+        {
+          "path": "КОД ВС интернет магазин/tmp/css_steps/9_cls/dist/admin+gov.5a18feb79a.js",
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 73,
+          "count": 1
+        }
+      ],
+      "expected_base_findings": [],
+      "expected_export_sha256": "76483e6a5cc8667c521fde63c1c34962da4f2747ca9b3938f31308180cdec0a1",
+      "expected_export_size_bytes": 11603,
+      "expected_export_git_blob_sha1": "f269998eadb491afb828631c4127a6a110370a7c"
+    },
+    {
+      "source_path": "C:\\Users\\igor_\\Desktop\\КОД ВС интернет магазин\\tmp\\css_steps\\9_cls\\dist\\admin+loadtest.b5677d36fc.js",
+      "repository_path": "КОД ВС интернет магазин/tmp/css_steps/9_cls/dist/admin+loadtest.b5677d36fc.js",
+      "source_size_bytes": 33371,
+      "source_mtime_ns": "1793021812111953500",
+      "source_sha256": "71b5d1acf37a85d8247e44b27de5ca2b8224aba073e6649161173c162e53be94",
+      "source_git_blob_sha1": "fa327a1b8c54ca53a9571b88db2b2ee1e467a022",
+      "expected_full_extra_findings": [
+        {
+          "path": "КОД ВС интернет магазин/tmp/css_steps/9_cls/dist/admin+loadtest.b5677d36fc.js",
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 73,
+          "count": 1
+        }
+      ],
+      "expected_base_findings": [],
+      "expected_export_sha256": "71b5d1acf37a85d8247e44b27de5ca2b8224aba073e6649161173c162e53be94",
+      "expected_export_size_bytes": 33371,
+      "expected_export_git_blob_sha1": "fa327a1b8c54ca53a9571b88db2b2ee1e467a022"
+    },
+    {
+      "source_path": "C:\\Users\\igor_\\Desktop\\КОД ВС интернет магазин\\tmp\\css_steps\\9_cls\\dist\\admin+moderation+imgmod.b2c4b8fe1b.js",
+      "repository_path": "КОД ВС интернет магазин/tmp/css_steps/9_cls/dist/admin+moderation+imgmod.b2c4b8fe1b.js",
+      "source_size_bytes": 11627,
+      "source_mtime_ns": "1793021812070754900",
+      "source_sha256": "100feaf2e1ea239973f9667ebce441710a70b353b71185392c1e5ac6ad0c3162",
+      "source_git_blob_sha1": "6098ed45fd3d5c3f16552179d383f5e780c85085",
+      "expected_full_extra_findings": [
+        {
+          "path": "КОД ВС интернет магазин/tmp/css_steps/9_cls/dist/admin+moderation+imgmod.b2c4b8fe1b.js",
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 73,
+          "count": 1
+        }
+      ],
+      "expected_base_findings": [],
+      "expected_export_sha256": "100feaf2e1ea239973f9667ebce441710a70b353b71185392c1e5ac6ad0c3162",
+      "expected_export_size_bytes": 11627,
+      "expected_export_git_blob_sha1": "6098ed45fd3d5c3f16552179d383f5e780c85085"
+    },
+    {
+      "source_path": "C:\\Users\\igor_\\Desktop\\КОД ВС интернет магазин\\tmp\\css_steps\\9_cls\\dist\\admin+moderation.8a2183143b.js",
+      "repository_path": "КОД ВС интернет магазин/tmp/css_steps/9_cls/dist/admin+moderation.8a2183143b.js",
+      "source_size_bytes": 11058,
+      "source_mtime_ns": "1793021812097959900",
+      "source_sha256": "49a3c3d82d3f01230b83c0debcbbddaff116e885dfe5b0d295b5659cde1ba352",
+      "source_git_blob_sha1": "571d3b26a81340ddfe32574e881bf1f69cd1af8c",
+      "expected_full_extra_findings": [
+        {
+          "path": "КОД ВС интернет магазин/tmp/css_steps/9_cls/dist/admin+moderation.8a2183143b.js",
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 73,
+          "count": 1
+        }
+      ],
+      "expected_base_findings": [],
+      "expected_export_sha256": "49a3c3d82d3f01230b83c0debcbbddaff116e885dfe5b0d295b5659cde1ba352",
+      "expected_export_size_bytes": 11058,
+      "expected_export_git_blob_sha1": "571d3b26a81340ddfe32574e881bf1f69cd1af8c"
+    },
+    {
+      "source_path": "C:\\Users\\igor_\\Desktop\\КОД ВС интернет магазин\\tmp\\css_steps\\9_cls\\dist\\admin+money.642cbec61e.js",
+      "repository_path": "КОД ВС интернет магазин/tmp/css_steps/9_cls/dist/admin+money.642cbec61e.js",
+      "source_size_bytes": 11297,
+      "source_mtime_ns": "1793021812113488000",
+      "source_sha256": "49fb7e808032f93f4cc3a620c50bc88866b7adcd73d363b9ab17eeebeb9f6429",
+      "source_git_blob_sha1": "b5174ad5a9f6772b89484df5cb63573f769fd4f4",
+      "expected_full_extra_findings": [
+        {
+          "path": "КОД ВС интернет магазин/tmp/css_steps/9_cls/dist/admin+money.642cbec61e.js",
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 73,
+          "count": 1
+        }
+      ],
+      "expected_base_findings": [],
+      "expected_export_sha256": "49fb7e808032f93f4cc3a620c50bc88866b7adcd73d363b9ab17eeebeb9f6429",
+      "expected_export_size_bytes": 11297,
+      "expected_export_git_blob_sha1": "b5174ad5a9f6772b89484df5cb63573f769fd4f4"
+    },
+    {
+      "source_path": "C:\\Users\\igor_\\Desktop\\КОД ВС интернет магазин\\tmp\\css_steps\\9_cls\\dist\\admin+online.d369772697.js",
+      "repository_path": "КОД ВС интернет магазин/tmp/css_steps/9_cls/dist/admin+online.d369772697.js",
+      "source_size_bytes": 16893,
+      "source_mtime_ns": "1793021812111953500",
+      "source_sha256": "46f0a368ebed4568d5e8aba03cec78a724dddc38aef57a1c022a757e432fe7d8",
+      "source_git_blob_sha1": "8f7d5a37adc8c58d6bd3cd432969c6bfa11d018c",
+      "expected_full_extra_findings": [
+        {
+          "path": "КОД ВС интернет магазин/tmp/css_steps/9_cls/dist/admin+online.d369772697.js",
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 73,
+          "count": 1
+        }
+      ],
+      "expected_base_findings": [],
+      "expected_export_sha256": "46f0a368ebed4568d5e8aba03cec78a724dddc38aef57a1c022a757e432fe7d8",
+      "expected_export_size_bytes": 16893,
+      "expected_export_git_blob_sha1": "8f7d5a37adc8c58d6bd3cd432969c6bfa11d018c"
+    },
+    {
+      "source_path": "C:\\Users\\igor_\\Desktop\\КОД ВС интернет магазин\\tmp\\css_steps\\9_cls\\dist\\admin+ord.4d0dcdc8a6.js",
+      "repository_path": "КОД ВС интернет магазин/tmp/css_steps/9_cls/dist/admin+ord.4d0dcdc8a6.js",
+      "source_size_bytes": 11763,
+      "source_mtime_ns": "1793021812097959900",
+      "source_sha256": "ac3d6ebaf3283b55018186a2e458f45a927dd0b9c3a528fc72149863cf22c36a",
+      "source_git_blob_sha1": "ac8338d920154fa637f880c974c8acd0238d7c38",
+      "expected_full_extra_findings": [
+        {
+          "path": "КОД ВС интернет магазин/tmp/css_steps/9_cls/dist/admin+ord.4d0dcdc8a6.js",
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 73,
+          "count": 1
+        }
+      ],
+      "expected_base_findings": [],
+      "expected_export_sha256": "ac3d6ebaf3283b55018186a2e458f45a927dd0b9c3a528fc72149863cf22c36a",
+      "expected_export_size_bytes": 11763,
+      "expected_export_git_blob_sha1": "ac8338d920154fa637f880c974c8acd0238d7c38"
+    },
+    {
+      "source_path": "C:\\Users\\igor_\\Desktop\\КОД ВС интернет магазин\\tmp\\css_steps\\9_cls\\dist\\admin+seo.066c1b26e5.js",
+      "repository_path": "КОД ВС интернет магазин/tmp/css_steps/9_cls/dist/admin+seo.066c1b26e5.js",
+      "source_size_bytes": 13431,
+      "source_mtime_ns": "1793021812114500800",
+      "source_sha256": "a3fcb89561a0a0b31d1c2c37bc46477c8dd54bd449ed9a28e56628c0bad5c563",
+      "source_git_blob_sha1": "62195a164622ea10056751ca5c9673149cb84a4b",
+      "expected_full_extra_findings": [
+        {
+          "path": "КОД ВС интернет магазин/tmp/css_steps/9_cls/dist/admin+seo.066c1b26e5.js",
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 73,
+          "count": 1
+        }
+      ],
+      "expected_base_findings": [],
+      "expected_export_sha256": "a3fcb89561a0a0b31d1c2c37bc46477c8dd54bd449ed9a28e56628c0bad5c563",
+      "expected_export_size_bytes": 13431,
+      "expected_export_git_blob_sha1": "62195a164622ea10056751ca5c9673149cb84a4b"
+    },
+    {
+      "source_path": "C:\\Users\\igor_\\Desktop\\КОД ВС интернет магазин\\tmp\\css_steps\\9_cls\\dist\\admin+stats.2736d2eeb5.js",
+      "repository_path": "КОД ВС интернет магазин/tmp/css_steps/9_cls/dist/admin+stats.2736d2eeb5.js",
+      "source_size_bytes": 11836,
+      "source_mtime_ns": "1793021812100490700",
+      "source_sha256": "7e2108455d23d47f45cb2b7ca8b791e8284d3fe1808ed7d43bc05590ad308f41",
+      "source_git_blob_sha1": "76f8cde2cd7324b2470b30d0f7b9615b0d0515fc",
+      "expected_full_extra_findings": [
+        {
+          "path": "КОД ВС интернет магазин/tmp/css_steps/9_cls/dist/admin+stats.2736d2eeb5.js",
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 73,
+          "count": 1
+        }
+      ],
+      "expected_base_findings": [],
+      "expected_export_sha256": "7e2108455d23d47f45cb2b7ca8b791e8284d3fe1808ed7d43bc05590ad308f41",
+      "expected_export_size_bytes": 11836,
+      "expected_export_git_blob_sha1": "76f8cde2cd7324b2470b30d0f7b9615b0d0515fc"
+    },
+    {
+      "source_path": "C:\\Users\\igor_\\Desktop\\КОД ВС интернет магазин\\tmp\\css_steps\\9_cls\\dist\\admin.2e61c8fa3f.js",
+      "repository_path": "КОД ВС интернет магазин/tmp/css_steps/9_cls/dist/admin.2e61c8fa3f.js",
+      "source_size_bytes": 10386,
+      "source_mtime_ns": "1793021812074182200",
+      "source_sha256": "58cbc3c27d10690133003564fd5a08cb2a5464c238aab9480f9cbb40b351882e",
+      "source_git_blob_sha1": "dd73a1f96a7e82827c4fb605378e11872adf782c",
+      "expected_full_extra_findings": [
+        {
+          "path": "КОД ВС интернет магазин/tmp/css_steps/9_cls/dist/admin.2e61c8fa3f.js",
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 73,
+          "count": 1
+        }
+      ],
+      "expected_base_findings": [],
+      "expected_export_sha256": "58cbc3c27d10690133003564fd5a08cb2a5464c238aab9480f9cbb40b351882e",
+      "expected_export_size_bytes": 10386,
+      "expected_export_git_blob_sha1": "dd73a1f96a7e82827c4fb605378e11872adf782c"
+    },
+    {
+      "source_path": "C:\\Users\\igor_\\Desktop\\КОД ВС интернет магазин\\tmp\\css_steps\\9_cls\\dist\\ads.e36330c8cb.js",
+      "repository_path": "КОД ВС интернет магазин/tmp/css_steps/9_cls/dist/ads.e36330c8cb.js",
+      "source_size_bytes": 5608,
+      "source_mtime_ns": "1793021812084769300",
+      "source_sha256": "afaebca059542629ecc04464f8eeae06fea8a252ebaee66075420afb6c29628c",
+      "source_git_blob_sha1": "b54db95762b0b606f67ab6d3abd373fbf0e3ff9f",
+      "expected_full_extra_findings": [
+        {
+          "path": "КОД ВС интернет магазин/tmp/css_steps/9_cls/dist/ads.e36330c8cb.js",
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 49,
+          "count": 1
+        }
+      ],
+      "expected_base_findings": [],
+      "expected_export_sha256": "afaebca059542629ecc04464f8eeae06fea8a252ebaee66075420afb6c29628c",
+      "expected_export_size_bytes": 5608,
+      "expected_export_git_blob_sha1": "b54db95762b0b606f67ab6d3abd373fbf0e3ff9f"
+    },
+    {
+      "source_path": "C:\\Users\\igor_\\Desktop\\КОД ВС интернет магазин\\www\\shop\\assets\\admin.js",
+      "repository_path": "КОД ВС интернет магазин/www/shop/assets/admin.js",
+      "source_size_bytes": 14448,
+      "source_mtime_ns": "1793021794707218000",
+      "source_sha256": "420b259a9eef1aefc871f6d2f9a906ec0c951ed61c77abb7e26c9f2393c776f0",
+      "source_git_blob_sha1": "6fe5dce0304ed11d90b7429466dfc58ae7d02b2b",
+      "expected_full_extra_findings": [
+        {
+          "path": "КОД ВС интернет магазин/www/shop/assets/admin.js",
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 86,
+          "count": 1
+        }
+      ],
+      "expected_base_findings": [],
+      "expected_export_sha256": "420b259a9eef1aefc871f6d2f9a906ec0c951ed61c77abb7e26c9f2393c776f0",
+      "expected_export_size_bytes": 14448,
+      "expected_export_git_blob_sha1": "6fe5dce0304ed11d90b7429466dfc58ae7d02b2b"
+    },
+    {
+      "source_path": "C:\\Users\\igor_\\Desktop\\КОД ВС интернет магазин\\www\\shop\\assets\\ads.js",
+      "repository_path": "КОД ВС интернет магазин/www/shop/assets/ads.js",
+      "source_size_bytes": 6837,
+      "source_mtime_ns": "1793021802287936500",
+      "source_sha256": "abcdedd9729d98fdba99ffc0dae67050653e5f869fd90a15d40433a74df8e583",
+      "source_git_blob_sha1": "c5c290a73c7104d5b77c3eeb2a0a55fe868ef055",
+      "expected_full_extra_findings": [
+        {
+          "path": "КОД ВС интернет магазин/www/shop/assets/ads.js",
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 56,
+          "count": 1
+        }
+      ],
+      "expected_base_findings": [],
+      "expected_export_sha256": "abcdedd9729d98fdba99ffc0dae67050653e5f869fd90a15d40433a74df8e583",
+      "expected_export_size_bytes": 6837,
+      "expected_export_git_blob_sha1": "c5c290a73c7104d5b77c3eeb2a0a55fe868ef055"
+    },
+    {
+      "source_path": "C:\\Users\\igor_\\Desktop\\КОД ВС интернет магазин\\www\\shop\\assets\\dist\\admin+admin_bots.5660d9fd8b.js",
+      "repository_path": "КОД ВС интернет магазин/www/shop/assets/dist/admin+admin_bots.5660d9fd8b.js",
+      "source_size_bytes": 13036,
+      "source_mtime_ns": "1793021812089896700",
+      "source_sha256": "2df38e01cfcface94c046019c08eb5dc833d266c98199db553f3af9bfbb813b9",
+      "source_git_blob_sha1": "a9af5686257fbe12c4db8b0df58a79725acca05f",
+      "expected_full_extra_findings": [
+        {
+          "path": "КОД ВС интернет магазин/www/shop/assets/dist/admin+admin_bots.5660d9fd8b.js",
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 73,
+          "count": 1
+        }
+      ],
+      "expected_base_findings": [],
+      "expected_export_sha256": "2df38e01cfcface94c046019c08eb5dc833d266c98199db553f3af9bfbb813b9",
+      "expected_export_size_bytes": 13036,
+      "expected_export_git_blob_sha1": "a9af5686257fbe12c4db8b0df58a79725acca05f"
+    },
+    {
+      "source_path": "C:\\Users\\igor_\\Desktop\\КОД ВС интернет магазин\\www\\shop\\assets\\dist\\admin+ads.21ddbc4b17.js",
+      "repository_path": "КОД ВС интернет магазин/www/shop/assets/dist/admin+ads.21ddbc4b17.js",
+      "source_size_bytes": 15995,
+      "source_mtime_ns": "1793021812081221000",
+      "source_sha256": "1ea14e836dbe8ef135788bdd3a2c8f24fcdfcdab4c6a324666d56319de93cf91",
+      "source_git_blob_sha1": "01610e573c90cef98a7a0b7b527956ffa6c4b020",
+      "expected_full_extra_findings": [
+        {
+          "path": "КОД ВС интернет магазин/www/shop/assets/dist/admin+ads.21ddbc4b17.js",
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 73,
+          "count": 1
+        },
+        {
+          "path": "КОД ВС интернет магазин/www/shop/assets/dist/admin+ads.21ddbc4b17.js",
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 178,
+          "count": 1
+        }
+      ],
+      "expected_base_findings": [],
+      "expected_export_sha256": "1ea14e836dbe8ef135788bdd3a2c8f24fcdfcdab4c6a324666d56319de93cf91",
+      "expected_export_size_bytes": 15995,
+      "expected_export_git_blob_sha1": "01610e573c90cef98a7a0b7b527956ffa6c4b020"
+    },
+    {
+      "source_path": "C:\\Users\\igor_\\Desktop\\КОД ВС интернет магазин\\www\\shop\\assets\\dist\\admin+archive.7985bd0e47.js",
+      "repository_path": "КОД ВС интернет магазин/www/shop/assets/dist/admin+archive.7985bd0e47.js",
+      "source_size_bytes": 11330,
+      "source_mtime_ns": "1793021812088897900",
+      "source_sha256": "0721a8562e3c78962c8acc5e7aae647d1d7bd5b8acee38661a0402d6a732d1cd",
+      "source_git_blob_sha1": "9051fbb8cd2c32ee45459726e56c1930e7842a40",
+      "expected_full_extra_findings": [
+        {
+          "path": "КОД ВС интернет магазин/www/shop/assets/dist/admin+archive.7985bd0e47.js",
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 73,
+          "count": 1
+        }
+      ],
+      "expected_base_findings": [],
+      "expected_export_sha256": "0721a8562e3c78962c8acc5e7aae647d1d7bd5b8acee38661a0402d6a732d1cd",
+      "expected_export_size_bytes": 11330,
+      "expected_export_git_blob_sha1": "9051fbb8cd2c32ee45459726e56c1930e7842a40"
+    },
+    {
+      "source_path": "C:\\Users\\igor_\\Desktop\\КОД ВС интернет магазин\\www\\shop\\assets\\dist\\admin+connections.621260e4e6.js",
+      "repository_path": "КОД ВС интернет магазин/www/shop/assets/dist/admin+connections.621260e4e6.js",
+      "source_size_bytes": 12256,
+      "source_mtime_ns": "1793021812080203600",
+      "source_sha256": "ee1a2ee335846e8f346243d6479049ed9e2fc2d51c4e0bcda982a4694c9509ec",
+      "source_git_blob_sha1": "a16f45945271f8b06912ce243e8b6272d2c9a2e1",
+      "expected_full_extra_findings": [
+        {
+          "path": "КОД ВС интернет магазин/www/shop/assets/dist/admin+connections.621260e4e6.js",
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 73,
+          "count": 1
+        }
+      ],
+      "expected_base_findings": [],
+      "expected_export_sha256": "ee1a2ee335846e8f346243d6479049ed9e2fc2d51c4e0bcda982a4694c9509ec",
+      "expected_export_size_bytes": 12256,
+      "expected_export_git_blob_sha1": "a16f45945271f8b06912ce243e8b6272d2c9a2e1"
+    },
+    {
+      "source_path": "C:\\Users\\igor_\\Desktop\\КОД ВС интернет магазин\\www\\shop\\assets\\dist\\admin+desk.b427b3b2bb.js",
+      "repository_path": "КОД ВС интернет магазин/www/shop/assets/dist/admin+desk.b427b3b2bb.js",
+      "source_size_bytes": 14941,
+      "source_mtime_ns": "1793021812104897200",
+      "source_sha256": "d929d380f1ec8005c4825f1df0b85338e493a2a967efed3b0f55068669d1a125",
+      "source_git_blob_sha1": "b6f5dedc4e2714b18fd621ea02594c4801273cf8",
+      "expected_full_extra_findings": [
+        {
+          "path": "КОД ВС интернет магазин/www/shop/assets/dist/admin+desk.b427b3b2bb.js",
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 73,
+          "count": 1
+        }
+      ],
+      "expected_base_findings": [],
+      "expected_export_sha256": "d929d380f1ec8005c4825f1df0b85338e493a2a967efed3b0f55068669d1a125",
+      "expected_export_size_bytes": 14941,
+      "expected_export_git_blob_sha1": "b6f5dedc4e2714b18fd621ea02594c4801273cf8"
+    },
+    {
+      "source_path": "C:\\Users\\igor_\\Desktop\\КОД ВС интернет магазин\\www\\shop\\assets\\dist\\admin+gov.5a18feb79a.js",
+      "repository_path": "КОД ВС интернет магазин/www/shop/assets/dist/admin+gov.5a18feb79a.js",
+      "source_size_bytes": 11603,
+      "source_mtime_ns": "1793021812096963400",
+      "source_sha256": "76483e6a5cc8667c521fde63c1c34962da4f2747ca9b3938f31308180cdec0a1",
+      "source_git_blob_sha1": "f269998eadb491afb828631c4127a6a110370a7c",
+      "expected_full_extra_findings": [
+        {
+          "path": "КОД ВС интернет магазин/www/shop/assets/dist/admin+gov.5a18feb79a.js",
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 73,
+          "count": 1
+        }
+      ],
+      "expected_base_findings": [],
+      "expected_export_sha256": "76483e6a5cc8667c521fde63c1c34962da4f2747ca9b3938f31308180cdec0a1",
+      "expected_export_size_bytes": 11603,
+      "expected_export_git_blob_sha1": "f269998eadb491afb828631c4127a6a110370a7c"
+    },
+    {
+      "source_path": "C:\\Users\\igor_\\Desktop\\КОД ВС интернет магазин\\www\\shop\\assets\\dist\\admin+loadtest.b5677d36fc.js",
+      "repository_path": "КОД ВС интернет магазин/www/shop/assets/dist/admin+loadtest.b5677d36fc.js",
+      "source_size_bytes": 33371,
+      "source_mtime_ns": "1793021812111953500",
+      "source_sha256": "71b5d1acf37a85d8247e44b27de5ca2b8224aba073e6649161173c162e53be94",
+      "source_git_blob_sha1": "fa327a1b8c54ca53a9571b88db2b2ee1e467a022",
+      "expected_full_extra_findings": [
+        {
+          "path": "КОД ВС интернет магазин/www/shop/assets/dist/admin+loadtest.b5677d36fc.js",
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 73,
+          "count": 1
+        }
+      ],
+      "expected_base_findings": [],
+      "expected_export_sha256": "71b5d1acf37a85d8247e44b27de5ca2b8224aba073e6649161173c162e53be94",
+      "expected_export_size_bytes": 33371,
+      "expected_export_git_blob_sha1": "fa327a1b8c54ca53a9571b88db2b2ee1e467a022"
+    },
+    {
+      "source_path": "C:\\Users\\igor_\\Desktop\\КОД ВС интернет магазин\\www\\shop\\assets\\dist\\admin+moderation+imgmod.b2c4b8fe1b.js",
+      "repository_path": "КОД ВС интернет магазин/www/shop/assets/dist/admin+moderation+imgmod.b2c4b8fe1b.js",
+      "source_size_bytes": 11627,
+      "source_mtime_ns": "1793021812070754900",
+      "source_sha256": "100feaf2e1ea239973f9667ebce441710a70b353b71185392c1e5ac6ad0c3162",
+      "source_git_blob_sha1": "6098ed45fd3d5c3f16552179d383f5e780c85085",
+      "expected_full_extra_findings": [
+        {
+          "path": "КОД ВС интернет магазин/www/shop/assets/dist/admin+moderation+imgmod.b2c4b8fe1b.js",
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 73,
+          "count": 1
+        }
+      ],
+      "expected_base_findings": [],
+      "expected_export_sha256": "100feaf2e1ea239973f9667ebce441710a70b353b71185392c1e5ac6ad0c3162",
+      "expected_export_size_bytes": 11627,
+      "expected_export_git_blob_sha1": "6098ed45fd3d5c3f16552179d383f5e780c85085"
+    },
+    {
+      "source_path": "C:\\Users\\igor_\\Desktop\\КОД ВС интернет магазин\\www\\shop\\assets\\dist\\admin+moderation.8a2183143b.js",
+      "repository_path": "КОД ВС интернет магазин/www/shop/assets/dist/admin+moderation.8a2183143b.js",
+      "source_size_bytes": 11058,
+      "source_mtime_ns": "1793021812097959900",
+      "source_sha256": "49a3c3d82d3f01230b83c0debcbbddaff116e885dfe5b0d295b5659cde1ba352",
+      "source_git_blob_sha1": "571d3b26a81340ddfe32574e881bf1f69cd1af8c",
+      "expected_full_extra_findings": [
+        {
+          "path": "КОД ВС интернет магазин/www/shop/assets/dist/admin+moderation.8a2183143b.js",
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 73,
+          "count": 1
+        }
+      ],
+      "expected_base_findings": [],
+      "expected_export_sha256": "49a3c3d82d3f01230b83c0debcbbddaff116e885dfe5b0d295b5659cde1ba352",
+      "expected_export_size_bytes": 11058,
+      "expected_export_git_blob_sha1": "571d3b26a81340ddfe32574e881bf1f69cd1af8c"
+    },
+    {
+      "source_path": "C:\\Users\\igor_\\Desktop\\КОД ВС интернет магазин\\www\\shop\\assets\\dist\\admin+money.642cbec61e.js",
+      "repository_path": "КОД ВС интернет магазин/www/shop/assets/dist/admin+money.642cbec61e.js",
+      "source_size_bytes": 11297,
+      "source_mtime_ns": "1793021812113488000",
+      "source_sha256": "49fb7e808032f93f4cc3a620c50bc88866b7adcd73d363b9ab17eeebeb9f6429",
+      "source_git_blob_sha1": "b5174ad5a9f6772b89484df5cb63573f769fd4f4",
+      "expected_full_extra_findings": [
+        {
+          "path": "КОД ВС интернет магазин/www/shop/assets/dist/admin+money.642cbec61e.js",
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 73,
+          "count": 1
+        }
+      ],
+      "expected_base_findings": [],
+      "expected_export_sha256": "49fb7e808032f93f4cc3a620c50bc88866b7adcd73d363b9ab17eeebeb9f6429",
+      "expected_export_size_bytes": 11297,
+      "expected_export_git_blob_sha1": "b5174ad5a9f6772b89484df5cb63573f769fd4f4"
+    },
+    {
+      "source_path": "C:\\Users\\igor_\\Desktop\\КОД ВС интернет магазин\\www\\shop\\assets\\dist\\admin+online.d369772697.js",
+      "repository_path": "КОД ВС интернет магазин/www/shop/assets/dist/admin+online.d369772697.js",
+      "source_size_bytes": 16893,
+      "source_mtime_ns": "1793021812111953500",
+      "source_sha256": "46f0a368ebed4568d5e8aba03cec78a724dddc38aef57a1c022a757e432fe7d8",
+      "source_git_blob_sha1": "8f7d5a37adc8c58d6bd3cd432969c6bfa11d018c",
+      "expected_full_extra_findings": [
+        {
+          "path": "КОД ВС интернет магазин/www/shop/assets/dist/admin+online.d369772697.js",
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 73,
+          "count": 1
+        }
+      ],
+      "expected_base_findings": [],
+      "expected_export_sha256": "46f0a368ebed4568d5e8aba03cec78a724dddc38aef57a1c022a757e432fe7d8",
+      "expected_export_size_bytes": 16893,
+      "expected_export_git_blob_sha1": "8f7d5a37adc8c58d6bd3cd432969c6bfa11d018c"
+    },
+    {
+      "source_path": "C:\\Users\\igor_\\Desktop\\КОД ВС интернет магазин\\www\\shop\\assets\\dist\\admin+ord.4d0dcdc8a6.js",
+      "repository_path": "КОД ВС интернет магазин/www/shop/assets/dist/admin+ord.4d0dcdc8a6.js",
+      "source_size_bytes": 11763,
+      "source_mtime_ns": "1793021812097959900",
+      "source_sha256": "ac3d6ebaf3283b55018186a2e458f45a927dd0b9c3a528fc72149863cf22c36a",
+      "source_git_blob_sha1": "ac8338d920154fa637f880c974c8acd0238d7c38",
+      "expected_full_extra_findings": [
+        {
+          "path": "КОД ВС интернет магазин/www/shop/assets/dist/admin+ord.4d0dcdc8a6.js",
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 73,
+          "count": 1
+        }
+      ],
+      "expected_base_findings": [],
+      "expected_export_sha256": "ac3d6ebaf3283b55018186a2e458f45a927dd0b9c3a528fc72149863cf22c36a",
+      "expected_export_size_bytes": 11763,
+      "expected_export_git_blob_sha1": "ac8338d920154fa637f880c974c8acd0238d7c38"
+    },
+    {
+      "source_path": "C:\\Users\\igor_\\Desktop\\КОД ВС интернет магазин\\www\\shop\\assets\\dist\\admin+seo.066c1b26e5.js",
+      "repository_path": "КОД ВС интернет магазин/www/shop/assets/dist/admin+seo.066c1b26e5.js",
+      "source_size_bytes": 13431,
+      "source_mtime_ns": "1793021812114500800",
+      "source_sha256": "a3fcb89561a0a0b31d1c2c37bc46477c8dd54bd449ed9a28e56628c0bad5c563",
+      "source_git_blob_sha1": "62195a164622ea10056751ca5c9673149cb84a4b",
+      "expected_full_extra_findings": [
+        {
+          "path": "КОД ВС интернет магазин/www/shop/assets/dist/admin+seo.066c1b26e5.js",
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 73,
+          "count": 1
+        }
+      ],
+      "expected_base_findings": [],
+      "expected_export_sha256": "a3fcb89561a0a0b31d1c2c37bc46477c8dd54bd449ed9a28e56628c0bad5c563",
+      "expected_export_size_bytes": 13431,
+      "expected_export_git_blob_sha1": "62195a164622ea10056751ca5c9673149cb84a4b"
+    },
+    {
+      "source_path": "C:\\Users\\igor_\\Desktop\\КОД ВС интернет магазин\\www\\shop\\assets\\dist\\admin+stats.2736d2eeb5.js",
+      "repository_path": "КОД ВС интернет магазин/www/shop/assets/dist/admin+stats.2736d2eeb5.js",
+      "source_size_bytes": 11836,
+      "source_mtime_ns": "1793021812100490700",
+      "source_sha256": "7e2108455d23d47f45cb2b7ca8b791e8284d3fe1808ed7d43bc05590ad308f41",
+      "source_git_blob_sha1": "76f8cde2cd7324b2470b30d0f7b9615b0d0515fc",
+      "expected_full_extra_findings": [
+        {
+          "path": "КОД ВС интернет магазин/www/shop/assets/dist/admin+stats.2736d2eeb5.js",
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 73,
+          "count": 1
+        }
+      ],
+      "expected_base_findings": [],
+      "expected_export_sha256": "7e2108455d23d47f45cb2b7ca8b791e8284d3fe1808ed7d43bc05590ad308f41",
+      "expected_export_size_bytes": 11836,
+      "expected_export_git_blob_sha1": "76f8cde2cd7324b2470b30d0f7b9615b0d0515fc"
+    },
+    {
+      "source_path": "C:\\Users\\igor_\\Desktop\\КОД ВС интернет магазин\\www\\shop\\assets\\dist\\admin.2e61c8fa3f.js",
+      "repository_path": "КОД ВС интернет магазин/www/shop/assets/dist/admin.2e61c8fa3f.js",
+      "source_size_bytes": 10386,
+      "source_mtime_ns": "1793021812074182200",
+      "source_sha256": "58cbc3c27d10690133003564fd5a08cb2a5464c238aab9480f9cbb40b351882e",
+      "source_git_blob_sha1": "dd73a1f96a7e82827c4fb605378e11872adf782c",
+      "expected_full_extra_findings": [
+        {
+          "path": "КОД ВС интернет магазин/www/shop/assets/dist/admin.2e61c8fa3f.js",
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 73,
+          "count": 1
+        }
+      ],
+      "expected_base_findings": [],
+      "expected_export_sha256": "58cbc3c27d10690133003564fd5a08cb2a5464c238aab9480f9cbb40b351882e",
+      "expected_export_size_bytes": 10386,
+      "expected_export_git_blob_sha1": "dd73a1f96a7e82827c4fb605378e11872adf782c"
+    },
+    {
+      "source_path": "C:\\Users\\igor_\\Desktop\\КОД ВС интернет магазин\\www\\shop\\assets\\dist\\ads.e36330c8cb.js",
+      "repository_path": "КОД ВС интернет магазин/www/shop/assets/dist/ads.e36330c8cb.js",
+      "source_size_bytes": 5608,
+      "source_mtime_ns": "1793021812084769300",
+      "source_sha256": "afaebca059542629ecc04464f8eeae06fea8a252ebaee66075420afb6c29628c",
+      "source_git_blob_sha1": "b54db95762b0b606f67ab6d3abd373fbf0e3ff9f",
+      "expected_full_extra_findings": [
+        {
+          "path": "КОД ВС интернет магазин/www/shop/assets/dist/ads.e36330c8cb.js",
+          "rule": "telemetry.extra_image_instance_request",
+          "severity": "review",
+          "line": 49,
+          "count": 1
+        }
+      ],
+      "expected_base_findings": [],
+      "expected_export_sha256": "afaebca059542629ecc04464f8eeae06fea8a252ebaee66075420afb6c29628c",
+      "expected_export_size_bytes": 5608,
+      "expected_export_git_blob_sha1": "b54db95762b0b606f67ab6d3abd373fbf0e3ff9f"
+    }
+  ]
+}
