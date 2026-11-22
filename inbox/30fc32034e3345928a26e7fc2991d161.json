@@ -1,0 +1,101 @@
+{
+  "schema": "chat-cloud-job/v2",
+  "job_id": "30fc32034e3345928a26e7fc2991d161",
+  "stream_id": "main",
+  "operation": "python",
+  "filename": "js_origin_probe.py",
+  "timeout_seconds": 600,
+  "input_files": [
+    {
+      "path": "uploads/30fc32034e3345928a26e7fc2991d161/diagnostic_summary.json",
+      "name": "diagnostic_summary.json",
+      "size": 13815,
+      "sha256": "011c96b0fa27f96cd3968bc1038b2a271f482edc6d3389b0ccf634fe01d3171b"
+    },
+    {
+      "path": "uploads/30fc32034e3345928a26e7fc2991d161/historical_findings.json",
+      "name": "historical_findings.json",
+      "size": 169392,
+      "sha256": "cc39b0a8008f0eecdd7266a47cfe28bee63675d2f293c8c68bb8787b13621e5f"
+    },
+    {
+      "path": "uploads/30fc32034e3345928a26e7fc2991d161/external_authorized_382_paths.json",
+      "name": "external_authorized_382_paths.json",
+      "size": 227421,
+      "sha256": "4aad89ef11db870db97d0e20e9479dfc37cb96f619a98dc930d888cc9ad1710e"
+    },
+    {
+      "path": "uploads/30fc32034e3345928a26e7fc2991d161/file_metadata_038.json",
+      "name": "file_metadata_038.json",
+      "size": 1211,
+      "sha256": "37a5bbbc992e43950938da052567af71057317c109b9da9c0f67cf3fa8c1d5f5"
+    },
+    {
+      "path": "uploads/30fc32034e3345928a26e7fc2991d161/file_metadata_039.json",
+      "name": "file_metadata_039.json",
+      "size": 1209,
+      "sha256": "4502b1c13c014cd4f9789e30a81ee9e9e71ab4404fc8fd2e8b1e61c32e3f0e3d"
+    },
+    {
+      "path": "uploads/30fc32034e3345928a26e7fc2991d161/file_metadata_047.json",
+      "name": "file_metadata_047.json",
+      "size": 1210,
+      "sha256": "50f8ebe487e5c75c527fddfaf70c243245fa1d27341e64952f66eff88c66a373"
+    },
+    {
+      "path": "uploads/30fc32034e3345928a26e7fc2991d161/scan_secrets_v3_memo2.py",
+      "name": "scan_secrets_v3_memo2.py",
+      "size": 36206,
+      "sha256": "001528cfb7791ae9a6d125de726f576324709a0473a7ed7fc52cb64678f655e0"
+    },
+    {
+      "path": "uploads/30fc32034e3345928a26e7fc2991d161/memo2_semantic_trace.py",
+      "name": "memo2_semantic_trace.py",
+      "size": 13390,
+      "sha256": "ce5f0ccde7d19df35ca9d5dfa2b0ad2fd188a39f0a746d6587ee6965f7d770b5"
+    },
+    {
+      "path": "uploads/30fc32034e3345928a26e7fc2991d161/followup_predicates.py",
+      "name": "followup_predicates.py",
+      "size": 26634,
+      "sha256": "1801b307c550f5a69aba3b853284c13df031489155696d53d6705024c3eda63d"
+    },
+    {
+      "path": "uploads/30fc32034e3345928a26e7fc2991d161/role_completion_predicates.py",
+      "name": "role_completion_predicates.py",
+      "size": 19815,
+      "sha256": "76dc72f0bfb6e3df85a0944097255592c96de8b8c4f9641aeb26ed78ebef7416"
+    },
+    {
+      "path": "uploads/30fc32034e3345928a26e7fc2991d161/js8_exact_facts.py",
+      "name": "js8_exact_facts.py",
+      "size": 7380,
+      "sha256": "fbc1331765bf0ecc7da8b85641204918721e41127ccad6824f2557022db2584b"
+    },
+    {
+      "path": "uploads/30fc32034e3345928a26e7fc2991d161/js8_exact_worker.py",
+      "name": "js8_exact_worker.py",
+      "size": 14814,
+      "sha256": "1d6fb3554ed0c17ed3abb55c0d4e7ad7fd53beaf55d4f93eb92368c05112e80f"
+    },
+    {
+      "path": "uploads/30fc32034e3345928a26e7fc2991d161/js8_records.json",
+      "name": "js8_records.json",
+      "size": 44269,
+      "sha256": "2100a847814363383b763b8cba4aea1c98b6856bb772ae768754b6842b0a6d1e"
+    },
+    {
+      "path": "uploads/30fc32034e3345928a26e7fc2991d161/original_js8_plan.json",
+      "name": "original_js8_plan.json",
+      "size": 2414,
+      "sha256": "0984339ee08852a29efaa8413be422519b55f9ac4a39020643046416a924a8b4"
+    },
+    {
+      "path": "uploads/30fc32034e3345928a26e7fc2991d161/js_origin_bindings.py",
+      "name": "js_origin_bindings.py",
+      "size": 13332,
+      "sha256": "792618b40d5cca4b732a906abde3f78b5f2c5514d5504ca7242612cd29cfa6f7"
+    }
+  ],
+  "python_code": "\"\"\"Cloud Agent read-only supplemental binding analysis for exactly eight JS paths.\n\nNo network endpoints. No project execution. No scanner changes or transfer.\nAll source access is pinned to the previous JS8 admission records and checked\nusing the same immutable source-verification helper as the prior job.\n\"\"\"\nimport hashlib\nimport json\nimport os\nfrom pathlib import Path\nimport re\n\nBASE_PLAN_SHA='0984339ee08852a29efaa8413be422519b55f9ac4a39020643046416a924a8b4'\nPROBE_SHA='792618b40d5cca4b732a906abde3f78b5f2c5514d5504ca7242612cd29cfa6f7'\nSOURCE_FIELDS=('repository_path','source_path','size_bytes','mtime_ns','sha256','git_blob_sha1')\n\n\ndef require(ok,code):\n    if not ok:\n        raise ValueError(code)\n\n\ndef sha(raw):\n    return hashlib.sha256(raw).hexdigest()\n\n\ndef module(raw,name):\n    ns={'__name__':'pinned_js_origin_'+name.replace('.','_')}\n    exec(compile(raw.decode('utf-8'),name,'exec'),ns)\n    return ns\n\n\ndef artifact(out,name,value):\n    raw=(json.dumps(value,ensure_ascii=False,sort_keys=True,separators=(',',':'))+'\\n').encode('utf-8')\n    require(len(raw)<8*1024*1024,'origin_metadata_limit')\n    path=out/name\n    with path.open('xb') as f:\n        f.write(raw)\n    require(path.read_bytes()==raw,'origin_metadata_readback')\n    return {'name':name,'size_bytes':len(raw),'sha256':sha(raw)}\n\n\ndef main():\n    require(os.name=='nt','origin_windows_required')\n    require(os.environ.get('CLOUD_AGENT_STREAM_ID')=='main','origin_stream_required')\n    inc=Path(os.environ['CLOUD_AGENT_INPUT_DIR'])\n    out=Path(os.environ['CLOUD_AGENT_OUTPUT_DIR'])\n    require(inc.is_absolute() and out.is_absolute(),'origin_absolute_directories')\n    out.mkdir(parents=True,exist_ok=True)\n    raw=(inc/'original_js8_plan.json').read_bytes()\n    require(sha(raw)==BASE_PLAN_SHA,'origin_prior_plan_pin')\n    plan=json.loads(raw)\n    require(plan['schema']=='online-store-js8-exact-readonly-plan/v1' and\n            plan['read_only'] is True and plan['transfer_allowed'] is False and\n            plan['job_id']=='416dc7231f0e4dcaa2d5ef970baa7647' and\n            plan['queue_repository']=='Garik1974/chatgpt-cloud-agent' and plan['queue_branch']=='main',\n            'origin_prior_plan_identity')\n    values={}\n    for name,pin in plan['input_pins'].items():\n        require(re.fullmatch('[a-z][a-z0-9_]*[.](py|json)',name),'origin_input_name')\n        payload=(inc/name).read_bytes()\n        require(len(payload)==pin['size_bytes'] and sha(payload)==pin['sha256'],'origin_input_pin')\n        values[name]=payload\n    rawprobe=(inc/'js_origin_bindings.py').read_bytes()\n    require(sha(rawprobe)==PROBE_SHA,'origin_probe_pin')\n    worker=module(values['js8_exact_worker.py'],'js8_exact_worker.py')\n    rows=worker['validate_inputs'](values,plan)\n    memo=module(values['scan_secrets_v3_memo2.py'],'scan_secrets_v3_memo2.py')\n    predicates=module(values['followup_predicates.py'],'followup_predicates.py')\n    probe=module(rawprobe,'js_origin_bindings.py')\n    tests=probe['self_test'](memo,predicates)\n    summary={'schema':'online-store-js-origin-probe-result/v1',\n        'job_id':os.environ['CLOUD_AGENT_JOB_ID'],'stream_id':'main',\n        'prior_job_id':'416dc7231f0e4dcaa2d5ef970baa7647',\n        'status':'completed_holds_retained','parts':[],'aliases':[], 'errors':[],\n        'synthetic_tests':tests,'source_files_modified':False,'project_code_executed':False,\n        'network_operations':0,'raw_source_values_or_names_output':False,\n        'scanner_changed':False,'automatic_clearance':False,'transfer_allowed':False,\n        'all_original_holds_retained':True,'fresh_scanner_executed':False,\n        'original_scanner_evidence_reused_only_for_identical_source_sha':True}\n    for row in rows:\n        idx=row['original_candidate_index']\n        try:\n            before={};representative=None\n            for alias in row['aliases']:\n                m,source=worker['guarded_read'](Path(alias['source_path']),worker['MAX_SOURCE'])\n                require(len(source)==alias['size_bytes'] and str(m.st_mtime_ns)==alias['mtime_ns'] and\n                        sha(source)==alias['sha256'] and\n                        hashlib.sha1(b'blob '+str(len(source)).encode('ascii')+b'\\0'+source).hexdigest()==alias['git_blob_sha1'],\n                        'origin_source_before_pin')\n                before[alias['repository_path']]=worker['identity'](m)\n                if alias['repository_path']==row['repository_path']:\n                    representative=source\n            require(representative is not None,'origin_representative_missing')\n            result=probe['analyze'](representative,row,memo,predicates)\n            checked=[]\n            for alias in row['aliases']:\n                m,source=worker['guarded_read'](Path(alias['source_path']),worker['MAX_SOURCE'])\n                require(worker['identity'](m)==before[alias['repository_path']] and\n                        sha(source)==alias['sha256'],'origin_source_after_changed')\n                checked.append({**{k:alias[k] for k in SOURCE_FIELDS},'before_after_verified':True})\n            result['aliases']=checked\n            result['status']='completed_holds_retained'\n            summary['parts'].append(artifact(out,'source%d_origin_bindings.json'%idx,result))\n            summary['aliases'].extend(checked)\n        except Exception as e:\n            code=str(e) if type(e) is ValueError else ''\n            summary['errors'].append({'source_index':idx,'error_type':type(e).__name__,\n                'error_code':code if re.fullmatch('[a-z_0-9]{1,100}',code) else 'origin_source_analysis_failed'})\n            summary['status']='partial_holds_retained'\n    summary['source_paths_verified_before_after']=len(summary['aliases'])\n    artifact(out,'js_origin_summary.json',summary)\n    print(json.dumps({'status':summary['status'],'source_paths_verified_before_after':len(summary['aliases']),\n        'contents_completed':len(summary['parts']),'failed_contents':len(summary['errors']),\n        'transfer_allowed':False},ensure_ascii=False))\n    if summary['errors']:\n        raise RuntimeError('origin_probe_partial_holds_retained')\n\n\nif __name__=='__main__':\n    main()\n"
+}
