@@ -1,0 +1,53 @@
+{
+  "schema": "chat-cloud-job/v2",
+  "job_id": "0a90d861d8224846a3d016bdd08c125e",
+  "stream_id": "main",
+  "operation": "python",
+  "filename": "two_format_metadata.py",
+  "timeout_seconds": 300,
+  "input_files": [
+    {
+      "name": "sanitize_export.py",
+      "path": "uploads/0a90d861d8224846a3d016bdd08c125e/sanitize_export.py",
+      "size": 39261,
+      "sha256": "ddb06d1747baba0ba4a3c289742894b2910ae53e5aca40c9b77a0a456ba983ae"
+    },
+    {
+      "name": "scan_secrets_v3.py",
+      "path": "uploads/0a90d861d8224846a3d016bdd08c125e/scan_secrets_v3.py",
+      "size": 35226,
+      "sha256": "b09d13d01359a238cb9552d3faf673763059229d1b8712e70bd5a64b1f5bdcab"
+    },
+    {
+      "name": "sanitize_media_extended.py",
+      "path": "uploads/0a90d861d8224846a3d016bdd08c125e/sanitize_media_extended.py",
+      "size": 48956,
+      "sha256": "62c8d127c13d5f2a0929efc29b6e43f34fb73b05827d78b9c88b0d954f157bfe"
+    },
+    {
+      "name": "scoped_scan_driver.py",
+      "path": "uploads/0a90d861d8224846a3d016bdd08c125e/scoped_scan_driver.py",
+      "size": 24073,
+      "sha256": "84879417ea751984a10f582d20bf8002b4d26cfd60c2a374ffae0c2cc94a5dba"
+    },
+    {
+      "name": "additional_telemetry_gate.py",
+      "path": "uploads/0a90d861d8224846a3d016bdd08c125e/additional_telemetry_gate.py",
+      "size": 8649,
+      "sha256": "2bc48b1829170a0b603939e9b608ee29fda5a90775ec5b0609e6c98a3cdc4f53"
+    },
+    {
+      "name": "sql_json_metadata_probe.py",
+      "path": "uploads/0a90d861d8224846a3d016bdd08c125e/sql_json_metadata_probe.py",
+      "size": 14506,
+      "sha256": "18f6f3f95bc5694e21ce235aa5999a2271447cf81a08481b996d5b9bc7720236"
+    },
+    {
+      "name": "format_records.json",
+      "path": "uploads/0a90d861d8224846a3d016bdd08c125e/format_records.json",
+      "size": 73156,
+      "sha256": "4d784b65eeee08a0e835d3da792b6b38c567a82377a992f38b8b661eefa4eeca"
+    }
+  ],
+  "python_code": "JOB_ID = '0a90d861d8224846a3d016bdd08c125e'\nINPUT_MANIFEST = [{'name': 'sanitize_export.py', 'size_bytes': 39261, 'sha256': 'ddb06d1747baba0ba4a3c289742894b2910ae53e5aca40c9b77a0a456ba983ae'}, {'name': 'scan_secrets_v3.py', 'size_bytes': 35226, 'sha256': 'b09d13d01359a238cb9552d3faf673763059229d1b8712e70bd5a64b1f5bdcab'}, {'name': 'sanitize_media_extended.py', 'size_bytes': 48956, 'sha256': '62c8d127c13d5f2a0929efc29b6e43f34fb73b05827d78b9c88b0d954f157bfe'}, {'name': 'scoped_scan_driver.py', 'size_bytes': 24073, 'sha256': '84879417ea751984a10f582d20bf8002b4d26cfd60c2a374ffae0c2cc94a5dba'}, {'name': 'additional_telemetry_gate.py', 'size_bytes': 8649, 'sha256': '2bc48b1829170a0b603939e9b608ee29fda5a90775ec5b0609e6c98a3cdc4f53'}, {'name': 'sql_json_metadata_probe.py', 'size_bytes': 14506, 'sha256': '18f6f3f95bc5694e21ce235aa5999a2271447cf81a08481b996d5b9bc7720236'}, {'name': 'format_records.json', 'size_bytes': 73156, 'sha256': '4d784b65eeee08a0e835d3da792b6b38c567a82377a992f38b8b661eefa4eeca'}]\n\nimport os, json, hashlib, re, stat\nfrom pathlib import Path\n\ndef require(value,code):\n    if not value:raise ValueError(code)\n\ndef main():\n    require(os.name=='nt' and os.environ.get('CLOUD_AGENT_JOB_ID')==JOB_ID and\n            os.environ.get('CLOUD_AGENT_STREAM_ID')=='main' and\n            os.environ.get('CLOUD_AGENT_REPOSITORY')=='Garik1974/chatgpt-cloud-agent' and\n            os.environ.get('CLOUD_AGENT_BRANCH')=='main','job_context_changed')\n    incoming,outgoing=Path(os.environ['CLOUD_AGENT_INPUT_DIR']),Path(os.environ['CLOUD_AGENT_OUTPUT_DIR'])\n    for folder in (incoming,outgoing):\n        require(folder.is_absolute() and folder.is_dir(),'job_directory_invalid')\n        for item in (folder,*folder.parents):\n            info=item.lstat()\n            require(not stat.S_ISLNK(info.st_mode) and not getattr(info,'st_file_attributes',0)&0x400,'job_directory_reparse')\n    require(incoming!=outgoing,'job_directory_overlap')\n    values={}\n    for spec in INPUT_MANIFEST:\n        require(re.fullmatch('[a-z0-9_]+[.](?:py|json)',spec['name']) is not None,'input_name_invalid')\n        path=incoming/spec['name'];info=path.lstat()\n        require(stat.S_ISREG(info.st_mode) and not getattr(info,'st_file_attributes',0)&0x400 and\n                info.st_size==spec['size_bytes']<=1024*1024,'input_identity_invalid')\n        raw=path.read_bytes()\n        require(len(raw)==spec['size_bytes'] and hashlib.sha256(raw).hexdigest()==spec['sha256'],'input_hash_changed')\n        values[spec['name']]=raw\n    require(sum(map(len,values.values()))<=2*1024*1024,'total_input_budget')\n    def load(name):\n        ns={'__name__':'format_diagnostic_'+name.replace('.','_')}\n        exec(compile(values[name],name,'exec'),ns)\n        return ns\n    modules={'BASE':load('sanitize_export.py'),'V3':load('scan_secrets_v3.py'),'MEDIA':load('sanitize_media_extended.py')}\n    scope=load('scoped_scan_driver.py');extra=load('additional_telemetry_gate.py');probe=load('sql_json_metadata_probe.py')\n    records=probe['strict_json'](values['format_records.json'])\n    probe['run'](records,modules,scope,extra,outgoing)\n\nif __name__=='__main__':\n    try:main()\n    except Exception as exc:\n        message=str(exc) if type(exc) is ValueError and re.fullmatch('[a-z_]{1,100}',str(exc)) else 'format_diagnostic_failed'\n        print(json.dumps({'status':'failed','error_type':type(exc).__name__,'error_code':message}))\n        raise SystemExit(2)\n"
+}
