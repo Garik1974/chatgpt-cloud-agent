@@ -1,0 +1,1934 @@
+[
+  {
+    "source_path": "C:\\Users\\igor_\\Desktop\\КОД ВС интернет магазин\\_АРХИВ — старый магазин пакета 55 (НЕ ИСПОЛЬЗУЕТСЯ, только для сверки)\\www\\api\\v7\\admin-biz.php",
+    "repository_path": "КОД ВС интернет магазин/_АРХИВ — старый магазин пакета 55 (НЕ ИСПОЛЬЗУЕТСЯ, только для сверки)/www/api/v7/admin-biz.php",
+    "size_bytes": 19414,
+    "mtime_ns": "1793008089667319400",
+    "sha256": "629f8c2c2645367b8363753c916e4cf5f60cb9d532649a77c120f2dc11554ef8",
+    "git_blob_sha1": "9c82d02edf6439d9d44e7d0241d84d2075101bc2",
+    "prior_findings": [
+      {
+        "path": "КОД ВС интернет магазин/_АРХИВ — старый магазин пакета 55 (НЕ ИСПОЛЬЗУЕТСЯ, только для сверки)/www/api/v7/admin-biz.php",
+        "rule": "secret.v3.literal_assignment",
+        "severity": "review",
+        "count": 1,
+        "line": 120,
+        "field_class": "ambiguous",
+        "literal_length": 33,
+        "literal_values_omitted": true,
+        "literal_assignment_resolved": true
+      }
+    ],
+    "diagnostic_evidence_job": "5a49abad783b421f92c7d4d20f25d2ed",
+    "diagnostic_candidate_index": 5,
+    "source_inventory_artifact": "artifacts/e1ce2cb1d46c4f3fb8b52e71f71c6c96/inventory_010.json",
+    "expected_full_findings": [
+      {
+        "count": 1,
+        "field_class": "ambiguous",
+        "line": 120,
+        "literal_assignment_resolved": true,
+        "literal_length": 33,
+        "literal_values_omitted": true,
+        "path": "КОД ВС интернет магазин/_АРХИВ — старый магазин пакета 55 (НЕ ИСПОЛЬЗУЕТСЯ, только для сверки)/www/api/v7/admin-biz.php",
+        "rule": "secret.v3.literal_assignment",
+        "severity": "review"
+      }
+    ],
+    "source_before_after_verified": true,
+    "export_mode": "byte_identical_original",
+    "export_size_bytes": 19414,
+    "export_sha256": "629f8c2c2645367b8363753c916e4cf5f60cb9d532649a77c120f2dc11554ef8",
+    "export_git_blob_sha1": "9c82d02edf6439d9d44e7d0241d84d2075101bc2",
+    "in_memory_sanitizer_changed_bytes": false,
+    "semantic_decision": {
+      "category": "exact_fixed_public_http_form_mime_in_content_type_condition",
+      "reason_ru": "Единственное срабатывание точно связано с литералом application/x-www-form-urlencoded в полном втором аргументе stripos. Первый аргумент — строковое представление $_SERVER[CONTENT_TYPE] с пустым fallback, результат строго сравнивается с 0. Вся граница условия проверена на точных token/char offsets. Это публичный MIME, а не credential. Решение ограничено двумя путями и одним точным SHA-256; весь исходный finding сохраняется, все frozen gates повторяются, любое изменение исходника или finding удерживает файл. Общих исключений по имени key не создаётся."
+    },
+    "semantic_evidence": {
+      "job_id": "33c60c2e6f0f4cedbbd6266505e5055f",
+      "proof": {
+        "schema": "online-store-exact-admin2-public-mime-proof/v1",
+        "source_sha256": "629f8c2c2645367b8363753c916e4cf5f60cb9d532649a77c120f2dc11554ef8",
+        "source_size_bytes": 19414,
+        "evidence_job_id": "33c60c2e6f0f4cedbbd6266505e5055f",
+        "evidence_artifact_pin": {
+          "size_bytes": 9636,
+          "sha256": "7a662f7538a33f2eb10011e3e0988068a9121274366a4b9618120d622cd92e85"
+        },
+        "prior_trace_job_id": "bda9f76b543446ac9628c5b50e5dd9f0",
+        "prior_trace_logical_pin": {
+          "frozen_v3_emissions_reproduced_exactly": true,
+          "logical_canonical_sha256": "7d2c5cfe2783839473a5086ef9811d083a8b8fe81434c7511bef09365ac0d195",
+          "logical_canonical_size_bytes": 46812,
+          "original_v3_finding_count": 1,
+          "part_count": 1,
+          "parts": [
+            {
+              "name": "php_role_05_001.json",
+              "sha256": "ca25bb4701969b9c85b0a948b4fb32eb85d4ad73a3f48be874df1e912dd6f0aa",
+              "size_bytes": 46978
+            }
+          ],
+          "readback_reassembly_verified": true,
+          "source_sha256": "629f8c2c2645367b8363753c916e4cf5f60cb9d532649a77c120f2dc11554ef8",
+          "supplement_metadata_truncated": false,
+          "trace_calls_truncated": false,
+          "trace_metadata_truncated": false,
+          "trace_usages_truncated": false
+        },
+        "exact_original_emission": {
+          "anchor_function_scope": 0,
+          "anchor_token_index": 1227,
+          "candidate_ancestry": [
+            {
+              "argument": null,
+              "end_char": 10074,
+              "end_token": 1231,
+              "expression": {
+                "token_count": 18,
+                "token_end": 1231,
+                "token_start": 1213,
+                "tokens": [
+                  {
+                    "char_offset": 9982,
+                    "column": 11,
+                    "end_char": 9989,
+                    "function_scope": 0,
+                    "identifier_id": 104,
+                    "kind": "identifier",
+                    "line": 120,
+                    "token_index": 1213
+                  },
+                  {
+                    "char_offset": 9989,
+                    "column": 18,
+                    "end_char": 9990,
+                    "function_scope": 0,
+                    "kind": "symbol",
+                    "line": 120,
+                    "symbol": "(",
+                    "token_index": 1214
+                  },
+                  {
+                    "char_offset": 9990,
+                    "column": 19,
+                    "end_char": 9991,
+                    "function_scope": 0,
+                    "kind": "symbol",
+                    "line": 120,
+                    "symbol": "(",
+                    "token_index": 1215
+                  },
+                  {
+                    "char_offset": 9991,
+                    "column": 20,
+                    "end_char": 9997,
+                    "function_scope": 0,
+                    "identifier_id": 20,
+                    "kind": "identifier",
+                    "line": 120,
+                    "token_index": 1216
+                  },
+                  {
+                    "char_offset": 9997,
+                    "column": 26,
+                    "end_char": 9998,
+                    "function_scope": 0,
+                    "kind": "symbol",
+                    "line": 120,
+                    "symbol": ")",
+                    "token_index": 1217
+                  },
+                  {
+                    "char_offset": 9998,
+                    "column": 27,
+                    "end_char": 9999,
+                    "function_scope": 0,
+                    "kind": "symbol",
+                    "line": 120,
+                    "symbol": "(",
+                    "token_index": 1218
+                  },
+                  {
+                    "char_offset": 9999,
+                    "column": 28,
+                    "end_char": 10007,
+                    "function_scope": 0,
+                    "identifier_id": 105,
+                    "kind": "identifier",
+                    "line": 120,
+                    "named_role": "server_container",
+                    "token_index": 1219
+                  },
+                  {
+                    "char_offset": 10007,
+                    "column": 36,
+                    "end_char": 10008,
+                    "function_scope": 0,
+                    "kind": "symbol",
+                    "line": 120,
+                    "symbol": "[",
+                    "token_index": 1220
+                  },
+                  {
+                    "char_offset": 10008,
+                    "column": 37,
+                    "end_char": 10022,
+                    "function_scope": 0,
+                    "kind": "string",
+                    "line": 120,
+                    "literal_metadata": {
+                      "cookie_name_prefix_shape": false,
+                      "css_selector_prefix_shape": false,
+                      "known_file_suffix_shape": false,
+                      "shape": {
+                        "ascii_letters": 11,
+                        "chars": 12,
+                        "contains_literal_escape": false,
+                        "cyrillic_letters": 0,
+                        "digits": 0,
+                        "line_breaks": 0,
+                        "name_like_sensitive_class": null,
+                        "non_ascii_letters": 0,
+                        "recognized_placeholder": false,
+                        "relative_path_shape": false,
+                        "shape_sample_chars": 12,
+                        "shape_truncated": false,
+                        "spaces": 0,
+                        "sql_statement_shape": false,
+                        "url_shape": false
+                      },
+                      "values_output": false
+                    },
+                    "token_index": 1221
+                  },
+                  {
+                    "char_offset": 10022,
+                    "column": 51,
+                    "end_char": 10023,
+                    "function_scope": 0,
+                    "kind": "symbol",
+                    "line": 120,
+                    "symbol": "]",
+                    "token_index": 1222
+                  },
+                  {
+                    "char_offset": 10024,
+                    "column": 53,
+                    "end_char": 10026,
+                    "function_scope": 0,
+                    "kind": "symbol",
+                    "line": 120,
+                    "symbol": "??",
+                    "token_index": 1223
+                  },
+                  {
+                    "char_offset": 10027,
+                    "column": 56,
+                    "end_char": 10029,
+                    "function_scope": 0,
+                    "kind": "string",
+                    "line": 120,
+                    "literal_metadata": {
+                      "cookie_name_prefix_shape": false,
+                      "css_selector_prefix_shape": false,
+                      "known_file_suffix_shape": false,
+                      "shape": {
+                        "ascii_letters": 0,
+                        "chars": 0,
+                        "contains_literal_escape": false,
+                        "cyrillic_letters": 0,
+                        "digits": 0,
+                        "line_breaks": 0,
+                        "name_like_sensitive_class": null,
+                        "non_ascii_letters": 0,
+                        "recognized_placeholder": false,
+                        "relative_path_shape": false,
+                        "shape_sample_chars": 0,
+                        "shape_truncated": false,
+                        "spaces": 0,
+                        "sql_statement_shape": false,
+                        "url_shape": false
+                      },
+                      "values_output": false
+                    },
+                    "token_index": 1224
+                  },
+                  {
+                    "char_offset": 10029,
+                    "column": 58,
+                    "end_char": 10030,
+                    "function_scope": 0,
+                    "kind": "symbol",
+                    "line": 120,
+                    "symbol": ")",
+                    "token_index": 1225
+                  },
+                  {
+                    "char_offset": 10030,
+                    "column": 59,
+                    "end_char": 10031,
+                    "function_scope": 0,
+                    "kind": "symbol",
+                    "line": 120,
+                    "symbol": ",",
+                    "token_index": 1226
+                  },
+                  {
+                    "char_offset": 10032,
+                    "column": 61,
+                    "end_char": 10067,
+                    "function_scope": 0,
+                    "kind": "string",
+                    "line": 120,
+                    "literal_metadata": {
+                      "cookie_name_prefix_shape": false,
+                      "css_selector_prefix_shape": false,
+                      "known_file_suffix_shape": false,
+                      "shape": {
+                        "ascii_letters": 29,
+                        "chars": 33,
+                        "contains_literal_escape": false,
+                        "cyrillic_letters": 0,
+                        "digits": 0,
+                        "line_breaks": 0,
+                        "name_like_sensitive_class": null,
+                        "non_ascii_letters": 0,
+                        "recognized_placeholder": false,
+                        "relative_path_shape": false,
+                        "shape_sample_chars": 33,
+                        "shape_truncated": false,
+                        "spaces": 0,
+                        "sql_statement_shape": false,
+                        "url_shape": false
+                      },
+                      "values_output": false
+                    },
+                    "token_index": 1227
+                  },
+                  {
+                    "char_offset": 10067,
+                    "column": 96,
+                    "end_char": 10068,
+                    "function_scope": 0,
+                    "kind": "symbol",
+                    "line": 120,
+                    "symbol": ")",
+                    "token_index": 1228
+                  },
+                  {
+                    "char_offset": 10069,
+                    "column": 98,
+                    "end_char": 10072,
+                    "function_scope": 0,
+                    "kind": "symbol",
+                    "line": 120,
+                    "symbol": "===",
+                    "token_index": 1229
+                  },
+                  {
+                    "char_offset": 10073,
+                    "column": 102,
+                    "end_char": 10074,
+                    "function_scope": 0,
+                    "kind": "number",
+                    "line": 120,
+                    "token_index": 1230
+                  }
+                ],
+                "truncated": false
+              },
+              "field_class": "ambiguous",
+              "named_api_role": "unclassified_named_call",
+              "resolved_identifier_ids": [
+                111,
+                103
+              ],
+              "rule": "literal_assignment",
+              "source_surface": "code",
+              "start_char": 9982,
+              "start_token": 1213
+            },
+            {
+              "argument": null,
+              "end_char": 12894,
+              "end_token": 1855,
+              "expression": {
+                "token_count": 4,
+                "token_end": 1855,
+                "token_start": 1851,
+                "tokens": [
+                  {
+                    "char_offset": 12877,
+                    "column": 7,
+                    "end_char": 12885,
+                    "function_scope": 0,
+                    "identifier_id": 106,
+                    "kind": "identifier",
+                    "line": 165,
+                    "token_index": 1851
+                  },
+                  {
+                    "char_offset": 12885,
+                    "column": 15,
+                    "end_char": 12886,
+                    "function_scope": 0,
+                    "kind": "symbol",
+                    "line": 165,
+                    "symbol": "(",
+                    "token_index": 1852
+                  },
+                  {
+                    "char_offset": 12886,
+                    "column": 16,
+                    "end_char": 12893,
+                    "function_scope": 0,
+                    "identifier_id": 103,
+                    "kind": "identifier",
+                    "line": 165,
+                    "token_index": 1853
+                  },
+                  {
+                    "char_offset": 12893,
+                    "column": 23,
+                    "end_char": 12894,
+                    "function_scope": 0,
+                    "kind": "symbol",
+                    "line": 165,
+                    "symbol": ")",
+                    "token_index": 1854
+                  }
+                ],
+                "truncated": false
+              },
+              "field_class": "ambiguous",
+              "named_api_role": "unclassified_named_call",
+              "resolved_identifier_ids": [
+                111
+              ],
+              "rule": "literal_assignment",
+              "source_surface": "code",
+              "start_char": 12877,
+              "start_token": 1851
+            },
+            {
+              "argument": null,
+              "end_char": 16714,
+              "end_token": 2624,
+              "expression": {
+                "token_count": 27,
+                "token_end": 2624,
+                "token_start": 2597,
+                "tokens": [
+                  {
+                    "char_offset": 16624,
+                    "column": 16,
+                    "end_char": 16632,
+                    "function_scope": 0,
+                    "identifier_id": 27,
+                    "kind": "identifier",
+                    "line": 216,
+                    "token_index": 2597
+                  },
+                  {
+                    "char_offset": 16632,
+                    "column": 24,
+                    "end_char": 16633,
+                    "function_scope": 0,
+                    "kind": "symbol",
+                    "line": 216,
+                    "symbol": "(",
+                    "token_index": 2598
+                  },
+                  {
+                    "char_offset": 16633,
+                    "column": 25,
+                    "end_char": 16636,
+                    "function_scope": 0,
+                    "identifier_id": 111,
+                    "kind": "identifier",
+                    "line": 216,
+                    "token_index": 2599
+                  },
+                  {
+                    "char_offset": 16636,
+                    "column": 28,
+                    "end_char": 16637,
+                    "function_scope": 0,
+                    "kind": "symbol",
+                    "line": 216,
+                    "symbol": "[",
+                    "token_index": 2600
+                  },
+                  {
+                    "char_offset": 16637,
+                    "column": 29,
+                    "end_char": 16642,
+                    "function_scope": 0,
+                    "kind": "string",
+                    "line": 216,
+                    "literal_metadata": {
+                      "cookie_name_prefix_shape": false,
+                      "css_selector_prefix_shape": false,
+                      "known_file_suffix_shape": false,
+                      "shape": {
+                        "ascii_letters": 3,
+                        "chars": 3,
+                        "contains_literal_escape": false,
+                        "cyrillic_letters": 0,
+                        "digits": 0,
+                        "line_breaks": 0,
+                        "name_like_sensitive_class": "ambiguous",
+                        "non_ascii_letters": 0,
+                        "recognized_placeholder": false,
+                        "relative_path_shape": false,
+                        "shape_sample_chars": 3,
+                        "shape_truncated": false,
+                        "spaces": 0,
+                        "sql_statement_shape": false,
+                        "url_shape": false
+                      },
+                      "values_output": false
+                    },
+                    "token_index": 2601
+                  },
+                  {
+                    "char_offset": 16642,
+                    "column": 34,
+                    "end_char": 16643,
+                    "function_scope": 0,
+                    "kind": "symbol",
+                    "line": 216,
+                    "symbol": "]",
+                    "token_index": 2602
+                  },
+                  {
+                    "char_offset": 16644,
+                    "column": 36,
+                    "end_char": 16646,
+                    "function_scope": 0,
+                    "kind": "symbol",
+                    "line": 216,
+                    "symbol": "??",
+                    "token_index": 2603
+                  },
+                  {
+                    "char_offset": 16647,
+                    "column": 39,
+                    "end_char": 16649,
+                    "function_scope": 0,
+                    "kind": "string",
+                    "line": 216,
+                    "literal_metadata": {
+                      "cookie_name_prefix_shape": false,
+                      "css_selector_prefix_shape": false,
+                      "known_file_suffix_shape": false,
+                      "shape": {
+                        "ascii_letters": 0,
+                        "chars": 0,
+                        "contains_literal_escape": false,
+                        "cyrillic_letters": 0,
+                        "digits": 0,
+                        "line_breaks": 0,
+                        "name_like_sensitive_class": null,
+                        "non_ascii_letters": 0,
+                        "recognized_placeholder": false,
+                        "relative_path_shape": false,
+                        "shape_sample_chars": 0,
+                        "shape_truncated": false,
+                        "spaces": 0,
+                        "sql_statement_shape": false,
+                        "url_shape": false
+                      },
+                      "values_output": false
+                    },
+                    "token_index": 2604
+                  },
+                  {
+                    "char_offset": 16649,
+                    "column": 41,
+                    "end_char": 16650,
+                    "function_scope": 0,
+                    "kind": "symbol",
+                    "line": 216,
+                    "symbol": ",",
+                    "token_index": 2605
+                  },
+                  {
+                    "char_offset": 16651,
+                    "column": 43,
+                    "end_char": 16667,
+                    "function_scope": 0,
+                    "identifier_id": 31,
+                    "kind": "identifier",
+                    "line": 216,
+                    "token_index": 2606
+                  },
+                  {
+                    "char_offset": 16667,
+                    "column": 59,
+                    "end_char": 16668,
+                    "function_scope": 0,
+                    "kind": "symbol",
+                    "line": 216,
+                    "symbol": "(",
+                    "token_index": 2607
+                  },
+                  {
+                    "char_offset": 16668,
+                    "column": 60,
+                    "end_char": 16669,
+                    "function_scope": 0,
+                    "kind": "symbol",
+                    "line": 216,
+                    "symbol": ")",
+                    "token_index": 2608
+                  },
+                  {
+                    "char_offset": 16669,
+                    "column": 61,
+                    "end_char": 16670,
+                    "function_scope": 0,
+                    "kind": "symbol",
+                    "line": 216,
+                    "symbol": ",",
+                    "token_index": 2609
+                  },
+                  {
+                    "char_offset": 16671,
+                    "column": 63,
+                    "end_char": 16675,
+                    "function_scope": 0,
+                    "identifier_id": 7,
+                    "keyword": "true",
+                    "kind": "identifier",
+                    "line": 216,
+                    "token_index": 2610
+                  },
+                  {
+                    "char_offset": 16675,
+                    "column": 67,
+                    "end_char": 16676,
+                    "function_scope": 0,
+                    "kind": "symbol",
+                    "line": 216,
+                    "symbol": ")",
+                    "token_index": 2611
+                  },
+                  {
+                    "char_offset": 16677,
+                    "column": 69,
+                    "end_char": 16678,
+                    "function_scope": 0,
+                    "kind": "symbol",
+                    "line": 216,
+                    "symbol": "?",
+                    "token_index": 2612
+                  },
+                  {
+                    "char_offset": 16679,
+                    "column": 71,
+                    "end_char": 16682,
+                    "function_scope": 0,
+                    "identifier_id": 111,
+                    "kind": "identifier",
+                    "line": 216,
+                    "token_index": 2613
+                  },
+                  {
+                    "char_offset": 16682,
+                    "column": 74,
+                    "end_char": 16683,
+                    "function_scope": 0,
+                    "kind": "symbol",
+                    "line": 216,
+                    "symbol": "[",
+                    "token_index": 2614
+                  },
+                  {
+                    "char_offset": 16683,
+                    "column": 75,
+                    "end_char": 16688,
+                    "function_scope": 0,
+                    "kind": "string",
+                    "line": 216,
+                    "literal_metadata": {
+                      "cookie_name_prefix_shape": false,
+                      "css_selector_prefix_shape": false,
+                      "known_file_suffix_shape": false,
+                      "shape": {
+                        "ascii_letters": 3,
+                        "chars": 3,
+                        "contains_literal_escape": false,
+                        "cyrillic_letters": 0,
+                        "digits": 0,
+                        "line_breaks": 0,
+                        "name_like_sensitive_class": "ambiguous",
+                        "non_ascii_letters": 0,
+                        "recognized_placeholder": false,
+                        "relative_path_shape": false,
+                        "shape_sample_chars": 3,
+                        "shape_truncated": false,
+                        "spaces": 0,
+                        "sql_statement_shape": false,
+                        "url_shape": false
+                      },
+                      "values_output": false
+                    },
+                    "token_index": 2615
+                  },
+                  {
+                    "char_offset": 16688,
+                    "column": 80,
+                    "end_char": 16689,
+                    "function_scope": 0,
+                    "kind": "symbol",
+                    "line": 216,
+                    "symbol": "]",
+                    "token_index": 2616
+                  },
+                  {
+                    "char_offset": 16690,
+                    "column": 82,
+                    "end_char": 16691,
+                    "function_scope": 0,
+                    "kind": "symbol",
+                    "line": 216,
+                    "symbol": ":",
+                    "token_index": 2617
+                  },
+                  {
+                    "char_offset": 16692,
+                    "column": 84,
+                    "end_char": 16698,
+                    "function_scope": 0,
+                    "identifier_id": 25,
+                    "kind": "identifier",
+                    "line": 216,
+                    "token_index": 2618
+                  },
+                  {
+                    "char_offset": 16698,
+                    "column": 90,
+                    "end_char": 16699,
+                    "function_scope": 0,
+                    "kind": "symbol",
+                    "line": 216,
+                    "symbol": "(",
+                    "token_index": 2619
+                  },
+                  {
+                    "char_offset": 16699,
+                    "column": 91,
+                    "end_char": 16702,
+                    "function_scope": 0,
+                    "kind": "number",
+                    "line": 216,
+                    "token_index": 2620
+                  },
+                  {
+                    "char_offset": 16702,
+                    "column": 94,
+                    "end_char": 16703,
+                    "function_scope": 0,
+                    "kind": "symbol",
+                    "line": 216,
+                    "symbol": ",",
+                    "token_index": 2621
+                  },
+                  {
+                    "char_offset": 16704,
+                    "column": 96,
+                    "end_char": 16713,
+                    "function_scope": 0,
+                    "kind": "string",
+                    "line": 216,
+                    "literal_metadata": {
+                      "cookie_name_prefix_shape": false,
+                      "css_selector_prefix_shape": false,
+                      "known_file_suffix_shape": false,
+                      "shape": {
+                        "ascii_letters": 6,
+                        "chars": 7,
+                        "contains_literal_escape": false,
+                        "cyrillic_letters": 0,
+                        "digits": 0,
+                        "line_breaks": 0,
+                        "name_like_sensitive_class": "ambiguous",
+                        "non_ascii_letters": 0,
+                        "recognized_placeholder": false,
+                        "relative_path_shape": false,
+                        "shape_sample_chars": 7,
+                        "shape_truncated": false,
+                        "spaces": 0,
+                        "sql_statement_shape": false,
+                        "url_shape": false
+                      },
+                      "values_output": false
+                    },
+                    "token_index": 2622
+                  },
+                  {
+                    "char_offset": 16713,
+                    "column": 105,
+                    "end_char": 16714,
+                    "function_scope": 0,
+                    "kind": "symbol",
+                    "line": 216,
+                    "symbol": ")",
+                    "token_index": 2623
+                  }
+                ],
+                "truncated": false
+              },
+              "field_class": "ambiguous",
+              "named_api_role": "unclassified_named_call",
+              "resolved_identifier_ids": [],
+              "rule": "literal_assignment",
+              "source_surface": "code",
+              "start_char": 16624,
+              "start_token": 2597
+            }
+          ],
+          "char_offset": 10032,
+          "column": 61,
+          "finding": {
+            "count": 1,
+            "field_class": "ambiguous",
+            "line": 120,
+            "literal_assignment_resolved": true,
+            "literal_length": 33,
+            "literal_values_omitted": true,
+            "path": "КОД ВС интернет магазин/_АРХИВ — старый магазин пакета 55 (НЕ ИСПОЛЬЗУЕТСЯ, только для сверки)/www/api/v7/admin-biz.php",
+            "rule": "secret.v3.literal_assignment",
+            "severity": "review"
+          },
+          "line": 120,
+          "offset_unit": "decoded_unicode_codepoint",
+          "raw_utf8_byte_offset": 11190,
+          "raw_utf8_offset_mapping_exact": true,
+          "scan_loop_context": {
+            "token_count": 9,
+            "token_end": 2601,
+            "token_start": 2592,
+            "tokens": [
+              {
+                "char_offset": 16591,
+                "column": 5,
+                "end_char": 16595,
+                "function_scope": 0,
+                "identifier_id": 127,
+                "keyword": "case",
+                "kind": "identifier",
+                "line": 215,
+                "token_index": 2592
+              },
+              {
+                "char_offset": 16596,
+                "column": 10,
+                "end_char": 16606,
+                "function_scope": 0,
+                "kind": "string",
+                "line": 215,
+                "literal_metadata": {
+                  "cookie_name_prefix_shape": false,
+                  "css_selector_prefix_shape": false,
+                  "known_file_suffix_shape": false,
+                  "shape": {
+                    "ascii_letters": 7,
+                    "chars": 8,
+                    "contains_literal_escape": false,
+                    "cyrillic_letters": 0,
+                    "digits": 0,
+                    "line_breaks": 0,
+                    "name_like_sensitive_class": null,
+                    "non_ascii_letters": 0,
+                    "recognized_placeholder": false,
+                    "relative_path_shape": false,
+                    "shape_sample_chars": 8,
+                    "shape_truncated": false,
+                    "spaces": 0,
+                    "sql_statement_shape": false,
+                    "url_shape": false
+                  },
+                  "values_output": false
+                },
+                "token_index": 2593
+              },
+              {
+                "char_offset": 16606,
+                "column": 20,
+                "end_char": 16607,
+                "function_scope": 0,
+                "kind": "symbol",
+                "line": 215,
+                "symbol": ":",
+                "token_index": 2594
+              },
+              {
+                "char_offset": 16617,
+                "column": 9,
+                "end_char": 16621,
+                "function_scope": 0,
+                "identifier_id": 149,
+                "kind": "identifier",
+                "line": 216,
+                "sensitive_name_class": "ambiguous",
+                "token_index": 2595
+              },
+              {
+                "char_offset": 16622,
+                "column": 14,
+                "end_char": 16623,
+                "function_scope": 0,
+                "kind": "symbol",
+                "line": 216,
+                "symbol": "=",
+                "token_index": 2596
+              },
+              {
+                "char_offset": 16624,
+                "column": 16,
+                "end_char": 16632,
+                "function_scope": 0,
+                "identifier_id": 27,
+                "kind": "identifier",
+                "line": 216,
+                "token_index": 2597
+              },
+              {
+                "char_offset": 16632,
+                "column": 24,
+                "end_char": 16633,
+                "function_scope": 0,
+                "kind": "symbol",
+                "line": 216,
+                "symbol": "(",
+                "token_index": 2598
+              },
+              {
+                "char_offset": 16633,
+                "column": 25,
+                "end_char": 16636,
+                "function_scope": 0,
+                "identifier_id": 111,
+                "kind": "identifier",
+                "line": 216,
+                "token_index": 2599
+              },
+              {
+                "char_offset": 16636,
+                "column": 28,
+                "end_char": 16637,
+                "function_scope": 0,
+                "kind": "symbol",
+                "line": 216,
+                "symbol": "[",
+                "token_index": 2600
+              }
+            ],
+            "truncated": false
+          },
+          "scan_loop_origin": {
+            "char_offset": 16622,
+            "column": 14,
+            "function_scope": 0,
+            "line": 216,
+            "primary_token_index": 2596
+          },
+          "v3_finding_index": 0
+        },
+        "fixed_public_literal_and_full_condition_facts": {
+          "anchor_char_offset": 10032,
+          "anchor_token_index": 1227,
+          "automatic_clearance": false,
+          "condition_end_token_exclusive": 1231,
+          "exact_content_type_key": true,
+          "exact_public_form_urlencoded_mime": true,
+          "exact_server_superglobal": true,
+          "finding_index": 0,
+          "literal_values_output": false,
+          "runtime_binding_proven": false,
+          "server_key_token_index": 1221,
+          "stripos_full_condition_exact": true
+        },
+        "semantic_decision": "The exact sole literal is the public form URL-encoded MIME in a complete CONTENT_TYPE prefix comparison.",
+        "all_original_findings_preserved": true,
+        "source_payload_read": false,
+        "runtime_binding_claimed": false,
+        "generic_usage_completeness_used": false,
+        "new_global_waivers": 0,
+        "queue_or_target_written": false
+      },
+      "full_findings_preserved": true,
+      "new_global_waivers": 0
+    }
+  },
+  {
+    "source_path": "C:\\Users\\igor_\\Desktop\\интернет-магазин\\_АРХИВ — старый магазин пакета 55 (НЕ ИСПОЛЬЗУЕТСЯ, только для сверки)\\www\\api\\v7\\admin-biz.php",
+    "repository_path": "интернет-магазин/_АРХИВ — старый магазин пакета 55 (НЕ ИСПОЛЬЗУЕТСЯ, только для сверки)/www/api/v7/admin-biz.php",
+    "size_bytes": 19414,
+    "mtime_ns": "1793008089667319400",
+    "sha256": "629f8c2c2645367b8363753c916e4cf5f60cb9d532649a77c120f2dc11554ef8",
+    "git_blob_sha1": "9c82d02edf6439d9d44e7d0241d84d2075101bc2",
+    "prior_findings": [
+      {
+        "path": "интернет-магазин/_АРХИВ — старый магазин пакета 55 (НЕ ИСПОЛЬЗУЕТСЯ, только для сверки)/www/api/v7/admin-biz.php",
+        "rule": "secret.v3.literal_assignment",
+        "severity": "review",
+        "count": 1,
+        "line": 120,
+        "field_class": "ambiguous",
+        "literal_length": 33,
+        "literal_values_omitted": true,
+        "literal_assignment_resolved": true
+      }
+    ],
+    "diagnostic_evidence_job": "5a49abad783b421f92c7d4d20f25d2ed",
+    "diagnostic_candidate_index": 5,
+    "source_inventory_artifact": "artifacts/20692d6f26ee4c9f8dcabace0015443e/two_root_inventory/root2/inventory_015.json",
+    "expected_full_findings": [
+      {
+        "count": 1,
+        "field_class": "ambiguous",
+        "line": 120,
+        "literal_assignment_resolved": true,
+        "literal_length": 33,
+        "literal_values_omitted": true,
+        "path": "интернет-магазин/_АРХИВ — старый магазин пакета 55 (НЕ ИСПОЛЬЗУЕТСЯ, только для сверки)/www/api/v7/admin-biz.php",
+        "rule": "secret.v3.literal_assignment",
+        "severity": "review"
+      }
+    ],
+    "source_before_after_verified": true,
+    "export_mode": "byte_identical_original",
+    "export_size_bytes": 19414,
+    "export_sha256": "629f8c2c2645367b8363753c916e4cf5f60cb9d532649a77c120f2dc11554ef8",
+    "export_git_blob_sha1": "9c82d02edf6439d9d44e7d0241d84d2075101bc2",
+    "in_memory_sanitizer_changed_bytes": false,
+    "semantic_decision": {
+      "category": "exact_fixed_public_http_form_mime_in_content_type_condition",
+      "reason_ru": "Единственное срабатывание точно связано с литералом application/x-www-form-urlencoded в полном втором аргументе stripos. Первый аргумент — строковое представление $_SERVER[CONTENT_TYPE] с пустым fallback, результат строго сравнивается с 0. Вся граница условия проверена на точных token/char offsets. Это публичный MIME, а не credential. Решение ограничено двумя путями и одним точным SHA-256; весь исходный finding сохраняется, все frozen gates повторяются, любое изменение исходника или finding удерживает файл. Общих исключений по имени key не создаётся."
+    },
+    "semantic_evidence": {
+      "job_id": "33c60c2e6f0f4cedbbd6266505e5055f",
+      "proof": {
+        "schema": "online-store-exact-admin2-public-mime-proof/v1",
+        "source_sha256": "629f8c2c2645367b8363753c916e4cf5f60cb9d532649a77c120f2dc11554ef8",
+        "source_size_bytes": 19414,
+        "evidence_job_id": "33c60c2e6f0f4cedbbd6266505e5055f",
+        "evidence_artifact_pin": {
+          "size_bytes": 9636,
+          "sha256": "7a662f7538a33f2eb10011e3e0988068a9121274366a4b9618120d622cd92e85"
+        },
+        "prior_trace_job_id": "bda9f76b543446ac9628c5b50e5dd9f0",
+        "prior_trace_logical_pin": {
+          "frozen_v3_emissions_reproduced_exactly": true,
+          "logical_canonical_sha256": "7d2c5cfe2783839473a5086ef9811d083a8b8fe81434c7511bef09365ac0d195",
+          "logical_canonical_size_bytes": 46812,
+          "original_v3_finding_count": 1,
+          "part_count": 1,
+          "parts": [
+            {
+              "name": "php_role_05_001.json",
+              "sha256": "ca25bb4701969b9c85b0a948b4fb32eb85d4ad73a3f48be874df1e912dd6f0aa",
+              "size_bytes": 46978
+            }
+          ],
+          "readback_reassembly_verified": true,
+          "source_sha256": "629f8c2c2645367b8363753c916e4cf5f60cb9d532649a77c120f2dc11554ef8",
+          "supplement_metadata_truncated": false,
+          "trace_calls_truncated": false,
+          "trace_metadata_truncated": false,
+          "trace_usages_truncated": false
+        },
+        "exact_original_emission": {
+          "anchor_function_scope": 0,
+          "anchor_token_index": 1227,
+          "candidate_ancestry": [
+            {
+              "argument": null,
+              "end_char": 10074,
+              "end_token": 1231,
+              "expression": {
+                "token_count": 18,
+                "token_end": 1231,
+                "token_start": 1213,
+                "tokens": [
+                  {
+                    "char_offset": 9982,
+                    "column": 11,
+                    "end_char": 9989,
+                    "function_scope": 0,
+                    "identifier_id": 104,
+                    "kind": "identifier",
+                    "line": 120,
+                    "token_index": 1213
+                  },
+                  {
+                    "char_offset": 9989,
+                    "column": 18,
+                    "end_char": 9990,
+                    "function_scope": 0,
+                    "kind": "symbol",
+                    "line": 120,
+                    "symbol": "(",
+                    "token_index": 1214
+                  },
+                  {
+                    "char_offset": 9990,
+                    "column": 19,
+                    "end_char": 9991,
+                    "function_scope": 0,
+                    "kind": "symbol",
+                    "line": 120,
+                    "symbol": "(",
+                    "token_index": 1215
+                  },
+                  {
+                    "char_offset": 9991,
+                    "column": 20,
+                    "end_char": 9997,
+                    "function_scope": 0,
+                    "identifier_id": 20,
+                    "kind": "identifier",
+                    "line": 120,
+                    "token_index": 1216
+                  },
+                  {
+                    "char_offset": 9997,
+                    "column": 26,
+                    "end_char": 9998,
+                    "function_scope": 0,
+                    "kind": "symbol",
+                    "line": 120,
+                    "symbol": ")",
+                    "token_index": 1217
+                  },
+                  {
+                    "char_offset": 9998,
+                    "column": 27,
+                    "end_char": 9999,
+                    "function_scope": 0,
+                    "kind": "symbol",
+                    "line": 120,
+                    "symbol": "(",
+                    "token_index": 1218
+                  },
+                  {
+                    "char_offset": 9999,
+                    "column": 28,
+                    "end_char": 10007,
+                    "function_scope": 0,
+                    "identifier_id": 105,
+                    "kind": "identifier",
+                    "line": 120,
+                    "named_role": "server_container",
+                    "token_index": 1219
+                  },
+                  {
+                    "char_offset": 10007,
+                    "column": 36,
+                    "end_char": 10008,
+                    "function_scope": 0,
+                    "kind": "symbol",
+                    "line": 120,
+                    "symbol": "[",
+                    "token_index": 1220
+                  },
+                  {
+                    "char_offset": 10008,
+                    "column": 37,
+                    "end_char": 10022,
+                    "function_scope": 0,
+                    "kind": "string",
+                    "line": 120,
+                    "literal_metadata": {
+                      "cookie_name_prefix_shape": false,
+                      "css_selector_prefix_shape": false,
+                      "known_file_suffix_shape": false,
+                      "shape": {
+                        "ascii_letters": 11,
+                        "chars": 12,
+                        "contains_literal_escape": false,
+                        "cyrillic_letters": 0,
+                        "digits": 0,
+                        "line_breaks": 0,
+                        "name_like_sensitive_class": null,
+                        "non_ascii_letters": 0,
+                        "recognized_placeholder": false,
+                        "relative_path_shape": false,
+                        "shape_sample_chars": 12,
+                        "shape_truncated": false,
+                        "spaces": 0,
+                        "sql_statement_shape": false,
+                        "url_shape": false
+                      },
+                      "values_output": false
+                    },
+                    "token_index": 1221
+                  },
+                  {
+                    "char_offset": 10022,
+                    "column": 51,
+                    "end_char": 10023,
+                    "function_scope": 0,
+                    "kind": "symbol",
+                    "line": 120,
+                    "symbol": "]",
+                    "token_index": 1222
+                  },
+                  {
+                    "char_offset": 10024,
+                    "column": 53,
+                    "end_char": 10026,
+                    "function_scope": 0,
+                    "kind": "symbol",
+                    "line": 120,
+                    "symbol": "??",
+                    "token_index": 1223
+                  },
+                  {
+                    "char_offset": 10027,
+                    "column": 56,
+                    "end_char": 10029,
+                    "function_scope": 0,
+                    "kind": "string",
+                    "line": 120,
+                    "literal_metadata": {
+                      "cookie_name_prefix_shape": false,
+                      "css_selector_prefix_shape": false,
+                      "known_file_suffix_shape": false,
+                      "shape": {
+                        "ascii_letters": 0,
+                        "chars": 0,
+                        "contains_literal_escape": false,
+                        "cyrillic_letters": 0,
+                        "digits": 0,
+                        "line_breaks": 0,
+                        "name_like_sensitive_class": null,
+                        "non_ascii_letters": 0,
+                        "recognized_placeholder": false,
+                        "relative_path_shape": false,
+                        "shape_sample_chars": 0,
+                        "shape_truncated": false,
+                        "spaces": 0,
+                        "sql_statement_shape": false,
+                        "url_shape": false
+                      },
+                      "values_output": false
+                    },
+                    "token_index": 1224
+                  },
+                  {
+                    "char_offset": 10029,
+                    "column": 58,
+                    "end_char": 10030,
+                    "function_scope": 0,
+                    "kind": "symbol",
+                    "line": 120,
+                    "symbol": ")",
+                    "token_index": 1225
+                  },
+                  {
+                    "char_offset": 10030,
+                    "column": 59,
+                    "end_char": 10031,
+                    "function_scope": 0,
+                    "kind": "symbol",
+                    "line": 120,
+                    "symbol": ",",
+                    "token_index": 1226
+                  },
+                  {
+                    "char_offset": 10032,
+                    "column": 61,
+                    "end_char": 10067,
+                    "function_scope": 0,
+                    "kind": "string",
+                    "line": 120,
+                    "literal_metadata": {
+                      "cookie_name_prefix_shape": false,
+                      "css_selector_prefix_shape": false,
+                      "known_file_suffix_shape": false,
+                      "shape": {
+                        "ascii_letters": 29,
+                        "chars": 33,
+                        "contains_literal_escape": false,
+                        "cyrillic_letters": 0,
+                        "digits": 0,
+                        "line_breaks": 0,
+                        "name_like_sensitive_class": null,
+                        "non_ascii_letters": 0,
+                        "recognized_placeholder": false,
+                        "relative_path_shape": false,
+                        "shape_sample_chars": 33,
+                        "shape_truncated": false,
+                        "spaces": 0,
+                        "sql_statement_shape": false,
+                        "url_shape": false
+                      },
+                      "values_output": false
+                    },
+                    "token_index": 1227
+                  },
+                  {
+                    "char_offset": 10067,
+                    "column": 96,
+                    "end_char": 10068,
+                    "function_scope": 0,
+                    "kind": "symbol",
+                    "line": 120,
+                    "symbol": ")",
+                    "token_index": 1228
+                  },
+                  {
+                    "char_offset": 10069,
+                    "column": 98,
+                    "end_char": 10072,
+                    "function_scope": 0,
+                    "kind": "symbol",
+                    "line": 120,
+                    "symbol": "===",
+                    "token_index": 1229
+                  },
+                  {
+                    "char_offset": 10073,
+                    "column": 102,
+                    "end_char": 10074,
+                    "function_scope": 0,
+                    "kind": "number",
+                    "line": 120,
+                    "token_index": 1230
+                  }
+                ],
+                "truncated": false
+              },
+              "field_class": "ambiguous",
+              "named_api_role": "unclassified_named_call",
+              "resolved_identifier_ids": [
+                111,
+                103
+              ],
+              "rule": "literal_assignment",
+              "source_surface": "code",
+              "start_char": 9982,
+              "start_token": 1213
+            },
+            {
+              "argument": null,
+              "end_char": 12894,
+              "end_token": 1855,
+              "expression": {
+                "token_count": 4,
+                "token_end": 1855,
+                "token_start": 1851,
+                "tokens": [
+                  {
+                    "char_offset": 12877,
+                    "column": 7,
+                    "end_char": 12885,
+                    "function_scope": 0,
+                    "identifier_id": 106,
+                    "kind": "identifier",
+                    "line": 165,
+                    "token_index": 1851
+                  },
+                  {
+                    "char_offset": 12885,
+                    "column": 15,
+                    "end_char": 12886,
+                    "function_scope": 0,
+                    "kind": "symbol",
+                    "line": 165,
+                    "symbol": "(",
+                    "token_index": 1852
+                  },
+                  {
+                    "char_offset": 12886,
+                    "column": 16,
+                    "end_char": 12893,
+                    "function_scope": 0,
+                    "identifier_id": 103,
+                    "kind": "identifier",
+                    "line": 165,
+                    "token_index": 1853
+                  },
+                  {
+                    "char_offset": 12893,
+                    "column": 23,
+                    "end_char": 12894,
+                    "function_scope": 0,
+                    "kind": "symbol",
+                    "line": 165,
+                    "symbol": ")",
+                    "token_index": 1854
+                  }
+                ],
+                "truncated": false
+              },
+              "field_class": "ambiguous",
+              "named_api_role": "unclassified_named_call",
+              "resolved_identifier_ids": [
+                111
+              ],
+              "rule": "literal_assignment",
+              "source_surface": "code",
+              "start_char": 12877,
+              "start_token": 1851
+            },
+            {
+              "argument": null,
+              "end_char": 16714,
+              "end_token": 2624,
+              "expression": {
+                "token_count": 27,
+                "token_end": 2624,
+                "token_start": 2597,
+                "tokens": [
+                  {
+                    "char_offset": 16624,
+                    "column": 16,
+                    "end_char": 16632,
+                    "function_scope": 0,
+                    "identifier_id": 27,
+                    "kind": "identifier",
+                    "line": 216,
+                    "token_index": 2597
+                  },
+                  {
+                    "char_offset": 16632,
+                    "column": 24,
+                    "end_char": 16633,
+                    "function_scope": 0,
+                    "kind": "symbol",
+                    "line": 216,
+                    "symbol": "(",
+                    "token_index": 2598
+                  },
+                  {
+                    "char_offset": 16633,
+                    "column": 25,
+                    "end_char": 16636,
+                    "function_scope": 0,
+                    "identifier_id": 111,
+                    "kind": "identifier",
+                    "line": 216,
+                    "token_index": 2599
+                  },
+                  {
+                    "char_offset": 16636,
+                    "column": 28,
+                    "end_char": 16637,
+                    "function_scope": 0,
+                    "kind": "symbol",
+                    "line": 216,
+                    "symbol": "[",
+                    "token_index": 2600
+                  },
+                  {
+                    "char_offset": 16637,
+                    "column": 29,
+                    "end_char": 16642,
+                    "function_scope": 0,
+                    "kind": "string",
+                    "line": 216,
+                    "literal_metadata": {
+                      "cookie_name_prefix_shape": false,
+                      "css_selector_prefix_shape": false,
+                      "known_file_suffix_shape": false,
+                      "shape": {
+                        "ascii_letters": 3,
+                        "chars": 3,
+                        "contains_literal_escape": false,
+                        "cyrillic_letters": 0,
+                        "digits": 0,
+                        "line_breaks": 0,
+                        "name_like_sensitive_class": "ambiguous",
+                        "non_ascii_letters": 0,
+                        "recognized_placeholder": false,
+                        "relative_path_shape": false,
+                        "shape_sample_chars": 3,
+                        "shape_truncated": false,
+                        "spaces": 0,
+                        "sql_statement_shape": false,
+                        "url_shape": false
+                      },
+                      "values_output": false
+                    },
+                    "token_index": 2601
+                  },
+                  {
+                    "char_offset": 16642,
+                    "column": 34,
+                    "end_char": 16643,
+                    "function_scope": 0,
+                    "kind": "symbol",
+                    "line": 216,
+                    "symbol": "]",
+                    "token_index": 2602
+                  },
+                  {
+                    "char_offset": 16644,
+                    "column": 36,
+                    "end_char": 16646,
+                    "function_scope": 0,
+                    "kind": "symbol",
+                    "line": 216,
+                    "symbol": "??",
+                    "token_index": 2603
+                  },
+                  {
+                    "char_offset": 16647,
+                    "column": 39,
+                    "end_char": 16649,
+                    "function_scope": 0,
+                    "kind": "string",
+                    "line": 216,
+                    "literal_metadata": {
+                      "cookie_name_prefix_shape": false,
+                      "css_selector_prefix_shape": false,
+                      "known_file_suffix_shape": false,
+                      "shape": {
+                        "ascii_letters": 0,
+                        "chars": 0,
+                        "contains_literal_escape": false,
+                        "cyrillic_letters": 0,
+                        "digits": 0,
+                        "line_breaks": 0,
+                        "name_like_sensitive_class": null,
+                        "non_ascii_letters": 0,
+                        "recognized_placeholder": false,
+                        "relative_path_shape": false,
+                        "shape_sample_chars": 0,
+                        "shape_truncated": false,
+                        "spaces": 0,
+                        "sql_statement_shape": false,
+                        "url_shape": false
+                      },
+                      "values_output": false
+                    },
+                    "token_index": 2604
+                  },
+                  {
+                    "char_offset": 16649,
+                    "column": 41,
+                    "end_char": 16650,
+                    "function_scope": 0,
+                    "kind": "symbol",
+                    "line": 216,
+                    "symbol": ",",
+                    "token_index": 2605
+                  },
+                  {
+                    "char_offset": 16651,
+                    "column": 43,
+                    "end_char": 16667,
+                    "function_scope": 0,
+                    "identifier_id": 31,
+                    "kind": "identifier",
+                    "line": 216,
+                    "token_index": 2606
+                  },
+                  {
+                    "char_offset": 16667,
+                    "column": 59,
+                    "end_char": 16668,
+                    "function_scope": 0,
+                    "kind": "symbol",
+                    "line": 216,
+                    "symbol": "(",
+                    "token_index": 2607
+                  },
+                  {
+                    "char_offset": 16668,
+                    "column": 60,
+                    "end_char": 16669,
+                    "function_scope": 0,
+                    "kind": "symbol",
+                    "line": 216,
+                    "symbol": ")",
+                    "token_index": 2608
+                  },
+                  {
+                    "char_offset": 16669,
+                    "column": 61,
+                    "end_char": 16670,
+                    "function_scope": 0,
+                    "kind": "symbol",
+                    "line": 216,
+                    "symbol": ",",
+                    "token_index": 2609
+                  },
+                  {
+                    "char_offset": 16671,
+                    "column": 63,
+                    "end_char": 16675,
+                    "function_scope": 0,
+                    "identifier_id": 7,
+                    "keyword": "true",
+                    "kind": "identifier",
+                    "line": 216,
+                    "token_index": 2610
+                  },
+                  {
+                    "char_offset": 16675,
+                    "column": 67,
+                    "end_char": 16676,
+                    "function_scope": 0,
+                    "kind": "symbol",
+                    "line": 216,
+                    "symbol": ")",
+                    "token_index": 2611
+                  },
+                  {
+                    "char_offset": 16677,
+                    "column": 69,
+                    "end_char": 16678,
+                    "function_scope": 0,
+                    "kind": "symbol",
+                    "line": 216,
+                    "symbol": "?",
+                    "token_index": 2612
+                  },
+                  {
+                    "char_offset": 16679,
+                    "column": 71,
+                    "end_char": 16682,
+                    "function_scope": 0,
+                    "identifier_id": 111,
+                    "kind": "identifier",
+                    "line": 216,
+                    "token_index": 2613
+                  },
+                  {
+                    "char_offset": 16682,
+                    "column": 74,
+                    "end_char": 16683,
+                    "function_scope": 0,
+                    "kind": "symbol",
+                    "line": 216,
+                    "symbol": "[",
+                    "token_index": 2614
+                  },
+                  {
+                    "char_offset": 16683,
+                    "column": 75,
+                    "end_char": 16688,
+                    "function_scope": 0,
+                    "kind": "string",
+                    "line": 216,
+                    "literal_metadata": {
+                      "cookie_name_prefix_shape": false,
+                      "css_selector_prefix_shape": false,
+                      "known_file_suffix_shape": false,
+                      "shape": {
+                        "ascii_letters": 3,
+                        "chars": 3,
+                        "contains_literal_escape": false,
+                        "cyrillic_letters": 0,
+                        "digits": 0,
+                        "line_breaks": 0,
+                        "name_like_sensitive_class": "ambiguous",
+                        "non_ascii_letters": 0,
+                        "recognized_placeholder": false,
+                        "relative_path_shape": false,
+                        "shape_sample_chars": 3,
+                        "shape_truncated": false,
+                        "spaces": 0,
+                        "sql_statement_shape": false,
+                        "url_shape": false
+                      },
+                      "values_output": false
+                    },
+                    "token_index": 2615
+                  },
+                  {
+                    "char_offset": 16688,
+                    "column": 80,
+                    "end_char": 16689,
+                    "function_scope": 0,
+                    "kind": "symbol",
+                    "line": 216,
+                    "symbol": "]",
+                    "token_index": 2616
+                  },
+                  {
+                    "char_offset": 16690,
+                    "column": 82,
+                    "end_char": 16691,
+                    "function_scope": 0,
+                    "kind": "symbol",
+                    "line": 216,
+                    "symbol": ":",
+                    "token_index": 2617
+                  },
+                  {
+                    "char_offset": 16692,
+                    "column": 84,
+                    "end_char": 16698,
+                    "function_scope": 0,
+                    "identifier_id": 25,
+                    "kind": "identifier",
+                    "line": 216,
+                    "token_index": 2618
+                  },
+                  {
+                    "char_offset": 16698,
+                    "column": 90,
+                    "end_char": 16699,
+                    "function_scope": 0,
+                    "kind": "symbol",
+                    "line": 216,
+                    "symbol": "(",
+                    "token_index": 2619
+                  },
+                  {
+                    "char_offset": 16699,
+                    "column": 91,
+                    "end_char": 16702,
+                    "function_scope": 0,
+                    "kind": "number",
+                    "line": 216,
+                    "token_index": 2620
+                  },
+                  {
+                    "char_offset": 16702,
+                    "column": 94,
+                    "end_char": 16703,
+                    "function_scope": 0,
+                    "kind": "symbol",
+                    "line": 216,
+                    "symbol": ",",
+                    "token_index": 2621
+                  },
+                  {
+                    "char_offset": 16704,
+                    "column": 96,
+                    "end_char": 16713,
+                    "function_scope": 0,
+                    "kind": "string",
+                    "line": 216,
+                    "literal_metadata": {
+                      "cookie_name_prefix_shape": false,
+                      "css_selector_prefix_shape": false,
+                      "known_file_suffix_shape": false,
+                      "shape": {
+                        "ascii_letters": 6,
+                        "chars": 7,
+                        "contains_literal_escape": false,
+                        "cyrillic_letters": 0,
+                        "digits": 0,
+                        "line_breaks": 0,
+                        "name_like_sensitive_class": "ambiguous",
+                        "non_ascii_letters": 0,
+                        "recognized_placeholder": false,
+                        "relative_path_shape": false,
+                        "shape_sample_chars": 7,
+                        "shape_truncated": false,
+                        "spaces": 0,
+                        "sql_statement_shape": false,
+                        "url_shape": false
+                      },
+                      "values_output": false
+                    },
+                    "token_index": 2622
+                  },
+                  {
+                    "char_offset": 16713,
+                    "column": 105,
+                    "end_char": 16714,
+                    "function_scope": 0,
+                    "kind": "symbol",
+                    "line": 216,
+                    "symbol": ")",
+                    "token_index": 2623
+                  }
+                ],
+                "truncated": false
+              },
+              "field_class": "ambiguous",
+              "named_api_role": "unclassified_named_call",
+              "resolved_identifier_ids": [],
+              "rule": "literal_assignment",
+              "source_surface": "code",
+              "start_char": 16624,
+              "start_token": 2597
+            }
+          ],
+          "char_offset": 10032,
+          "column": 61,
+          "finding": {
+            "count": 1,
+            "field_class": "ambiguous",
+            "line": 120,
+            "literal_assignment_resolved": true,
+            "literal_length": 33,
+            "literal_values_omitted": true,
+            "path": "КОД ВС интернет магазин/_АРХИВ — старый магазин пакета 55 (НЕ ИСПОЛЬЗУЕТСЯ, только для сверки)/www/api/v7/admin-biz.php",
+            "rule": "secret.v3.literal_assignment",
+            "severity": "review"
+          },
+          "line": 120,
+          "offset_unit": "decoded_unicode_codepoint",
+          "raw_utf8_byte_offset": 11190,
+          "raw_utf8_offset_mapping_exact": true,
+          "scan_loop_context": {
+            "token_count": 9,
+            "token_end": 2601,
+            "token_start": 2592,
+            "tokens": [
+              {
+                "char_offset": 16591,
+                "column": 5,
+                "end_char": 16595,
+                "function_scope": 0,
+                "identifier_id": 127,
+                "keyword": "case",
+                "kind": "identifier",
+                "line": 215,
+                "token_index": 2592
+              },
+              {
+                "char_offset": 16596,
+                "column": 10,
+                "end_char": 16606,
+                "function_scope": 0,
+                "kind": "string",
+                "line": 215,
+                "literal_metadata": {
+                  "cookie_name_prefix_shape": false,
+                  "css_selector_prefix_shape": false,
+                  "known_file_suffix_shape": false,
+                  "shape": {
+                    "ascii_letters": 7,
+                    "chars": 8,
+                    "contains_literal_escape": false,
+                    "cyrillic_letters": 0,
+                    "digits": 0,
+                    "line_breaks": 0,
+                    "name_like_sensitive_class": null,
+                    "non_ascii_letters": 0,
+                    "recognized_placeholder": false,
+                    "relative_path_shape": false,
+                    "shape_sample_chars": 8,
+                    "shape_truncated": false,
+                    "spaces": 0,
+                    "sql_statement_shape": false,
+                    "url_shape": false
+                  },
+                  "values_output": false
+                },
+                "token_index": 2593
+              },
+              {
+                "char_offset": 16606,
+                "column": 20,
+                "end_char": 16607,
+                "function_scope": 0,
+                "kind": "symbol",
+                "line": 215,
+                "symbol": ":",
+                "token_index": 2594
+              },
+              {
+                "char_offset": 16617,
+                "column": 9,
+                "end_char": 16621,
+                "function_scope": 0,
+                "identifier_id": 149,
+                "kind": "identifier",
+                "line": 216,
+                "sensitive_name_class": "ambiguous",
+                "token_index": 2595
+              },
+              {
+                "char_offset": 16622,
+                "column": 14,
+                "end_char": 16623,
+                "function_scope": 0,
+                "kind": "symbol",
+                "line": 216,
+                "symbol": "=",
+                "token_index": 2596
+              },
+              {
+                "char_offset": 16624,
+                "column": 16,
+                "end_char": 16632,
+                "function_scope": 0,
+                "identifier_id": 27,
+                "kind": "identifier",
+                "line": 216,
+                "token_index": 2597
+              },
+              {
+                "char_offset": 16632,
+                "column": 24,
+                "end_char": 16633,
+                "function_scope": 0,
+                "kind": "symbol",
+                "line": 216,
+                "symbol": "(",
+                "token_index": 2598
+              },
+              {
+                "char_offset": 16633,
+                "column": 25,
+                "end_char": 16636,
+                "function_scope": 0,
+                "identifier_id": 111,
+                "kind": "identifier",
+                "line": 216,
+                "token_index": 2599
+              },
+              {
+                "char_offset": 16636,
+                "column": 28,
+                "end_char": 16637,
+                "function_scope": 0,
+                "kind": "symbol",
+                "line": 216,
+                "symbol": "[",
+                "token_index": 2600
+              }
+            ],
+            "truncated": false
+          },
+          "scan_loop_origin": {
+            "char_offset": 16622,
+            "column": 14,
+            "function_scope": 0,
+            "line": 216,
+            "primary_token_index": 2596
+          },
+          "v3_finding_index": 0
+        },
+        "fixed_public_literal_and_full_condition_facts": {
+          "anchor_char_offset": 10032,
+          "anchor_token_index": 1227,
+          "automatic_clearance": false,
+          "condition_end_token_exclusive": 1231,
+          "exact_content_type_key": true,
+          "exact_public_form_urlencoded_mime": true,
+          "exact_server_superglobal": true,
+          "finding_index": 0,
+          "literal_values_output": false,
+          "runtime_binding_proven": false,
+          "server_key_token_index": 1221,
+          "stripos_full_condition_exact": true
+        },
+        "semantic_decision": "The exact sole literal is the public form URL-encoded MIME in a complete CONTENT_TYPE prefix comparison.",
+        "all_original_findings_preserved": true,
+        "source_payload_read": false,
+        "runtime_binding_claimed": false,
+        "generic_usage_completeness_used": false,
+        "new_global_waivers": 0,
+        "queue_or_target_written": false
+      },
+      "full_findings_preserved": true,
+      "new_global_waivers": 0
+    }
+  }
+]
