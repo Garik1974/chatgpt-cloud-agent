@@ -1,0 +1,53 @@
+{
+  "schema": "chat-cloud-job/v2",
+  "job_id": "a45f38a5a002437aa3bd75a4350a04d3",
+  "stream_id": "main",
+  "operation": "python",
+  "filename": "php21_probe_job.py",
+  "timeout_seconds": 1800,
+  "input_files": [
+    {
+      "name": "php21_probe.py",
+      "path": "uploads/a45f38a5a002437aa3bd75a4350a04d3/php21_probe.py",
+      "size": 23093,
+      "sha256": "1ab340f50cd34ecb4dd952b8e6974fe011710ce0b6de521a1bc85aa3177fa35e"
+    },
+    {
+      "name": "php21_records.json",
+      "path": "uploads/a45f38a5a002437aa3bd75a4350a04d3/php21_records.json",
+      "size": 110973,
+      "sha256": "040b46f22d0e37174c4f2e27caa5c91d8af3c43d7cdd1ef14f56e30f166258d7"
+    },
+    {
+      "name": "php21_spec.json",
+      "path": "uploads/a45f38a5a002437aa3bd75a4350a04d3/php21_spec.json",
+      "size": 6727,
+      "sha256": "be2c56fb21aa9d1db1234899efbab33417db443bb302465894946449048bbbbd"
+    },
+    {
+      "name": "getter_followup_driver.py",
+      "path": "uploads/a45f38a5a002437aa3bd75a4350a04d3/getter_followup_driver.py",
+      "size": 28176,
+      "sha256": "cbedb39769ba23143c2a8c244269a9511e069966590963bdfda8d5b87617f2dc"
+    },
+    {
+      "name": "php13_lexical_probe.py",
+      "path": "uploads/a45f38a5a002437aa3bd75a4350a04d3/php13_lexical_probe.py",
+      "size": 15129,
+      "sha256": "1b845ce404fd24f832a526b157029c0d28771b996846589fcd6ef301ee5a48f3"
+    },
+    {
+      "name": "php_getter_metadata_probe.py",
+      "path": "uploads/a45f38a5a002437aa3bd75a4350a04d3/php_getter_metadata_probe.py",
+      "size": 23377,
+      "sha256": "0bbc9289f13ee8623121b8ac5968de335452b0edf3279cab19f2448e853a0715"
+    },
+    {
+      "name": "scan_secrets_v3.py",
+      "path": "uploads/a45f38a5a002437aa3bd75a4350a04d3/scan_secrets_v3.py",
+      "size": 35226,
+      "sha256": "b09d13d01359a238cb9552d3faf673763059229d1b8712e70bd5a64b1f5bdcab"
+    }
+  ],
+  "python_code": "JOB_ID = 'a45f38a5a002437aa3bd75a4350a04d3'\nINPUTS = [{'name': 'php21_probe.py', 'size_bytes': 23093, 'sha256': '1ab340f50cd34ecb4dd952b8e6974fe011710ce0b6de521a1bc85aa3177fa35e'}, {'name': 'php21_records.json', 'size_bytes': 110973, 'sha256': '040b46f22d0e37174c4f2e27caa5c91d8af3c43d7cdd1ef14f56e30f166258d7'}, {'name': 'php21_spec.json', 'size_bytes': 6727, 'sha256': 'be2c56fb21aa9d1db1234899efbab33417db443bb302465894946449048bbbbd'}, {'name': 'getter_followup_driver.py', 'size_bytes': 28176, 'sha256': 'cbedb39769ba23143c2a8c244269a9511e069966590963bdfda8d5b87617f2dc'}, {'name': 'php13_lexical_probe.py', 'size_bytes': 15129, 'sha256': '1b845ce404fd24f832a526b157029c0d28771b996846589fcd6ef301ee5a48f3'}, {'name': 'php_getter_metadata_probe.py', 'size_bytes': 23377, 'sha256': '0bbc9289f13ee8623121b8ac5968de335452b0edf3279cab19f2448e853a0715'}, {'name': 'scan_secrets_v3.py', 'size_bytes': 35226, 'sha256': 'b09d13d01359a238cb9552d3faf673763059229d1b8712e70bd5a64b1f5bdcab'}]\nfrom pathlib import Path\nimport hashlib,json,os,re\nif (os.environ.get('CLOUD_AGENT_JOB_ID')!=JOB_ID or os.environ.get('CLOUD_AGENT_STREAM_ID')!='main' or os.environ.get('CLOUD_AGENT_REPOSITORY')!='Garik1974/chatgpt-cloud-agent' or os.environ.get('CLOUD_AGENT_BRANCH')!='main'):\n    raise ValueError('queue_identity')\nvalues={}\nfor s in INPUTS:\n    raw=(Path(os.environ['CLOUD_AGENT_INPUT_DIR'])/s['name']).read_bytes()\n    if (len(raw),hashlib.sha256(raw).hexdigest())!=(s['size_bytes'],s['sha256']):raise ValueError('input_hash_mismatch')\n    values[s['name']]=raw\ntry:\n    scope={'__name__':'__main__'}\n    exec(compile(values['php21_probe.py'],'php21_probe.py','exec'),scope)\nexcept Exception as exc:\n    print(json.dumps({'status':'failed','error_type':type(exc).__name__,'code':str(exc) if type(exc) is ValueError and re.fullmatch('[a-z_]{1,100}',str(exc)) else 'php_probe_failed'}))\n    raise RuntimeError('php21_probe_failed_see_sanitized_report') from None\n"
+}
