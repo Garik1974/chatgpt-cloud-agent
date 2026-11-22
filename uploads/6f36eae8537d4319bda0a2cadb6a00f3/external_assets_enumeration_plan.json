@@ -1,0 +1,85 @@
+{
+  "schema": "online-store-stage1-external-enumeration-plan/v1",
+  "source_job": "2085164ed68a420f92dc6d1cff711bd2",
+  "mode": "read_only_exact_paths_and_literal_dependency_closure",
+  "source_evidence": [
+    {
+      "repository_path": "КОД ВС интернет магазин/www/admin/index.php",
+      "local_verified_context_file": "media_review/admin_index_01.txt",
+      "context_file_sha256": "191c0e7b71eb49b1db7b5b6bc13e63ba069c7d01dd76ee1349ab2bed36fe1ac6"
+    },
+    {
+      "repository_path": "интернет-магазин/www/admin/index.php",
+      "local_verified_context_file": "media_review/admin_index_02.txt",
+      "context_file_sha256": "191c0e7b71eb49b1db7b5b6bc13e63ba069c7d01dd76ee1349ab2bed36fe1ac6"
+    }
+  ],
+  "exact_initial_files": [
+    "C:\\Users\\igor_\\Desktop\\ЛК ВикСейл — для Виктора (GPT)\\59_Новый дашборд ВикСейл Admin\\2_Демо\\Демо_Новый_дашборд_ВикСейл_Admin.html",
+    "C:\\Users\\igor_\\Desktop\\ЛК ВикСейл — для Виктора (GPT)\\59_Новый дашборд ВикСейл Admin\\2_Демо\\menu59.js"
+  ],
+  "exact_nonrecursive_listing": [
+    {
+      "path": "C:\\Users\\igor_\\Desktop\\ЛК ВикСейл — для Виктора (GPT)\\59_Новый дашборд ВикСейл Admin\\2_Демо",
+      "recursive": false,
+      "purpose": "Direct static files actually served by /shop/desk/<single-name>."
+    }
+  ],
+  "allowed_reference_base": "C:\\Users\\igor_\\Desktop\\ЛК ВикСейл — для Виктора (GPT)",
+  "repository_prefix": "external_assets/ЛК ВикСейл — для Виктора (GPT)/",
+  "allowed_static_extensions": [
+    ".css",
+    ".js",
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+    ".webp",
+    ".svg",
+    ".html",
+    ".htm",
+    ".json",
+    ".woff2",
+    ".woff",
+    ".map",
+    ".txt"
+  ],
+  "reference_mappings": [
+    {
+      "pattern": "relative links inside main demo HTML/JS",
+      "base": "C:\\Users\\igor_\\Desktop\\ЛК ВикСейл — для Виктора (GPT)\\59_Новый дашборд ВикСейл Admin\\2_Демо"
+    },
+    {
+      "pattern": "../../<literal> in href/src/encodeURI",
+      "base": "C:\\Users\\igor_\\Desktop\\ЛК ВикСейл — для Виктора (GPT)",
+      "strip_literal_prefix": "../../"
+    },
+    {
+      "pattern": "vdMenu JSON demo value frame:../../<literal>",
+      "base": "C:\\Users\\igor_\\Desktop\\ЛК ВикСейл — для Виктора (GPT)",
+      "strip_literal_prefix": "frame:../../"
+    },
+    {
+      "pattern": "/shop/desk/x/<literal>",
+      "base": "C:\\Users\\igor_\\Desktop\\ЛК ВикСейл — для Виктора (GPT)",
+      "strip_literal_prefix": "/shop/desk/x/"
+    },
+    {
+      "pattern": "/shop/desk/<single-file-name>",
+      "base": "C:\\Users\\igor_\\Desktop\\ЛК ВикСейл — для Виктора (GPT)\\59_Новый дашборд ВикСейл Admin\\2_Демо",
+      "strip_literal_prefix": "/shop/desk/"
+    }
+  ],
+  "followup_policy": [
+    "Read only exact literal project files referenced by inspected HTML/CSS/JS/JSON and their static dependencies.",
+    "No recursive scan of the broad lk root, no searching for missing names on disk.",
+    "Reject path escapes, reparse/junction ancestors, protected configs, cookies/sessions and nonlocal URLs.",
+    "Apply source metadata/hash checks and the same content sanitizer before exporting any asset.",
+    "Record missing exact targets; dynamic formulas remain unresolved, not invented paths.",
+    "Keep original Windows files unchanged."
+  ],
+  "already_resolved_false_positive": {
+    "reported_target": "<either original root>/www/admin/menu59.js",
+    "reason": "The PHP handler serves the script from external demoDir; the adjacent local path is not a required dependency."
+  }
+}
