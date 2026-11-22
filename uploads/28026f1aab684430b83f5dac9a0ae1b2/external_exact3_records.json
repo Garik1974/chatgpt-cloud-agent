@@ -1,0 +1,4706 @@
+[
+  {
+    "repository_path": "external_assets/ЛК ВикСейл — для Виктора (GPT)/59_Новый дашборд ВикСейл Admin/2_Демо/demo-mock-vip.js",
+    "source_path": "C:\\Users\\igor_\\Desktop\\ЛК ВикСейл — для Виктора (GPT)\\59_Новый дашборд ВикСейл Admin\\2_Демо\\demo-mock-vip.js",
+    "size_bytes": 34801,
+    "mtime_ns": "1792324646292636400",
+    "sha256": "d261fa23d946823994c879f75d2788a69cfea98668b5508250f58327c0f3bb9d",
+    "git_blob_sha1": "148ff502223449d3e165a9b545efe5816c50084e",
+    "scope_group": "external",
+    "prior_findings": [
+      {
+        "count": 1,
+        "field_class": "ambiguous",
+        "line": 32,
+        "path": "external_assets/ЛК ВикСейл — для Виктора (GPT)/59_Новый дашборд ВикСейл Admin/2_Демо/demo-mock-vip.js",
+        "rule": "secret.v3.expression_scan_limit",
+        "severity": "review"
+      }
+    ],
+    "prior_full_findings_available": true,
+    "prior_held_rules": [
+      "secret.v3.expression_scan_limit"
+    ],
+    "provenance": {
+      "local_manifest_name": "external383_manifest_001.json",
+      "manifest_size_bytes": 353803,
+      "manifest_sha256": "bf977f9d650ae39830b348f834ce0fc0cc5249e5e63223962fb0321596af3b9e",
+      "manifest_git_blob_sha1": "b9e88a54a5440e64d7e4b98f62b8a40bd04fe39c",
+      "remote_job_id_not_in_local_evidence": true
+    },
+    "diagnostic_group": "external_new_js",
+    "previous_candidate_index": 9,
+    "prior_findings_are_fixed_metadata_projection": false,
+    "prior_metadata_job_id": "4d00c62f05c541dca23af752a8737bbe",
+    "probe_requests": [
+      {
+        "kind": "bounded_expression_coverage",
+        "lines": [
+          32
+        ],
+        "finding_indexes": [
+          0
+        ],
+        "facts": [
+          "полное покрытие выражения без его исполнения",
+          "все sensitive assignment/call roles и неизвестные конструкции"
+        ]
+      }
+    ],
+    "selected_finding_indexes": [
+      0
+    ],
+    "historical_metadata_projection": [
+      {
+        "count": 1,
+        "field_class": "ambiguous",
+        "line": 32,
+        "path": "external_assets/ЛК ВикСейл — для Виктора (GPT)/59_Новый дашборд ВикСейл Admin/2_Демо/demo-mock-vip.js",
+        "rule": "secret.v3.expression_scan_limit",
+        "severity": "review"
+      }
+    ],
+    "expected_full_findings": [
+      {
+        "count": 1,
+        "field_class": "ambiguous",
+        "line": 32,
+        "path": "external_assets/ЛК ВикСейл — для Виктора (GPT)/59_Новый дашборд ВикСейл Admin/2_Демо/demo-mock-vip.js",
+        "rule": "secret.v3.expression_scan_limit",
+        "severity": "review"
+      }
+    ],
+    "fresh_full_findings_job_id": "c89b3fd998d44e0f97ef2fb634bb5cff",
+    "source_before_after_verified": true,
+    "export_mode": "byte_identical_original",
+    "export_size_bytes": 34801,
+    "export_sha256": "d261fa23d946823994c879f75d2788a69cfea98668b5508250f58327c0f3bb9d",
+    "export_git_blob_sha1": "148ff502223449d3e165a9b545efe5816c50084e",
+    "in_memory_sanitizer_changed_bytes": false,
+    "semantic_decision": {
+      "category": "exact_complete_native_object_expression_limit",
+      "finding_decisions": [
+        {
+          "finding_index": 0,
+          "role": "complete_native_object_over_frozen_expression_budget",
+          "reason_ru": "Единственная находка относится к полному native object, превышающему лимит 512 токенов. Все токены и все строковые литералы этого точного контейнера доступны в прежних metadata; это короткие слова/маркеры, пустые строки либо текст интерфейса. Ни один литерал не имеет URL или sensitive-name формы; sensitive field names внутри контейнера отсутствуют. Причина лимита и реальные границы объекта установлены. Нет необходимости повторно запускать полную диагностику для получения тех же данных. Это объяснение конкретной находки не доказывает отсутствие произвольного динамического поведения."
+        }
+      ],
+      "reason_ru": "Данное решение относится только к одному ambiguous expression_scan_limit по точному пути, SHA-256 и строке. Native object и все его токены/строковые литералы проверены полностью по сохранённым metadata. Имя demo и общие ограниченные usage/call списки не служат основанием допуска. Полный набор исходных находок сохранён; все frozen gates повторяются без allowances; изменение байтов, новая находка или новое metadata удерживает файл."
+    },
+    "semantic_evidence": {
+      "job_id": "521f8867926a4cebbe03301680a337b7",
+      "local_review_sha256": "136980dadd702d4dcdcc0566342299751462e207412c5f01466bda39472a626f",
+      "complete_finding_set": true,
+      "full_findings_preserved": true,
+      "new_global_waivers": 0,
+      "original_complete_scan_job_id": "c89b3fd998d44e0f97ef2fb634bb5cff",
+      "original_full_findings_sha256": "1688d9f0fbdaf83cbf125048ef91a77200479d89ba3446051e77da2a7501c609",
+      "original_js_candidate_index": 6,
+      "container_review": {
+        "original_js_candidate_index": 6,
+        "size_bytes": 34801,
+        "mtime_ns": "1792324646292636400",
+        "sha256": "d261fa23d946823994c879f75d2788a69cfea98668b5508250f58327c0f3bb9d",
+        "git_blob_sha1": "148ff502223449d3e165a9b545efe5816c50084e",
+        "original_metadata_sha256": "1688d9f0fbdaf83cbf125048ef91a77200479d89ba3446051e77da2a7501c609",
+        "existing_full_scan_job_id": "c89b3fd998d44e0f97ef2fb634bb5cff",
+        "predicate_job_id": "521f8867926a4cebbe03301680a337b7",
+        "all_annotated_container_tokens_available": true,
+        "container_bounds": {
+          "start": 993,
+          "end": 2217
+        },
+        "container_kind_counts": {
+          "symbol": 708,
+          "identifier": 277,
+          "number": 131,
+          "string": 108
+        },
+        "string_role_counts": {
+          "cyrillic_text": 89,
+          "short_ascii_word": 17,
+          "empty": 2
+        },
+        "string_metadata_reviews": [
+          {
+            "token_index": 1001,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 13,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 12,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 12,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 13,
+              "shape_truncated": false,
+              "spaces": 1,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1003,
+            "role": "short_ascii_word",
+            "shape": {
+              "ascii_letters": 8,
+              "chars": 8,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 0,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 0,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 8,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1051,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 12,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 8,
+              "digits": 2,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 8,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 12,
+              "shape_truncated": false,
+              "spaces": 1,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1060,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 16,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 15,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 15,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 16,
+              "shape_truncated": false,
+              "spaces": 1,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1062,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 12,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 12,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 12,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 12,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1068,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 12,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 12,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 12,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 12,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1070,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 16,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 14,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 14,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 16,
+              "shape_truncated": false,
+              "spaces": 2,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1087,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 13,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 12,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 12,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 13,
+              "shape_truncated": false,
+              "spaces": 1,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1089,
+            "role": "short_ascii_word",
+            "shape": {
+              "ascii_letters": 4,
+              "chars": 4,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 0,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 0,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 4,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1128,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 8,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 8,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 8,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 8,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1141,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 12,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 8,
+              "digits": 2,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 8,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 12,
+              "shape_truncated": false,
+              "spaces": 1,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1150,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 4,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 4,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 4,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 4,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1156,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 4,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 4,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 4,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 4,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1158,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 8,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 8,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 8,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 8,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1171,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 14,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 13,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 13,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 14,
+              "shape_truncated": false,
+              "spaces": 1,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1173,
+            "role": "short_ascii_word",
+            "shape": {
+              "ascii_letters": 6,
+              "chars": 6,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 0,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 0,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 6,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1210,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 14,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 13,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 13,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 14,
+              "shape_truncated": false,
+              "spaces": 1,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1229,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 15,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 14,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 14,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 15,
+              "shape_truncated": false,
+              "spaces": 1,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1231,
+            "role": "short_ascii_word",
+            "shape": {
+              "ascii_letters": 4,
+              "chars": 4,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 0,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 0,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 4,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1263,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 6,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 6,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 6,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 6,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1268,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 13,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 12,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 12,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 13,
+              "shape_truncated": false,
+              "spaces": 1,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1274,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 11,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 11,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 11,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 11,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1292,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 16,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 14,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 14,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 16,
+              "shape_truncated": false,
+              "spaces": 2,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1294,
+            "role": "short_ascii_word",
+            "shape": {
+              "ascii_letters": 8,
+              "chars": 8,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 0,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 0,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 8,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1299,
+            "role": "short_ascii_word",
+            "shape": {
+              "ascii_letters": 8,
+              "chars": 8,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 0,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 0,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 8,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1341,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 12,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 8,
+              "digits": 2,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 8,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 12,
+              "shape_truncated": false,
+              "spaces": 1,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1350,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 6,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 6,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 6,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 6,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1352,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 7,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 7,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 7,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 7,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1358,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 14,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 12,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 12,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 14,
+              "shape_truncated": false,
+              "spaces": 2,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1380,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 13,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 12,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 12,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 13,
+              "shape_truncated": false,
+              "spaces": 1,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1382,
+            "role": "short_ascii_word",
+            "shape": {
+              "ascii_letters": 6,
+              "chars": 6,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 0,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 0,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 6,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1414,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 6,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 6,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 6,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 6,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1441,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 13,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 12,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 12,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 13,
+              "shape_truncated": false,
+              "spaces": 1,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1443,
+            "role": "short_ascii_word",
+            "shape": {
+              "ascii_letters": 6,
+              "chars": 6,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 0,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 0,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 6,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1448,
+            "role": "short_ascii_word",
+            "shape": {
+              "ascii_letters": 6,
+              "chars": 6,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 0,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 0,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 6,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1480,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 15,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 14,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 14,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 15,
+              "shape_truncated": false,
+              "spaces": 1,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1498,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 13,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 12,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 12,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 13,
+              "shape_truncated": false,
+              "spaces": 1,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1500,
+            "role": "short_ascii_word",
+            "shape": {
+              "ascii_letters": 4,
+              "chars": 4,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 0,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 0,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 4,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1544,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 11,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 11,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 11,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 11,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1549,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 12,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 8,
+              "digits": 2,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 8,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 12,
+              "shape_truncated": false,
+              "spaces": 1,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1570,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 13,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 12,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 12,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 13,
+              "shape_truncated": false,
+              "spaces": 1,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1572,
+            "role": "short_ascii_word",
+            "shape": {
+              "ascii_letters": 8,
+              "chars": 8,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 0,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 0,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 8,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1616,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 16,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 15,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 15,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 16,
+              "shape_truncated": false,
+              "spaces": 1,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1618,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 9,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 6,
+              "digits": 1,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 6,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 9,
+              "shape_truncated": false,
+              "spaces": 1,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1624,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 4,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 4,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 4,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 4,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1626,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 11,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 11,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 11,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 11,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1631,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 12,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 8,
+              "digits": 2,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 8,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 12,
+              "shape_truncated": false,
+              "spaces": 1,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1656,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 14,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 13,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 13,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 14,
+              "shape_truncated": false,
+              "spaces": 1,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1658,
+            "role": "short_ascii_word",
+            "shape": {
+              "ascii_letters": 4,
+              "chars": 4,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 0,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 0,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 4,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1702,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 6,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 6,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 6,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 6,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1720,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 15,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 12,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 12,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 15,
+              "shape_truncated": false,
+              "spaces": 1,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1722,
+            "role": "short_ascii_word",
+            "shape": {
+              "ascii_letters": 4,
+              "chars": 4,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 0,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 0,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 4,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1727,
+            "role": "short_ascii_word",
+            "shape": {
+              "ascii_letters": 8,
+              "chars": 8,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 0,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 0,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 8,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1763,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 6,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 6,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 6,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 6,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1765,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 14,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 14,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 14,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 14,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1771,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 16,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 14,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 14,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 16,
+              "shape_truncated": false,
+              "spaces": 2,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1776,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 12,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 8,
+              "digits": 2,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 8,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 12,
+              "shape_truncated": false,
+              "spaces": 1,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1797,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 20,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 19,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 19,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 20,
+              "shape_truncated": false,
+              "spaces": 1,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1799,
+            "role": "short_ascii_word",
+            "shape": {
+              "ascii_letters": 6,
+              "chars": 6,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 0,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 0,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 6,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1857,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 14,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 13,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 13,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 14,
+              "shape_truncated": false,
+              "spaces": 1,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1859,
+            "role": "short_ascii_word",
+            "shape": {
+              "ascii_letters": 6,
+              "chars": 6,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 0,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 0,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 6,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1864,
+            "role": "short_ascii_word",
+            "shape": {
+              "ascii_letters": 7,
+              "chars": 7,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 0,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 0,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 7,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1868,
+            "role": "empty",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 0,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 0,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 0,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 0,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1872,
+            "role": "empty",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 0,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 0,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 0,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 0,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1897,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 16,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 15,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 15,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 16,
+              "shape_truncated": false,
+              "spaces": 1,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1914,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 3,
+              "chars": 104,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 83,
+              "digits": 2,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 83,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 104,
+              "shape_truncated": false,
+              "spaces": 10,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1919,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 3,
+              "chars": 18,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 13,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 13,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 18,
+              "shape_truncated": false,
+              "spaces": 1,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1921,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 37,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 32,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 32,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 37,
+              "shape_truncated": false,
+              "spaces": 5,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1923,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 26,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 20,
+              "digits": 3,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 20,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 26,
+              "shape_truncated": false,
+              "spaces": 3,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1925,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 22,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 21,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 21,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 22,
+              "shape_truncated": false,
+              "spaces": 1,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1938,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 3,
+              "chars": 67,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 49,
+              "digits": 2,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 49,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 67,
+              "shape_truncated": false,
+              "spaces": 10,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1943,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 16,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 12,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 12,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 16,
+              "shape_truncated": false,
+              "spaces": 2,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1945,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 15,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 14,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 14,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 15,
+              "shape_truncated": false,
+              "spaces": 1,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1947,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 24,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 21,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 21,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 24,
+              "shape_truncated": false,
+              "spaces": 3,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1949,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 30,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 26,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 26,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 30,
+              "shape_truncated": false,
+              "spaces": 4,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1962,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 48,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 40,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 40,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 48,
+              "shape_truncated": false,
+              "spaces": 6,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1967,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 15,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 11,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 11,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 15,
+              "shape_truncated": false,
+              "spaces": 2,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1969,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 36,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 33,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 33,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 36,
+              "shape_truncated": false,
+              "spaces": 3,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1971,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 32,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 28,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 28,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 32,
+              "shape_truncated": false,
+              "spaces": 4,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 1973,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 29,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 26,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 26,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 29,
+              "shape_truncated": false,
+              "spaces": 3,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 2015,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 122,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 94,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 94,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 122,
+              "shape_truncated": false,
+              "spaces": 18,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 2019,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 76,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 53,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 53,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 76,
+              "shape_truncated": false,
+              "spaces": 14,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 2023,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 3,
+              "chars": 82,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 54,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 54,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 82,
+              "shape_truncated": false,
+              "spaces": 12,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 2027,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 85,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 67,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 67,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 85,
+              "shape_truncated": false,
+              "spaces": 12,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 2031,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 72,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 55,
+              "digits": 1,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 55,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 72,
+              "shape_truncated": false,
+              "spaces": 10,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 2035,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 51,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 40,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 40,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 51,
+              "shape_truncated": false,
+              "spaces": 6,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 2039,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 63,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 50,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 50,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 63,
+              "shape_truncated": false,
+              "spaces": 8,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 2085,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 16,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 15,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 15,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 16,
+              "shape_truncated": false,
+              "spaces": 1,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 2087,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 6,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 6,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 6,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 6,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 2089,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 7,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 7,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 7,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 7,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 2091,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 12,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 12,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 12,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 12,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 2093,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 4,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 4,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 4,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 4,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 2095,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 14,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 14,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 14,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 14,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 2097,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 13,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 12,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 12,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 13,
+              "shape_truncated": false,
+              "spaces": 1,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 2099,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 9,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 6,
+              "digits": 1,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 6,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 9,
+              "shape_truncated": false,
+              "spaces": 1,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 2101,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 15,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 14,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 14,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 15,
+              "shape_truncated": false,
+              "spaces": 1,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 2103,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 16,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 15,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 15,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 16,
+              "shape_truncated": false,
+              "spaces": 1,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 2109,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 4,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 4,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 4,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 4,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 2111,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 8,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 8,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 8,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 8,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 2113,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 12,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 12,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 12,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 12,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 2115,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 16,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 14,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 14,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 16,
+              "shape_truncated": false,
+              "spaces": 2,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 2117,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 11,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 11,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 11,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 11,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 2119,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 6,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 6,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 6,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 6,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 2121,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 14,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 12,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 12,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 14,
+              "shape_truncated": false,
+              "spaces": 2,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 2123,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 14,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 13,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 13,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 14,
+              "shape_truncated": false,
+              "spaces": 1,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 2125,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 11,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 11,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 11,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 11,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 2127,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 11,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 11,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 11,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 11,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 2129,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 6,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 6,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 6,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 6,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          }
+        ],
+        "sensitive_field_count": 0,
+        "named_calls": {
+          "count": 58,
+          "fixed_role_counts": {
+            "unclassified_call": 58
+          },
+          "named_network_sink_count": 0,
+          "all_runtime_sinks_proven": false
+        },
+        "exact_native_boundary": {
+          "balanced_container_at_anchor": true,
+          "container_symbol": "{",
+          "token_start": 993,
+          "token_end": 2217,
+          "token_count": 1224,
+          "complete_aggregate_counts": true,
+          "kind_counts": {
+            "symbol": 708,
+            "identifier": 277,
+            "number": 131,
+            "string": 108
+          },
+          "literal_public_role_counts": {
+            "unclassified_literal": 106,
+            "empty": 2
+          },
+          "sensitive_field_count": 0,
+          "sensitive_fields_truncated": false,
+          "sensitive_fields": [],
+          "named_calls": {
+            "count": 58,
+            "fixed_role_counts": {
+              "unclassified_call": 58
+            },
+            "named_network_sink_count": 0,
+            "all_runtime_sinks_proven": false
+          },
+          "credential_absence_or_runtime_flow_proven": false
+        },
+        "exact_original_emission": {
+          "anchor_context_span_id": 1,
+          "anchor_kind": "symbol",
+          "anchor_token_index": 993,
+          "candidate_ancestry": [
+            {
+              "argument": null,
+              "boundary_is_exact_frozen_candidate_interval": true,
+              "end_char": 8947,
+              "end_token_in_segment": 2217,
+              "expression_span_id": 2,
+              "field_class": "ambiguous",
+              "named_api_role": "unclassified_named_call",
+              "native_language_expression_boundary_proven": false,
+              "resolved_identifier_ids": [
+                27,
+                317,
+                110
+              ],
+              "rule": "literal_assignment",
+              "source_surface": "code",
+              "start_char": 3628,
+              "start_token_in_segment": 993
+            },
+            {
+              "argument": null,
+              "boundary_is_exact_frozen_candidate_interval": true,
+              "end_char": 9422,
+              "end_token_in_segment": 2352,
+              "expression_span_id": 3,
+              "field_class": "ambiguous",
+              "named_api_role": "unclassified_named_call",
+              "native_language_expression_boundary_proven": false,
+              "resolved_identifier_ids": [
+                27,
+                317
+              ],
+              "rule": "literal_assignment",
+              "source_surface": "code",
+              "start_char": 9364,
+              "start_token_in_segment": 2328
+            },
+            {
+              "argument": null,
+              "boundary_is_exact_frozen_candidate_interval": true,
+              "end_char": 10271,
+              "end_token_in_segment": 2649,
+              "expression_span_id": 4,
+              "field_class": "ambiguous",
+              "named_api_role": "unclassified_named_call",
+              "native_language_expression_boundary_proven": false,
+              "resolved_identifier_ids": [
+                27
+              ],
+              "rule": "literal_assignment",
+              "source_surface": "code",
+              "start_char": 10261,
+              "start_token_in_segment": 2642
+            },
+            {
+              "argument": null,
+              "boundary_is_exact_frozen_candidate_interval": true,
+              "end_char": 12023,
+              "end_token_in_segment": 3040,
+              "expression_span_id": 5,
+              "field_class": "ambiguous",
+              "named_api_role": "unclassified_named_call",
+              "native_language_expression_boundary_proven": false,
+              "resolved_identifier_ids": [],
+              "rule": "literal_assignment",
+              "source_surface": "code",
+              "start_char": 11994,
+              "start_token_in_segment": 3029
+            }
+          ],
+          "candidate_index": 6,
+          "char_offset": 3628,
+          "column": 11,
+          "exact_frozen_add_emission": true,
+          "finding": {
+            "count": 1,
+            "field_class": "ambiguous",
+            "line": 32,
+            "path": "external_assets/ЛК ВикСейл — для Виктора (GPT)/59_Новый дашборд ВикСейл Admin/2_Демо/demo-mock-vip.js",
+            "rule": "secret.v3.expression_scan_limit",
+            "severity": "review"
+          },
+          "finding_index": 0,
+          "line": 32,
+          "offset_unit": "decoded_unicode_codepoint",
+          "previous_candidate_index": 9,
+          "raw_utf8_byte_offset": 4192,
+          "raw_utf8_offset_mapping_exact": true,
+          "scan_loop_origin": {
+            "char_offset": 11992,
+            "column": 54,
+            "context_span_id": 6,
+            "line": 95,
+            "token_index": 3028
+          },
+          "source_sha256": "d261fa23d946823994c879f75d2788a69cfea98668b5508250f58327c0f3bb9d",
+          "source_surface": "code_or_unclassified"
+        },
+        "source_string_values_or_individual_value_hashes_output": false,
+        "token_artifact_pins": {
+          "exact_tokens_002.json": {
+            "name": "external_js19_exact_roles/exact_tokens_002.json",
+            "path": "artifacts/c89b3fd998d44e0f97ef2fb634bb5cff/external_js19_exact_roles/exact_tokens_002.json",
+            "size": 695245,
+            "sha256": "95a89e6f0a88e5fc15d9307355763684e0869993108b6558455d963819e1f8fe"
+          },
+          "exact_tokens_003.json": {
+            "name": "external_js19_exact_roles/exact_tokens_003.json",
+            "path": "artifacts/c89b3fd998d44e0f97ef2fb634bb5cff/external_js19_exact_roles/exact_tokens_003.json",
+            "size": 695095,
+            "sha256": "65f9e5ce9b2a84a0ef6c691fece5458a81686afa7e0a16b6e58dc837971e8d3e"
+          }
+        },
+        "semantic_assessment": "specific_expression_limit_explained_by_complete_native_object",
+        "remaining_limits": [
+          "Именованные вызовы покрыты статически; все динамические sink не доказаны.",
+          "Общие usage/call списки исходного файла ограничены, но полная выборка токенов и литералов конкретного контейнера здесь не усечена."
+        ],
+        "transfer_approved": false,
+        "original_hold_retained": true
+      },
+      "fresh_transfer_full_gates_required": true,
+      "arbitrary_dynamic_credential_absence_claimed": false
+    }
+  },
+  {
+    "repository_path": "external_assets/ЛК ВикСейл — для Виктора (GPT)/59_Новый дашборд ВикСейл Admin/2_Демо/demo-mock-kit.js",
+    "source_path": "C:\\Users\\igor_\\Desktop\\ЛК ВикСейл — для Виктора (GPT)\\59_Новый дашборд ВикСейл Admin\\2_Демо\\demo-mock-kit.js",
+    "size_bytes": 50271,
+    "mtime_ns": "1792325825585631500",
+    "sha256": "ec68efaa8cd28ebde12c9b97bb0fc3f96e208a5c65ef8606241ebcd6d4174259",
+    "git_blob_sha1": "7977acd7993153ebccc6fd5deb406f200bc086e6",
+    "scope_group": "external",
+    "prior_findings": [
+      {
+        "count": 1,
+        "field_class": "ambiguous",
+        "line": 113,
+        "path": "external_assets/ЛК ВикСейл — для Виктора (GPT)/59_Новый дашборд ВикСейл Admin/2_Демо/demo-mock-kit.js",
+        "rule": "secret.v3.expression_scan_limit",
+        "severity": "review"
+      }
+    ],
+    "prior_full_findings_available": true,
+    "prior_held_rules": [
+      "secret.v3.expression_scan_limit"
+    ],
+    "provenance": {
+      "local_manifest_name": "external383_manifest_001.json",
+      "manifest_size_bytes": 353803,
+      "manifest_sha256": "bf977f9d650ae39830b348f834ce0fc0cc5249e5e63223962fb0321596af3b9e",
+      "manifest_git_blob_sha1": "b9e88a54a5440e64d7e4b98f62b8a40bd04fe39c",
+      "remote_job_id_not_in_local_evidence": true
+    },
+    "diagnostic_group": "external_new_js",
+    "previous_candidate_index": 21,
+    "prior_findings_are_fixed_metadata_projection": false,
+    "prior_metadata_job_id": "4d00c62f05c541dca23af752a8737bbe",
+    "probe_requests": [
+      {
+        "kind": "bounded_expression_coverage",
+        "lines": [
+          113
+        ],
+        "finding_indexes": [
+          0
+        ],
+        "facts": [
+          "полный охват выражения и sensitive assignment/call roles",
+          "unknown syntax/budget exhaustion остаются held"
+        ]
+      }
+    ],
+    "selected_finding_indexes": [
+      0
+    ],
+    "historical_metadata_projection": [
+      {
+        "count": 1,
+        "field_class": "ambiguous",
+        "line": 113,
+        "path": "external_assets/ЛК ВикСейл — для Виктора (GPT)/59_Новый дашборд ВикСейл Admin/2_Демо/demo-mock-kit.js",
+        "rule": "secret.v3.expression_scan_limit",
+        "severity": "review"
+      }
+    ],
+    "expected_full_findings": [
+      {
+        "count": 1,
+        "field_class": "ambiguous",
+        "line": 113,
+        "path": "external_assets/ЛК ВикСейл — для Виктора (GPT)/59_Новый дашборд ВикСейл Admin/2_Демо/demo-mock-kit.js",
+        "rule": "secret.v3.expression_scan_limit",
+        "severity": "review"
+      }
+    ],
+    "fresh_full_findings_job_id": "c89b3fd998d44e0f97ef2fb634bb5cff",
+    "source_before_after_verified": true,
+    "export_mode": "byte_identical_original",
+    "export_size_bytes": 50271,
+    "export_sha256": "ec68efaa8cd28ebde12c9b97bb0fc3f96e208a5c65ef8606241ebcd6d4174259",
+    "export_git_blob_sha1": "7977acd7993153ebccc6fd5deb406f200bc086e6",
+    "in_memory_sanitizer_changed_bytes": false,
+    "semantic_decision": {
+      "category": "exact_complete_native_object_expression_limit",
+      "finding_decisions": [
+        {
+          "finding_index": 0,
+          "role": "complete_native_object_over_frozen_expression_budget",
+          "reason_ru": "Единственная находка относится к полному native object, превышающему лимит 512 токенов. Все токены и все строковые литералы этого точного контейнера доступны в прежних metadata; это короткие слова/маркеры, пустые строки либо текст интерфейса. Ни один литерал не имеет URL или sensitive-name формы; sensitive field names внутри контейнера отсутствуют. Причина лимита и реальные границы объекта установлены. Нет необходимости повторно запускать полную диагностику для получения тех же данных. Это объяснение конкретной находки не доказывает отсутствие произвольного динамического поведения."
+        }
+      ],
+      "reason_ru": "Данное решение относится только к одному ambiguous expression_scan_limit по точному пути, SHA-256 и строке. Native object и все его токены/строковые литералы проверены полностью по сохранённым metadata. Имя demo и общие ограниченные usage/call списки не служат основанием допуска. Полный набор исходных находок сохранён; все frozen gates повторяются без allowances; изменение байтов, новая находка или новое metadata удерживает файл."
+    },
+    "semantic_evidence": {
+      "job_id": "521f8867926a4cebbe03301680a337b7",
+      "local_review_sha256": "136980dadd702d4dcdcc0566342299751462e207412c5f01466bda39472a626f",
+      "complete_finding_set": true,
+      "full_findings_preserved": true,
+      "new_global_waivers": 0,
+      "original_complete_scan_job_id": "c89b3fd998d44e0f97ef2fb634bb5cff",
+      "original_full_findings_sha256": "d21b321fd1484a7da6e5fece96470bbf0f4f2be996e3d69d45843148648548bb",
+      "original_js_candidate_index": 11,
+      "container_review": {
+        "original_js_candidate_index": 11,
+        "size_bytes": 50271,
+        "mtime_ns": "1792325825585631500",
+        "sha256": "ec68efaa8cd28ebde12c9b97bb0fc3f96e208a5c65ef8606241ebcd6d4174259",
+        "git_blob_sha1": "7977acd7993153ebccc6fd5deb406f200bc086e6",
+        "original_metadata_sha256": "d21b321fd1484a7da6e5fece96470bbf0f4f2be996e3d69d45843148648548bb",
+        "existing_full_scan_job_id": "c89b3fd998d44e0f97ef2fb634bb5cff",
+        "predicate_job_id": "521f8867926a4cebbe03301680a337b7",
+        "all_annotated_container_tokens_available": true,
+        "container_bounds": {
+          "start": 5056,
+          "end": 6927
+        },
+        "container_kind_counts": {
+          "symbol": 1077,
+          "identifier": 707,
+          "string": 52,
+          "number": 35
+        },
+        "string_role_counts": {
+          "short_ascii_word": 44,
+          "space": 2,
+          "cyrillic_text": 6
+        },
+        "string_metadata_reviews": [
+          {
+            "token_index": 5066,
+            "role": "short_ascii_word",
+            "shape": {
+              "ascii_letters": 3,
+              "chars": 3,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 0,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 0,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 3,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 5099,
+            "role": "short_ascii_word",
+            "shape": {
+              "ascii_letters": 6,
+              "chars": 6,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 0,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 0,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 6,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 5107,
+            "role": "short_ascii_word",
+            "shape": {
+              "ascii_letters": 10,
+              "chars": 10,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 0,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 0,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 10,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 5117,
+            "role": "short_ascii_word",
+            "shape": {
+              "ascii_letters": 5,
+              "chars": 5,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 0,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 0,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 5,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 5125,
+            "role": "short_ascii_word",
+            "shape": {
+              "ascii_letters": 4,
+              "chars": 4,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 0,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 0,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 4,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 5164,
+            "role": "short_ascii_word",
+            "shape": {
+              "ascii_letters": 3,
+              "chars": 3,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 0,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 0,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 3,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 5166,
+            "role": "short_ascii_word",
+            "shape": {
+              "ascii_letters": 5,
+              "chars": 5,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 0,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 0,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 5,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 5213,
+            "role": "short_ascii_word",
+            "shape": {
+              "ascii_letters": 8,
+              "chars": 8,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 0,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 0,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 8,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 5236,
+            "role": "short_ascii_word",
+            "shape": {
+              "ascii_letters": 5,
+              "chars": 5,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 0,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 0,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 5,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 5303,
+            "role": "short_ascii_word",
+            "shape": {
+              "ascii_letters": 7,
+              "chars": 7,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 0,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 0,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 7,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 5326,
+            "role": "short_ascii_word",
+            "shape": {
+              "ascii_letters": 10,
+              "chars": 10,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 0,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 0,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 10,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 5350,
+            "role": "short_ascii_word",
+            "shape": {
+              "ascii_letters": 5,
+              "chars": 5,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 0,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 0,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 5,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 5374,
+            "role": "short_ascii_word",
+            "shape": {
+              "ascii_letters": 2,
+              "chars": 2,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 0,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 0,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 2,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 5509,
+            "role": "short_ascii_word",
+            "shape": {
+              "ascii_letters": 7,
+              "chars": 7,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 0,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 0,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 7,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 5523,
+            "role": "short_ascii_word",
+            "shape": {
+              "ascii_letters": 10,
+              "chars": 10,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 0,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 0,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 10,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 5533,
+            "role": "short_ascii_word",
+            "shape": {
+              "ascii_letters": 3,
+              "chars": 3,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 0,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 0,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 3,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 5539,
+            "role": "short_ascii_word",
+            "shape": {
+              "ascii_letters": 10,
+              "chars": 10,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 0,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 0,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 10,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 5557,
+            "role": "space",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 1,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 0,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 0,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 1,
+              "shape_truncated": false,
+              "spaces": 1,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 5559,
+            "role": "short_ascii_word",
+            "shape": {
+              "ascii_letters": 1,
+              "chars": 1,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 0,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 0,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 1,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 5572,
+            "role": "short_ascii_word",
+            "shape": {
+              "ascii_letters": 3,
+              "chars": 3,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 0,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 0,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 3,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 5653,
+            "role": "short_ascii_word",
+            "shape": {
+              "ascii_letters": 4,
+              "chars": 4,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 0,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 0,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 4,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 5665,
+            "role": "short_ascii_word",
+            "shape": {
+              "ascii_letters": 7,
+              "chars": 7,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 0,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 0,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 7,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 5667,
+            "role": "short_ascii_word",
+            "shape": {
+              "ascii_letters": 5,
+              "chars": 5,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 0,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 0,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 5,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 5790,
+            "role": "short_ascii_word",
+            "shape": {
+              "ascii_letters": 4,
+              "chars": 4,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 0,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 0,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 4,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 5804,
+            "role": "short_ascii_word",
+            "shape": {
+              "ascii_letters": 10,
+              "chars": 10,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 0,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 0,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 10,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 5976,
+            "role": "short_ascii_word",
+            "shape": {
+              "ascii_letters": 5,
+              "chars": 5,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 0,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 0,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 5,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 6040,
+            "role": "short_ascii_word",
+            "shape": {
+              "ascii_letters": 6,
+              "chars": 6,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 0,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 0,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 6,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 6105,
+            "role": "short_ascii_word",
+            "shape": {
+              "ascii_letters": 2,
+              "chars": 2,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 0,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 0,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 2,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 6152,
+            "role": "short_ascii_word",
+            "shape": {
+              "ascii_letters": 2,
+              "chars": 2,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 0,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 0,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 2,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 6238,
+            "role": "short_ascii_word",
+            "shape": {
+              "ascii_letters": 6,
+              "chars": 6,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 0,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 0,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 6,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": true,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 6261,
+            "role": "short_ascii_word",
+            "shape": {
+              "ascii_letters": 6,
+              "chars": 6,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 0,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 0,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 6,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 6291,
+            "role": "short_ascii_word",
+            "shape": {
+              "ascii_letters": 5,
+              "chars": 5,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 0,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 0,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 5,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 6309,
+            "role": "space",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 1,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 0,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 0,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 1,
+              "shape_truncated": false,
+              "spaces": 1,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 6311,
+            "role": "short_ascii_word",
+            "shape": {
+              "ascii_letters": 1,
+              "chars": 1,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 0,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 0,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 1,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 6359,
+            "role": "short_ascii_word",
+            "shape": {
+              "ascii_letters": 9,
+              "chars": 9,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 0,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 0,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 9,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 6382,
+            "role": "short_ascii_word",
+            "shape": {
+              "ascii_letters": 9,
+              "chars": 9,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 0,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 0,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 9,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 6405,
+            "role": "short_ascii_word",
+            "shape": {
+              "ascii_letters": 5,
+              "chars": 5,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 0,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 0,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 5,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 6432,
+            "role": "short_ascii_word",
+            "shape": {
+              "ascii_letters": 5,
+              "chars": 5,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 0,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 0,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 5,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 6491,
+            "role": "short_ascii_word",
+            "shape": {
+              "ascii_letters": 2,
+              "chars": 2,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 0,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 0,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 2,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 6517,
+            "role": "short_ascii_word",
+            "shape": {
+              "ascii_letters": 5,
+              "chars": 5,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 0,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 0,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 5,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 6607,
+            "role": "short_ascii_word",
+            "shape": {
+              "ascii_letters": 6,
+              "chars": 6,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 0,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 0,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 6,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 6637,
+            "role": "short_ascii_word",
+            "shape": {
+              "ascii_letters": 5,
+              "chars": 5,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 0,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 0,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 5,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 6647,
+            "role": "short_ascii_word",
+            "shape": {
+              "ascii_letters": 5,
+              "chars": 5,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 0,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 0,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 5,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 6730,
+            "role": "short_ascii_word",
+            "shape": {
+              "ascii_letters": 6,
+              "chars": 6,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 0,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 0,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 6,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 6763,
+            "role": "short_ascii_word",
+            "shape": {
+              "ascii_letters": 2,
+              "chars": 2,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 0,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 0,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 2,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 6809,
+            "role": "short_ascii_word",
+            "shape": {
+              "ascii_letters": 5,
+              "chars": 5,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 0,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 0,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 5,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 6812,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 6,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 6,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 6,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 6,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 6814,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 15,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 14,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 14,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 15,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 6861,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 6,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 6,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 6,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 6,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 6884,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 15,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 14,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 14,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 15,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 6904,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 6,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 6,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 6,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 6,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          },
+          {
+            "token_index": 6906,
+            "role": "cyrillic_text",
+            "shape": {
+              "ascii_letters": 0,
+              "chars": 15,
+              "contains_literal_escape": false,
+              "cyrillic_letters": 14,
+              "digits": 0,
+              "line_breaks": 0,
+              "name_like_sensitive_class": null,
+              "non_ascii_letters": 14,
+              "recognized_placeholder": false,
+              "relative_path_shape": false,
+              "shape_sample_chars": 15,
+              "shape_truncated": false,
+              "spaces": 0,
+              "sql_statement_shape": false,
+              "url_shape": false
+            },
+            "token_metadata_values_output": false
+          }
+        ],
+        "sensitive_field_count": 0,
+        "named_calls": {
+          "count": 124,
+          "fixed_role_counts": {
+            "clock_now": 2,
+            "date_constructor": 2,
+            "sequence_filter": 28,
+            "sequence_for_each": 2,
+            "string_replace": 2,
+            "unclassified_call": 88
+          },
+          "named_network_sink_count": 0,
+          "all_runtime_sinks_proven": false
+        },
+        "exact_native_boundary": {
+          "balanced_container_at_anchor": true,
+          "container_symbol": "{",
+          "token_start": 5056,
+          "token_end": 6927,
+          "token_count": 1871,
+          "complete_aggregate_counts": true,
+          "kind_counts": {
+            "symbol": 1077,
+            "identifier": 707,
+            "string": 52,
+            "number": 35
+          },
+          "literal_public_role_counts": {
+            "unclassified_literal": 52
+          },
+          "sensitive_field_count": 0,
+          "sensitive_fields_truncated": false,
+          "sensitive_fields": [],
+          "named_calls": {
+            "count": 124,
+            "fixed_role_counts": {
+              "clock_now": 2,
+              "date_constructor": 2,
+              "sequence_filter": 28,
+              "sequence_for_each": 2,
+              "string_replace": 2,
+              "unclassified_call": 88
+            },
+            "named_network_sink_count": 0,
+            "all_runtime_sinks_proven": false
+          },
+          "credential_absence_or_runtime_flow_proven": false
+        },
+        "exact_original_emission": {
+          "anchor_context_span_id": 1,
+          "anchor_kind": "symbol",
+          "anchor_token_index": 5056,
+          "candidate_ancestry": [
+            {
+              "argument": null,
+              "boundary_is_exact_frozen_candidate_interval": true,
+              "end_char": 24469,
+              "end_token_in_segment": 6927,
+              "expression_span_id": 2,
+              "field_class": "ambiguous",
+              "named_api_role": "unclassified_named_call",
+              "native_language_expression_boundary_proven": false,
+              "resolved_identifier_ids": [
+                413,
+                244,
+                397,
+                243
+              ],
+              "rule": "literal_assignment",
+              "source_surface": "code",
+              "start_char": 18979,
+              "start_token_in_segment": 5056
+            },
+            {
+              "argument": null,
+              "boundary_is_exact_frozen_candidate_interval": true,
+              "end_char": 39630,
+              "end_token_in_segment": 11128,
+              "expression_span_id": 3,
+              "field_class": "ambiguous",
+              "named_api_role": "unclassified_named_call",
+              "native_language_expression_boundary_proven": false,
+              "resolved_identifier_ids": [
+                413,
+                244,
+                397
+              ],
+              "rule": "literal_assignment",
+              "source_surface": "code",
+              "start_char": 39603,
+              "start_token_in_segment": 11112
+            },
+            {
+              "argument": null,
+              "boundary_is_exact_frozen_candidate_interval": true,
+              "end_char": 39668,
+              "end_token_in_segment": 11145,
+              "expression_span_id": 4,
+              "field_class": "ambiguous",
+              "named_api_role": "unclassified_named_call",
+              "native_language_expression_boundary_proven": false,
+              "resolved_identifier_ids": [
+                413,
+                244
+              ],
+              "rule": "literal_assignment",
+              "source_surface": "code",
+              "start_char": 39647,
+              "start_token_in_segment": 11135
+            },
+            {
+              "argument": null,
+              "boundary_is_exact_frozen_candidate_interval": true,
+              "end_char": 25288,
+              "end_token_in_segment": 7215,
+              "expression_span_id": 5,
+              "field_class": "ambiguous",
+              "named_api_role": "unclassified_named_call",
+              "native_language_expression_boundary_proven": false,
+              "resolved_identifier_ids": [
+                413
+              ],
+              "rule": "literal_assignment",
+              "source_surface": "code",
+              "start_char": 24621,
+              "start_token_in_segment": 6982
+            },
+            {
+              "argument": null,
+              "boundary_is_exact_frozen_candidate_interval": true,
+              "end_char": 42279,
+              "end_token_in_segment": 12132,
+              "expression_span_id": 6,
+              "field_class": "ambiguous",
+              "named_api_role": "unclassified_named_call",
+              "native_language_expression_boundary_proven": false,
+              "resolved_identifier_ids": [],
+              "rule": "literal_assignment",
+              "source_surface": "code",
+              "start_char": 42214,
+              "start_token_in_segment": 12104
+            }
+          ],
+          "candidate_index": 11,
+          "char_offset": 18979,
+          "column": 11,
+          "exact_frozen_add_emission": true,
+          "finding": {
+            "count": 1,
+            "field_class": "ambiguous",
+            "line": 113,
+            "path": "external_assets/ЛК ВикСейл — для Виктора (GPT)/59_Новый дашборд ВикСейл Admin/2_Демо/demo-mock-kit.js",
+            "rule": "secret.v3.expression_scan_limit",
+            "severity": "review"
+          },
+          "finding_index": 0,
+          "line": 113,
+          "offset_unit": "decoded_unicode_codepoint",
+          "previous_candidate_index": 21,
+          "raw_utf8_byte_offset": 23625,
+          "raw_utf8_offset_mapping_exact": true,
+          "scan_loop_origin": {
+            "char_offset": 42212,
+            "column": 37,
+            "context_span_id": 7,
+            "line": 275,
+            "token_index": 12103
+          },
+          "source_sha256": "ec68efaa8cd28ebde12c9b97bb0fc3f96e208a5c65ef8606241ebcd6d4174259",
+          "source_surface": "code_or_unclassified"
+        },
+        "source_string_values_or_individual_value_hashes_output": false,
+        "token_artifact_pins": {
+          "exact_tokens_011.json": {
+            "name": "external_js19_exact_roles/exact_tokens_011.json",
+            "path": "artifacts/c89b3fd998d44e0f97ef2fb634bb5cff/external_js19_exact_roles/exact_tokens_011.json",
+            "size": 695198,
+            "sha256": "52943628109d88e1ebe39592336e80d463f4c83eee8e604a472fce6976bf3da0"
+          },
+          "exact_tokens_012.json": {
+            "name": "external_js19_exact_roles/exact_tokens_012.json",
+            "path": "artifacts/c89b3fd998d44e0f97ef2fb634bb5cff/external_js19_exact_roles/exact_tokens_012.json",
+            "size": 695044,
+            "sha256": "138b6f431ca875d2dd4a99d5525afcf420a1c304398f099aa09fb78b1c5be1e1"
+          }
+        },
+        "semantic_assessment": "specific_expression_limit_explained_by_complete_native_object",
+        "remaining_limits": [
+          "Именованные вызовы покрыты статически; все динамические sink не доказаны.",
+          "Общие usage/call списки исходного файла ограничены, но полная выборка токенов и литералов конкретного контейнера здесь не усечена."
+        ],
+        "transfer_approved": false,
+        "original_hold_retained": true
+      },
+      "fresh_transfer_full_gates_required": true,
+      "arbitrary_dynamic_credential_absence_claimed": false
+    }
+  },
+  {
+    "repository_path": "external_assets/ЛК ВикСейл — для Виктора (GPT)/47_Регистрация — промокод друга и «Бизнес»/2_Демо/Демо_Админка_Вход_и_регистрация.html",
+    "source_path": "C:\\Users\\igor_\\Desktop\\ЛК ВикСейл — для Виктора (GPT)\\47_Регистрация — промокод друга и «Бизнес»\\2_Демо\\Демо_Админка_Вход_и_регистрация.html",
+    "size_bytes": 216308,
+    "mtime_ns": "1792345763089455600",
+    "sha256": "d22a71db4abe96c26ff40afbb34179b9f885545bb6103afdbde4dab3dfbe828e",
+    "git_blob_sha1": "547db212abd92c274e6421d663889a8899cd0919",
+    "scope_group": "external",
+    "prior_findings": [
+      {
+        "count": 1,
+        "field_class": "ambiguous",
+        "line": 36,
+        "literal_assignment_resolved": true,
+        "literal_length": 21,
+        "literal_values_omitted": true,
+        "path": "external_assets/ЛК ВикСейл — для Виктора (GPT)/47_Регистрация — промокод друга и «Бизнес»/2_Демо/Демо_Админка_Вход_и_регистрация.html",
+        "rule": "secret.v3.literal_assignment",
+        "severity": "review"
+      }
+    ],
+    "prior_full_findings_available": true,
+    "prior_held_rules": [
+      "secret.v3.literal_assignment"
+    ],
+    "provenance": {
+      "local_manifest_name": "external383_manifest_001.json",
+      "manifest_size_bytes": 353803,
+      "manifest_sha256": "bf977f9d650ae39830b348f834ce0fc0cc5249e5e63223962fb0321596af3b9e",
+      "manifest_git_blob_sha1": "b9e88a54a5440e64d7e4b98f62b8a40bd04fe39c",
+      "remote_job_id_not_in_local_evidence": true
+    },
+    "diagnostic_group": "external_new_html",
+    "previous_candidate_index": 18,
+    "prior_findings_are_fixed_metadata_projection": false,
+    "prior_metadata_job_id": "8d15762aecfe4a4aad3a1f3f0aa0ccea",
+    "selected_finding_indexes": [
+      0
+    ],
+    "probe_requests": [
+      {
+        "kind": "exact_frozen_add_ancestry_and_native_html_owner",
+        "finding_indexes": [
+          0
+        ]
+      }
+    ],
+    "evidence": {
+      "prior_metadata_job_id": "8d15762aecfe4a4aad3a1f3f0aa0ccea",
+      "file_metadata": {
+        "name": "uncovered_code_metadata/file_metadata_018.json",
+        "path": "artifacts/8d15762aecfe4a4aad3a1f3f0aa0ccea/uncovered_code_metadata/file_metadata_018.json",
+        "size": 1336,
+        "sha256": "7244a06a19d57f9ebcb6940c4b2419e4f3b86cfd7d7954eeae68270c5e76bf41"
+      },
+      "findings": {
+        "name": "uncovered_code_metadata/findings_018.json",
+        "path": "artifacts/8d15762aecfe4a4aad3a1f3f0aa0ccea/uncovered_code_metadata/findings_018.json",
+        "size": 462,
+        "sha256": "f732524733caf0604c0a4d08a193b07d6a49fb8525db8e3aa73bd00885a3b277"
+      },
+      "mapping": {
+        "name": "uncovered_code_metadata/finding_context_mapping_018.json",
+        "path": "artifacts/8d15762aecfe4a4aad3a1f3f0aa0ccea/uncovered_code_metadata/finding_context_mapping_018.json",
+        "size": 174,
+        "sha256": "38303d7dd3eb315d97f31288efc23ee30abfdd2007e3bff786639d8338d77cd7"
+      },
+      "authorized_input_git_blob": "417b07ca77c029764c4cea1ec7ae278e2be4c501"
+    },
+    "historical_metadata_projection": [
+      {
+        "count": 1,
+        "field_class": "ambiguous",
+        "line": 36,
+        "literal_assignment_resolved": true,
+        "literal_length": 21,
+        "literal_values_omitted": true,
+        "path": "external_assets/ЛК ВикСейл — для Виктора (GPT)/47_Регистрация — промокод друга и «Бизнес»/2_Демо/Демо_Админка_Вход_и_регистрация.html",
+        "rule": "secret.v3.literal_assignment",
+        "severity": "review"
+      }
+    ],
+    "expected_full_findings": [
+      {
+        "count": 1,
+        "field_class": "ambiguous",
+        "line": 36,
+        "literal_assignment_resolved": true,
+        "literal_length": 21,
+        "literal_values_omitted": true,
+        "path": "external_assets/ЛК ВикСейл — для Виктора (GPT)/47_Регистрация — промокод друга и «Бизнес»/2_Демо/Демо_Админка_Вход_и_регистрация.html",
+        "rule": "secret.v3.literal_assignment",
+        "severity": "review"
+      }
+    ],
+    "fresh_full_findings_job_id": "515f29dbc8204152b27a118b2fa09213",
+    "source_before_after_verified": true,
+    "export_mode": "byte_identical_original",
+    "export_size_bytes": 216308,
+    "export_sha256": "d22a71db4abe96c26ff40afbb34179b9f885545bb6103afdbde4dab3dfbe828e",
+    "export_git_blob_sha1": "547db212abd92c274e6421d663889a8899cd0919",
+    "in_memory_sanitizer_changed_bytes": false,
+    "semantic_decision": {
+      "category": "exact_direct_localstorage_remove_identifier_key",
+      "reason_ru": "Единственная находка относится к строковому первому аргументу localStorage.removeItem в native script body. Аргумент состоит только из этого литерала; он обозначает имя удаляемого ключа хранилища, а не сохранённое значение или credential. Для этого прямого использования промежуточный binding не требуется. Решение ограничено точным путём, SHA-256, строкой36, offset и полным finding. Все frozen gates повторяются без allowances; исходные байты сохраняются, новая находка или изменение metadata удерживает файл.",
+      "finding_decisions": [
+        {
+          "finding_index": 0,
+          "role": "direct_localstorage_remove_key",
+          "reason_ru": "Единственная находка относится к строковому первому аргументу localStorage.removeItem в native script body. Аргумент состоит только из этого литерала; он обозначает имя удаляемого ключа хранилища, а не сохранённое значение или credential. Для этого прямого использования промежуточный binding не требуется. Решение ограничено точным путём, SHA-256, строкой36, offset и полным finding. Все frozen gates повторяются без allowances; исходные байты сохраняются, новая находка или изменение metadata удерживает файл."
+        }
+      ]
+    },
+    "semantic_evidence": {
+      "job_id": "521f8867926a4cebbe03301680a337b7",
+      "original_html_candidate_index": 17,
+      "original_complete_scan_job_id": "515f29dbc8204152b27a118b2fa09213",
+      "original_full_findings_sha256": "db3bff44ac2a481c6d9c5cc9fca9b0f3772a93e0a097b7a6874dc7694e17a5fd",
+      "original_file_metadata_pin": {
+        "name": "external_html21_exact_roles/file_metadata_016.json",
+        "path": "artifacts/515f29dbc8204152b27a118b2fa09213/external_html21_exact_roles/file_metadata_016.json",
+        "size": 1342,
+        "sha256": "acf461c987f3687af7212c0b3e4d3b12dc09e3b0465ba7e9dd770dfec6e8aa57"
+      },
+      "exact_emissions_pin": {
+        "name": "external_html21_exact_roles/exact_emissions_001.json",
+        "path": "artifacts/515f29dbc8204152b27a118b2fa09213/external_html21_exact_roles/exact_emissions_001.json",
+        "size": 366930,
+        "sha256": "8f4e8d343d77802b256fdc9079ea0006d83611dbba7604a95d9dc3650020cb82"
+      },
+      "exact_original_emission": {
+        "anchor_context_span_id": 1,
+        "anchor_kind": "string",
+        "anchor_token_index": 4374,
+        "candidate_ancestry": [
+          {
+            "argument": null,
+            "boundary_is_exact_frozen_candidate_interval": true,
+            "end_char": 97556,
+            "end_token_in_segment": 4389,
+            "expression_span_id": 2,
+            "field_class": "ambiguous",
+            "named_api_role": "unclassified_named_call",
+            "native_language_expression_boundary_proven": false,
+            "resolved_identifier_ids": [
+              1297,
+              20,
+              27,
+              492
+            ],
+            "rule": "literal_assignment",
+            "source_surface": "code",
+            "start_char": 97464,
+            "start_token_in_segment": 4364
+          },
+          {
+            "argument": null,
+            "boundary_is_exact_frozen_candidate_interval": true,
+            "end_char": 97561,
+            "end_token_in_segment": 4394,
+            "expression_span_id": 3,
+            "field_class": "ambiguous",
+            "named_api_role": "unclassified_named_call",
+            "native_language_expression_boundary_proven": false,
+            "resolved_identifier_ids": [
+              1297,
+              20,
+              27
+            ],
+            "rule": "literal_assignment",
+            "source_surface": "code",
+            "start_char": 96868,
+            "start_token_in_segment": 4207
+          },
+          {
+            "argument": null,
+            "boundary_is_exact_frozen_candidate_interval": true,
+            "end_char": 459,
+            "end_token_in_segment": 113,
+            "expression_span_id": 4,
+            "field_class": "ambiguous",
+            "named_api_role": "unclassified_named_call",
+            "native_language_expression_boundary_proven": false,
+            "resolved_identifier_ids": [
+              1297,
+              20
+            ],
+            "rule": "literal_assignment",
+            "source_surface": "code",
+            "start_char": 315,
+            "start_token_in_segment": 64
+          },
+          {
+            "argument": null,
+            "boundary_is_exact_frozen_candidate_interval": true,
+            "end_char": 147448,
+            "end_token_in_segment": 15664,
+            "expression_span_id": 5,
+            "field_class": "ambiguous",
+            "named_api_role": "unclassified_named_call",
+            "native_language_expression_boundary_proven": false,
+            "resolved_identifier_ids": [
+              1297
+            ],
+            "rule": "literal_assignment",
+            "source_surface": "code",
+            "start_char": 147414,
+            "start_token_in_segment": 15651
+          },
+          {
+            "argument": null,
+            "boundary_is_exact_frozen_candidate_interval": true,
+            "end_char": 107139,
+            "end_token_in_segment": 6173,
+            "expression_span_id": 6,
+            "field_class": "ambiguous",
+            "named_api_role": "unclassified_named_call",
+            "native_language_expression_boundary_proven": false,
+            "resolved_identifier_ids": [],
+            "rule": "literal_assignment",
+            "source_surface": "code",
+            "start_char": 107133,
+            "start_token_in_segment": 6170
+          }
+        ],
+        "candidate_index": 17,
+        "char_offset": 97503,
+        "column": 387,
+        "exact_frozen_add_emission": true,
+        "finding": {
+          "count": 1,
+          "field_class": "ambiguous",
+          "line": 36,
+          "literal_assignment_resolved": true,
+          "literal_length": 21,
+          "literal_values_omitted": true,
+          "path": "external_assets/ЛК ВикСейл — для Виктора (GPT)/47_Регистрация — промокод друга и «Бизнес»/2_Демо/Демо_Админка_Вход_и_регистрация.html",
+          "rule": "secret.v3.literal_assignment",
+          "severity": "review"
+        },
+        "finding_index": 0,
+        "line": 36,
+        "offset_unit": "decoded_unicode_codepoint",
+        "previous_candidate_index": 18,
+        "raw_utf8_byte_offset": 99054,
+        "raw_utf8_offset_mapping_exact": true,
+        "scan_loop_origin": {
+          "char_offset": 107132,
+          "column": 169,
+          "context_span_id": 7,
+          "line": 95,
+          "token_index": 6169
+        },
+        "source_sha256": "d22a71db4abe96c26ff40afbb34179b9f885545bb6103afdbde4dab3dfbe828e",
+        "source_surface": "code_or_unclassified"
+      },
+      "predicate_fact": {
+        "candidate_index": 31,
+        "original_group": "html",
+        "original_candidate_index": 17,
+        "source_sha256": "d22a71db4abe96c26ff40afbb34179b9f885545bb6103afdbde4dab3dfbe828e",
+        "finding_index": 0,
+        "rule": "secret.v3.literal_assignment",
+        "line": 36,
+        "char_offset": 97503,
+        "all_original_holds_retained": true,
+        "automatic_allowance_created": false,
+        "owner_kind": "html_script_token",
+        "native_region_start": 97125,
+        "native_region_end": 97562,
+        "native_token_index": 116,
+        "anchor": {
+          "token_index": 116,
+          "char_start": 378,
+          "char_end": 401,
+          "kind": "string",
+          "function_scope": 4,
+          "literal_facts": {
+            "chars": 21,
+            "empty": false,
+            "fixed_public_literal_role": null,
+            "standard_mime_role": null,
+            "all_mask_characters": false,
+            "mask_character_count": 0,
+            "all_decimal_digits": false,
+            "all_one_repeated_digit": false,
+            "fixed_ascending_digit_sequence": false,
+            "identifier_key_grammar": true,
+            "css_single_selector_grammar": false,
+            "css_identifier_list_grammar": true,
+            "recognized_frozen_placeholder": false,
+            "explicit_fixture_marker_classes": [
+              "demo"
+            ],
+            "fixture_marker_alone_is_not_clearance": true,
+            "values_output": false,
+            "value_hashes_output": false,
+            "url_structure": {
+              "available": true,
+              "reference_kind": "relative_reference",
+              "scheme_class": "none",
+              "authority_present": false,
+              "userinfo_present": false,
+              "query_pair_count": 0,
+              "fragment_present": false,
+              "credential_query_fields": [],
+              "url_or_query_values_output": false
+            }
+          }
+        },
+        "anchor_context": {
+          "token_start": 106,
+          "token_end": 127,
+          "tokens": [
+            {
+              "token_index": 106,
+              "char_start": 339,
+              "char_end": 347,
+              "kind": "identifier",
+              "function_scope": 4,
+              "identifier_id": 1,
+              "fixed_public_role": null,
+              "keyword": "function"
+            },
+            {
+              "token_index": 107,
+              "char_start": 347,
+              "char_end": 348,
+              "kind": "symbol",
+              "function_scope": 4,
+              "symbol": "("
+            },
+            {
+              "token_index": 108,
+              "char_start": 348,
+              "char_end": 349,
+              "kind": "symbol",
+              "function_scope": 4,
+              "symbol": ")"
+            },
+            {
+              "token_index": 109,
+              "char_start": 349,
+              "char_end": 350,
+              "kind": "symbol",
+              "function_scope": 4,
+              "symbol": "{"
+            },
+            {
+              "token_index": 110,
+              "char_start": 350,
+              "char_end": 353,
+              "kind": "identifier",
+              "function_scope": 4,
+              "identifier_id": 21,
+              "fixed_public_role": null,
+              "keyword": "try"
+            },
+            {
+              "token_index": 111,
+              "char_start": 353,
+              "char_end": 354,
+              "kind": "symbol",
+              "function_scope": 4,
+              "symbol": "{"
+            },
+            {
+              "token_index": 112,
+              "char_start": 354,
+              "char_end": 366,
+              "kind": "identifier",
+              "function_scope": 4,
+              "identifier_id": 22,
+              "fixed_public_role": "local_storage"
+            },
+            {
+              "token_index": 113,
+              "char_start": 366,
+              "char_end": 367,
+              "kind": "symbol",
+              "function_scope": 4,
+              "symbol": "."
+            },
+            {
+              "token_index": 114,
+              "char_start": 367,
+              "char_end": 377,
+              "kind": "identifier",
+              "function_scope": 4,
+              "identifier_id": 23,
+              "fixed_public_role": "storage_remove"
+            },
+            {
+              "token_index": 115,
+              "char_start": 377,
+              "char_end": 378,
+              "kind": "symbol",
+              "function_scope": 4,
+              "symbol": "("
+            },
+            {
+              "token_index": 116,
+              "char_start": 378,
+              "char_end": 401,
+              "kind": "string",
+              "function_scope": 4,
+              "literal_facts": {
+                "chars": 21,
+                "empty": false,
+                "fixed_public_literal_role": null,
+                "standard_mime_role": null,
+                "all_mask_characters": false,
+                "mask_character_count": 0,
+                "all_decimal_digits": false,
+                "all_one_repeated_digit": false,
+                "fixed_ascending_digit_sequence": false,
+                "identifier_key_grammar": true,
+                "css_single_selector_grammar": false,
+                "css_identifier_list_grammar": true,
+                "recognized_frozen_placeholder": false,
+                "explicit_fixture_marker_classes": [
+                  "demo"
+                ],
+                "fixture_marker_alone_is_not_clearance": true,
+                "values_output": false,
+                "value_hashes_output": false,
+                "url_structure": {
+                  "available": true,
+                  "reference_kind": "relative_reference",
+                  "scheme_class": "none",
+                  "authority_present": false,
+                  "userinfo_present": false,
+                  "query_pair_count": 0,
+                  "fragment_present": false,
+                  "credential_query_fields": [],
+                  "url_or_query_values_output": false
+                }
+              }
+            },
+            {
+              "token_index": 117,
+              "char_start": 401,
+              "char_end": 402,
+              "kind": "symbol",
+              "function_scope": 4,
+              "symbol": ")"
+            },
+            {
+              "token_index": 118,
+              "char_start": 402,
+              "char_end": 403,
+              "kind": "symbol",
+              "function_scope": 4,
+              "symbol": "}"
+            },
+            {
+              "token_index": 119,
+              "char_start": 403,
+              "char_end": 408,
+              "kind": "identifier",
+              "function_scope": 4,
+              "identifier_id": 24,
+              "fixed_public_role": null,
+              "keyword": "catch"
+            },
+            {
+              "token_index": 120,
+              "char_start": 408,
+              "char_end": 409,
+              "kind": "symbol",
+              "function_scope": 4,
+              "symbol": "("
+            },
+            {
+              "token_index": 121,
+              "char_start": 409,
+              "char_end": 410,
+              "kind": "identifier",
+              "function_scope": 4,
+              "identifier_id": 25,
+              "fixed_public_role": null
+            },
+            {
+              "token_index": 122,
+              "char_start": 410,
+              "char_end": 411,
+              "kind": "symbol",
+              "function_scope": 4,
+              "symbol": ")"
+            },
+            {
+              "token_index": 123,
+              "char_start": 411,
+              "char_end": 412,
+              "kind": "symbol",
+              "function_scope": 4,
+              "symbol": "{"
+            },
+            {
+              "token_index": 124,
+              "char_start": 412,
+              "char_end": 413,
+              "kind": "symbol",
+              "function_scope": 4,
+              "symbol": "}"
+            },
+            {
+              "token_index": 125,
+              "char_start": 413,
+              "char_end": 421,
+              "kind": "identifier",
+              "function_scope": 4,
+              "identifier_id": 4,
+              "fixed_public_role": "location"
+            },
+            {
+              "token_index": 126,
+              "char_start": 421,
+              "char_end": 422,
+              "kind": "symbol",
+              "function_scope": 4,
+              "symbol": "."
+            }
+          ]
+        },
+        "direct_argument_role": {
+          "callee_token_index": 114,
+          "callee_identifier_id": 23,
+          "fixed_api_role": "storage_remove",
+          "receiver_public_role": "local_storage",
+          "argument_index": 0,
+          "argument_token_count": 1,
+          "argument_is_this_token_only": true,
+          "runtime_binding_or_transitive_flow_proven": false
+        },
+        "direct_binding_uses": null,
+        "native_boundary": {
+          "balanced_container_at_anchor": false
+        },
+        "lexical_error_codes": [],
+        "source_or_value_output": false
+      },
+      "predicate_part_pins": {
+        "file_metadata_001.json": {
+          "name": "file_metadata_001.json",
+          "size_bytes": 37868,
+          "sha256": "16a32cdca9552c95728631320b8b593fd3ec9269c50d35d202d56cd05595601f"
+        },
+        "predicate_facts_001.json": {
+          "name": "predicate_facts_001.json",
+          "size_bytes": 685986,
+          "sha256": "764929a8e4f0d22cc10c59dcb7a3aafc7c0971b1d0d594948eb4430db4c48193"
+        },
+        "predicate_facts_002.json": {
+          "name": "predicate_facts_002.json",
+          "size_bytes": 568272,
+          "sha256": "690b092ae548acf672f8a41841fb5a021710bf6638c0500f0be13d795658d877"
+        }
+      },
+      "full_findings_preserved": true,
+      "complete_finding_set": true,
+      "new_global_waivers": 0,
+      "html_job_overall_failed_for_other_candidates": true,
+      "selected_file_original_scan_completed": true,
+      "fresh_transfer_full_gates_required": true
+    }
+  }
+]
