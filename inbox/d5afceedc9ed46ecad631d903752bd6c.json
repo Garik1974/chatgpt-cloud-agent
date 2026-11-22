@@ -1,0 +1,53 @@
+{
+  "schema": "chat-cloud-job/v2",
+  "job_id": "d5afceedc9ed46ecad631d903752bd6c",
+  "stream_id": "main",
+  "operation": "python",
+  "filename": "getter_archive_review.py",
+  "timeout_seconds": 900,
+  "input_files": [
+    {
+      "name": "getter_followup_driver.py",
+      "path": "uploads/d5afceedc9ed46ecad631d903752bd6c/getter_followup_driver.py",
+      "size": 28176,
+      "sha256": "cbedb39769ba23143c2a8c244269a9511e069966590963bdfda8d5b87617f2dc"
+    },
+    {
+      "name": "getter_followup_records.json",
+      "path": "uploads/d5afceedc9ed46ecad631d903752bd6c/getter_followup_records.json",
+      "size": 161196,
+      "sha256": "3e0826685c44e60c1ec9c481e801a531fc28f9c52ff8591e23012c4b638fddf7"
+    },
+    {
+      "name": "getter_followup_spec.json",
+      "path": "uploads/d5afceedc9ed46ecad631d903752bd6c/getter_followup_spec.json",
+      "size": 32041,
+      "sha256": "74dba6bdad450b6191b297a9bae5aa81952d35771af654894a97ff07ee343ba8"
+    },
+    {
+      "name": "php_getter_metadata_probe.py",
+      "path": "uploads/d5afceedc9ed46ecad631d903752bd6c/php_getter_metadata_probe.py",
+      "size": 23377,
+      "sha256": "0bbc9289f13ee8623121b8ac5968de335452b0edf3279cab19f2448e853a0715"
+    },
+    {
+      "name": "scan_secrets_v3.py",
+      "path": "uploads/d5afceedc9ed46ecad631d903752bd6c/scan_secrets_v3.py",
+      "size": 35226,
+      "sha256": "b09d13d01359a238cb9552d3faf673763059229d1b8712e70bd5a64b1f5bdcab"
+    },
+    {
+      "name": "archive7z_probe.py",
+      "path": "uploads/d5afceedc9ed46ecad631d903752bd6c/archive7z_probe.py",
+      "size": 16650,
+      "sha256": "9c56dad122b01221a2051a6e5d039a27969fd4f3b7446e2e0f2c30e53bd3986f"
+    },
+    {
+      "name": "archive2_records.json",
+      "path": "uploads/d5afceedc9ed46ecad631d903752bd6c/archive2_records.json",
+      "size": 887,
+      "sha256": "b27f94a911a63a4ddcc0f1cd7a407268a3d5557dd817e534885899925abe6971"
+    }
+  ],
+  "python_code": "import os,json,hashlib\nfrom pathlib import Path\nPINS = [{\"name\":\"getter_followup_driver.py\",\"size\":28176,\"sha256\":\"cbedb39769ba23143c2a8c244269a9511e069966590963bdfda8d5b87617f2dc\"},{\"name\":\"getter_followup_records.json\",\"size\":161196,\"sha256\":\"3e0826685c44e60c1ec9c481e801a531fc28f9c52ff8591e23012c4b638fddf7\"},{\"name\":\"getter_followup_spec.json\",\"size\":32041,\"sha256\":\"74dba6bdad450b6191b297a9bae5aa81952d35771af654894a97ff07ee343ba8\"},{\"name\":\"php_getter_metadata_probe.py\",\"size\":23377,\"sha256\":\"0bbc9289f13ee8623121b8ac5968de335452b0edf3279cab19f2448e853a0715\"},{\"name\":\"scan_secrets_v3.py\",\"size\":35226,\"sha256\":\"b09d13d01359a238cb9552d3faf673763059229d1b8712e70bd5a64b1f5bdcab\"},{\"name\":\"archive7z_probe.py\",\"size\":16650,\"sha256\":\"9c56dad122b01221a2051a6e5d039a27969fd4f3b7446e2e0f2c30e53bd3986f\"},{\"name\":\"archive2_records.json\",\"size\":887,\"sha256\":\"b27f94a911a63a4ddcc0f1cd7a407268a3d5557dd817e534885899925abe6971\"}]\nEXPECTED_JOB_ID = 'd5afceedc9ed46ecad631d903752bd6c'\nassert os.environ.get('CLOUD_AGENT_JOB_ID') == EXPECTED_JOB_ID\nassert os.environ.get('CLOUD_AGENT_STREAM_ID') == 'main'\nassert os.environ.get('CLOUD_AGENT_REPOSITORY') == 'Garik1974/chatgpt-cloud-agent'\nassert os.environ.get('CLOUD_AGENT_BRANCH') == 'main'\nroot=Path(os.environ['CLOUD_AGENT_INPUT_DIR'])\nvalues={}\nfor p in PINS:\n raw=(root/p['name']).read_bytes()\n assert len(raw)==p['size'] and hashlib.sha256(raw).hexdigest()==p['sha256']\n values[p['name']]=raw\noutcomes=[]\nfor filename in ('getter_followup_driver.py','archive7z_probe.py'):\n ns={'__name__':'__main__','RECORDS_SHA256':'3e0826685c44e60c1ec9c481e801a531fc28f9c52ff8591e23012c4b638fddf7','SPECS_SHA256':'74dba6bdad450b6191b297a9bae5aa81952d35771af654894a97ff07ee343ba8','PROBE_SHA256':'0bbc9289f13ee8623121b8ac5968de335452b0edf3279cab19f2448e853a0715'}\n try:\n  exec(compile(values[filename].decode('utf-8'),filename,'exec'),ns)\n  outcomes.append({'component':filename,'status':'completed'})\n except Exception as exc:\n  outcomes.append({'component':filename,'status':'failed','error_type':type(exc).__name__})\nsummary={'job_id':EXPECTED_JOB_ID,'components':outcomes,'source_modified':False,'target_written':False}\n(Path(os.environ['CLOUD_AGENT_OUTPUT_DIR'])/'combined_review_summary.json').write_text(json.dumps(summary,indent=2)+'\\n',encoding='utf-8')\nprint(json.dumps(summary))\nif any(x['status']!='completed' for x in outcomes):raise RuntimeError('combined_review_component_failed_see_reports')\n"
+}
