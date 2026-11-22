@@ -1,0 +1,242 @@
+{
+  "schema": "online-store-exact-byte-reviewed-findings/v1",
+  "scanner_sha256": "b09d13d01359a238cb9552d3faf673763059229d1b8712e70bd5a64b1f5bdcab",
+  "allowed_target_repository": "Garik1974/ONLINE-STORE",
+  "allowed_target_branch": "main",
+  "purpose": "Source-copy secret-gate review only; no project execution or runtime-operation authorization.",
+  "match_requirements": [
+    "exact repository path",
+    "full-file SHA-256",
+    "full-file Git blob SHA-1",
+    "pinned scanner SHA-256",
+    "exact finding metadata"
+  ],
+  "reviewed_path_count": 30,
+  "reviewed_unique_blob_count": 7,
+  "original_bootstrap_not_allowlisted": true,
+  "values_or_value_hashes_output": false,
+  "does_not_replace_frozen_v1_gate_or_scope_rules": true,
+  "extra_or_changed_findings_must_be_held": true,
+  "reviews": [
+    {
+      "source_git_blob_sha1": "cee234c4c31b648d6afce763c8a1ec5edcb4069c",
+      "source_sha256": "928bb56b8ce25c1c0ae0fc3fb36bc546d7fe7defa1955b0b7767423eda12e4f7",
+      "repository_paths": [
+        "КОД ВС интернет магазин/install/core_side/shop-sso.php",
+        "КОД ВС интернет магазин/tmp/install_bak_2610/core_side/shop-sso.php"
+      ],
+      "classification": "reviewed_false_positive_for_exact_bytes",
+      "reason": "external_key_file_reference",
+      "matched_finding_metadata": [
+        {
+          "rule": "secret.v3.call_literal",
+          "severity": "block",
+          "count": 1,
+          "line": 12,
+          "field_class": "hmac_key",
+          "literal_length": 35,
+          "literal_values_omitted": true,
+          "sink": "hash_hmac",
+          "argument": 3,
+          "literal_assignment_resolved": true
+        }
+      ],
+      "literal_paths_not_secret_values": true,
+      "external_file_contents_not_read": true,
+      "source_executed": false,
+      "other_bytes_or_files_not_allowlisted": true
+    },
+    {
+      "source_git_blob_sha1": "b3f9e5b5e8a6443fa9eb453135719263acf0dd03",
+      "source_sha256": "ae0e75d51b89f281cc15d3512f7691b78e7f6732cd3cc5aaf5a5502691ee02d0",
+      "repository_paths": [
+        "КОД ВС интернет магазин/www/shop/sql/056_pdn_retention.php"
+      ],
+      "classification": "reviewed_false_positive_for_exact_bytes",
+      "reason": "external_configuration_file_reference",
+      "matched_finding_metadata": [
+        {
+          "rule": "secret.v3.call_literal",
+          "severity": "block",
+          "count": 1,
+          "line": 48,
+          "field_class": "hmac_key",
+          "literal_length": 1,
+          "literal_values_omitted": true,
+          "sink": "hash_hmac",
+          "argument": 3,
+          "literal_assignment_resolved": true
+        },
+        {
+          "rule": "secret.v3.call_literal",
+          "severity": "block",
+          "count": 1,
+          "line": 48,
+          "field_class": "hmac_key",
+          "literal_length": 16,
+          "literal_values_omitted": true,
+          "sink": "hash_hmac",
+          "argument": 3,
+          "literal_assignment_resolved": true
+        }
+      ],
+      "literal_paths_not_secret_values": true,
+      "external_file_contents_not_read": true,
+      "source_executed": false,
+      "other_bytes_or_files_not_allowlisted": true
+    },
+    {
+      "source_git_blob_sha1": "5915304d63f5b02242048b3e0045b7438a6ca4b5",
+      "source_sha256": "3c015ce8a9f1fd67d2f5075875ce37736635c444da143bddb9cd07c974079300",
+      "repository_paths": [
+        "КОД ВС интернет магазин/www/shop/lib/Assets.php"
+      ],
+      "classification": "reviewed_false_positive_for_exact_bytes",
+      "reason": "asset_manifest_path_reference",
+      "matched_finding_metadata": [
+        {
+          "rule": "secret.v3.literal_assignment",
+          "severity": "review",
+          "count": 1,
+          "line": 87,
+          "field_class": "ambiguous",
+          "literal_length": 19,
+          "literal_values_omitted": true,
+          "literal_assignment_resolved": true
+        }
+      ],
+      "literal_paths_not_secret_values": true,
+      "external_file_contents_not_read": true,
+      "source_executed": false,
+      "other_bytes_or_files_not_allowlisted": true
+    },
+    {
+      "source_git_blob_sha1": "4089f17b48d22740ca5b2ee046909168ab9d7896",
+      "source_sha256": "dd88ae6d5693a14c592b4a8e1fb489dd37fa1fad5f5233d4270ac73d1e76b797",
+      "source_size_bytes": 2098,
+      "repository_paths": [
+        "КОД ВС интернет магазин/www/shop/assets/account_settings.js"
+      ],
+      "classification": "reviewed_false_positive_for_exact_bytes",
+      "reason": "fixed_public_ui_reset_marker",
+      "matched_finding_metadata": [
+        {
+          "rule": "secret.v3.literal_assignment",
+          "severity": "review",
+          "count": 1,
+          "line": 18,
+          "field_class": "cookie",
+          "literal_length": 50,
+          "literal_values_omitted": true
+        }
+      ],
+      "evidence": {
+        "ui_reset_branch_independently_reviewed": true,
+        "local_storage_reset_present": true,
+        "same_fixed_literal_in_original_and_bundles": true,
+        "cookie_name_not_auth_session_csrf_role": true,
+        "runtime_user_session_capture": false,
+        "cookie_values_disclosed": false,
+        "source_executed": false,
+        "runtime_authorization_behavior_not_asserted_safe": true
+      },
+      "other_bytes_or_files_not_allowlisted": true
+    },
+    {
+      "source_git_blob_sha1": "852d8c4fb93d262b73d9d55e12d3748a6ddaff42",
+      "source_sha256": "9499e624797eee5b0d5ab41ecd0d23063840c418e9d4cf6087f52a50dc0d3546",
+      "source_size_bytes": 5055,
+      "repository_paths": [
+        "КОД ВС интернет магазин/www/shop/assets/dist/account+account_settings.5fb3cefb5a.js",
+        "КОД ВС интернет магазин/tmp/css_steps/0/dist/account+account_settings.5fb3cefb5a.js",
+        "КОД ВС интернет магазин/tmp/css_steps/9_cls/dist/account+account_settings.5fb3cefb5a.js"
+      ],
+      "classification": "reviewed_false_positive_for_exact_bytes",
+      "reason": "fixed_public_ui_reset_marker",
+      "matched_finding_metadata": [
+        {
+          "rule": "secret.v3.literal_assignment",
+          "severity": "review",
+          "count": 1,
+          "line": 58,
+          "field_class": "cookie",
+          "literal_length": 50,
+          "literal_values_omitted": true
+        }
+      ],
+      "evidence": {
+        "ui_reset_branch_independently_reviewed": true,
+        "local_storage_reset_present": true,
+        "same_fixed_literal_in_original_and_bundles": true,
+        "cookie_name_not_auth_session_csrf_role": true,
+        "runtime_user_session_capture": false,
+        "cookie_values_disclosed": false,
+        "source_executed": false,
+        "runtime_authorization_behavior_not_asserted_safe": true
+      },
+      "other_bytes_or_files_not_allowlisted": true
+    },
+    {
+      "source_git_blob_sha1": "acf98cef29060974c4091fde40572872e71aff3d",
+      "source_sha256": "8e609aa260c989adf6d8812a334491c27bc5d6e556572792e4d1b3d386c556f8",
+      "source_size_bytes": 15353,
+      "repository_paths": [
+        "КОД ВС интернет магазин/www/shop/assets/dist/account+account_settings+avatar.a21dc1bbeb.js",
+        "КОД ВС интернет магазин/tmp/css_steps/0/dist/account+account_settings+avatar.a21dc1bbeb.js",
+        "КОД ВС интернет магазин/tmp/css_steps/9_cls/dist/account+account_settings+avatar.a21dc1bbeb.js"
+      ],
+      "classification": "reviewed_false_positive_for_exact_bytes",
+      "reason": "fixed_public_ui_reset_marker",
+      "matched_finding_metadata": [
+        {
+          "rule": "secret.v3.literal_assignment",
+          "severity": "review",
+          "count": 1,
+          "line": 58,
+          "field_class": "cookie",
+          "literal_length": 50,
+          "literal_values_omitted": true
+        }
+      ],
+      "evidence": {
+        "ui_reset_branch_independently_reviewed": true,
+        "local_storage_reset_present": true,
+        "same_fixed_literal_in_original_and_bundles": true,
+        "cookie_name_not_auth_session_csrf_role": true,
+        "runtime_user_session_capture": false,
+        "cookie_values_disclosed": false,
+        "source_executed": false,
+        "runtime_authorization_behavior_not_asserted_safe": true
+      },
+      "other_bytes_or_files_not_allowlisted": true
+    },
+    {
+      "source_git_blob_sha1": "f60f5e9ea80384a381a0c77f5b49f65f000377ca",
+      "source_sha256": "eaa9b649ae8e9ffb78d4b87e282905cc48b2ecff01c4f356ea5de2bce761c89f",
+      "source_size_bytes": 3063,
+      "repository_paths": [
+        "КОД ВС интернет магазин/tools/fix_tax_calendar_2610.php"
+      ],
+      "classification": "reviewed_dynamic_loader_for_source_copy_only",
+      "reason": "local_calendar_seed_extraction_and_php_return_wrapper",
+      "matched_finding_metadata": [
+        {
+          "rule": "secret.v3.dynamic_source_requires_review",
+          "severity": "review",
+          "count": 1,
+          "line": 17,
+          "sink": "eval"
+        }
+      ],
+      "evidence": {
+        "local_source_seed_extraction_independently_reviewed": true,
+        "short_literal_is_php_return_wrapper_not_credential": true,
+        "database_repair_calls_are_static_class_methods": true,
+        "source_executed": false,
+        "source_copy_does_not_authorize_running_database_repair": true,
+        "external_runtime_source_contents_not_read_or_approved": true
+      },
+      "other_bytes_or_files_not_allowlisted": true
+    }
+  ]
+}
