@@ -1,0 +1,108 @@
+{
+  "schema": "online-store-kladr-codec-runtime-probe/v1",
+  "python_version": [
+    3,
+    13,
+    17
+  ],
+  "source_files_opened": 0,
+  "source_payloads_exported": false,
+  "network_operations": 0,
+  "transfer_approved": false,
+  "fixed_fixture_results": [
+    {
+      "fixture": "with_end_marker",
+      "packed_bytes": 51,
+      "declared_bytes": 54,
+      "raw": {
+        "decode_error": false,
+        "decoded_bytes": 54,
+        "decoder_eof": true,
+        "decoder_needs_input": false,
+        "unused_input_bytes": 0,
+        "matches_fixture": true
+      },
+      "alone_known_size": {
+        "decode_error": true
+      },
+      "selected_decoder": {
+        "completed": true,
+        "mode": "raw_lzma1_end_marker"
+      },
+      "negative_cases": [
+        {
+          "fixture": "trailing_input",
+          "rejected": true
+        },
+        {
+          "fixture": "truncated_input",
+          "rejected": true
+        },
+        {
+          "fixture": "declared_size_too_small",
+          "rejected": true
+        },
+        {
+          "fixture": "declared_size_too_large",
+          "rejected": true
+        },
+        {
+          "fixture": "wrong_output_crc",
+          "rejected": true
+        }
+      ]
+    },
+    {
+      "fixture": "without_end_marker",
+      "packed_bytes": 45,
+      "declared_bytes": 54,
+      "raw": {
+        "decode_error": false,
+        "decoded_bytes": 54,
+        "decoder_eof": false,
+        "decoder_needs_input": true,
+        "unused_input_bytes": 0,
+        "matches_fixture": true
+      },
+      "alone_known_size": {
+        "decode_error": false,
+        "decoded_bytes": 54,
+        "decoder_eof": true,
+        "decoder_needs_input": false,
+        "unused_input_bytes": 0,
+        "matches_fixture": true
+      },
+      "selected_decoder": {
+        "completed": true,
+        "mode": "lzma_alone_exact_declared_size"
+      },
+      "negative_cases": [
+        {
+          "fixture": "trailing_input",
+          "rejected": true
+        },
+        {
+          "fixture": "truncated_input",
+          "rejected": true
+        },
+        {
+          "fixture": "declared_size_too_small",
+          "rejected": true
+        },
+        {
+          "fixture": "declared_size_too_large",
+          "rejected": true
+        },
+        {
+          "fixture": "wrong_output_crc",
+          "rejected": true
+        }
+      ]
+    }
+  ],
+  "positive_decoder_cases_passed": 2,
+  "negative_cases_rejected": 10,
+  "all_required_cases_passed": true,
+  "header_self_tests_passed": 32,
+  "padding_self_tests_passed": 28
+}
