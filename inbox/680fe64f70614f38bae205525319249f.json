@@ -1,0 +1,83 @@
+{
+  "schema": "chat-cloud-job/v2",
+  "job_id": "680fe64f70614f38bae205525319249f",
+  "stream_id": "main",
+  "operation": "python",
+  "filename": "archive2_lfs_transfer.py",
+  "timeout_seconds": 3600,
+  "input_files": [
+    {
+      "path": "uploads/680fe64f70614f38bae205525319249f/archive2_native_lfs_transfer.py",
+      "name": "archive2_native_lfs_transfer.py",
+      "size": 51647,
+      "sha256": "2fffe8cf47ca94c86a77b7f32fd4dc46bd3b4eaada7d833d621383b661b992ca"
+    },
+    {
+      "path": "uploads/680fe64f70614f38bae205525319249f/archive2_lfs_plan.json",
+      "name": "archive2_lfs_plan.json",
+      "size": 5596,
+      "sha256": "4c95d88a071aead6bf48b0bf19afdc8a698f60fdd0cc9b04203545239af91b51"
+    },
+    {
+      "path": "uploads/680fe64f70614f38bae205525319249f/auth_proof.json",
+      "name": "auth_proof.json",
+      "size": 1486,
+      "sha256": "176f6d192d484478b9f8744cf456ea876ca7da04fd3b41a0b9daef8f54c2fb23"
+    },
+    {
+      "path": "uploads/680fe64f70614f38bae205525319249f/capabilities.json",
+      "name": "capabilities.json",
+      "size": 6501,
+      "sha256": "215cf7d1f1b2d5dab1f0d5774e21fe446c59d89d67804da1187e3dbf08a9091c"
+    },
+    {
+      "path": "uploads/680fe64f70614f38bae205525319249f/archive_member_001.json",
+      "name": "archive_member_001.json",
+      "size": 1165,
+      "sha256": "a349f0f1569e7c40ff012885ccfda779476f65086258397a5280b00641e79de2"
+    },
+    {
+      "path": "uploads/680fe64f70614f38bae205525319249f/archive_member_002.json",
+      "name": "archive_member_002.json",
+      "size": 1825,
+      "sha256": "e1cf68e35772153793bb2e93ce7bb5f4d80f98f5e73395117dc1c358cb664dc5"
+    },
+    {
+      "path": "uploads/680fe64f70614f38bae205525319249f/archive_member_003.json",
+      "name": "archive_member_003.json",
+      "size": 1530,
+      "sha256": "19fe1b23f57fce4dc81fefc22ae1dadb81baac313fe03e6c441ca0751c8faaea"
+    },
+    {
+      "path": "uploads/680fe64f70614f38bae205525319249f/archive_member_004.json",
+      "name": "archive_member_004.json",
+      "size": 1822,
+      "sha256": "8d00aeb406201acc59b8edbce0025ae462d4a811e50b83c1aeb64771646d10cf"
+    },
+    {
+      "path": "uploads/680fe64f70614f38bae205525319249f/archive_member_005.json",
+      "name": "archive_member_005.json",
+      "size": 1289,
+      "sha256": "def5bae745a01567a87b7092ada6c4b23d281b408c727d414e294a8e5e8abe8f"
+    },
+    {
+      "path": "uploads/680fe64f70614f38bae205525319249f/archive_member_006.json",
+      "name": "archive_member_006.json",
+      "size": 1289,
+      "sha256": "8db53cc029d68f96fe6ce7f9b100a101cf343ea6cf8b6b921713de58da38aa2b"
+    },
+    {
+      "path": "uploads/680fe64f70614f38bae205525319249f/archive_member_007.json",
+      "name": "archive_member_007.json",
+      "size": 1693,
+      "sha256": "d02f5c7366e1f5e1099cd0c4bfabe27a72474414c8fe7837000e6b36903eff6a"
+    },
+    {
+      "path": "uploads/680fe64f70614f38bae205525319249f/archive_payload_summary.json",
+      "name": "archive_payload_summary.json",
+      "size": 14072,
+      "sha256": "78d0d42e979387a3320aea361971cbf383cd5faf64fc70c973e3250f2218f027"
+    }
+  ],
+  "python_code": "\"\"\"Pinned Cloud Agent caller for the exact two reviewed archive LFS objects.\n\nThe actual LFS content is read only by the native transport on Windows. Inputs\nand outputs contain code, public path/hash metadata, and credential-free proof.\n\"\"\"\nimport hashlib\nimport json\nimport ntpath\nimport os\nfrom pathlib import Path\nimport re\nimport stat\n\nJOB_ID = '680fe64f70614f38bae205525319249f'\nINPUT_MANIFEST = [{'name': 'archive2_native_lfs_transfer.py', 'size_bytes': 51647, 'sha256': '2fffe8cf47ca94c86a77b7f32fd4dc46bd3b4eaada7d833d621383b661b992ca'}, {'name': 'archive2_lfs_plan.json', 'size_bytes': 5596, 'sha256': '4c95d88a071aead6bf48b0bf19afdc8a698f60fdd0cc9b04203545239af91b51'}, {'name': 'auth_proof.json', 'size_bytes': 1486, 'sha256': '176f6d192d484478b9f8744cf456ea876ca7da04fd3b41a0b9daef8f54c2fb23'}, {'name': 'capabilities.json', 'size_bytes': 6501, 'sha256': '215cf7d1f1b2d5dab1f0d5774e21fe446c59d89d67804da1187e3dbf08a9091c'}, {'name': 'archive_member_001.json', 'size_bytes': 1165, 'sha256': 'a349f0f1569e7c40ff012885ccfda779476f65086258397a5280b00641e79de2'}, {'name': 'archive_member_002.json', 'size_bytes': 1825, 'sha256': 'e1cf68e35772153793bb2e93ce7bb5f4d80f98f5e73395117dc1c358cb664dc5'}, {'name': 'archive_member_003.json', 'size_bytes': 1530, 'sha256': '19fe1b23f57fce4dc81fefc22ae1dadb81baac313fe03e6c441ca0751c8faaea'}, {'name': 'archive_member_004.json', 'size_bytes': 1822, 'sha256': '8d00aeb406201acc59b8edbce0025ae462d4a811e50b83c1aeb64771646d10cf'}, {'name': 'archive_member_005.json', 'size_bytes': 1289, 'sha256': 'def5bae745a01567a87b7092ada6c4b23d281b408c727d414e294a8e5e8abe8f'}, {'name': 'archive_member_006.json', 'size_bytes': 1289, 'sha256': '8db53cc029d68f96fe6ce7f9b100a101cf343ea6cf8b6b921713de58da38aa2b'}, {'name': 'archive_member_007.json', 'size_bytes': 1693, 'sha256': 'd02f5c7366e1f5e1099cd0c4bfabe27a72474414c8fe7837000e6b36903eff6a'}, {'name': 'archive_payload_summary.json', 'size_bytes': 14072, 'sha256': '78d0d42e979387a3320aea361971cbf383cd5faf64fc70c973e3250f2218f027'}]\nSOURCE_ROOTS = (\n    r\"C:\\Users\\igor_\\Desktop\\КОД ВС интернет магазин\",\n    r\"C:\\Users\\igor_\\Desktop\\интернет-магазин\",\n    r\"C:\\Users\\igor_\\Desktop\\АДМИНКА интернет магазина\",\n)\n\n\ndef require(condition, code):\n    if not condition:\n        raise ValueError(code)\n\n\ndef sha(raw):\n    return hashlib.sha256(raw).hexdigest()\n\n\ndef no_reparse(path):\n    for current in (path, *path.parents):\n        meta = current.lstat()\n        require(not stat.S_ISLNK(meta.st_mode) and not getattr(meta, \"st_file_attributes\", 0) & 0x400,\n                \"job_reparse_path_rejected\")\n\n\ndef metadata_identity(value):\n    return (value.st_size, value.st_mtime_ns, value.st_ino, value.st_dev, value.st_mode,\n            getattr(value, \"st_file_attributes\", 0))\n\n\ndef safe_directory(path):\n    require(path.is_absolute() and path.is_dir(), \"job_directory_invalid\")\n    no_reparse(path)\n    key = ntpath.normcase(str(path.resolve(strict=True)))\n    require(key == ntpath.normcase(str(path)) and not key.startswith(\"\\\\\\\\\"), \"job_directory_not_canonical_local\")\n    require(not any(key == ntpath.normcase(root) or key.startswith(ntpath.normcase(root) + \"\\\\\")\n                    for root in SOURCE_ROOTS), \"job_directory_overlaps_source\")\n\n\ndef read_inputs(directory):\n    values = {}\n    for item in INPUT_MANIFEST:\n        name = item[\"name\"]\n        require(re.fullmatch(r\"[A-Za-z0-9_.-]{1,100}\", name) and name not in values,\n                \"input_name_invalid_or_duplicate\")\n        path = directory / name\n        no_reparse(path)\n        before = path.lstat()\n        require(stat.S_ISREG(before.st_mode) and before.st_size == item[\"size_bytes\"]\n                and 0 < before.st_size <= 256 * 1024, \"input_type_or_size_mismatch\")\n        with path.open(\"rb\") as handle:\n            require(metadata_identity(os.fstat(handle.fileno()))[:4] == metadata_identity(before)[:4] and stat.S_ISREG(os.fstat(handle.fileno()).st_mode), \"input_open_identity_changed\")\n            raw = handle.read(item[\"size_bytes\"] + 1)\n            require(metadata_identity(os.fstat(handle.fileno()))[:4] == metadata_identity(before)[:4] and stat.S_ISREG(os.fstat(handle.fileno()).st_mode), \"input_changed_while_open\")\n        require(len(raw) == item[\"size_bytes\"] and sha(raw) == item[\"sha256\"]\n                and metadata_identity(path.lstat()) == metadata_identity(before), \"input_content_pin_mismatch\")\n        no_reparse(path)\n        values[name] = raw\n    return values\n\n\ndef main():\n    require(os.name == \"nt\" and os.environ.get(\"CLOUD_AGENT_JOB_ID\") == JOB_ID\n            and os.environ.get(\"CLOUD_AGENT_STREAM_ID\") == \"main\"\n            and os.environ.get(\"CLOUD_AGENT_REPOSITORY\") == \"Garik1974/chatgpt-cloud-agent\"\n            and os.environ.get(\"CLOUD_AGENT_BRANCH\") == \"main\", \"queue_identity_mismatch\")\n    inputs = Path(os.environ[\"CLOUD_AGENT_INPUT_DIR\"])\n    output_parent = Path(os.environ[\"CLOUD_AGENT_OUTPUT_DIR\"])\n    for directory in (inputs, output_parent):\n        safe_directory(directory)\n    values = read_inputs(inputs)\n    plan = json.loads(values[\"archive2_lfs_plan.json\"])\n    require(plan[\"job_id\"] == JOB_ID and plan[\"stream_id\"] == \"main\", \"plan_job_mismatch\")\n    native = {\"__name__\": \"archive2_native_lfs_library\", \"__file__\": \"archive2_native_lfs_transfer.py\"}\n    exec(compile(values[\"archive2_native_lfs_transfer.py\"].decode(\"utf-8\"), \"archive2_native_lfs_transfer.py\", \"exec\"), native)\n    expected_evidence = {row[\"input_name\"] for row in native[\"ARCHIVE_REVIEW_ARTIFACTS\"]}\n    require(set(values) == expected_evidence | {\"archive2_native_lfs_transfer.py\", \"archive2_lfs_plan.json\",\n                                               \"auth_proof.json\", \"capabilities.json\"}, \"input_set_not_exact\")\n    evidence = {name: values[name] for name in expected_evidence}\n    # Pure validation precedes creation of output artifacts and every native or\n    # source operation. The same checks are repeated inside transfer_lfs().\n    native[\"validate_inputs\"](plan, values[\"auth_proof.json\"], values[\"capabilities.json\"], JOB_ID, evidence)\n    output = output_parent / \"archive2_lfs_transfer\"\n    output.mkdir(exist_ok=False)\n    safe_directory(output)\n    checkpoints = []\n\n    def write_record(name, value):\n        raw = (json.dumps(value, ensure_ascii=False, indent=2) + \"\\n\").encode(\"utf-8\")\n        require(len(raw) <= 512 * 1024 and re.fullmatch(r\"[A-Za-z0-9_.-]{1,100}\", name), \"report_budget_or_name_invalid\")\n        with (output / name).open(\"xb\") as handle:\n            handle.write(raw)\n        return {\"name\": name, \"size_bytes\": len(raw), \"sha256\": sha(raw)}\n\n    def checkpoint(report):\n        require(len(checkpoints) < 32, \"checkpoint_count_limit\")\n        checkpoints.append(write_record(\"native_checkpoint_\" + str(len(checkpoints) + 1).zfill(3) + \".json\", report))\n\n    result, error_code = None, None\n    try:\n        result = native[\"transfer_lfs\"](plan, values[\"auth_proof.json\"], values[\"capabilities.json\"], evidence, checkpoint)\n        require(result[\"status\"] == \"completed\" and result[\"source_files\"] == 2\n                and result[\"object_files\"] == 1 and result[\"object_bytes\"] == 62149024\n                and result[\"base_files\"] == plan[\"expected_base_file_count\"]\n                and result[\"result_files\"] == plan[\"expected_result_file_count\"]\n                and result[\"full_remote_object_readback_confirmed\"] is True\n                and result[\"pointer_push_confirmed\"] is True and result[\"object_upload_confirmed\"] is True\n                and result[\"unrelated_base_preserved\"] is True and result[\"exact_attributes_verified\"] is True\n                and result[\"import_status_preserved\"] is True\n                and all(r[\"downloaded_object_rehashed\"] is True for r in result[\"objects\"]),\n                \"completed_native_result_postcondition_failed\")\n    except native[\"NativeLfsFailure\"] as exc:\n        result, error_code = exc.report, str(exc)\n    except Exception as exc:\n        error_code = str(exc) if type(exc) is ValueError and re.fullmatch(r\"[a-z_]{1,100}\", str(exc)) else \"archive_wrapper_failed\"\n    summary = {\"schema\": \"online-store-reviewed-archive-lfs-publication/v1\", \"job_id\": JOB_ID,\n        \"stream_id\": \"main\", \"status\": \"completed\" if error_code is None else \"failed_requires_phase_review\",\n        \"error_code\": error_code, \"target_repository\": \"Garik1974/ONLINE-STORE\", \"target_branch\": \"main\",\n        \"expected_base_commit\": plan[\"expected_main_sha\"], \"expected_before_file_count\": plan[\"expected_base_file_count\"],\n        \"expected_after_file_count\": plan[\"expected_result_file_count\"],\n        \"archive_payload_review_job_id\": native[\"ARCHIVE_REVIEW_JOB\"],\n        \"archive_payload_summary_sha256\": native[\"ARCHIVE_REVIEW_SUMMARY_SHA256\"],\n        \"source_files_modified\": False, \"source_files_deleted\": False, \"source_payloads_exported_to_queue\": False,\n        \"project_code_executed\": False, \"credential_values_read_or_exported_by_python\": False,\n        \"import_status_preserved\": True, \"import_status_update_pending_after_successful_readback\": True,\n        \"stage1_complete\": False, \"native_result\": result, \"checkpoints\": checkpoints,\n        \"input_pins\": INPUT_MANIFEST}\n    write_record(\"archive2_lfs_transfer_summary.json\", summary)\n    print(json.dumps({\"status\": summary[\"status\"], \"source_files\": 2, \"lfs_objects\": 1,\n                      \"readback_confirmed\": bool(result and result.get(\"full_remote_object_readback_confirmed\")),\n                      \"new_commit\": result.get(\"new_commit\") if result else None}), flush=True)\n    if error_code is not None:\n        raise RuntimeError(\"archive_lfs_transfer_incomplete_see_phase_report\")\n\n\nif __name__ == \"__main__\":\n    main()\n"
+}
