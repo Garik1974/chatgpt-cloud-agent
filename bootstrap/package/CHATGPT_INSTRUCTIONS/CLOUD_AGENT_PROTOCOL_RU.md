@@ -1,5 +1,41 @@
 # Протокол Cloud Agent v3
 
+## Пользовательские локальные агенты — chat-cloud-job/v4
+
+Пользовательский агент запускается только по прямому запросу пользователя. ChatGPT сначала читает актуальный agents/catalog.json из выбранного приватного репозитория очереди и проверяет enabled=true, local_module_available=true и module_ready=true. Удалённые, отключённые или отсутствующие в каталоге агенты не запускаются. Если пользователь не попросил использовать агентов, этот протокол не применяется.
+
+Для явного запуска используй schema: "chat-cloud-job/v4" и operation: "agent". В задание передаются только agent_id, stream_id, уникальный job_id, timeout_seconds, input_files (при необходимости) и JSON-объект parameters. Пример:
+
+\`\`\`json
+{
+  "schema": "chat-cloud-job/v4",
+  "job_id": "deepseek-20261122-001",
+  "stream_id": "main",
+  "agent_id": "deepseek",
+  "operation": "agent",
+  "timeout_seconds": 1800,
+  "parameters": {
+    "model": "deepseek-chat",
+    "prompt": "Проверь этот фрагмент кода и предложи исправление."
+  }
+}
+\`\`\`
+
+**Запрещено** добавлять в v4 python_code, исполняемый код, токены, пароли, API-ключи, cookies или реальные значения секретов. Локальное приложение самостоятельно загружает agents/<agent_id>/agent.py из папки приложения. Этот файл не публикуется в GitHub. ChatGPT передаёт только параметры, а не исполняемый Python-код.
+
+Каждый локальный модуль обязан предоставлять функцию run(context: dict). Контекст содержит:
+- context["agent_id"], context["job_id"];
+- context["parameters"] — JSON-параметры, переданные ChatGPT;
+- context["secrets"] — только секреты, назначенные этому агенту, по именам из каталога (например, context["secrets"]["DEEPSEEK_API_KEY"]);
+- context["input_dir"], context["output_dir"] — локальные папки входов и результатов;
+- context["stream"] — несекретные метаданные выбранного рабочего потока.
+
+Настоящие секреты хранятся в зашифрованном локальном хранилище приложения и никогда не записываются в каталог, очередь, отчёт или файл исходного задания. Перед публикацией отчёта приложение маскирует известные секретные значения; файлы с секретами маскируются либо не отправляются. Не печатай секреты, не помещай их в имена файлов и не сохраняй в артефактах.
+
+Код агента — локальный доверенный модуль. Добавляй в него только необходимые операции, проверяй адреса внешних сервисов, используй таймауты, обрабатывай ошибки и возвращай сериализуемый результат из run(context). ChatGPT не может просматривать локальный код или получать секреты, но может прочитать публичное описание и инструкции из каталога.
+
+После выполнения v4 используй обычную процедуру ожидания результата: running/<job_id>.json, results/<job_id>.json, completed/<job_id>.json, проверка файлов artifacts/<job_id>/. Запуск v4 выполняется той же локальной песочницей и подчиняется её общим настройкам, правам Windows, сетевой доступности и установленным библиотекам.
+
 ## JSON-задания (предпочтительный формат)
 
 Начиная с Cloud Agent 1.6.4, для типовых задач используй `schema: "chat-cloud-job/v3"` и `operation: "task"`. Передавай только JSON-описание зарегистрированных операций; не генерируй Python-код для обычных файловых и архивных действий.
@@ -174,21 +210,23 @@ JSON v3 и Python SDK имеют разные контракты записи. �
 Для MySQL запускай задание как `chat-cloud-job/v2` с `operation: "python"`. Каждый Python-скрипт явно импортирует `sbx`: `import sbx`. Объект `sbx` не создаётся автоматически.
 
 Обнаруженные методы `sbx.files_v2`:
-- `capabilities()`, `db_ping()`, `db_schema()`, `db_query()`, `db_execute()`;
+- `capabilities()`, `db_ping()`, `db_schema()`, `db_query()`, `db_execute(statements, operation_id=None)`;
 - `db_export_create()`, `db_export_to_file()`;
-- `db_backup_list()`, `db_backup_restore()`, `db_backup_delete()`;
+- `db_backup_list()`, `db_backup_restore()`, `db_backup_restore_group(backup_ids)`, `db_backup_delete()`;
 - файловые и ZIP-операции.
 
-Проверенные сигнатуры: `capabilities()`; `db_ping()`; `db_schema(limit=100, cursor=0)`; `db_query(sql, params=None, max_rows=100, offset=0, max_bytes=131072)`. **Сигнатура `db_execute` не проверена.** До записи используй `inspect.signature(sbx.files_v2.db_execute)` и документацию/описание текущего SDK. Не выдумывай параметры, batch-формат или флаги транзакции.
+Подтверждённые сигнатуры: `capabilities()`; `db_ping()`; `db_schema(limit=100, cursor=0)`; `db_query(sql, params=None, max_rows=100, offset=0, max_bytes=131072)`; `db_execute(statements, operation_id=None)`; `db_backup_restore_group(backup_ids)`. Перед каждой задачей сверяй фактические capabilities текущего PHP Handler.
 
 Порядок:
 1. `import sbx`; `api = sbx.files_v2`.
-2. `api.capabilities()`: для чтения требуется `database=true`, для записи — дополнительно `database_write=true` и `database_table_backups=true`.
-3. `api.db_ping()`, затем `api.db_schema(limit=100, cursor=0)`; продолжай по реальному cursor, если схема постраничная.
-4. Для чтения — `api.db_query()`. Для обычного INSERT/REPLACE/UPDATE/DELETE — только `api.db_execute()` с проверенной сигнатурой. DDL не использовать.
-5. Перед записью проверь дубликаты, связи, триггеры, каскадные FK и наличие backup каждой затрагиваемой InnoDB-таблицы. Без подтверждённого backup не записывать.
-6. Связанные изменения выполнять атомарно/транзакционно только в форме, документированной актуальным SDK/обработчиком; не считать независимые вызовы одной транзакцией автоматически.
-7. После записи проверить фактический ответ, backup ID/подтверждение и перечитать изменённые строки через `db_query()`.
+2. `api.capabilities()`: для чтения требуется `database=true`, для записи — дополнительно `database_write=true` и `database_table_backups=true`. Для `db_backup_restore_group` требуется `database_group_restore=true`; для защищённого повтора — `database_idempotency=true`.
+3. `api.db_ping()`, затем получи все страницы `api.db_schema(limit=100, cursor=0)` до `has_more=false`.
+4. Перед записью изучи PK/UNIQUE/FK, типы, реальные данные, триггеры и каскадные зависимости. Составь порядок операций: родительские записи раньше дочерних.
+5. Логически связанные изменения выполняй одним `api.db_execute([...])`: пакет содержит 1–100 отдельных INSERT/REPLACE/UPDATE/DELETE для одной целевой таблицы на оператор и работает как одна транзакция. Передавай значения через prepared params.
+6. Для связывания родительских/дочерних записей используй `$ref` к `last_insert_id` или `affected_rows` более раннего оператора этого же пакета. Не угадывай ID и не дроби связанную запись на независимые вызовы. Читай `DB_SAFE_OPERATIONS_RU.md` перед любой записью.
+7. Для нового логического пакета создай уникальный `operation_id` (16–128 допустимых ASCII-символов). Если capability `database_idempotency=true`, при сетевом обрыве повторяй точно тот же пакет с тем же operation_id; тот же ID с другим payload будет отклонён. Если capability false, не повторяй INSERT вслепую — сначала проверь состояние по уникальному бизнес-ключу.
+8. Все backup-копии одного пакета получают общий `transaction_id`. Для восстановления связанных таблиц передавай полный набор backup_id одной группы в `api.db_backup_restore_group(backup_ids)`; операция создаёт undo-копии и проверяет входящие FK-зависимости.
+9. После записи подтверди `transaction_committed=true`, backup ID/transaction_id и созданные ID. Перечитай строки через `db_query()` и проверь все связи, дубли и постусловия.
 
 Не использовать прямое подключение MySQL/PDO, DDL, FTP, Shell, неподтверждённые endpoint или содержимое `config/db.php`. Не обходить отказ backup и ограничения таблиц.
 
