@@ -1,0 +1,1146 @@
+{
+  "schema": "viksale-stage5-geography-migration-result/v1",
+  "started_at": "2026-11-24T14:05:52.614923+00:00",
+  "status": "committed_postconditions_verified",
+  "errors": [],
+  "site_writes_requested": false,
+  "database_write_attempted": true,
+  "plan_sha256": "fd0e9c7de1907ca81fe5bb96dfc485ed506ef77a2a6bbda56a44a7b87f752da1",
+  "capabilities": {
+    "pagination": true,
+    "recursive_inventory": true,
+    "inventory_snapshots": true,
+    "sha256": true,
+    "resumable_upload": true,
+    "backup_list_restore": true,
+    "zip_create": true,
+    "zip_list_test_extract": true,
+    "database": true,
+    "database_export": true,
+    "database_table_backups": true,
+    "database_write": true,
+    "database_group_restore": true,
+    "database_idempotency": false
+  },
+  "schema_pages": 7,
+  "stage": "json_guard_probe",
+  "schema_hashes": {
+    "cities": "7f0a1acf1c506361a85d1ba87135b7a78b953c18e2bb29cbf57083ac34f6aaba",
+    "geo_cities": "b4deb5d803aab721bcef81d4a684c29277de34bb28d66396adc92236fe819227",
+    "geo_city_words": "a29912949dcaebec8c455d59bf0996490e8f276893aa439e356dd281a3fb778e",
+    "geo_settlements": "49c2c3017298ec0585b2343226bbf8be9535d00734bcc820474779f7cc7bbd0b"
+  },
+  "schema_verified": true,
+  "table_sizes": [
+    {
+      "TABLE_NAME": "cities",
+      "ENGINE": "InnoDB",
+      "DATA_LENGTH": 16384,
+      "INDEX_LENGTH": 16384
+    },
+    {
+      "TABLE_NAME": "geo_cities",
+      "ENGINE": "InnoDB",
+      "DATA_LENGTH": 16384,
+      "INDEX_LENGTH": 65536
+    },
+    {
+      "TABLE_NAME": "geo_city_words",
+      "ENGINE": "InnoDB",
+      "DATA_LENGTH": 16384,
+      "INDEX_LENGTH": 16384
+    },
+    {
+      "TABLE_NAME": "geo_settlements",
+      "ENGINE": "InnoDB",
+      "DATA_LENGTH": 33095680,
+      "INDEX_LENGTH": 33685504
+    }
+  ],
+  "country": [
+    {
+      "id": 1,
+      "name": "Россия",
+      "slug": "russia",
+      "iso2": "RU",
+      "status": "active"
+    }
+  ],
+  "before": {
+    "counts": [
+      {
+        "legacy_cities": 20,
+        "geo_cities": 0,
+        "geo_city_words": 0,
+        "settlement_links": 0
+      }
+    ],
+    "mapping_rows": [
+      {
+        "legacy_city_id": 1,
+        "legacy_name": "Москва",
+        "legacy_region": "Москва",
+        "settlement_id": 83567,
+        "oktmo": "F45",
+        "name": "Москва",
+        "region_name": "Москва",
+        "type_short": "г",
+        "level": 1,
+        "city_id": null
+      },
+      {
+        "legacy_city_id": 2,
+        "legacy_name": "Санкт-Петербург",
+        "legacy_region": "Санкт-Петербург",
+        "settlement_id": 117192,
+        "oktmo": "F40",
+        "name": "Санкт-Петербург",
+        "region_name": "Санкт-Петербург",
+        "type_short": "г",
+        "level": 1,
+        "city_id": null
+      },
+      {
+        "legacy_city_id": 3,
+        "legacy_name": "Новосибирск",
+        "legacy_region": "Новосибирская область",
+        "settlement_id": 93127,
+        "oktmo": "50701000001",
+        "name": "Новосибирск",
+        "region_name": "Новосибирская обл.",
+        "type_short": "г",
+        "level": 1,
+        "city_id": null
+      },
+      {
+        "legacy_city_id": 4,
+        "legacy_name": "Екатеринбург",
+        "legacy_region": "Свердловская область",
+        "settlement_id": 38366,
+        "oktmo": "65701000001",
+        "name": "Екатеринбург",
+        "region_name": "Свердловская обл.",
+        "type_short": "г",
+        "level": 1,
+        "city_id": null
+      },
+      {
+        "legacy_city_id": 5,
+        "legacy_name": "Казань",
+        "legacy_region": "Татарстан",
+        "settlement_id": 50073,
+        "oktmo": "92701000001",
+        "name": "Казань",
+        "region_name": "Респ. Татарстан",
+        "type_short": "г",
+        "level": 1,
+        "city_id": null
+      },
+      {
+        "legacy_city_id": 6,
+        "legacy_name": "Красноярск",
+        "legacy_region": "Красноярский край",
+        "settlement_id": 62981,
+        "oktmo": "04701000001",
+        "name": "Красноярск",
+        "region_name": "Красноярский край",
+        "type_short": "г",
+        "level": 1,
+        "city_id": null
+      },
+      {
+        "legacy_city_id": 7,
+        "legacy_name": "Норильск",
+        "legacy_region": "Красноярский край",
+        "settlement_id": 94404,
+        "oktmo": "04729000001",
+        "name": "Норильск",
+        "region_name": "Красноярский край",
+        "type_short": "г",
+        "level": 1,
+        "city_id": null
+      },
+      {
+        "legacy_city_id": 8,
+        "legacy_name": "Нижний Новгород",
+        "legacy_region": "Нижегородская область",
+        "settlement_id": 87764,
+        "oktmo": "22701000001",
+        "name": "Нижний Новгород",
+        "region_name": "Нижегородская обл.",
+        "type_short": "г",
+        "level": 1,
+        "city_id": null
+      },
+      {
+        "legacy_city_id": 9,
+        "legacy_name": "Самара",
+        "legacy_region": "Самарская область",
+        "settlement_id": 116852,
+        "oktmo": "36701000001",
+        "name": "Самара",
+        "region_name": "Самарская обл.",
+        "type_short": "г",
+        "level": 1,
+        "city_id": null
+      },
+      {
+        "legacy_city_id": 10,
+        "legacy_name": "Ростов-на-Дону",
+        "legacy_region": "Ростовская область",
+        "settlement_id": 114237,
+        "oktmo": "60701000001",
+        "name": "Ростов-на-Дону",
+        "region_name": "Ростовская обл.",
+        "type_short": "г",
+        "level": 1,
+        "city_id": null
+      },
+      {
+        "legacy_city_id": 11,
+        "legacy_name": "Краснодар",
+        "legacy_region": "Краснодарский край",
+        "settlement_id": 62471,
+        "oktmo": "03701000001",
+        "name": "Краснодар",
+        "region_name": "Краснодарский край",
+        "type_short": "г",
+        "level": 1,
+        "city_id": null
+      },
+      {
+        "legacy_city_id": 12,
+        "legacy_name": "Пермь",
+        "legacy_region": "Пермский край",
+        "settlement_id": 101559,
+        "oktmo": "57701000001",
+        "name": "Пермь",
+        "region_name": "Пермский край",
+        "type_short": "г",
+        "level": 1,
+        "city_id": null
+      },
+      {
+        "legacy_city_id": 13,
+        "legacy_name": "Воронеж",
+        "legacy_region": "Воронежская область",
+        "settlement_id": 24846,
+        "oktmo": "20701000001",
+        "name": "Воронеж",
+        "region_name": "Воронежская обл.",
+        "type_short": "г",
+        "level": 1,
+        "city_id": null
+      },
+      {
+        "legacy_city_id": 14,
+        "legacy_name": "Уфа",
+        "legacy_region": "Башкортостан",
+        "settlement_id": 138867,
+        "oktmo": "80701000001",
+        "name": "Уфа",
+        "region_name": "Респ. Башкортостан",
+        "type_short": "г",
+        "level": 1,
+        "city_id": null
+      },
+      {
+        "legacy_city_id": 15,
+        "legacy_name": "Омск",
+        "legacy_region": "Омская область",
+        "settlement_id": 96804,
+        "oktmo": "52701000001",
+        "name": "Омск",
+        "region_name": "Омская обл.",
+        "type_short": "г",
+        "level": 1,
+        "city_id": null
+      },
+      {
+        "legacy_city_id": 16,
+        "legacy_name": "Челябинск",
+        "legacy_region": "Челябинская область",
+        "settlement_id": 144473,
+        "oktmo": "75701000001",
+        "name": "Челябинск",
+        "region_name": "Челябинская обл.",
+        "type_short": "г",
+        "level": 1,
+        "city_id": null
+      },
+      {
+        "legacy_city_id": 17,
+        "legacy_name": "Волгоград",
+        "legacy_region": "Волгоградская область",
+        "settlement_id": 23980,
+        "oktmo": "18701000001",
+        "name": "Волгоград",
+        "region_name": "Волгоградская обл.",
+        "type_short": "г",
+        "level": 1,
+        "city_id": null
+      },
+      {
+        "legacy_city_id": 18,
+        "legacy_name": "Тюмень",
+        "legacy_region": "Тюменская область",
+        "settlement_id": 136139,
+        "oktmo": "71701000001",
+        "name": "Тюмень",
+        "region_name": "Тюменская обл.",
+        "type_short": "г",
+        "level": 1,
+        "city_id": null
+      },
+      {
+        "legacy_city_id": 19,
+        "legacy_name": "Иркутск",
+        "legacy_region": "Иркутская область",
+        "settlement_id": 48953,
+        "oktmo": "25701000001",
+        "name": "Иркутск",
+        "region_name": "Иркутская обл.",
+        "type_short": "г",
+        "level": 1,
+        "city_id": null
+      },
+      {
+        "legacy_city_id": 20,
+        "legacy_name": "Сочи",
+        "legacy_region": "Краснодарский край",
+        "settlement_id": 124697,
+        "oktmo": "03726000001",
+        "name": "Сочи",
+        "region_name": "Краснодарский край",
+        "type_short": "г",
+        "level": 1,
+        "city_id": null
+      }
+    ],
+    "cities": [],
+    "words": []
+  },
+  "guard_success": [
+    {
+      "city_guard": "Москва"
+    }
+  ],
+  "guard_failure": {
+    "hard_error": true,
+    "type": "SbxError",
+    "invalid_json_3141": true,
+    "invalid_json_message": false
+  },
+  "execute_response_keys": [
+    "driver",
+    "statements",
+    "count",
+    "backups",
+    "transaction_id",
+    "transaction_started",
+    "transaction_committed",
+    "transaction_note",
+    "operation_id",
+    "idempotent_replay"
+  ],
+  "execute_result": {
+    "statements": [
+      {
+        "index": 1,
+        "table": "geo_settlements",
+        "affected_rows": 1,
+        "last_insert_id": null,
+        "backup_id": "55192bb16bd5a01ccce8999970984c01"
+      },
+      {
+        "index": 2,
+        "table": "geo_cities",
+        "affected_rows": 1,
+        "last_insert_id": "1",
+        "backup_id": "1d5ff7a5fa6b2e2d7cedb1d903ca8dd2"
+      },
+      {
+        "index": 3,
+        "table": "geo_settlements",
+        "affected_rows": 1,
+        "last_insert_id": null,
+        "backup_id": "55192bb16bd5a01ccce8999970984c01"
+      },
+      {
+        "index": 4,
+        "table": "geo_cities",
+        "affected_rows": 1,
+        "last_insert_id": "2",
+        "backup_id": "1d5ff7a5fa6b2e2d7cedb1d903ca8dd2"
+      },
+      {
+        "index": 5,
+        "table": "geo_city_words",
+        "affected_rows": 1,
+        "last_insert_id": null,
+        "backup_id": "4a36a0b503c6f6a28d9028acec712192"
+      },
+      {
+        "index": 6,
+        "table": "geo_settlements",
+        "affected_rows": 1,
+        "last_insert_id": null,
+        "backup_id": "55192bb16bd5a01ccce8999970984c01"
+      },
+      {
+        "index": 7,
+        "table": "geo_cities",
+        "affected_rows": 1,
+        "last_insert_id": "3",
+        "backup_id": "1d5ff7a5fa6b2e2d7cedb1d903ca8dd2"
+      },
+      {
+        "index": 8,
+        "table": "geo_settlements",
+        "affected_rows": 1,
+        "last_insert_id": null,
+        "backup_id": "55192bb16bd5a01ccce8999970984c01"
+      },
+      {
+        "index": 9,
+        "table": "geo_cities",
+        "affected_rows": 1,
+        "last_insert_id": "4",
+        "backup_id": "1d5ff7a5fa6b2e2d7cedb1d903ca8dd2"
+      },
+      {
+        "index": 10,
+        "table": "geo_settlements",
+        "affected_rows": 1,
+        "last_insert_id": null,
+        "backup_id": "55192bb16bd5a01ccce8999970984c01"
+      },
+      {
+        "index": 11,
+        "table": "geo_cities",
+        "affected_rows": 1,
+        "last_insert_id": "5",
+        "backup_id": "1d5ff7a5fa6b2e2d7cedb1d903ca8dd2"
+      },
+      {
+        "index": 12,
+        "table": "geo_settlements",
+        "affected_rows": 1,
+        "last_insert_id": null,
+        "backup_id": "55192bb16bd5a01ccce8999970984c01"
+      },
+      {
+        "index": 13,
+        "table": "geo_cities",
+        "affected_rows": 1,
+        "last_insert_id": "6",
+        "backup_id": "1d5ff7a5fa6b2e2d7cedb1d903ca8dd2"
+      },
+      {
+        "index": 14,
+        "table": "geo_settlements",
+        "affected_rows": 1,
+        "last_insert_id": null,
+        "backup_id": "55192bb16bd5a01ccce8999970984c01"
+      },
+      {
+        "index": 15,
+        "table": "geo_cities",
+        "affected_rows": 1,
+        "last_insert_id": "7",
+        "backup_id": "1d5ff7a5fa6b2e2d7cedb1d903ca8dd2"
+      },
+      {
+        "index": 16,
+        "table": "geo_settlements",
+        "affected_rows": 1,
+        "last_insert_id": null,
+        "backup_id": "55192bb16bd5a01ccce8999970984c01"
+      },
+      {
+        "index": 17,
+        "table": "geo_cities",
+        "affected_rows": 1,
+        "last_insert_id": "8",
+        "backup_id": "1d5ff7a5fa6b2e2d7cedb1d903ca8dd2"
+      },
+      {
+        "index": 18,
+        "table": "geo_city_words",
+        "affected_rows": 1,
+        "last_insert_id": null,
+        "backup_id": "4a36a0b503c6f6a28d9028acec712192"
+      },
+      {
+        "index": 19,
+        "table": "geo_settlements",
+        "affected_rows": 1,
+        "last_insert_id": null,
+        "backup_id": "55192bb16bd5a01ccce8999970984c01"
+      },
+      {
+        "index": 20,
+        "table": "geo_cities",
+        "affected_rows": 1,
+        "last_insert_id": "9",
+        "backup_id": "1d5ff7a5fa6b2e2d7cedb1d903ca8dd2"
+      },
+      {
+        "index": 21,
+        "table": "geo_settlements",
+        "affected_rows": 1,
+        "last_insert_id": null,
+        "backup_id": "55192bb16bd5a01ccce8999970984c01"
+      },
+      {
+        "index": 22,
+        "table": "geo_cities",
+        "affected_rows": 1,
+        "last_insert_id": "10",
+        "backup_id": "1d5ff7a5fa6b2e2d7cedb1d903ca8dd2"
+      },
+      {
+        "index": 23,
+        "table": "geo_city_words",
+        "affected_rows": 1,
+        "last_insert_id": null,
+        "backup_id": "4a36a0b503c6f6a28d9028acec712192"
+      },
+      {
+        "index": 24,
+        "table": "geo_city_words",
+        "affected_rows": 1,
+        "last_insert_id": null,
+        "backup_id": "4a36a0b503c6f6a28d9028acec712192"
+      },
+      {
+        "index": 25,
+        "table": "geo_settlements",
+        "affected_rows": 1,
+        "last_insert_id": null,
+        "backup_id": "55192bb16bd5a01ccce8999970984c01"
+      },
+      {
+        "index": 26,
+        "table": "geo_cities",
+        "affected_rows": 1,
+        "last_insert_id": "11",
+        "backup_id": "1d5ff7a5fa6b2e2d7cedb1d903ca8dd2"
+      },
+      {
+        "index": 27,
+        "table": "geo_settlements",
+        "affected_rows": 1,
+        "last_insert_id": null,
+        "backup_id": "55192bb16bd5a01ccce8999970984c01"
+      },
+      {
+        "index": 28,
+        "table": "geo_cities",
+        "affected_rows": 1,
+        "last_insert_id": "12",
+        "backup_id": "1d5ff7a5fa6b2e2d7cedb1d903ca8dd2"
+      },
+      {
+        "index": 29,
+        "table": "geo_settlements",
+        "affected_rows": 1,
+        "last_insert_id": null,
+        "backup_id": "55192bb16bd5a01ccce8999970984c01"
+      },
+      {
+        "index": 30,
+        "table": "geo_cities",
+        "affected_rows": 1,
+        "last_insert_id": "13",
+        "backup_id": "1d5ff7a5fa6b2e2d7cedb1d903ca8dd2"
+      },
+      {
+        "index": 31,
+        "table": "geo_settlements",
+        "affected_rows": 1,
+        "last_insert_id": null,
+        "backup_id": "55192bb16bd5a01ccce8999970984c01"
+      },
+      {
+        "index": 32,
+        "table": "geo_cities",
+        "affected_rows": 1,
+        "last_insert_id": "14",
+        "backup_id": "1d5ff7a5fa6b2e2d7cedb1d903ca8dd2"
+      },
+      {
+        "index": 33,
+        "table": "geo_settlements",
+        "affected_rows": 1,
+        "last_insert_id": null,
+        "backup_id": "55192bb16bd5a01ccce8999970984c01"
+      },
+      {
+        "index": 34,
+        "table": "geo_cities",
+        "affected_rows": 1,
+        "last_insert_id": "15",
+        "backup_id": "1d5ff7a5fa6b2e2d7cedb1d903ca8dd2"
+      },
+      {
+        "index": 35,
+        "table": "geo_settlements",
+        "affected_rows": 1,
+        "last_insert_id": null,
+        "backup_id": "55192bb16bd5a01ccce8999970984c01"
+      },
+      {
+        "index": 36,
+        "table": "geo_cities",
+        "affected_rows": 1,
+        "last_insert_id": "16",
+        "backup_id": "1d5ff7a5fa6b2e2d7cedb1d903ca8dd2"
+      },
+      {
+        "index": 37,
+        "table": "geo_settlements",
+        "affected_rows": 1,
+        "last_insert_id": null,
+        "backup_id": "55192bb16bd5a01ccce8999970984c01"
+      },
+      {
+        "index": 38,
+        "table": "geo_cities",
+        "affected_rows": 1,
+        "last_insert_id": "17",
+        "backup_id": "1d5ff7a5fa6b2e2d7cedb1d903ca8dd2"
+      },
+      {
+        "index": 39,
+        "table": "geo_settlements",
+        "affected_rows": 1,
+        "last_insert_id": null,
+        "backup_id": "55192bb16bd5a01ccce8999970984c01"
+      },
+      {
+        "index": 40,
+        "table": "geo_cities",
+        "affected_rows": 1,
+        "last_insert_id": "18",
+        "backup_id": "1d5ff7a5fa6b2e2d7cedb1d903ca8dd2"
+      },
+      {
+        "index": 41,
+        "table": "geo_settlements",
+        "affected_rows": 1,
+        "last_insert_id": null,
+        "backup_id": "55192bb16bd5a01ccce8999970984c01"
+      },
+      {
+        "index": 42,
+        "table": "geo_cities",
+        "affected_rows": 1,
+        "last_insert_id": "19",
+        "backup_id": "1d5ff7a5fa6b2e2d7cedb1d903ca8dd2"
+      },
+      {
+        "index": 43,
+        "table": "geo_settlements",
+        "affected_rows": 1,
+        "last_insert_id": null,
+        "backup_id": "55192bb16bd5a01ccce8999970984c01"
+      },
+      {
+        "index": 44,
+        "table": "geo_cities",
+        "affected_rows": 1,
+        "last_insert_id": "20",
+        "backup_id": "1d5ff7a5fa6b2e2d7cedb1d903ca8dd2"
+      }
+    ],
+    "count": 44,
+    "backups": [
+      {
+        "backup_id": "1d5ff7a5fa6b2e2d7cedb1d903ca8dd2",
+        "table": "geo_cities",
+        "transaction_id": "c0caf2c76b8d9bdaebd8726de259337c",
+        "row_count": 0,
+        "size_bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "created_at": 1795529157
+      },
+      {
+        "backup_id": "4a36a0b503c6f6a28d9028acec712192",
+        "table": "geo_city_words",
+        "transaction_id": "c0caf2c76b8d9bdaebd8726de259337c",
+        "row_count": 0,
+        "size_bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "created_at": 1795529157
+      },
+      {
+        "backup_id": "55192bb16bd5a01ccce8999970984c01",
+        "table": "geo_settlements",
+        "transaction_id": "c0caf2c76b8d9bdaebd8726de259337c",
+        "row_count": 154771,
+        "size_bytes": 44152748,
+        "sha256": "9abc7951989378778996eea376c3998b48ff8372a6c87e6acadea0de57415904",
+        "created_at": 1795529162
+      }
+    ],
+    "transaction_id": "c0caf2c76b8d9bdaebd8726de259337c",
+    "transaction_committed": true,
+    "operation_id": null,
+    "idempotent_replay": false
+  },
+  "after": {
+    "counts": [
+      {
+        "legacy_cities": 20,
+        "geo_cities": 20,
+        "geo_city_words": 4,
+        "settlement_links": 20
+      }
+    ],
+    "mapping_rows": [
+      {
+        "legacy_city_id": 1,
+        "legacy_name": "Москва",
+        "legacy_region": "Москва",
+        "settlement_id": 83567,
+        "oktmo": "F45",
+        "name": "Москва",
+        "region_name": "Москва",
+        "type_short": "г",
+        "level": 1,
+        "city_id": 1
+      },
+      {
+        "legacy_city_id": 2,
+        "legacy_name": "Санкт-Петербург",
+        "legacy_region": "Санкт-Петербург",
+        "settlement_id": 117192,
+        "oktmo": "F40",
+        "name": "Санкт-Петербург",
+        "region_name": "Санкт-Петербург",
+        "type_short": "г",
+        "level": 1,
+        "city_id": 2
+      },
+      {
+        "legacy_city_id": 3,
+        "legacy_name": "Новосибирск",
+        "legacy_region": "Новосибирская область",
+        "settlement_id": 93127,
+        "oktmo": "50701000001",
+        "name": "Новосибирск",
+        "region_name": "Новосибирская обл.",
+        "type_short": "г",
+        "level": 1,
+        "city_id": 3
+      },
+      {
+        "legacy_city_id": 4,
+        "legacy_name": "Екатеринбург",
+        "legacy_region": "Свердловская область",
+        "settlement_id": 38366,
+        "oktmo": "65701000001",
+        "name": "Екатеринбург",
+        "region_name": "Свердловская обл.",
+        "type_short": "г",
+        "level": 1,
+        "city_id": 4
+      },
+      {
+        "legacy_city_id": 5,
+        "legacy_name": "Казань",
+        "legacy_region": "Татарстан",
+        "settlement_id": 50073,
+        "oktmo": "92701000001",
+        "name": "Казань",
+        "region_name": "Респ. Татарстан",
+        "type_short": "г",
+        "level": 1,
+        "city_id": 5
+      },
+      {
+        "legacy_city_id": 6,
+        "legacy_name": "Красноярск",
+        "legacy_region": "Красноярский край",
+        "settlement_id": 62981,
+        "oktmo": "04701000001",
+        "name": "Красноярск",
+        "region_name": "Красноярский край",
+        "type_short": "г",
+        "level": 1,
+        "city_id": 6
+      },
+      {
+        "legacy_city_id": 7,
+        "legacy_name": "Норильск",
+        "legacy_region": "Красноярский край",
+        "settlement_id": 94404,
+        "oktmo": "04729000001",
+        "name": "Норильск",
+        "region_name": "Красноярский край",
+        "type_short": "г",
+        "level": 1,
+        "city_id": 7
+      },
+      {
+        "legacy_city_id": 8,
+        "legacy_name": "Нижний Новгород",
+        "legacy_region": "Нижегородская область",
+        "settlement_id": 87764,
+        "oktmo": "22701000001",
+        "name": "Нижний Новгород",
+        "region_name": "Нижегородская обл.",
+        "type_short": "г",
+        "level": 1,
+        "city_id": 8
+      },
+      {
+        "legacy_city_id": 9,
+        "legacy_name": "Самара",
+        "legacy_region": "Самарская область",
+        "settlement_id": 116852,
+        "oktmo": "36701000001",
+        "name": "Самара",
+        "region_name": "Самарская обл.",
+        "type_short": "г",
+        "level": 1,
+        "city_id": 9
+      },
+      {
+        "legacy_city_id": 10,
+        "legacy_name": "Ростов-на-Дону",
+        "legacy_region": "Ростовская область",
+        "settlement_id": 114237,
+        "oktmo": "60701000001",
+        "name": "Ростов-на-Дону",
+        "region_name": "Ростовская обл.",
+        "type_short": "г",
+        "level": 1,
+        "city_id": 10
+      },
+      {
+        "legacy_city_id": 11,
+        "legacy_name": "Краснодар",
+        "legacy_region": "Краснодарский край",
+        "settlement_id": 62471,
+        "oktmo": "03701000001",
+        "name": "Краснодар",
+        "region_name": "Краснодарский край",
+        "type_short": "г",
+        "level": 1,
+        "city_id": 11
+      },
+      {
+        "legacy_city_id": 12,
+        "legacy_name": "Пермь",
+        "legacy_region": "Пермский край",
+        "settlement_id": 101559,
+        "oktmo": "57701000001",
+        "name": "Пермь",
+        "region_name": "Пермский край",
+        "type_short": "г",
+        "level": 1,
+        "city_id": 12
+      },
+      {
+        "legacy_city_id": 13,
+        "legacy_name": "Воронеж",
+        "legacy_region": "Воронежская область",
+        "settlement_id": 24846,
+        "oktmo": "20701000001",
+        "name": "Воронеж",
+        "region_name": "Воронежская обл.",
+        "type_short": "г",
+        "level": 1,
+        "city_id": 13
+      },
+      {
+        "legacy_city_id": 14,
+        "legacy_name": "Уфа",
+        "legacy_region": "Башкортостан",
+        "settlement_id": 138867,
+        "oktmo": "80701000001",
+        "name": "Уфа",
+        "region_name": "Респ. Башкортостан",
+        "type_short": "г",
+        "level": 1,
+        "city_id": 14
+      },
+      {
+        "legacy_city_id": 15,
+        "legacy_name": "Омск",
+        "legacy_region": "Омская область",
+        "settlement_id": 96804,
+        "oktmo": "52701000001",
+        "name": "Омск",
+        "region_name": "Омская обл.",
+        "type_short": "г",
+        "level": 1,
+        "city_id": 15
+      },
+      {
+        "legacy_city_id": 16,
+        "legacy_name": "Челябинск",
+        "legacy_region": "Челябинская область",
+        "settlement_id": 144473,
+        "oktmo": "75701000001",
+        "name": "Челябинск",
+        "region_name": "Челябинская обл.",
+        "type_short": "г",
+        "level": 1,
+        "city_id": 16
+      },
+      {
+        "legacy_city_id": 17,
+        "legacy_name": "Волгоград",
+        "legacy_region": "Волгоградская область",
+        "settlement_id": 23980,
+        "oktmo": "18701000001",
+        "name": "Волгоград",
+        "region_name": "Волгоградская обл.",
+        "type_short": "г",
+        "level": 1,
+        "city_id": 17
+      },
+      {
+        "legacy_city_id": 18,
+        "legacy_name": "Тюмень",
+        "legacy_region": "Тюменская область",
+        "settlement_id": 136139,
+        "oktmo": "71701000001",
+        "name": "Тюмень",
+        "region_name": "Тюменская обл.",
+        "type_short": "г",
+        "level": 1,
+        "city_id": 18
+      },
+      {
+        "legacy_city_id": 19,
+        "legacy_name": "Иркутск",
+        "legacy_region": "Иркутская область",
+        "settlement_id": 48953,
+        "oktmo": "25701000001",
+        "name": "Иркутск",
+        "region_name": "Иркутская обл.",
+        "type_short": "г",
+        "level": 1,
+        "city_id": 19
+      },
+      {
+        "legacy_city_id": 20,
+        "legacy_name": "Сочи",
+        "legacy_region": "Краснодарский край",
+        "settlement_id": 124697,
+        "oktmo": "03726000001",
+        "name": "Сочи",
+        "region_name": "Краснодарский край",
+        "type_short": "г",
+        "level": 1,
+        "city_id": 20
+      }
+    ],
+    "cities": [
+      {
+        "id": 1,
+        "name": "Москва",
+        "region": "Москва",
+        "region_name": "Москва",
+        "country_id": 1,
+        "status": 1,
+        "name_norm": "москва"
+      },
+      {
+        "id": 2,
+        "name": "Санкт-Петербург",
+        "region": "Санкт-Петербург",
+        "region_name": "Санкт-Петербург",
+        "country_id": 1,
+        "status": 1,
+        "name_norm": "санкт петербург"
+      },
+      {
+        "id": 3,
+        "name": "Новосибирск",
+        "region": "Новосибирская обл.",
+        "region_name": "Новосибирская обл.",
+        "country_id": 1,
+        "status": 1,
+        "name_norm": "новосибирск"
+      },
+      {
+        "id": 4,
+        "name": "Екатеринбург",
+        "region": "Свердловская обл.",
+        "region_name": "Свердловская обл.",
+        "country_id": 1,
+        "status": 1,
+        "name_norm": "екатеринбург"
+      },
+      {
+        "id": 5,
+        "name": "Казань",
+        "region": "Респ. Татарстан",
+        "region_name": "Респ. Татарстан",
+        "country_id": 1,
+        "status": 1,
+        "name_norm": "казань"
+      },
+      {
+        "id": 6,
+        "name": "Красноярск",
+        "region": "Красноярский край",
+        "region_name": "Красноярский край",
+        "country_id": 1,
+        "status": 1,
+        "name_norm": "красноярск"
+      },
+      {
+        "id": 7,
+        "name": "Норильск",
+        "region": "Красноярский край",
+        "region_name": "Красноярский край",
+        "country_id": 1,
+        "status": 1,
+        "name_norm": "норильск"
+      },
+      {
+        "id": 8,
+        "name": "Нижний Новгород",
+        "region": "Нижегородская обл.",
+        "region_name": "Нижегородская обл.",
+        "country_id": 1,
+        "status": 1,
+        "name_norm": "нижний новгород"
+      },
+      {
+        "id": 9,
+        "name": "Самара",
+        "region": "Самарская обл.",
+        "region_name": "Самарская обл.",
+        "country_id": 1,
+        "status": 1,
+        "name_norm": "самара"
+      },
+      {
+        "id": 10,
+        "name": "Ростов-на-Дону",
+        "region": "Ростовская обл.",
+        "region_name": "Ростовская обл.",
+        "country_id": 1,
+        "status": 1,
+        "name_norm": "ростов на дону"
+      },
+      {
+        "id": 11,
+        "name": "Краснодар",
+        "region": "Краснодарский край",
+        "region_name": "Краснодарский край",
+        "country_id": 1,
+        "status": 1,
+        "name_norm": "краснодар"
+      },
+      {
+        "id": 12,
+        "name": "Пермь",
+        "region": "Пермский край",
+        "region_name": "Пермский край",
+        "country_id": 1,
+        "status": 1,
+        "name_norm": "пермь"
+      },
+      {
+        "id": 13,
+        "name": "Воронеж",
+        "region": "Воронежская обл.",
+        "region_name": "Воронежская обл.",
+        "country_id": 1,
+        "status": 1,
+        "name_norm": "воронеж"
+      },
+      {
+        "id": 14,
+        "name": "Уфа",
+        "region": "Респ. Башкортостан",
+        "region_name": "Респ. Башкортостан",
+        "country_id": 1,
+        "status": 1,
+        "name_norm": "уфа"
+      },
+      {
+        "id": 15,
+        "name": "Омск",
+        "region": "Омская обл.",
+        "region_name": "Омская обл.",
+        "country_id": 1,
+        "status": 1,
+        "name_norm": "омск"
+      },
+      {
+        "id": 16,
+        "name": "Челябинск",
+        "region": "Челябинская обл.",
+        "region_name": "Челябинская обл.",
+        "country_id": 1,
+        "status": 1,
+        "name_norm": "челябинск"
+      },
+      {
+        "id": 17,
+        "name": "Волгоград",
+        "region": "Волгоградская обл.",
+        "region_name": "Волгоградская обл.",
+        "country_id": 1,
+        "status": 1,
+        "name_norm": "волгоград"
+      },
+      {
+        "id": 18,
+        "name": "Тюмень",
+        "region": "Тюменская обл.",
+        "region_name": "Тюменская обл.",
+        "country_id": 1,
+        "status": 1,
+        "name_norm": "тюмень"
+      },
+      {
+        "id": 19,
+        "name": "Иркутск",
+        "region": "Иркутская обл.",
+        "region_name": "Иркутская обл.",
+        "country_id": 1,
+        "status": 1,
+        "name_norm": "иркутск"
+      },
+      {
+        "id": 20,
+        "name": "Сочи",
+        "region": "Краснодарский край",
+        "region_name": "Краснодарский край",
+        "country_id": 1,
+        "status": 1,
+        "name_norm": "сочи"
+      }
+    ],
+    "words": [
+      {
+        "word": "дону",
+        "city_id": 10
+      },
+      {
+        "word": "на",
+        "city_id": 10
+      },
+      {
+        "word": "новгород",
+        "city_id": 8
+      },
+      {
+        "word": "петербург",
+        "city_id": 2
+      }
+    ]
+  },
+  "postconditions_verified": true,
+  "finished_at": "2026-11-24T14:06:04.923938+00:00"
+}
