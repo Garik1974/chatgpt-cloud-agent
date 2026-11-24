@@ -1,0 +1,642 @@
+{
+  "schema": "viksale-stage5-readiness-diagnostics/v1",
+  "started_at": "2026-11-24T15:50:31.074198+00:00",
+  "status": "completed",
+  "files": [
+    {
+      "path": "api/v7/admin-suggest-fields.php",
+      "exists": true,
+      "size_bytes": 10099,
+      "sha256": "3b397c2ab1451fb05fc9e2f5ddb22f32596e3e8974d8505464a2e0007aa19ecf"
+    },
+    {
+      "path": "lib/VsSuggestFields.php",
+      "exists": true,
+      "size_bytes": 21464,
+      "sha256": "01c2e163e47095c51d71d48fb1cfe8244567aa908e322da5128248b9aab55d9d"
+    },
+    {
+      "path": "lib/VsCatTree.php",
+      "exists": true,
+      "size_bytes": 14291,
+      "sha256": "00c85a6df2b92718cc231eaa53b45942fbffac0d733e810270fa8ba2a602d56b"
+    },
+    {
+      "path": "lib/Integrations.php",
+      "exists": true,
+      "size_bytes": 61259,
+      "sha256": "1b4e9fbb5fdaa3dca5ee2c922483f5d4881c407ec9cff1cd9c9a822bff320773"
+    },
+    {
+      "path": "api/v7/admin-travel.php",
+      "exists": true,
+      "size_bytes": 70689,
+      "sha256": "8d8a4158532be3a165a8489bf4a0c1f54dc34fcf51af68456ba608fa26804939"
+    },
+    {
+      "path": "lib/travel/VsTravel.php",
+      "exists": true,
+      "size_bytes": 58637,
+      "sha256": "3c296406cedc9015c0b92d1f329a87ad046a520d4bdcbe854965cc2c10f8cbe5"
+    },
+    {
+      "path": "lib/travel/VsTravelPartners.php",
+      "exists": true,
+      "size_bytes": 18535,
+      "sha256": "91aa5d9dbe96b05ca7210cb2da9a8a00371f413f36de5e399e53c3fa8bb46d7d"
+    },
+    {
+      "path": "lib/travel/VsTravelRegistry.php",
+      "exists": true,
+      "size_bytes": 15998,
+      "sha256": "949e858bde535274d12b4767bdcbe6b024662eadfaa0249c083a3c2b863c2410"
+    },
+    {
+      "path": "lib/travel/VsTravelDocShield.php",
+      "exists": true,
+      "size_bytes": 14750,
+      "sha256": "2dcc3adb5383d88e552db74d5b51a20a08e31db96c66d51d4a15b52a5d5f3c5b"
+    },
+    {
+      "path": "lib/travel/VsTravelTariffs.php",
+      "exists": true,
+      "size_bytes": 31046,
+      "sha256": "50a1c311b21f0f051bfe933c51a3ecea53b64620dad0fec0d5d73346463e073b"
+    },
+    {
+      "path": "lib/VsCitySuggest.php",
+      "exists": true,
+      "size_bytes": 41212,
+      "sha256": "b1deabfcaa005d637e1b41cb434ca29c5e54e63a43e69ec940de100e389d75b7"
+    },
+    {
+      "path": "lib/dash/VsDashAccess.php",
+      "exists": true,
+      "size_bytes": 42848,
+      "sha256": "3fbd199c209d958091fc0bbab369791672210e688fdf5d6d063849b4105e34bc"
+    },
+    {
+      "path": "lib/dash/VsDashContentRead.php",
+      "exists": true,
+      "size_bytes": 13059,
+      "sha256": "b4998a4997f6330f56d494ae5d96601a74f8916b0760eda802342f89c51ffcc3"
+    },
+    {
+      "path": "api/v7/admin-helpdesk.php",
+      "exists": true,
+      "size_bytes": 11554,
+      "sha256": "8285496f85aa66f9a70beaa4963ca26cb48d440b6c8ef6f0726e584c8ca80992"
+    },
+    {
+      "path": "api/v7/admin-pressadm.php",
+      "exists": true,
+      "size_bytes": 6336,
+      "sha256": "58a488aeb30ed7c2f85f3e91565721e54d1af945103b41b0f6630b2138625f28"
+    },
+    {
+      "path": "admin2/assets/vs-dash-content.min.js",
+      "exists": true,
+      "size_bytes": 100829,
+      "sha256": "3c1dac66709849f7c70a0ed0aca37bbc68d2ed908b068535bb737b1be5d6ae07"
+    },
+    {
+      "path": "admin2/assets/vs-dash-travel.min.js",
+      "exists": true,
+      "size_bytes": 83630,
+      "sha256": "131909298514d78694c9449898339c1618416bc60c36df56ba44fe782659bac5"
+    }
+  ],
+  "schema_tables": [
+    {
+      "name": "vs_catpick_syn",
+      "type": "BASE TABLE",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int"
+        },
+        {
+          "name": "word",
+          "type": "varchar(60)"
+        },
+        {
+          "name": "cat_id",
+          "type": "int"
+        },
+        {
+          "name": "active",
+          "type": "tinyint(1)"
+        },
+        {
+          "name": "from_miss",
+          "type": "int"
+        },
+        {
+          "name": "added_by",
+          "type": "int"
+        },
+        {
+          "name": "created_at",
+          "type": "datetime"
+        }
+      ]
+    },
+    {
+      "name": "vs_pvz",
+      "type": "BASE TABLE",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int"
+        },
+        {
+          "name": "svc",
+          "type": "varchar(30)"
+        },
+        {
+          "name": "ext_id",
+          "type": "varchar(64)"
+        },
+        {
+          "name": "city",
+          "type": "varchar(80)"
+        },
+        {
+          "name": "city_norm",
+          "type": "varchar(80)"
+        },
+        {
+          "name": "title",
+          "type": "varchar(120)"
+        },
+        {
+          "name": "address",
+          "type": "varchar(200)"
+        },
+        {
+          "name": "postal",
+          "type": "varchar(6)"
+        },
+        {
+          "name": "lat",
+          "type": "decimal(9,6)"
+        },
+        {
+          "name": "lon",
+          "type": "decimal(9,6)"
+        },
+        {
+          "name": "words",
+          "type": "varchar(420)"
+        },
+        {
+          "name": "active",
+          "type": "tinyint(1)"
+        },
+        {
+          "name": "updated_at",
+          "type": "datetime"
+        }
+      ]
+    },
+    {
+      "name": "vs_suggest_cfg",
+      "type": "BASE TABLE",
+      "columns": [
+        {
+          "name": "k",
+          "type": "varchar(32)"
+        },
+        {
+          "name": "v",
+          "type": "varchar(64)"
+        },
+        {
+          "name": "updated_by",
+          "type": "int"
+        },
+        {
+          "name": "updated_at",
+          "type": "datetime"
+        }
+      ]
+    },
+    {
+      "name": "vs_suggest_keys",
+      "type": "BASE TABLE",
+      "columns": [
+        {
+          "name": "provider",
+          "type": "varchar(20)"
+        },
+        {
+          "name": "secret_enc",
+          "type": "varchar(400)"
+        },
+        {
+          "name": "hint4",
+          "type": "char(4)"
+        },
+        {
+          "name": "set_by",
+          "type": "int"
+        },
+        {
+          "name": "set_at",
+          "type": "datetime"
+        }
+      ]
+    },
+    {
+      "name": "vs_suggest_miss",
+      "type": "BASE TABLE",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int"
+        },
+        {
+          "name": "set_code",
+          "type": "varchar(48)"
+        },
+        {
+          "name": "q_norm",
+          "type": "varchar(60)"
+        },
+        {
+          "name": "cnt",
+          "type": "int"
+        },
+        {
+          "name": "status",
+          "type": "enum"
+        },
+        {
+          "name": "sug_targets",
+          "type": "varchar(200)"
+        },
+        {
+          "name": "sug_at",
+          "type": "datetime"
+        },
+        {
+          "name": "first_at",
+          "type": "datetime"
+        },
+        {
+          "name": "last_at",
+          "type": "datetime"
+        }
+      ]
+    },
+    {
+      "name": "vs_suggest_phrases",
+      "type": "BASE TABLE",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int"
+        },
+        {
+          "name": "set_code",
+          "type": "enum"
+        },
+        {
+          "name": "phrase",
+          "type": "varchar(80)"
+        },
+        {
+          "name": "phrase_norm",
+          "type": "varchar(80)"
+        },
+        {
+          "name": "targets",
+          "type": "varchar(400)"
+        },
+        {
+          "name": "weight",
+          "type": "tinyint"
+        },
+        {
+          "name": "active",
+          "type": "tinyint(1)"
+        },
+        {
+          "name": "from_miss",
+          "type": "int"
+        },
+        {
+          "name": "created_by",
+          "type": "int"
+        },
+        {
+          "name": "created_at",
+          "type": "datetime"
+        }
+      ]
+    },
+    {
+      "name": "vs_suggest_syn",
+      "type": "BASE TABLE",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int"
+        },
+        {
+          "name": "scope",
+          "type": "varchar(20)"
+        },
+        {
+          "name": "word",
+          "type": "varchar(60)"
+        },
+        {
+          "name": "target",
+          "type": "varchar(120)"
+        },
+        {
+          "name": "active",
+          "type": "tinyint(1)"
+        },
+        {
+          "name": "added_by",
+          "type": "int"
+        },
+        {
+          "name": "created_at",
+          "type": "datetime"
+        }
+      ]
+    },
+    {
+      "name": "vs_suggest_use",
+      "type": "BASE TABLE",
+      "columns": [
+        {
+          "name": "day",
+          "type": "date"
+        },
+        {
+          "name": "provider",
+          "type": "varchar(20)"
+        },
+        {
+          "name": "n",
+          "type": "int"
+        }
+      ]
+    }
+  ],
+  "api_reads": [
+    {
+      "action": "flags",
+      "json_ok": false,
+      "method": "GET",
+      "path": "/api/v7/admin/travel",
+      "status": 500
+    },
+    {
+      "action": "overview",
+      "json_ok": false,
+      "method": "GET",
+      "path": "/api/v7/admin/travel",
+      "status": 500
+    },
+    {
+      "action": "flags",
+      "content_capabilities_present": false,
+      "error_code": "SERVER",
+      "items_count": null,
+      "json_ok": true,
+      "method": "GET",
+      "path": "/admin2/api/travel",
+      "status": 500,
+      "summary_counts_present": false,
+      "travel_flags_present": false,
+      "travel_overview_present": false
+    },
+    {
+      "action": "overview",
+      "content_capabilities_present": false,
+      "error_code": "SERVER",
+      "items_count": null,
+      "json_ok": true,
+      "method": "GET",
+      "path": "/admin2/api/travel",
+      "status": 500,
+      "summary_counts_present": false,
+      "travel_flags_present": false,
+      "travel_overview_present": false
+    },
+    {
+      "action": "summary",
+      "content_capabilities_present": true,
+      "items_count": null,
+      "json_ok": true,
+      "method": "GET",
+      "path": "/api/v7/admin/helpdesk",
+      "status": 200,
+      "summary_counts_present": true,
+      "travel_flags_present": false,
+      "travel_overview_present": false
+    },
+    {
+      "action": "tickets",
+      "content_capabilities_present": false,
+      "items_count": 0,
+      "json_ok": true,
+      "method": "GET",
+      "path": "/api/v7/admin/helpdesk",
+      "status": 200,
+      "summary_counts_present": false,
+      "travel_flags_present": false,
+      "travel_overview_present": false
+    },
+    {
+      "action": "agents",
+      "content_capabilities_present": false,
+      "items_count": 1,
+      "json_ok": true,
+      "method": "GET",
+      "path": "/api/v7/admin/helpdesk",
+      "status": 200,
+      "summary_counts_present": false,
+      "travel_flags_present": false,
+      "travel_overview_present": false
+    },
+    {
+      "action": "summary",
+      "content_capabilities_present": true,
+      "items_count": null,
+      "json_ok": true,
+      "method": "GET",
+      "path": "/admin2/api/helpdesk",
+      "status": 200,
+      "summary_counts_present": true,
+      "travel_flags_present": false,
+      "travel_overview_present": false
+    },
+    {
+      "action": "tickets",
+      "content_capabilities_present": false,
+      "items_count": 0,
+      "json_ok": true,
+      "method": "GET",
+      "path": "/admin2/api/helpdesk",
+      "status": 200,
+      "summary_counts_present": false,
+      "travel_flags_present": false,
+      "travel_overview_present": false
+    },
+    {
+      "action": "agents",
+      "content_capabilities_present": false,
+      "items_count": 1,
+      "json_ok": true,
+      "method": "GET",
+      "path": "/admin2/api/helpdesk",
+      "status": 200,
+      "summary_counts_present": false,
+      "travel_flags_present": false,
+      "travel_overview_present": false
+    },
+    {
+      "action": "summary",
+      "content_capabilities_present": true,
+      "items_count": null,
+      "json_ok": true,
+      "method": "GET",
+      "path": "/api/v7/admin/pressadm",
+      "status": 200,
+      "summary_counts_present": false,
+      "travel_flags_present": false,
+      "travel_overview_present": false
+    },
+    {
+      "action": "press",
+      "content_capabilities_present": false,
+      "items_count": 3,
+      "json_ok": true,
+      "method": "GET",
+      "path": "/api/v7/admin/pressadm",
+      "status": 200,
+      "summary_counts_present": false,
+      "travel_flags_present": false,
+      "travel_overview_present": false
+    },
+    {
+      "action": "summary",
+      "content_capabilities_present": true,
+      "items_count": null,
+      "json_ok": true,
+      "method": "GET",
+      "path": "/admin2/api/pressadm",
+      "status": 200,
+      "summary_counts_present": false,
+      "travel_flags_present": false,
+      "travel_overview_present": false
+    },
+    {
+      "action": "press",
+      "content_capabilities_present": false,
+      "items_count": 3,
+      "json_ok": true,
+      "method": "GET",
+      "path": "/admin2/api/pressadm",
+      "status": 200,
+      "summary_counts_present": false,
+      "travel_flags_present": false,
+      "travel_overview_present": false
+    },
+    {
+      "action": "get",
+      "content_capabilities_present": false,
+      "error_code": "SERVER",
+      "items_count": null,
+      "json_ok": true,
+      "method": "GET",
+      "path": "/api/v7/admin/suggest-fields",
+      "status": 500,
+      "summary_counts_present": false,
+      "travel_flags_present": false,
+      "travel_overview_present": false
+    },
+    {
+      "action": "get",
+      "content_capabilities_present": false,
+      "error_code": "SERVER",
+      "items_count": null,
+      "json_ok": true,
+      "method": "GET",
+      "path": "/admin2/api/suggest-fields",
+      "status": 500,
+      "summary_counts_present": false,
+      "travel_flags_present": false,
+      "travel_overview_present": false
+    }
+  ],
+  "screens": [
+    {
+      "contentLength": 127,
+      "owner": true,
+      "placeholder": false,
+      "safeErrors": [],
+      "selectedKey": "travel_home",
+      "tableRows": 0,
+      "tiles": 0,
+      "key": "travel_home"
+    },
+    {
+      "contentLength": 847,
+      "owner": true,
+      "placeholder": false,
+      "safeErrors": [],
+      "selectedKey": "help",
+      "tableRows": 2,
+      "tiles": 6,
+      "key": "help"
+    },
+    {
+      "contentLength": 908,
+      "owner": true,
+      "placeholder": false,
+      "safeErrors": [],
+      "selectedKey": "press",
+      "tableRows": 0,
+      "tiles": 4,
+      "key": "press"
+    }
+  ],
+  "errors": [],
+  "site_writes_requested": false,
+  "database_writes_requested": false,
+  "external_messages_sent": false,
+  "form_submissions": 0,
+  "credentials_exported": false,
+  "cookies_exported": false,
+  "response_bodies_exported": false,
+  "features": {
+    "pagination": true,
+    "recursive_inventory": true,
+    "inventory_snapshots": true,
+    "sha256": true,
+    "resumable_upload": true,
+    "backup_list_restore": true,
+    "zip_create": true,
+    "zip_list_test_extract": true,
+    "database": true,
+    "database_export": true,
+    "database_table_backups": true,
+    "database_write": true,
+    "database_group_restore": true,
+    "database_idempotency": false
+  },
+  "database_connected": true,
+  "schema_pages": 7,
+  "schema_complete": true,
+  "schema_total_tables": 657,
+  "admin_authenticated": true,
+  "webdriver_closed": true,
+  "finished_at": "2026-11-24T15:50:46.142045+00:00"
+}
