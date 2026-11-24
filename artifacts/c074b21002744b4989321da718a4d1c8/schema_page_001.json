@@ -1,0 +1,510 @@
+{
+  "tables": [
+    {
+      "name": "vs_auto_market",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_auto_market` (\n  `scope` enum('model','generation') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `scope_id` int unsigned NOT NULL,\n  `city_id` int unsigned NOT NULL DEFAULT '<omitted>',\n  `cnt` int unsigned NOT NULL DEFAULT '<omitted>',\n  `price_min` int unsigned DEFAULT NULL,\n  `price_max` int unsigned DEFAULT NULL,\n  `price_med` int unsigned DEFAULT NULL,\n  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,\n  PRIMARY KEY (`scope`,`scope_id`,`city_id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    },
+    {
+      "name": "vs_auto_models",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_auto_models` (\n  `id` int unsigned NOT NULL AUTO_INCREMENT,\n  `brand_id` int unsigned NOT NULL,\n  `slug` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `name` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `car_class` varchar(12) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `is_popular` tinyint(1) NOT NULL DEFAULT '<omitted>',\n  `sort` smallint NOT NULL DEFAULT '<omitted>',\n  `active` tinyint(1) NOT NULL DEFAULT '<omitted>',\n  `verified` tinyint(1) NOT NULL DEFAULT '<omitted>',\n  `source` varchar(40) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `uq_brand_slug` (`brand_id`,`slug`),\n  KEY `ix_class` (`car_class`,`active`),\n  CONSTRAINT `fk_vsam_brand` FOREIGN KEY (`brand_id`) REFERENCES `vs_auto_brands` (`id`) ON DELETE CASCADE\n) ENGINE=InnoDB AUTO_INCREMENT=109 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    },
+    {
+      "name": "vs_auto_modifications",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_auto_modifications` (\n  `id` int unsigned NOT NULL AUTO_INCREMENT,\n  `generation_id` int unsigned NOT NULL,\n  `body` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `engine_l` decimal(3,1) DEFAULT NULL,\n  `power_hp` smallint DEFAULT NULL,\n  `fuel` enum('petrol','diesel','hybrid','electric','gas') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `gearbox` enum('mt','at','cvt','amt','dct') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `drive` enum('fwd','rwd','awd') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `title` varchar(96) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `specs` json DEFAULT NULL,\n  `active` tinyint(1) NOT NULL DEFAULT '<omitted>',\n  `verified` tinyint(1) NOT NULL DEFAULT '<omitted>',\n  `source` varchar(40) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,\n  PRIMARY KEY (`id`),\n  KEY `ix_gen` (`generation_id`,`active`),\n  CONSTRAINT `fk_vsamod_gen` FOREIGN KEY (`generation_id`) REFERENCES `vs_auto_generations` (`id`) ON DELETE CASCADE\n) ENGINE=InnoDB AUTO_INCREMENT=16 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    },
+    {
+      "name": "vs_automod_dict",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_automod_dict` (\n  `id` int unsigned NOT NULL AUTO_INCREMENT,\n  `term` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,\n  `kind` enum('word','prefix','regex','phrase','emoji') CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,\n  `category` varchar(24) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,\n  `severity` enum('block','review') CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL DEFAULT '<omitted>',\n  `contexts` set('listing','review','reply','complaint','chat') CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,\n  `need_target` tinyint unsigned NOT NULL DEFAULT '<omitted>',\n  `mask_ok` tinyint(1) NOT NULL DEFAULT '<omitted>',\n  `hint` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL,\n  `note` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL DEFAULT '<omitted>',\n  `source` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL DEFAULT '<omitted>',\n  `is_active` tinyint(1) NOT NULL DEFAULT '<omitted>',\n  `created_by` bigint unsigned DEFAULT NULL,\n  `updated_by` bigint unsigned DEFAULT NULL,\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,\n  `term_hash` char(40) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin GENERATED ALWAYS AS (sha(concat(`term`,_utf8mb4'|',`kind`,_utf8mb4'|',`category`,_utf8mb4'|',`contexts`))) STORED,\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `uq_amd_term` (`term_hash`),\n  KEY `ix_amd_cat` (`category`,`is_active`)\n) ENGINE=InnoDB AUTO_INCREMENT=1645 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin"
+    },
+    {
+      "name": "vs_automod_dict_archive",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_automod_dict_archive` (\n  `version` int unsigned NOT NULL,\n  `snapshot` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,\n  `sha256` char(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,\n  `rows_n` int unsigned NOT NULL,\n  `made_by` bigint unsigned DEFAULT NULL,\n  `reason` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL DEFAULT '<omitted>',\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  PRIMARY KEY (`version`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin"
+    },
+    {
+      "name": "vs_automod_dict_log",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_automod_dict_log` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `admin_id` bigint unsigned DEFAULT NULL,\n  `action` enum('add','edit','disable','enable','delete','import','restore','archive') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `tbl` enum('dict','whitelist') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `row_id` int unsigned DEFAULT NULL,\n  `before_json` json DEFAULT NULL,\n  `after_json` json DEFAULT NULL,\n  `ip` varbinary(16) DEFAULT NULL,\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  PRIMARY KEY (`id`),\n  KEY `ix_amdl_time` (`created_at`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    },
+    {
+      "name": "vs_automod_log",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_automod_log` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `context` varchar(12) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `user_id` bigint unsigned DEFAULT NULL,\n  `decision` enum('review','reject') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `reason` varchar(24) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `hits` json NOT NULL,\n  `text_sha` char(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `ms` decimal(8,2) NOT NULL DEFAULT '<omitted>',\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  PRIMARY KEY (`id`),\n  KEY `ix_aml_time` (`created_at`),\n  KEY `ix_aml_user` (`user_id`,`created_at`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    },
+    {
+      "name": "vs_automod_meta",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_automod_meta` (\n  `k` varchar(48) NOT NULL,\n  `v` varchar(255) NOT NULL,\n  PRIMARY KEY (`k`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+    },
+    {
+      "name": "vs_automod_queue",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_automod_queue` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `context` enum('listing','review','reply','complaint','chat') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `object_type` varchar(24) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `object_id` bigint unsigned NOT NULL,\n  `user_id` bigint unsigned NOT NULL,\n  `text` mediumtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `hits` json NOT NULL,\n  `decision` enum('review','reject','post') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `status` enum('new','approved','rejected','warned','restricted') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `source` enum('live','rescan') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `moderator_id` bigint unsigned DEFAULT NULL,\n  `decision_note` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  `decided_at` datetime DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `uq_amq_obj` (`object_type`,`object_id`),\n  KEY `ix_amq_status` (`status`,`created_at`),\n  KEY `ix_amq_user` (`user_id`,`created_at`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    },
+    {
+      "name": "vs_automod_restrictions",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_automod_restrictions` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `user_id` bigint unsigned NOT NULL,\n  `scope` set('review','reply','complaint','chat') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `until_at` datetime NOT NULL,\n  `reason` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `created_by` bigint unsigned DEFAULT NULL,\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  `lifted_at` datetime DEFAULT NULL,\n  `lifted_by` bigint unsigned DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  KEY `ix_amr_user` (`user_id`,`until_at`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    },
+    {
+      "name": "vs_automod_stats",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_automod_stats` (\n  `day` date NOT NULL,\n  `context` varchar(12) NOT NULL,\n  `decision` varchar(8) NOT NULL,\n  `reason` varchar(24) NOT NULL DEFAULT '<omitted>',\n  `n` int unsigned NOT NULL DEFAULT '<omitted>',\n  PRIMARY KEY (`day`,`context`,`decision`,`reason`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+    },
+    {
+      "name": "vs_automod_strikes",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_automod_strikes` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `user_id` bigint unsigned NOT NULL,\n  `points` tinyint unsigned NOT NULL,\n  `reason` varchar(24) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `source` enum('auto','moderator') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `queue_id` bigint unsigned DEFAULT NULL,\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  PRIMARY KEY (`id`),\n  KEY `ix_ams_user` (`user_id`,`created_at`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    },
+    {
+      "name": "vs_automod_whitelist",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_automod_whitelist` (\n  `id` int unsigned NOT NULL AUTO_INCREMENT,\n  `term` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,\n  `note` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL DEFAULT '<omitted>',\n  `is_active` tinyint(1) NOT NULL DEFAULT '<omitted>',\n  `created_by` bigint unsigned DEFAULT NULL,\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `uq_amw_term` (`term`)\n) ENGINE=InnoDB AUTO_INCREMENT=50 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin"
+    },
+    {
+      "name": "vs_autoprolong_attempts",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_autoprolong_attempts` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `order_id` bigint unsigned NOT NULL,\n  `attempt_no` tinyint unsigned NOT NULL,\n  `planned_at` datetime NOT NULL,\n  `result` enum('pending','ok','no_money','stopped') NOT NULL DEFAULT '<omitted>',\n  `new_order_id` bigint unsigned DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `order_id` (`order_id`,`attempt_no`),\n  KEY `result` (`result`,`planned_at`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+    },
+    {
+      "name": "vs_avatar",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_avatar` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `user_id` bigint unsigned NOT NULL,\n  `kind` enum('photo','live') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `f320` char(37) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `f160` char(37) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `flive` char(37) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `frames` varchar(400) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `status` enum('checking','review','ok','rejected','hidden','replaced','removed') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `is_public` tinyint(1) NOT NULL DEFAULT '<omitted>',\n  `robot_verdict` enum('ok','doubt','reject') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `robot_json` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `hint_json` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `reason` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `note` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `reports` int unsigned NOT NULL DEFAULT '<omitted>',\n  `live_ms` int unsigned DEFAULT NULL,\n  `bytes` int unsigned NOT NULL DEFAULT '<omitted>',\n  `created_at` datetime NOT NULL,\n  `decided_at` datetime DEFAULT NULL,\n  `decided_by` bigint unsigned DEFAULT NULL,\n  `files_gone_at` datetime DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  KEY `ix_av_user` (`user_id`,`id`),\n  KEY `ix_av_status` (`status`,`created_at`),\n  KEY `ix_av_clean` (`files_gone_at`,`status`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    },
+    {
+      "name": "vs_banner_bot_log",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_banner_bot_log` (\n  `id` int unsigned NOT NULL AUTO_INCREMENT,\n  `bot` enum('intake','placer') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `banner_id` int unsigned DEFAULT NULL,\n  `act` varchar(24) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `lvl` enum('ok','info','warn','bad') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `text` varchar(300) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `need` tinyint(1) NOT NULL DEFAULT '<omitted>',\n  `created_at` datetime NOT NULL,\n  PRIMARY KEY (`id`),\n  KEY `k_bot` (`bot`,`id`),\n  KEY `k_need` (`need`,`bot`),\n  KEY `k_banner` (`banner_id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    },
+    {
+      "name": "vs_banner_files",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_banner_files` (\n  `id` int unsigned NOT NULL AUTO_INCREMENT,\n  `token` char(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `banner_id` int unsigned DEFAULT NULL,\n  `prev_of` int unsigned DEFAULT NULL,\n  `place` varchar(48) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `ver` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `kind` enum('img','svg','video') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `file` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `w` smallint unsigned NOT NULL,\n  `h` smallint unsigned NOT NULL,\n  `bytes` int unsigned NOT NULL,\n  `src_bytes` int unsigned NOT NULL DEFAULT '<omitted>',\n  `verdict` enum('ok','fit','rework') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `check_json` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,\n  `poster` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `admin_id` int unsigned NOT NULL,\n  `created_at` datetime NOT NULL,\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `token` (`token`),\n  KEY `k_banner` (`banner_id`,`ver`),\n  KEY `k_prev` (`prev_of`,`ver`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    },
+    {
+      "name": "vs_banner_meta",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_banner_meta` (\n  `k` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `v` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `updated_at` datetime NOT NULL,\n  PRIMARY KEY (`k`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    },
+    {
+      "name": "vs_banner_places",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_banner_places` (\n  `code` varchar(48) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `is_on` tinyint(1) NOT NULL DEFAULT '<omitted>',\n  `max_slides` tinyint NOT NULL DEFAULT '<omitted>',\n  `vers_json` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,\n  `cfg_json` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,\n  `updated_by` int unsigned DEFAULT NULL,\n  `updated_at` datetime DEFAULT NULL,\n  PRIMARY KEY (`code`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    },
+    {
+      "name": "vs_banner_stats",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_banner_stats` (\n  `banner_id` int unsigned NOT NULL,\n  `day` date NOT NULL,\n  `shows` int unsigned NOT NULL DEFAULT '<omitted>',\n  `clicks` int unsigned NOT NULL DEFAULT '<omitted>',\n  PRIMARY KEY (`banner_id`,`day`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    },
+    {
+      "name": "vs_banners",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_banners` (\n  `id` int unsigned NOT NULL AUTO_INCREMENT,\n  `place` varchar(48) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `sub` varchar(24) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `kind` enum('own','ad') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `title` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `alt` varchar(140) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `url` varchar(300) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `adv_name` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `adv_inn` varchar(12) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `campaign_id` int unsigned DEFAULT NULL,\n  `erid` varchar(40) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `starts_on` date DEFAULT NULL,\n  `ends_on` date DEFAULT NULL,\n  `days_mask` tinyint unsigned NOT NULL DEFAULT '<omitted>',\n  `h_from` tinyint unsigned NOT NULL DEFAULT '<omitted>',\n  `h_to` tinyint unsigned NOT NULL DEFAULT '<omitted>',\n  `region` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `sort` smallint unsigned NOT NULL DEFAULT '<omitted>',\n  `secs` tinyint unsigned NOT NULL DEFAULT '<omitted>',\n  `has_dark` tinyint(1) NOT NULL DEFAULT '<omitted>',\n  `city` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `geo_key` varchar(8) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `boxes_json` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,\n  `status` enum('draft','on','off','arch') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `replaces_id` int unsigned DEFAULT NULL,\n  `off_reason` varchar(160) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `published_by` int unsigned DEFAULT NULL,\n  `published_at` datetime DEFAULT NULL,\n  `created_by` int unsigned NOT NULL,\n  `created_at` datetime NOT NULL,\n  `updated_at` datetime NOT NULL,\n  `archived_at` datetime DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  KEY `k_place` (`place`,`sub`,`status`,`sort`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    },
+    {
+      "name": "vs_biz_admin_log",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_biz_admin_log` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `company_id` bigint unsigned NOT NULL,\n  `admin_id` bigint unsigned DEFAULT NULL,\n  `role` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `action` varchar(40) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `text` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `meta_json` json DEFAULT NULL,\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  PRIMARY KEY (`id`),\n  KEY `company_id` (`company_id`,`id`),\n  KEY `action` (`action`,`created_at`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    },
+    {
+      "name": "vs_biz_admin_notes",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_biz_admin_notes` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `company_id` bigint unsigned NOT NULL,\n  `admin_id` bigint unsigned NOT NULL,\n  `text` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `hidden` tinyint(1) NOT NULL DEFAULT '<omitted>',\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  PRIMARY KEY (`id`),\n  KEY `company_id` (`company_id`,`id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    },
+    {
+      "name": "vs_biz_admin_settings",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_biz_admin_settings` (\n  `k` varchar(40) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `v_json` json NOT NULL,\n  `updated_by` bigint unsigned DEFAULT NULL,\n  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,\n  PRIMARY KEY (`k`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    },
+    {
+      "name": "vs_biz_audit",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_biz_audit` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `company_id` bigint unsigned NOT NULL DEFAULT '<omitted>',\n  `actor_kind` enum('user','admin','system') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `user_id` bigint unsigned NOT NULL DEFAULT '<omitted>',\n  `product_id` bigint unsigned DEFAULT NULL,\n  `action` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `meta` json DEFAULT NULL,\n  `ip` varbinary(16) DEFAULT NULL,\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  PRIMARY KEY (`id`),\n  KEY `company_id` (`company_id`,`created_at`),\n  KEY `product_id` (`product_id`,`created_at`),\n  KEY `actor_kind` (`actor_kind`,`created_at`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    },
+    {
+      "name": "vs_biz_campaign_sends",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_biz_campaign_sends` (\n  `campaign_id` bigint unsigned NOT NULL,\n  `company_id` bigint unsigned NOT NULL,\n  `kind` enum('service','promo') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `sent_at` datetime DEFAULT NULL,\n  `read_at` datetime DEFAULT NULL,\n  PRIMARY KEY (`campaign_id`,`company_id`),\n  KEY `ix_freq` (`company_id`,`kind`,`sent_at`),\n  KEY `ix_q` (`campaign_id`,`sent_at`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    },
+    {
+      "name": "vs_biz_campaigns",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_biz_campaigns` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `kind` enum('service','promo') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `subject` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `text` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `seg_json` json DEFAULT NULL,\n  `total` int unsigned NOT NULL DEFAULT '<omitted>',\n  `sent` int unsigned NOT NULL DEFAULT '<omitted>',\n  `skipped_consent` int unsigned NOT NULL DEFAULT '<omitted>',\n  `skipped_freq` int unsigned NOT NULL DEFAULT '<omitted>',\n  `read_n` int unsigned NOT NULL DEFAULT '<omitted>',\n  `unsub_n` int unsigned NOT NULL DEFAULT '<omitted>',\n  `state` enum('queued','sending','done','cancelled') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `admin_id` bigint unsigned NOT NULL,\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  `done_at` datetime DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  KEY `ix_s` (`state`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    },
+    {
+      "name": "vs_biz_companies",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_biz_companies` (\n  `company_id` bigint unsigned NOT NULL,\n  `status` enum('active','blocked','deleted') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `block_reason` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `blocked_by` bigint unsigned DEFAULT NULL,\n  `blocked_at` datetime DEFAULT NULL,\n  `onboarding_done` tinyint(1) NOT NULL DEFAULT '<omitted>',\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,\n  PRIMARY KEY (`company_id`),\n  KEY `status` (`status`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    },
+    {
+      "name": "vs_biz_company_meta",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_biz_company_meta` (\n  `company_id` bigint unsigned NOT NULL,\n  `industry` varchar(24) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `sub` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `region` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `form` enum('ul','ip','npd') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `review_state` enum('none','review','docs','active','rejected') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `verified_at` datetime DEFAULT NULL,\n  `badge` tinyint(1) NOT NULL DEFAULT '<omitted>',\n  `badge_at` datetime DEFAULT NULL,\n  `manager_admin_id` bigint unsigned DEFAULT NULL,\n  `docs_due_at` datetime DEFAULT NULL,\n  `suspended_rule` varchar(10) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `suspended_until` datetime DEFAULT NULL,\n  `closed_soft` tinyint(1) NOT NULL DEFAULT '<omitted>',\n  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,\n  PRIMARY KEY (`company_id`),\n  KEY `industry` (`industry`),\n  KEY `review_state` (`review_state`),\n  KEY `badge` (`badge`),\n  KEY `manager_admin_id` (`manager_admin_id`),\n  KEY `region` (`region`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    },
+    {
+      "name": "vs_biz_docs",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_biz_docs` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `company_id` bigint unsigned NOT NULL,\n  `kind` enum('act','reconciliation','invoice') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `period` varchar(7) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `number` varchar(40) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `amount_kop` bigint NOT NULL DEFAULT '<omitted>',\n  `product_code` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `status` enum('requested','ready','accepted','disputed') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `dispute_text` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `requested_by` bigint unsigned DEFAULT NULL,\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `uq_doc` (`company_id`,`kind`,`period`,`product_code`),\n  KEY `company_id` (`company_id`,`created_at`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    },
+    {
+      "name": "vs_biz_feeds",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_biz_feeds` (\n  `company_id` bigint unsigned NOT NULL,\n  `url` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `every_h` smallint unsigned NOT NULL,\n  `status` enum('on','off','error') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `last_at` datetime DEFAULT NULL,\n  `next_at` datetime DEFAULT NULL,\n  `last_import_id` bigint unsigned DEFAULT NULL,\n  `last_error` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `updated_by` bigint unsigned DEFAULT NULL,\n  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,\n  PRIMARY KEY (`company_id`),\n  KEY `status` (`status`,`next_at`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    },
+    {
+      "name": "vs_biz_fin_requests",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_biz_fin_requests` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `company_id` bigint unsigned NOT NULL,\n  `kind` enum('tier','gift_days','gift_coins','deal') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `tier` enum('basic','extended','max','ultra') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `amount` int unsigned DEFAULT NULL,\n  `reason` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `state` enum('new','done','declined') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `idem_key` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `admin_id` bigint unsigned NOT NULL,\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  `done_at` datetime DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `uq_idem` (`idem_key`),\n  KEY `state` (`state`,`created_at`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    },
+    {
+      "name": "vs_biz_health",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_biz_health` (\n  `company_id` bigint unsigned NOT NULL,\n  `score` tinyint unsigned NOT NULL DEFAULT '<omitted>',\n  `level` enum('good','watch','warn','risk') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `stage` enum('reg','verified','filled','listings','contacts','paid') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `stage_since` date DEFAULT NULL,\n  `signals_json` json DEFAULT NULL,\n  `industry` varchar(24) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `region` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `computed_at` datetime NOT NULL,\n  PRIMARY KEY (`company_id`),\n  KEY `ix_level` (`level`),\n  KEY `ix_stage` (`stage`,`stage_since`),\n  KEY `ix_ind` (`industry`,`computed_at`),\n  KEY `ix_comp` (`computed_at`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    },
+    {
+      "name": "vs_biz_health_warn",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_biz_health_warn` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `company_id` bigint unsigned NOT NULL,\n  `signal` varchar(12) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `text` varchar(2000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `fix_until` date NOT NULL,\n  `state` enum('open','fixed','expired','cancelled') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `admin_id` bigint unsigned NOT NULL,\n  `company_said_fixed_at` datetime DEFAULT NULL,\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  `closed_at` datetime DEFAULT NULL,\n  `closed_by` bigint unsigned DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  KEY `ix_c` (`company_id`,`state`),\n  KEY `ix_due` (`state`,`fix_until`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    },
+    {
+      "name": "vs_biz_helper_items",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_biz_helper_items` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `ukey` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `kind` enum('expiring','docs','license','activity','complaints','dupes','showcase','health','request') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `sev` enum('info','warn','bad') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `company_id` bigint unsigned NOT NULL,\n  `title` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `advice` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `tpl` varchar(24) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  `done_at` datetime DEFAULT NULL,\n  `done_by` bigint unsigned DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `uq_ukey` (`ukey`),\n  KEY `done_at` (`done_at`,`sev`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    },
+    {
+      "name": "vs_biz_import_errors",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_biz_import_errors` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `import_id` bigint unsigned NOT NULL,\n  `company_id` bigint unsigned NOT NULL,\n  `row_no` int unsigned NOT NULL,\n  `field` varchar(40) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `code` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `text` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  PRIMARY KEY (`id`),\n  KEY `import_id` (`import_id`,`row_no`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    },
+    {
+      "name": "vs_biz_imports",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_biz_imports` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `company_id` bigint unsigned NOT NULL,\n  `user_id` bigint unsigned NOT NULL,\n  `kind` enum('xlsx','csv','yml','feed') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `file_name` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `stored_name` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `size_bytes` bigint unsigned NOT NULL DEFAULT '<omitted>',\n  `status` enum('uploaded','queued','processing','done','failed','cancelled') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `mode` enum('create_update','update_only','prices_stocks') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `publish` tinyint(1) NOT NULL DEFAULT '<omitted>',\n  `columns_json` json DEFAULT NULL,\n  `mapping` json DEFAULT NULL,\n  `meta` json DEFAULT NULL,\n  `rows_total` int unsigned NOT NULL DEFAULT '<omitted>',\n  `rows_done` int unsigned NOT NULL DEFAULT '<omitted>',\n  `rows_ok` int unsigned NOT NULL DEFAULT '<omitted>',\n  `rows_err` int unsigned NOT NULL DEFAULT '<omitted>',\n  `created_new` int unsigned NOT NULL DEFAULT '<omitted>',\n  `updated_cnt` int unsigned NOT NULL DEFAULT '<omitted>',\n  `error_code` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `locked_until` datetime DEFAULT NULL,\n  `stopped_by_admin` bigint unsigned DEFAULT NULL,\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  `started_at` datetime DEFAULT NULL,\n  `finished_at` datetime DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  KEY `company_id` (`company_id`,`created_at`),\n  KEY `status` (`status`,`locked_until`),\n  KEY `company_id_2` (`company_id`,`user_id`,`created_at`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    },
+    {
+      "name": "vs_biz_industries",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_biz_industries` (\n  `code` varchar(24) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `title` varchar(60) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `subs_json` json NOT NULL,\n  `docs_json` json NOT NULL,\n  `docs_opt_json` json NOT NULL,\n  `is_on` tinyint(1) NOT NULL DEFAULT '<omitted>',\n  `sort` smallint NOT NULL DEFAULT '<omitted>',\n  `manual_moder` tinyint(1) NOT NULL DEFAULT '<omitted>',\n  `updated_by` bigint unsigned DEFAULT NULL,\n  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,\n  PRIMARY KEY (`code`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    },
+    {
+      "name": "vs_biz_industry_tools",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_biz_industry_tools` (\n  `industry` varchar(24) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `code` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `title` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `min_tier` enum('basic','extended','max','ultra') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `is_on` tinyint(1) NOT NULL DEFAULT '<omitted>',\n  `sort` smallint NOT NULL DEFAULT '<omitted>',\n  PRIMARY KEY (`industry`,`code`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    },
+    {
+      "name": "vs_biz_invites",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_biz_invites` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `company_id` bigint unsigned NOT NULL,\n  `member_id` bigint unsigned NOT NULL,\n  `contact_kind` enum('email','phone') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `contact_hash` char(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `contact_enc` varbinary(255) DEFAULT NULL,\n  `contact_mask` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `token_hash` char(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `status` enum('sent','accepted','expired','revoked') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `expires_at` datetime NOT NULL,\n  `sent_count` tinyint unsigned NOT NULL DEFAULT '<omitted>',\n  `accepted_user_id` bigint unsigned DEFAULT NULL,\n  `invited_by` bigint unsigned NOT NULL,\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `uq_token` (`token_hash`),\n  KEY `company_id` (`company_id`,`status`),\n  KEY `member_id` (`member_id`),\n  KEY `contact_hash` (`contact_hash`),\n  KEY `status` (`status`,`expires_at`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    },
+    {
+      "name": "vs_biz_kyc_docs",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_biz_kyc_docs` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `company_id` bigint unsigned NOT NULL,\n  `kind` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `storage_key` char(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `mime` varchar(40) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `status` enum('need','wait','ok','bad') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `reason` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `expires_on` date DEFAULT NULL,\n  `uploaded_at` datetime DEFAULT NULL,\n  `decided_by` bigint unsigned DEFAULT NULL,\n  `decided_at` datetime DEFAULT NULL,\n  `purge_after` date DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  KEY `company_id` (`company_id`,`status`),\n  KEY `status` (`status`,`uploaded_at`),\n  KEY `expires_on` (`expires_on`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    },
+    {
+      "name": "vs_biz_managers",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_biz_managers` (\n  `admin_id` bigint unsigned NOT NULL,\n  `active` tinyint(1) NOT NULL DEFAULT '<omitted>',\n  `max_companies` smallint unsigned NOT NULL DEFAULT '<omitted>',\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  PRIMARY KEY (`admin_id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    },
+    {
+      "name": "vs_biz_members",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_biz_members` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `company_id` bigint unsigned NOT NULL,\n  `user_id` bigint unsigned DEFAULT NULL,\n  `role` enum('owner','admin','manager','content','warehouse','accountant') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `status` enum('active','invited','disabled') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `display_name` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `invited_by` bigint unsigned DEFAULT NULL,\n  `last_seen_at` datetime DEFAULT NULL,\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `uq_company_user` (`company_id`,`user_id`),\n  KEY `user_id` (`user_id`,`status`),\n  KEY `company_id` (`company_id`,`status`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    },
+    {
+      "name": "vs_biz_order_items",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_biz_order_items` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `order_id` bigint unsigned NOT NULL,\n  `company_id` bigint unsigned NOT NULL,\n  `product_id` bigint unsigned DEFAULT NULL,\n  `title` varchar(150) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `variant` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `qty` int unsigned NOT NULL,\n  `wh_id` bigint unsigned DEFAULT NULL,\n  `price_kop` bigint NOT NULL,\n  `old_price_kop` bigint DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  KEY `order_id` (`order_id`),\n  KEY `company_id` (`company_id`,`product_id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    },
+    {
+      "name": "vs_biz_orders",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_biz_orders` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `company_id` bigint unsigned NOT NULL,\n  `checkout_id` bigint unsigned DEFAULT NULL,\n  `number` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `buyer_user_id` bigint unsigned NOT NULL,\n  `buyer_short` varchar(40) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `receiver_enc` varbinary(512) DEFAULT NULL,\n  `total_kop` bigint NOT NULL DEFAULT '<omitted>',\n  `items_kop` bigint NOT NULL DEFAULT '<omitted>',\n  `full_kop` bigint NOT NULL DEFAULT '<omitted>',\n  `promo_kop` bigint NOT NULL DEFAULT '<omitted>',\n  `delivery_kop` bigint NOT NULL DEFAULT '<omitted>',\n  `promo_id` bigint unsigned DEFAULT NULL,\n  `wh_id` bigint unsigned DEFAULT NULL,\n  `delivery_code` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `date_get` date DEFAULT NULL,\n  `delivery` enum('pickup','courier','service') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `pay` enum('on_receipt','direct','online') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `pay_status` enum('none','pending','paid','refunded','partially_refunded') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `vs_order_id` bigint unsigned DEFAULT NULL,\n  `pay_until` datetime DEFAULT NULL,\n  `status` enum('new','awaiting_payment','confirmed','packed','shipped','ready','done','cancelled') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `tracking` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `comment` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `cancel_reason` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `cancelled_by` enum('buyer','seller','system','admin') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `deadline_at` datetime DEFAULT NULL,\n  `confirmed_at` datetime DEFAULT NULL,\n  `received_at` datetime DEFAULT NULL,\n  `reminded_at` datetime DEFAULT NULL,\n  `consent_id` bigint unsigned DEFAULT NULL,\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `uq_number` (`number`),\n  KEY `company_id` (`company_id`,`status`,`created_at`),\n  KEY `buyer_user_id` (`buyer_user_id`,`created_at`),\n  KEY `ix_checkout` (`checkout_id`),\n  KEY `ix_deadline` (`status`,`deadline_at`),\n  KEY `ix_payuntil` (`status`,`pay_until`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    },
+    {
+      "name": "vs_biz_price_history",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_biz_price_history` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `company_id` bigint unsigned NOT NULL,\n  `product_id` bigint unsigned NOT NULL,\n  `price_kop` bigint NOT NULL,\n  `listed` tinyint(1) NOT NULL DEFAULT '<omitted>',\n  `from_at` datetime NOT NULL,\n  `to_at` datetime DEFAULT NULL,\n  `changed_by` bigint unsigned DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  KEY `product_id` (`product_id`,`from_at`),\n  KEY `product_id_2` (`product_id`,`to_at`),\n  KEY `company_id` (`company_id`,`from_at`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    },
+    {
+      "name": "vs_biz_product_photos",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_biz_product_photos` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `company_id` bigint unsigned NOT NULL,\n  `product_id` bigint unsigned DEFAULT NULL,\n  `file` varchar(160) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `sort` smallint unsigned NOT NULL DEFAULT '<omitted>',\n  `created_by` bigint unsigned DEFAULT NULL,\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  PRIMARY KEY (`id`),\n  KEY `company_id` (`company_id`,`product_id`,`sort`),\n  KEY `product_id` (`product_id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    },
+    {
+      "name": "vs_biz_products",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_biz_products` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `company_id` bigint unsigned NOT NULL,\n  `sku` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `barcode` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `title` varchar(150) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `cat_id` bigint unsigned DEFAULT NULL,\n  `description` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,\n  `price_kop` bigint NOT NULL,\n  `old_price_kop` bigint DEFAULT NULL,\n  `vat` enum('none','0','10','20') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `attrs` json DEFAULT NULL,\n  `status` enum('draft','moderation','active','rejected','paused','archived') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `pause_reason` enum('none','user','no_stock') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `reason` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `listing_id` bigint unsigned DEFAULT NULL,\n  `stock_tracked` tinyint(1) NOT NULL DEFAULT '<omitted>',\n  `import_id` bigint unsigned DEFAULT NULL,\n  `created_by` bigint unsigned DEFAULT NULL,\n  `updated_by` bigint unsigned DEFAULT NULL,\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,\n  `deleted_at` datetime DEFAULT NULL,\n  `brand_code` varchar(60) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL,\n  `brand_name` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `brand_checked` tinyint(1) NOT NULL DEFAULT '<omitted>',\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `uq_company_sku` (`company_id`,`sku`),\n  UNIQUE KEY `uq_listing` (`listing_id`),\n  KEY `company_id` (`company_id`,`status`,`updated_at`),\n  KEY `company_id_2` (`company_id`,`cat_id`),\n  KEY `company_id_3` (`company_id`,`price_kop`),\n  KEY `import_id` (`import_id`),\n  KEY `ix_brand` (`brand_code`,`status`),\n  KEY `ix_brand_own` (`brand_checked`,`brand_code`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    },
+    {
+      "name": "vs_biz_promo_items",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_biz_promo_items` (\n  `promo_id` bigint unsigned NOT NULL,\n  `product_id` bigint unsigned NOT NULL,\n  `company_id` bigint unsigned NOT NULL,\n  PRIMARY KEY (`promo_id`,`product_id`),\n  KEY `product_id` (`product_id`),\n  KEY `company_id` (`company_id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    },
+    {
+      "name": "vs_biz_promos",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_biz_promos` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `company_id` bigint unsigned NOT NULL,\n  `title` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `kind` enum('percent','rub') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `value` bigint unsigned NOT NULL,\n  `starts_at` datetime NOT NULL,\n  `ends_at` datetime NOT NULL,\n  `status` enum('active','stopped') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `synced` enum('none','started','ended') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `created_by` bigint unsigned DEFAULT NULL,\n  `stopped_by` bigint unsigned DEFAULT NULL,\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,\n  PRIMARY KEY (`id`),\n  KEY `company_id` (`company_id`,`status`,`ends_at`),\n  KEY `status` (`status`,`starts_at`,`ends_at`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    },
+    {
+      "name": "vs_biz_questions",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_biz_questions` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `company_id` bigint unsigned NOT NULL,\n  `product_id` bigint unsigned DEFAULT NULL,\n  `listing_id` bigint unsigned NOT NULL,\n  `asker_user_id` bigint unsigned NOT NULL,\n  `text` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `answer` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `answered_by` bigint unsigned DEFAULT NULL,\n  `answered_at` datetime DEFAULT NULL,\n  `status` enum('open','answered','hidden') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  PRIMARY KEY (`id`),\n  KEY `company_id` (`company_id`,`status`,`created_at`),\n  KEY `listing_id` (`listing_id`,`status`),\n  KEY `asker_user_id` (`asker_user_id`,`created_at`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    },
+    {
+      "name": "vs_biz_remind_prefs",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_biz_remind_prefs` (\n  `company_id` bigint unsigned NOT NULL,\n  `email` tinyint(1) NOT NULL DEFAULT '<omitted>',\n  `tg` tinyint(1) NOT NULL DEFAULT '<omitted>',\n  `days` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `updated_by` bigint unsigned DEFAULT NULL,\n  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,\n  PRIMARY KEY (`company_id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    },
+    {
+      "name": "vs_biz_requests",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_biz_requests` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `company_id` bigint unsigned NOT NULL,\n  `user_id` bigint unsigned NOT NULL,\n  `kind` enum('ultra','custom','api','staff','other') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `text` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `state` enum('new','work','offer','done','declined') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `manager_admin_id` bigint unsigned DEFAULT NULL,\n  `answer` varchar(2000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `fin_request_id` bigint unsigned DEFAULT NULL,\n  `due_at` datetime NOT NULL,\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,\n  PRIMARY KEY (`id`),\n  KEY `ix_s` (`state`,`due_at`),\n  KEY `ix_c` (`company_id`,`state`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    },
+    {
+      "name": "vs_biz_requisites",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_biz_requisites` (\n  `company_id` bigint unsigned NOT NULL,\n  `kpp` char(9) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `ogrn` char(15) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `legal_address` varchar(300) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `post_address` varchar(300) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `same_address` tinyint(1) NOT NULL DEFAULT '<omitted>',\n  `docs_email` varchar(190) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `bank_bik` char(9) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `bank_name` varchar(160) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `bank_corr` char(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `account_enc` varbinary(128) DEFAULT NULL,\n  `account_last4` char(4) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `updated_by` bigint unsigned DEFAULT NULL,\n  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,\n  PRIMARY KEY (`company_id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    },
+    {
+      "name": "vs_biz_showcase",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_biz_showcase` (\n  `company_id` bigint unsigned NOT NULL,\n  `about` varchar(3000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `banner` varchar(160) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `pinned` json DEFAULT NULL,\n  `sections` json DEFAULT NULL,\n  `show_requisites` tinyint(1) NOT NULL DEFAULT '<omitted>',\n  `hours` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `updated_by` bigint unsigned DEFAULT NULL,\n  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,\n  PRIMARY KEY (`company_id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    },
+    {
+      "name": "vs_biz_stock",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_biz_stock` (\n  `product_id` bigint unsigned NOT NULL,\n  `wh_id` bigint unsigned NOT NULL,\n  `company_id` bigint unsigned NOT NULL,\n  `qty` int unsigned NOT NULL DEFAULT '<omitted>',\n  `reserved` int unsigned NOT NULL DEFAULT '<omitted>',\n  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,\n  PRIMARY KEY (`product_id`,`wh_id`),\n  KEY `company_id` (`company_id`,`wh_id`),\n  KEY `company_id_2` (`company_id`,`qty`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    },
+    {
+      "name": "vs_biz_tasks",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_biz_tasks` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `company_id` bigint unsigned NOT NULL,\n  `manager_admin_id` bigint unsigned DEFAULT NULL,\n  `kind` enum('call','help','docs','offer','renew','warn_check','request','other') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `title` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `due_on` date NOT NULL,\n  `state` enum('open','done','cancelled') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `result` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `source` enum('manual','request','health','helper','company') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `ref_id` bigint unsigned DEFAULT NULL,\n  `ukey` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `created_by` bigint unsigned DEFAULT NULL,\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  `done_at` datetime DEFAULT NULL,\n  `done_by` bigint unsigned DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `uq_ukey` (`ukey`),\n  KEY `ix_m` (`manager_admin_id`,`state`,`due_on`),\n  KEY `ix_c` (`company_id`,`state`),\n  KEY `ix_s` (`state`,`due_on`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    },
+    {
+      "name": "vs_biz_warehouses",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_biz_warehouses` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `company_id` bigint unsigned NOT NULL,\n  `title` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `kind` enum('warehouse','store','pickup','office') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `address` varchar(300) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `hours` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `pickup` tinyint(1) NOT NULL DEFAULT '<omitted>',\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,\n  `deleted_at` datetime DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  KEY `company_id` (`company_id`,`deleted_at`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    },
+    {
+      "name": "vs_bizfree_log",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_bizfree_log` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `company_id` bigint unsigned DEFAULT NULL,\n  `kind` varchar(32) NOT NULL,\n  `meta_json` text,\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  PRIMARY KEY (`id`),\n  KEY `ix_company` (`company_id`,`id`),\n  KEY `ix_kind` (`kind`,`id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+    },
+    {
+      "name": "vs_bizfree_members",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_bizfree_members` (\n  `company_id` bigint unsigned NOT NULL,\n  `joined_at` datetime NOT NULL,\n  `tier` enum('extended','max','ultra') NOT NULL,\n  `end_at_join` datetime NOT NULL,\n  `sub_id` bigint unsigned DEFAULT NULL,\n  `paid_shift_days` smallint unsigned NOT NULL DEFAULT '<omitted>',\n  `chosen_tier` enum('basic','extended','max','ultra') DEFAULT NULL,\n  `chosen_at` datetime DEFAULT NULL,\n  `chosen_by` bigint unsigned DEFAULT NULL,\n  `ended_at` datetime DEFAULT NULL,\n  `after_tier` enum('basic','extended','max','ultra') DEFAULT NULL,\n  `soft_until` datetime DEFAULT NULL,\n  `soft_done_at` datetime DEFAULT NULL,\n  `price_snapshot` varchar(255) DEFAULT NULL,\n  `pay_by` datetime DEFAULT NULL,\n  `price_lock_until` datetime DEFAULT NULL,\n  `paid_at` datetime DEFAULT NULL,\n  `paid_tier` enum('basic','extended','max','ultra') DEFAULT NULL,\n  `thanks_at` datetime DEFAULT NULL,\n  `thanks_lot` bigint unsigned DEFAULT NULL,\n  PRIMARY KEY (`company_id`),\n  KEY `ix_ended` (`ended_at`),\n  KEY `ix_paid` (`paid_at`),\n  KEY `ix_chosen` (`chosen_tier`),\n  KEY `ix_soft` (`soft_until`,`soft_done_at`),\n  KEY `ix_joined` (`joined_at`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+    },
+    {
+      "name": "vs_bizfree_notices",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_bizfree_notices` (\n  `company_id` bigint unsigned NOT NULL,\n  `kind` enum('t15','t7','t1') NOT NULL,\n  `end_at` datetime NOT NULL,\n  `sent_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  PRIMARY KEY (`company_id`,`kind`,`end_at`),\n  KEY `ix_kind` (`kind`,`end_at`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+    },
+    {
+      "name": "vs_bizfree_ny",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_bizfree_ny` (\n  `company_id` bigint unsigned NOT NULL,\n  `year` smallint unsigned NOT NULL,\n  `coins_lot` bigint unsigned DEFAULT NULL,\n  `bumps` tinyint unsigned NOT NULL DEFAULT '<omitted>',\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  PRIMARY KEY (`company_id`,`year`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+    },
+    {
+      "name": "vs_bonus_ledger",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_bonus_ledger` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `user_id` bigint unsigned NOT NULL,\n  `source` enum('welcome_register','welcome_listing','referral_inviter','referral_invitee','topup','promo','compensation','restore','admin','useful_action') NOT NULL,\n  `source_ref` varchar(64) DEFAULT NULL,\n  `amount_kop` bigint NOT NULL,\n  `remaining_kop` bigint NOT NULL,\n  `ttl_days` smallint unsigned NOT NULL,\n  `expires_at` datetime DEFAULT NULL,\n  `activated_at` datetime DEFAULT NULL,\n  `status` enum('hold','review','active','expired','cancelled','spent','rejected') NOT NULL DEFAULT '<omitted>',\n  `review_status` enum('auto','hold','review','approved','rejected') NOT NULL DEFAULT '<omitted>',\n  `hold_until` datetime DEFAULT NULL,\n  `risk_score` tinyint unsigned NOT NULL DEFAULT '<omitted>',\n  `risk_flags` json DEFAULT NULL,\n  `cancel_reason` varchar(64) DEFAULT NULL,\n  `seen` tinyint(1) NOT NULL DEFAULT '<omitted>',\n  `notified_expiry` tinyint(1) NOT NULL DEFAULT '<omitted>',\n  `idem_key` varchar(100) NOT NULL,\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `idem_key` (`idem_key`),\n  KEY `fifo` (`user_id`,`status`,`expires_at`,`id`),\n  KEY `expires_at` (`expires_at`,`status`),\n  KEY `status` (`status`,`hold_until`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+    },
+    {
+      "name": "vs_bonus_moves",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_bonus_moves` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `lot_id` bigint unsigned NOT NULL,\n  `user_id` bigint unsigned NOT NULL,\n  `kind` enum('credit','spend','restore','expire','cancel','release','reject') NOT NULL,\n  `amount_kop` bigint NOT NULL,\n  `order_id` bigint unsigned DEFAULT NULL,\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  PRIMARY KEY (`id`),\n  KEY `user_id` (`user_id`,`created_at`),\n  KEY `order_id` (`order_id`),\n  KEY `lot_id` (`lot_id`),\n  KEY `kind_time` (`kind`,`created_at`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+    },
+    {
+      "name": "vs_bot_errors",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_bot_errors` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `bot_id` int unsigned NOT NULL,\n  `run_id` bigint unsigned DEFAULT NULL,\n  `reason` enum('KEY','DOWN','PARSE','CODE','TIMEOUT','MEMORY','STALL','DB','QUOTA','CONFIG','OTHER') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `title` varchar(160) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `detail` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `fp` char(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `cnt` int unsigned NOT NULL DEFAULT '<omitted>',\n  `first_at` datetime NOT NULL,\n  `last_at` datetime NOT NULL,\n  PRIMARY KEY (`id`),\n  KEY `idx_bot` (`bot_id`,`last_at`),\n  KEY `idx_fp` (`bot_id`,`fp`,`last_at`)\n) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    },
+    {
+      "name": "vs_bot_events",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_bot_events` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `bot_id` int unsigned DEFAULT NULL,\n  `actor` enum('guardian','admin','system') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `admin_id` int unsigned DEFAULT NULL,\n  `action` varchar(24) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `text` varchar(300) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `created_at` datetime NOT NULL,\n  PRIMARY KEY (`id`),\n  KEY `idx_bot` (`bot_id`,`id`),\n  KEY `idx_actor` (`actor`,`id`),\n  KEY `idx_time` (`created_at`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    },
+    {
+      "name": "vs_bot_proposals",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_bot_proposals` (\n  `id` int unsigned NOT NULL AUTO_INCREMENT,\n  `bot_id` int unsigned NOT NULL,\n  `error_id` bigint unsigned DEFAULT NULL,\n  `file_rel` varchar(160) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `base_sha` char(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `diff` mediumtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `diff_sha` char(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `provider` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `risk` enum('ok','danger') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `risk_note` varchar(300) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `status` enum('new','approved','applied','rolled_back','rejected','failed','stale') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `created_by` int unsigned NOT NULL,\n  `approved_by` int unsigned DEFAULT NULL,\n  `approved_at` datetime DEFAULT NULL,\n  `applied_at` datetime DEFAULT NULL,\n  `result_note` varchar(300) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `created_at` datetime NOT NULL,\n  PRIMARY KEY (`id`),\n  KEY `idx_bot` (`bot_id`,`id`),\n  KEY `idx_status` (`status`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    },
+    {
+      "name": "vs_bot_runs",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_bot_runs` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `bot_id` int unsigned NOT NULL,\n  `version_id` int unsigned DEFAULT NULL,\n  `trig` enum('schedule','manual','guardian','test','self') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `status` enum('running','ok','warn','error','timeout','killed','skipped') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `token` char(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `pid` int unsigned DEFAULT NULL,\n  `started_at` datetime NOT NULL,\n  `finished_at` datetime DEFAULT NULL,\n  `ms` int unsigned DEFAULT NULL,\n  `mem_peak_kb` int unsigned DEFAULT NULL,\n  `error_id` bigint unsigned DEFAULT NULL,\n  `note` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `done_count` int unsigned NOT NULL DEFAULT '<omitted>',\n  `error_count` int unsigned NOT NULL DEFAULT '<omitted>',\n  PRIMARY KEY (`id`),\n  KEY `idx_bot` (`bot_id`,`id`),\n  KEY `idx_time` (`started_at`),\n  KEY `idx_status` (`status`)\n) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    },
+    {
+      "name": "vs_bot_versions",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_bot_versions` (\n  `id` int unsigned NOT NULL AUTO_INCREMENT,\n  `bot_id` int unsigned NOT NULL,\n  `n` int unsigned NOT NULL,\n  `kind` enum('settings','code') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `settings_json` json DEFAULT NULL,\n  `file_rel` varchar(160) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `code_gz` mediumblob,\n  `sha256` char(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `note` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `is_good` tinyint(1) NOT NULL DEFAULT '<omitted>',\n  `created_by` int unsigned NOT NULL DEFAULT '<omitted>',\n  `created_at` datetime NOT NULL,\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `uq_n` (`bot_id`,`n`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    },
+    {
+      "name": "vs_bots",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_bots` (\n  `id` int unsigned NOT NULL AUTO_INCREMENT,\n  `code` varchar(40) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `title` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `about` varchar(600) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `kind` enum('script','actions','service','guardian') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `package` varchar(8) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `schedule` varchar(60) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `enabled` tinyint(1) NOT NULL DEFAULT '<omitted>',\n  `critical` tinyint(1) NOT NULL DEFAULT '<omitted>',\n  `timeout_s` smallint unsigned NOT NULL DEFAULT '<omitted>',\n  `mem_mb` smallint unsigned NOT NULL DEFAULT '<omitted>',\n  `stall_min` smallint unsigned NOT NULL DEFAULT '<omitted>',\n  `steps_json` json DEFAULT NULL,\n  `version_id` int unsigned DEFAULT NULL,\n  `good_version_id` int unsigned DEFAULT NULL,\n  `fix_stage` tinyint unsigned NOT NULL DEFAULT '<omitted>',\n  `fails_in_row` smallint unsigned NOT NULL DEFAULT '<omitted>',\n  `auto_day` date DEFAULT NULL,\n  `auto_count` smallint unsigned NOT NULL DEFAULT '<omitted>',\n  `backoff_min` smallint unsigned NOT NULL DEFAULT '<omitted>',\n  `last_run_at` datetime DEFAULT NULL,\n  `last_ok_at` datetime DEFAULT NULL,\n  `last_status` enum('ok','warn','fail') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `last_done` int unsigned NOT NULL DEFAULT '<omitted>',\n  `last_errs` int unsigned NOT NULL DEFAULT '<omitted>',\n  `last_ms` int unsigned NOT NULL DEFAULT '<omitted>',\n  `last_note` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `last_report_at` datetime DEFAULT NULL,\n  `next_run_at` datetime DEFAULT NULL,\n  `pulse_at` datetime DEFAULT NULL,\n  `running_run_id` bigint unsigned DEFAULT NULL,\n  `fix_at` datetime DEFAULT NULL,\n  `pending_op` varchar(24) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `pending_by` int unsigned DEFAULT NULL,\n  `probation_prop` int unsigned DEFAULT NULL,\n  `off_reason` varchar(160) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `created_by` int unsigned NOT NULL DEFAULT '<omitted>',\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `uq_code` (`code`),\n  KEY `idx_next` (`enabled`,`next_run_at`)\n) ENGINE=InnoDB AUTO_INCREMENT=149 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    },
+    {
+      "name": "vs_bots_conf",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_bots_conf` (\n  `k` varchar(48) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `v` json NOT NULL,\n  `updated_by` int unsigned NOT NULL DEFAULT '<omitted>',\n  `updated_at` datetime NOT NULL,\n  PRIMARY KEY (`k`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    },
+    {
+      "name": "vs_bump_schedule",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_bump_schedule` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `listing_id` bigint unsigned NOT NULL,\n  `user_id` bigint unsigned NOT NULL,\n  `order_id` bigint unsigned DEFAULT NULL,\n  `source` enum('paid_single','pack','vip','subscription','supporter_gift') NOT NULL,\n  `run_at` datetime NOT NULL,\n  `done_at` datetime DEFAULT NULL,\n  `status` enum('pending','done','skipped','cancelled') NOT NULL DEFAULT '<omitted>',\n  `skip_reason` varchar(64) DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  KEY `status` (`status`,`run_at`),\n  KEY `order_id` (`order_id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+    },
+    {
+      "name": "vs_business_cards",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_business_cards` (\n  `user_id` bigint unsigned NOT NULL,\n  `name` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `about` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,\n  `logo` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `cover` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `hours` json DEFAULT NULL,\n  `area_kind` enum('office','city','region','russia','online') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `area_text` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `slug` varchar(40) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `status` enum('empty','moderation','ok','rejected') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `reject_reason` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `updated_at` datetime NOT NULL,\n  PRIMARY KEY (`user_id`),\n  UNIQUE KEY `uq_slug` (`slug`),\n  KEY `k_status` (`status`,`updated_at`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    },
+    {
+      "name": "vs_business_promo_usage",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_business_promo_usage` (\n  `user_id` bigint unsigned NOT NULL,\n  `promo` enum('half_price_745') NOT NULL,\n  `inn_hash` char(64) DEFAULT NULL,\n  `order_id` bigint unsigned NOT NULL,\n  `used_at` datetime NOT NULL,\n  PRIMARY KEY (`user_id`,`promo`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+    },
+    {
+      "name": "vs_call_log",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_call_log` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `session_id` bigint unsigned DEFAULT NULL,\n  `advert_id` bigint unsigned DEFAULT NULL,\n  `seller_user_id` bigint unsigned DEFAULT NULL,\n  `buyer_user_id` bigint unsigned DEFAULT NULL,\n  `entry_hash` char(64) NOT NULL,\n  `scheme` enum('virtual','callback','code','unknown') NOT NULL,\n  `result` enum('routed','talked','missed','no_session','failed') NOT NULL,\n  `talk_sec` int unsigned NOT NULL DEFAULT '<omitted>',\n  `bill_min` smallint unsigned NOT NULL DEFAULT '<omitted>',\n  `end_code` smallint unsigned DEFAULT NULL,\n  `recorded` tinyint(1) NOT NULL DEFAULT '<omitted>',\n  `started_at` datetime NOT NULL,\n  `ended_at` datetime DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `uq_entry` (`entry_hash`),\n  KEY `idx_time` (`started_at`),\n  KEY `idx_ad` (`advert_id`,`started_at`),\n  KEY `idx_seller` (`seller_user_id`,`started_at`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+    },
+    {
+      "name": "vs_call_requests",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_call_requests` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `listing_id` bigint unsigned NOT NULL,\n  `buyer_id` bigint unsigned NOT NULL,\n  `seller_id` bigint unsigned NOT NULL,\n  `when_code` enum('hour','today','evening','tomorrow') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `note` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `status` enum('sent','seen','done','cancel') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `created_at` datetime NOT NULL,\n  PRIMARY KEY (`id`),\n  KEY `ix_buyer` (`buyer_id`,`listing_id`),\n  KEY `ix_seller` (`seller_id`,`status`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    },
+    {
+      "name": "vs_cat_icon_bak_1910",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_cat_icon_bak_1910` (\n  `id` int NOT NULL,\n  `icon` varchar(255) DEFAULT NULL,\n  PRIMARY KEY (`id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+    },
+    {
+      "name": "vs_catpick_pop",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_catpick_pop` (\n  `cat_id` int unsigned NOT NULL,\n  `pos` smallint unsigned NOT NULL DEFAULT '<omitted>',\n  `added_by` int unsigned DEFAULT NULL,\n  `created_at` datetime NOT NULL,\n  PRIMARY KEY (`cat_id`),\n  KEY `ix_pos` (`pos`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    },
+    {
+      "name": "vs_catpick_syn",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_catpick_syn` (\n  `id` int unsigned NOT NULL AUTO_INCREMENT,\n  `word` varchar(60) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `cat_id` int unsigned NOT NULL,\n  `active` tinyint(1) NOT NULL DEFAULT '<omitted>',\n  `from_miss` int unsigned DEFAULT NULL,\n  `added_by` int unsigned DEFAULT NULL,\n  `created_at` datetime NOT NULL,\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `uq_word_cat` (`word`,`cat_id`),\n  KEY `ix_active` (`active`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    },
+    {
+      "name": "vs_chat_ai_consent",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_chat_ai_consent` (\n  `user_id` bigint unsigned NOT NULL,\n  `given_at` datetime NOT NULL,\n  `revoked_at` datetime DEFAULT NULL,\n  PRIMARY KEY (`user_id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+    },
+    {
+      "name": "vs_chat_archive",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_chat_archive` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `channel` enum('chat','support') NOT NULL,\n  `src_msg_id` bigint unsigned NOT NULL,\n  `thread_id` bigint unsigned NOT NULL,\n  `ad_id` bigint unsigned DEFAULT NULL,\n  `sender_id` bigint unsigned NOT NULL,\n  `recipient_id` bigint unsigned DEFAULT NULL,\n  `sent_at` datetime NOT NULL,\n  `ip` varbinary(16) DEFAULT NULL,\n  `body_enc` mediumblob,\n  `nonce` binary(24) DEFAULT NULL,\n  `key_ver` tinyint unsigned NOT NULL DEFAULT '<omitted>',\n  `body_len` int unsigned NOT NULL DEFAULT '<omitted>',\n  `purged_at` datetime DEFAULT NULL,\n  `hold_until` datetime DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `u_src` (`channel`,`src_msg_id`),\n  KEY `k_thread` (`channel`,`thread_id`,`sent_at`),\n  KEY `k_sender` (`sender_id`,`sent_at`),\n  KEY `k_rcpt` (`recipient_id`,`sent_at`),\n  KEY `k_ad` (`ad_id`,`sent_at`),\n  KEY `k_sent` (`sent_at`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+    },
+    {
+      "name": "vs_chat_archive_cursor",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_chat_archive_cursor` (\n  `channel` varchar(16) NOT NULL,\n  `last_id` bigint unsigned NOT NULL DEFAULT '<omitted>',\n  PRIMARY KEY (`channel`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+    },
+    {
+      "name": "vs_chat_archive_log",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_chat_archive_log` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `admin_id` bigint unsigned NOT NULL,\n  `role` varchar(20) NOT NULL,\n  `action` enum('code_sent','code_ok','code_fail','code_locked','lock','search','view','export','denied') NOT NULL,\n  `target` json DEFAULT NULL,\n  `reason` varchar(600) NOT NULL DEFAULT '<omitted>',\n  `ip` varbinary(16) DEFAULT NULL,\n  `created_at` datetime NOT NULL,\n  `prev_hash` char(64) NOT NULL,\n  `row_hash` char(64) NOT NULL,\n  PRIMARY KEY (`id`),\n  KEY `k_admin` (`admin_id`,`id`),\n  KEY `k_at` (`created_at`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+    },
+    {
+      "name": "vs_chat_archive_requests",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_chat_archive_requests` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `admin_id` bigint unsigned NOT NULL,\n  `authority` varchar(200) NOT NULL,\n  `req_no` varchar(60) NOT NULL,\n  `req_date` date NOT NULL,\n  `basis` varchar(16) NOT NULL,\n  `comment` varchar(1000) NOT NULL DEFAULT '<omitted>',\n  `scope` json NOT NULL,\n  `msg_count` int unsigned NOT NULL,\n  `file_sha256` char(64) NOT NULL,\n  `created_at` datetime NOT NULL,\n  PRIMARY KEY (`id`),\n  KEY `k_at` (`created_at`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+    },
+    {
+      "name": "vs_chat_helper_stats",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_chat_helper_stats` (\n  `day` date NOT NULL,\n  `k` varchar(20) NOT NULL,\n  `n` int unsigned NOT NULL DEFAULT '<omitted>',\n  PRIMARY KEY (`day`,`k`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+    },
+    {
+      "name": "vs_chat_marks",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_chat_marks` (\n  `conversation_id` bigint unsigned NOT NULL,\n  `user_id` bigint unsigned NOT NULL,\n  `important` tinyint(1) NOT NULL DEFAULT '<omitted>',\n  PRIMARY KEY (`conversation_id`,`user_id`),\n  KEY `k_user` (`user_id`,`important`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+    },
+    {
+      "name": "vs_chat_mod_log",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_chat_mod_log` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `moderator_id` bigint unsigned NOT NULL,\n  `complaint_ref` varchar(40) NOT NULL,\n  `msg_id` bigint unsigned DEFAULT NULL,\n  `author_id` bigint unsigned DEFAULT NULL,\n  `action` enum('delete','warn','mute','ban','reject','unban') NOT NULL,\n  `days` smallint unsigned DEFAULT NULL,\n  `note` varchar(500) NOT NULL DEFAULT '<omitted>',\n  `created_at` datetime NOT NULL,\n  PRIMARY KEY (`id`),\n  KEY `k_at` (`created_at`),\n  KEY `k_author` (`author_id`,`created_at`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+    },
+    {
+      "name": "vs_chat_nudges",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_chat_nudges` (\n  `conversation_id` bigint unsigned NOT NULL,\n  `user_id` bigint unsigned NOT NULL,\n  `last_msg_id` bigint unsigned NOT NULL,\n  `sent_at` datetime NOT NULL,\n  PRIMARY KEY (`conversation_id`,`user_id`),\n  KEY `k_sent` (`sent_at`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+    },
+    {
+      "name": "vs_chat_report_msgs",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_chat_report_msgs` (\n  `report_id` bigint unsigned NOT NULL,\n  `msg_id` bigint unsigned NOT NULL,\n  PRIMARY KEY (`report_id`,`msg_id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    },
+    {
+      "name": "vs_chat_reports",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_chat_reports` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `conversation_id` bigint unsigned NOT NULL,\n  `msg_id` bigint unsigned DEFAULT NULL,\n  `reporter_id` bigint unsigned NOT NULL,\n  `reported_id` bigint unsigned NOT NULL,\n  `reason` enum('fraud','spam','rude','fake','prohibited','other') NOT NULL,\n  `comment` varchar(500) DEFAULT NULL,\n  `last_msg_id` bigint unsigned DEFAULT NULL,\n  `status` enum('new','in_work','done') NOT NULL DEFAULT '<omitted>',\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  PRIMARY KEY (`id`),\n  KEY `k_open` (`conversation_id`,`reporter_id`,`status`),\n  KEY `k_status` (`status`,`created_at`),\n  KEY `k_msg` (`msg_id`,`reporter_id`,`status`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+    },
+    {
+      "name": "vs_chat_sanctions",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_chat_sanctions` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `user_id` bigint unsigned NOT NULL,\n  `kind` enum('warn','mute','ban') NOT NULL,\n  `until_at` datetime DEFAULT NULL,\n  `reason` varchar(300) NOT NULL DEFAULT '<omitted>',\n  `moderator_id` bigint unsigned NOT NULL,\n  `complaint_ref` varchar(40) DEFAULT NULL,\n  `created_at` datetime NOT NULL,\n  `revoked_at` datetime DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  KEY `k_user` (`user_id`,`kind`,`revoked_at`,`until_at`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+    },
+    {
+      "name": "vs_chat_templates",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_chat_templates` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `user_id` bigint unsigned NOT NULL,\n  `name` varchar(40) NOT NULL,\n  `text` varchar(1000) NOT NULL,\n  `created_at` datetime NOT NULL,\n  `updated_at` datetime NOT NULL,\n  PRIMARY KEY (`id`),\n  KEY `k_user` (`user_id`,`updated_at`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+    },
+    {
+      "name": "vs_chat_typing",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_chat_typing` (\n  `conversation_id` bigint unsigned NOT NULL,\n  `user_id` bigint unsigned NOT NULL,\n  `until_at` datetime NOT NULL,\n  PRIMARY KEY (`conversation_id`,`user_id`),\n  KEY `k_until` (`until_at`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+    },
+    {
+      "name": "vs_city_suggest_cfg",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_city_suggest_cfg` (\n  `k` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `v` varchar(2000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '<omitted>',\n  `updated_by` int unsigned DEFAULT NULL,\n  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,\n  PRIMARY KEY (`k`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    },
+    {
+      "name": "vs_city_synonyms",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_city_synonyms` (\n  `id` int unsigned NOT NULL AUTO_INCREMENT,\n  `alias_norm` varchar(40) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `city_id` int unsigned NOT NULL,\n  `created_by` int unsigned DEFAULT NULL,\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `uq_city_alias` (`alias_norm`),\n  KEY `idx_syn_city` (`city_id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    },
+    {
+      "name": "vs_compare",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_compare` (\n  `user_id` bigint unsigned NOT NULL,\n  `tr` enum('cars','moto','truck','water','rent') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `listing_ids` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<omitted>',\n  `updated_at` datetime NOT NULL,\n  PRIMARY KEY (`user_id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    },
+    {
+      "name": "vs_complaint_groups",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_complaint_groups` (\n  `id` int unsigned NOT NULL AUTO_INCREMENT,\n  `target_type` varchar(16) NOT NULL,\n  `code` varchar(32) NOT NULL,\n  `icon` varchar(8) NOT NULL DEFAULT '<omitted>',\n  `title` varchar(120) NOT NULL,\n  `hint` varchar(200) NOT NULL DEFAULT '<omitted>',\n  `who` enum('subject','any') NOT NULL DEFAULT '<omitted>',\n  `sort` int NOT NULL DEFAULT '<omitted>',\n  `active` tinyint(1) NOT NULL DEFAULT '<omitted>',\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `uq_group` (`target_type`,`code`)\n) ENGINE=InnoDB AUTO_INCREMENT=14 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+    },
+    {
+      "name": "vs_complaint_reasons",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_complaint_reasons` (\n  `id` int unsigned NOT NULL AUTO_INCREMENT,\n  `target_type` varchar(16) NOT NULL,\n  `code` varchar(40) NOT NULL,\n  `group_code` varchar(32) NOT NULL,\n  `title` varchar(160) NOT NULL,\n  `hint` varchar(255) NOT NULL DEFAULT '<omitted>',\n  `chips` text NOT NULL,\n  `question` varchar(255) NOT NULL DEFAULT '<omitted>',\n  `min_comment` smallint unsigned NOT NULL DEFAULT '<omitted>',\n  `files_mode` tinyint unsigned NOT NULL DEFAULT '<omitted>',\n  `auto_hide` tinyint(1) NOT NULL DEFAULT '<omitted>',\n  `priority` tinyint(1) NOT NULL DEFAULT '<omitted>',\n  `sla_hours` smallint unsigned NOT NULL DEFAULT '<omitted>',\n  `default_action` enum('hide','edit_request','support') NOT NULL DEFAULT '<omitted>',\n  `law_ref` varchar(160) NOT NULL DEFAULT '<omitted>',\n  `notice` varchar(400) NOT NULL DEFAULT '<omitted>',\n  `sort` int NOT NULL DEFAULT '<omitted>',\n  `active` tinyint(1) NOT NULL DEFAULT '<omitted>',\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `uq_reason` (`target_type`,`code`),\n  KEY `idx_group` (`target_type`,`group_code`,`sort`)\n) ENGINE=InnoDB AUTO_INCREMENT=30 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+    },
+    {
+      "name": "vs_complaints",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_complaints` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `target_type` varchar(16) NOT NULL,\n  `target_id` bigint unsigned NOT NULL,\n  `reporter_id` bigint unsigned NOT NULL,\n  `reporter_role` enum('subject','other') NOT NULL,\n  `subject_id` bigint unsigned NOT NULL,\n  `author_id` bigint unsigned NOT NULL,\n  `reason_code` varchar(40) NOT NULL,\n  `chips` text,\n  `comment` text,\n  `files` text,\n  `priority` tinyint(1) NOT NULL DEFAULT '<omitted>',\n  `auto_hidden` tinyint(1) NOT NULL DEFAULT '<omitted>',\n  `weight` tinyint unsigned NOT NULL DEFAULT '<omitted>',\n  `status` enum('new','in_review','accepted','rejected','duplicate') NOT NULL DEFAULT '<omitted>',\n  `decision` enum('hide','keep','edit_request','support') DEFAULT NULL,\n  `decision_note` varchar(500) DEFAULT NULL,\n  `decided_by` bigint unsigned DEFAULT NULL,\n  `decided_at` datetime DEFAULT NULL,\n  `objection` text,\n  `objection_at` datetime DEFAULT NULL,\n  `due_at` datetime NOT NULL,\n  `created_at` datetime NOT NULL,\n  `purge_after` datetime NOT NULL,\n  `hold_until` datetime DEFAULT NULL,\n  `open_key` tinyint GENERATED ALWAYS AS (if((`status` in (_utf8mb4'new',_utf8mb4'in_review')),1,NULL)) STORED,\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `uq_open` (`reporter_id`,`target_type`,`target_id`,`open_key`),\n  KEY `idx_target` (`target_type`,`target_id`,`status`),\n  KEY `idx_queue` (`status`,`priority`,`due_at`),\n  KEY `idx_reporter` (`reporter_id`,`created_at`),\n  KEY `idx_purge` (`purge_after`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+    },
+    {
+      "name": "vs_connect_log",
+      "type": "BASE TABLE",
+      "create_sql": "CREATE TABLE `vs_connect_log` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `cid` varchar(48) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `action` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `admin_id` int unsigned DEFAULT NULL,\n  `ok` tinyint(1) NOT NULL DEFAULT '<omitted>',\n  `code` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `msg` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `ms` int unsigned DEFAULT NULL,\n  `created_at` datetime NOT NULL,\n  PRIMARY KEY (`id`),\n  KEY `idx_cid_time` (`cid`,`created_at`),\n  KEY `idx_time` (`created_at`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    }
+  ],
+  "count": 100,
+  "total": 657,
+  "cursor": 100,
+  "next_cursor": 200,
+  "has_more": true,
+  "limit": 100
+}
