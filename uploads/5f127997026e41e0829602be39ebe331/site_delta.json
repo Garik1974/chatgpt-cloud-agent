@@ -1,0 +1,1013 @@
+{
+  "schema": "viksale-site-delta/v1",
+  "site": "https://cc131013.tw1.ru",
+  "stream_id": "stream_224b355297",
+  "files": [
+    {
+      "path": "lib/Integrations.php",
+      "old_sha256": "1b4e9fbb5fdaa3dca5ee2c922483f5d4881c407ec9cff1cd9c9a822bff320773",
+      "new_sha256": "a58b5c871fa7c6c8de653f87ac6111984ac41ce9f50eac0dfe039f2ac360f47f",
+      "new_size_bytes": 61386,
+      "input_name": "00_lib__Integrations.php",
+      "edits": [
+        {
+          "offset": 17973,
+          "delete_characters": 0,
+          "insert": "\n    if (function_exists('db')) {\n        $connection = db();\n        if ($connection instanceof PDO) return $connection;\n    }"
+        }
+      ]
+    },
+    {
+      "path": "lib/dash/VsDashContentRead.php",
+      "old_sha256": "b4998a4997f6330f56d494ae5d96601a74f8916b0760eda802342f89c51ffcc3",
+      "new_sha256": "b4998a4997f6330f56d494ae5d96601a74f8916b0760eda802342f89c51ffcc3",
+      "new_size_bytes": 13059,
+      "input_name": "01_lib__dash__VsDashContentRead.php",
+      "verify_only": true
+    },
+    {
+      "path": "lib/travel/VsTravel.php",
+      "old_sha256": "3c296406cedc9015c0b92d1f329a87ad046a520d4bdcbe854965cc2c10f8cbe5",
+      "new_sha256": "92236574ff959a20f21b4ff3dc313e46edf188a54d13c6ef1d72ee2ea72d2ae9",
+      "new_size_bytes": 58738,
+      "input_name": "02_lib__travel__VsTravel.php",
+      "edits": [
+        {
+          "offset": 1165,
+          "delete_characters": 0,
+          "insert": "// Functions below are registered at compile time; only a runtime constant can test prior initialization.\n"
+        },
+        {
+          "offset": 1169,
+          "delete_characters": 23,
+          "insert": "defined('VSTR_T_CO"
+        }
+      ]
+    },
+    {
+      "path": "lib/travel/VsTravelDocShield.php",
+      "old_sha256": "2dcc3adb5383d88e552db74d5b51a20a08e31db96c66d51d4a15b52a5d5f3c5b",
+      "new_sha256": "905810927a7bb3af5eeb4b1bcb1576b52a2eaea83972432d0d0fede78b1a7ebe",
+      "new_size_bytes": 14845,
+      "input_name": "03_lib__travel__VsTravelDocShield.php",
+      "edits": [
+        {
+          "offset": 1420,
+          "delete_characters": 0,
+          "insert": "// Functions below are registered at compile time; only a runtime constant can test prior initialization.\n"
+        },
+        {
+          "offset": 1424,
+          "delete_characters": 30,
+          "insert": "defined('VSTR_T_DOC"
+        }
+      ]
+    },
+    {
+      "path": "lib/travel/VsTravelRegistry.php",
+      "old_sha256": "949e858bde535274d12b4767bdcbe6b024662eadfaa0249c083a3c2b863c2410",
+      "new_sha256": "42a1784adf7f8650f67dd337a8c2fa4bd6136db880b876692c29a26126366aa5",
+      "new_size_bytes": 16088,
+      "input_name": "04_lib__travel__VsTravelRegistry.php",
+      "edits": [
+        {
+          "offset": 1765,
+          "delete_characters": 0,
+          "insert": "// Functions below are registered at compile time; only a runtime constant can test prior initialization.\n"
+        },
+        {
+          "offset": 1769,
+          "delete_characters": 34,
+          "insert": "defined('VSTR_T_RG"
+        }
+      ]
+    },
+    {
+      "path": "lib/travel/VsTravelTariffs.php",
+      "old_sha256": "50a1c311b21f0f051bfe933c51a3ecea53b64620dad0fec0d5d73346463e073b",
+      "new_sha256": "b50e5d0fffa505085a36cb258368926e6aaa8ffad6c4c4c7e1a50f7720945f3b",
+      "new_size_bytes": 31137,
+      "input_name": "05_lib__travel__VsTravelTariffs.php",
+      "edits": [
+        {
+          "offset": 1278,
+          "delete_characters": 0,
+          "insert": "// Functions below are registered at compile time; only a runtime constant can test prior initialization.\n"
+        },
+        {
+          "offset": 1282,
+          "delete_characters": 33,
+          "insert": "defined('VSTR_T_TF"
+        }
+      ]
+    },
+    {
+      "path": "lib/dash/VsAdminGuard.php",
+      "old_sha256": "641a3961ae83a79ea55d855ab6d156b9c8f9ac3d605c0adc6be45a932ef9fa6b",
+      "new_sha256": "117fa19e601dec6baa11cd6b8270ba008217dc2bf25d4d9b3dfa03ec5ad4cf6b",
+      "new_size_bytes": 84770,
+      "input_name": "06_lib__dash__VsAdminGuard.php",
+      "edits": [
+        {
+          "offset": 5831,
+          "delete_characters": 0,
+          "insert": "avatar' => ['avatars'], 'helpdesk' => ['help'], 'pressadm' => ['press'],\n    'travel' => ['travel_home', 'travel_bots', 'travel_cos', 'travel_mod', 'travel_partners', 'travel_show', 'travel_stats'],\n    '"
+        },
+        {
+          "offset": 32196,
+          "delete_characters": 0,
+          "insert": "// Financial travel reads and commands require the dedicated financial section.\n        if ($api === 'travel' && str_starts_with($act, 'fin_')) return $k = 'fin_travel';\n        "
+        }
+      ]
+    },
+    {
+      "path": "lib/dash/VsDashGrowth.php",
+      "old_sha256": "eae8664a373b94eff4d4afc7d1234e1b9936aaf61c8b971f806a1d429c51cb70",
+      "new_sha256": "25259588e205377f97ed120ef5c157bbc60fa9ea915624c3d10f8b2164e9924c",
+      "new_size_bytes": 45175,
+      "input_name": "07_lib__dash__VsDashGrowth.php",
+      "edits": [
+        {
+          "offset": 925,
+          "delete_characters": 74,
+          "insert": "account_type, status; legacy mailing adapter remains separate"
+        },
+        {
+          "offset": 1046,
+          "delete_characters": 44,
+          "insert": "published/"
+        },
+        {
+          "offset": 1096,
+          "delete_characters": 3,
+          "insert": " + hidden=0; no"
+        },
+        {
+          "offset": 1112,
+          "delete_characters": 14,
+          "insert": "/"
+        },
+        {
+          "offset": 1135,
+          "delete_characters": 29,
+          "insert": "/"
+        },
+        {
+          "offset": 1173,
+          "delete_characters": 0,
+          "insert": " columns"
+        },
+        {
+          "offset": 1198,
+          "delete_characters": 77,
+          "insert": "categories"
+        },
+        {
+          "offset": 1291,
+          "delete_characters": 5,
+          "insert": "parent_id, name — verified live schema\nconst VSG2_T_CITIES  = 'geo_cities';       // id, name — verified live schema"
+        },
+        {
+          "offset": 1691,
+          "delete_characters": 7,
+          "insert": "cc131013.tw1"
+        },
+        {
+          "offset": 4182,
+          "delete_characters": 0,
+          "insert": "}\n\n    /** Only metrics without a verified live adapter belong here. Never report them as zero. */\n    function vsg2Unavailable(array $keys): array {\n        $reasons = [\n            'deals' => 'Сделки недоступны: источник отметок «Продано на ВикСейл» и заказов не согласован.',\n            'photo' => 'Доля объявлений с фото недоступна: источник фотографий не подключён к этому отчёту.',\n            'vip' => 'Оформления VIP недоступны: источник оформлений не согласован с текущей схемой.',\n        ];\n        return array_intersect_key($reasons, array_fill_keys($keys, true));\n    "
+        },
+        {
+          "offset": 8952,
+          "delete_characters": 0,
+          "insert": "static "
+        },
+        {
+          "offset": 8966,
+          "delete_characters": 141,
+          "insert": "null; // No partial event"
+        },
+        {
+          "offset": 9108,
+          "delete_characters": 44,
+          "insert": "only substitution for the complete deals metric."
+        },
+        {
+          "offset": 10646,
+          "delete_characters": 0,
+          "insert": "), 'unavailable' => vsg2Unavailable(['deals']"
+        },
+        {
+          "offset": 12097,
+          "delete_characters": 0,
+          "insert": "if ($s[$i]['n'] === null || $s[$i - 1]['n'] === null) continue; "
+        },
+        {
+          "offset": 16550,
+          "delete_characters": 26,
+          "insert": "null"
+        },
+        {
+          "offset": 17192,
+          "delete_characters": 0,
+          "insert": ", 'unavailable' => vsg2Unavailable(['deals'])"
+        },
+        {
+          "offset": 17578,
+          "delete_characters": 16,
+          "insert": "NULL"
+        },
+        {
+          "offset": 18128,
+          "delete_characters": 12,
+          "insert": "null"
+        },
+        {
+          "offset": 18223,
+          "delete_characters": 1,
+          "insert": "\n        if (!in_array($t, [VSG2_T_CATS, VSG2_T_CITIES], true)) throw new InvalidArgumentException('DIMENSION');\n        "
+        },
+        {
+          "offset": 18249,
+          "delete_characters": 0,
+          "insert": "name AS "
+        },
+        {
+          "offset": 18327,
+          "delete_characters": 1,
+          "insert": "\n    "
+        },
+        {
+          "offset": 18595,
+          "delete_characters": 1,
+          "insert": " IN ('published',"
+        },
+        {
+          "offset": 18606,
+          "delete_characters": 0,
+          "insert": "AND COALESCE(a.hidden,0)=0) "
+        },
+        {
+          "offset": 18691,
+          "delete_characters": 29,
+          "insert": "NULL"
+        },
+        {
+          "offset": 19735,
+          "delete_characters": 19,
+          "insert": "null"
+        },
+        {
+          "offset": 20052,
+          "delete_characters": 1,
+          "insert": " IN ('published',"
+        },
+        {
+          "offset": 20061,
+          "delete_characters": 0,
+          "insert": ") AND COALESCE(a.hidden,0)=0"
+        },
+        {
+          "offset": 21630,
+          "delete_characters": 0,
+          "insert": ", 'unavailable' => vsg2Unavailable(['photo'])"
+        },
+        {
+          "offset": 28021,
+          "delete_characters": 0,
+          "insert": "?"
+        },
+        {
+          "offset": 28490,
+          "delete_characters": 1,
+          "insert": "\""
+        },
+        {
+          "offset": 28498,
+          "delete_characters": 15,
+          "insert": "account_type = 'business'"
+        },
+        {
+          "offset": 28544,
+          "delete_characters": 1,
+          "insert": "\""
+        },
+        {
+          "offset": 28705,
+          "delete_characters": 157,
+          "insert": "null"
+        },
+        {
+          "offset": 28895,
+          "delete_characters": 137,
+          "insert": "null"
+        },
+        {
+          "offset": 30263,
+          "delete_characters": 0,
+          "insert": "$f === null ? 'источник не подключён' : "
+        },
+        {
+          "offset": 30285,
+          "delete_characters": 0,
+          "insert": "$f === null ? null : "
+        },
+        {
+          "offset": 30320,
+          "delete_characters": 0,
+          "insert": ", 'unavailable_reason' => vsg2Unavailable([$g['metric']])[$g['metric']] ?? null"
+        },
+        {
+          "offset": 30651,
+          "delete_characters": 0,
+          "insert": ")), 'unavailable' => vsg2Unavailable(array_values(array_filter(array_column($rows, 'metric'), static fn($m) => in_array($m, ['deals', 'vip'], true))"
+        },
+        {
+          "offset": 30949,
+          "delete_characters": 0,
+          "insert": " if ($k['v'] === null) { $L[] = $k['t'] . ': недоступно'; continue; }"
+        }
+      ]
+    },
+    {
+      "path": "lib/growth/Stat.php",
+      "old_sha256": "420533dfd1d7af8ba2e9f85b86c6f7487ff1fda139a11a3c3c7fe1724dd4cc9e",
+      "new_sha256": "a59ce9bb4ae8e2152f7eeb67c3b6f920d06473d17059a845b70bf67c4eda4f2b",
+      "new_size_bytes": 36060,
+      "input_name": "08_lib__growth__Stat.php",
+      "edits": [
+        {
+          "offset": 1464,
+          "delete_characters": 0,
+          "insert": "\nconst VSG_STAT_COHORT = '_consented';\nconst VSG_STAT_COHORT_VERSION = 1;\n\nfunction vsgStatMskDay(int $at): string {\n    return (new DateTimeImmutable('@' . $at))->setTimezone(new DateTimeZone('Europe/Moscow'))->format('Y-m-d');\n}"
+        },
+        {
+          "offset": 8538,
+          "delete_characters": 0,
+          "insert": "$timeOn = vsgOn('stat_time'); // one configuration snapshot for numerator and denominator\n    "
+        },
+        {
+          "offset": 10048,
+          "delete_characters": 29,
+          "insert": "vsgStatMskDay("
+        },
+        {
+          "offset": 10089,
+          "delete_characters": 66,
+          "insert": ""
+        },
+        {
+          "offset": 10591,
+          "delete_characters": 29,
+          "insert": "vsgStatMskDay("
+        },
+        {
+          "offset": 10623,
+          "delete_characters": 66,
+          "insert": ""
+        },
+        {
+          "offset": 11138,
+          "delete_characters": 0,
+          "insert": ";\n            // Old spool records keep their historical _all meaning; they are not a consent cohort.\n            $cohort = $timeOn && ($j['cv'] ?? null) === VSG_STAT_COHORT_VERSION"
+        },
+        {
+          "offset": 12035,
+          "delete_characters": 0,
+          "insert": "$cohort) {\n                        $D[$day][VSG_STAT_COHORT] ??= []; // a zero row records new-format coverage, not a zero average\n                        if ($vh !== null) {\n                            $D[$day][VSG_STAT_COHORT]['pv'] = ($D[$day][VSG_STAT_COHORT]['pv'] ?? 0) + 1;\n                            $V[$day . '|' . VSG_STAT_COHORT . '|' . $vh] = [$day, VSG_STAT_COHORT, $vh];\n                        }\n                    }\n                    if ("
+        },
+        {
+          "offset": 12996,
+          "delete_characters": 18,
+          "insert": "$timeOn"
+        },
+        {
+          "offset": 13300,
+          "delete_characters": 0,
+          "insert": ", $cohort, $vh"
+        },
+        {
+          "offset": 14244,
+          "delete_characters": 0,
+          "insert": ", $cohort, $vh"
+        },
+        {
+          "offset": 14988,
+          "delete_characters": 0,
+          "insert": "\n            // The cohort follows receipt day and the consent of this request, never the old pageview.\n            // This keeps a post-midnight heartbeat and its daily visitor hash in the same day.\n            if ($cohort) {\n                $D[$dayEv][VSG_STAT_COHORT] ??= [];\n                if ($vh !== null) {\n                    $D[$dayEv][VSG_STAT_COHORT]['sec'] = ($D[$dayEv][VSG_STAT_COHORT]['sec'] ?? 0) + $use;\n                    $V[$dayEv . '|' . VSG_STAT_COHORT . '|' . $vh] = [$dayEv, VSG_STAT_COHORT, $vh];\n                }\n            }"
+        },
+        {
+          "offset": 19536,
+          "delete_characters": 29,
+          "insert": "str_replace('-', '', vsgStatMskDay("
+        },
+        {
+          "offset": 19571,
+          "delete_characters": 1,
+          "insert": ")), str_replace('"
+        },
+        {
+          "offset": 19573,
+          "delete_characters": 0,
+          "insert": "', '', vsgStatMskDay(time() -"
+        },
+        {
+          "offset": 19579,
+          "delete_characters": 0,
+          "insert": ")"
+        },
+        {
+          "offset": 26879,
+          "delete_characters": 0,
+          "insert": "/** A separate, versioned population: do not divide historical _all seconds by consenting visitors. */\nfunction vsgStatCohortReport(string $from, string $to): array {\n    $row = vsgRow('SELECT COALESCE(SUM(sec),0) sec, COALESCE(SUM(visitors),0) vis, COUNT(*) covered_days, MIN(day) first_day, MAX(day) last_day FROM vsg_stat_day WHERE section = ? AND day BETWEEN ? AND ?', [VSG_STAT_COHORT, $from, $to]) ?? [];\n    $seconds = (int)($row['sec'] ?? 0); $visitors = (int)($row['vis'] ?? 0);\n    $ok = $seconds >= 0 && $visitors > 0;\n    return ['version' => VSG_STAT_COHORT_VERSION, 'section' => VSG_STAT_COHORT,\n        'sec' => $seconds, 'vis' => $visitors, 'avg_sec' => $ok ? (int)round($seconds / $visitors) : null,\n        'status' => $ok ? 'ok' : 'unavailable',\n        'note' => $ok ? 'По запросам с согласием на аналитику; посетители считаются отдельно за каждые московские сутки'\n                      : 'Нет согласованной выборки посетителей с согласием на аналитику',\n        'covered_days' => (int)($row['covered_days'] ?? 0), 'first_day' => $row['first_day'] ?? null, 'last_day' => $row['last_day'] ?? null];\n}\n\n"
+        },
+        {
+          "offset": 27553,
+          "delete_characters": 0,
+          "insert": " 'cohort' => vsgStatCohortReport($f, $t), 'cohort_prev' => vsgStatCohortReport($per['pfrom'], $per['pto']),"
+        },
+        {
+          "offset": 27834,
+          "delete_characters": 3,
+          "insert": "NOT IN ("
+        },
+        {
+          "offset": 27843,
+          "delete_characters": 0,
+          "insert": ", '_consented')"
+        },
+        {
+          "offset": 29396,
+          "delete_characters": 0,
+          "insert": "cohort' => vsgStatCohortReport($f, $t), '"
+        },
+        {
+          "offset": 29685,
+          "delete_characters": 3,
+          "insert": "NOT IN ("
+        },
+        {
+          "offset": 29694,
+          "delete_characters": 0,
+          "insert": ", '_consented')"
+        }
+      ]
+    },
+    {
+      "path": "public/st.php",
+      "old_sha256": "9017fb0798a3f6f30666976eb9188e90e61533ec6e65f4f6388c260c5ee83b59",
+      "new_sha256": "e99629ea20f3f97eb49bdd376e93be1ea6525fe8da1611145713037057333b35",
+      "new_size_bytes": 8753,
+      "input_name": "09_public__st.php",
+      "edits": [
+        {
+          "offset": 1207,
+          "delete_characters": 0,
+          "insert": "/** The visitor salt and cohort receipt timestamp use the same Moscow day. */\nfunction vsstMskDay(int $at): string {\n    return (new DateTimeImmutable('@' . $at))->setTimezone(new DateTimeZone('Europe/Moscow'))->format('Y-m-d');\n}\n\n"
+        },
+        {
+          "offset": 3763,
+          "delete_characters": 0,
+          "insert": "$receivedAt = time();\n"
+        },
+        {
+          "offset": 3770,
+          "delete_characters": 12,
+          "insert": "str_replace('-', '', vsstMskDay($receivedAt)"
+        },
+        {
+          "offset": 7238,
+          "delete_characters": 0,
+          "insert": "// cv=1 is produced here, never trusted from the incoming browser payload.\n"
+        },
+        {
+          "offset": 7263,
+          "delete_characters": 6,
+          "insert": "$receivedAt, 'cv' => 1"
+        }
+      ]
+    },
+    {
+      "path": "lib/dash/config59.php",
+      "old_sha256": "35eb008d8f721f4d0616c264ffe47c26264f1956eded3f73ef28dd3a26b83aab",
+      "new_sha256": "23435344b4f4d1f586c12c47080bc6d880c82d2eca346a27a1812b797431c42a",
+      "new_size_bytes": 28754,
+      "input_name": "10_lib__dash__config59.php",
+      "edits": [
+        {
+          "offset": 10277,
+          "delete_characters": 4,
+          "insert": "_consented"
+        }
+      ]
+    },
+    {
+      "path": "lib/dash/VsDash.php",
+      "old_sha256": "8c1095f6d906af5a4163c67fc0feb9b5ace585690c7067cbde3be15399279e07",
+      "new_sha256": "acae05fb1c05a86ad0ec045a2282638a3fbdbf91873a3be147de9b2406046ae7",
+      "new_size_bytes": 57911,
+      "input_name": "11_lib__dash__VsDash.php",
+      "edits": [
+        {
+          "offset": 23852,
+          "delete_characters": 1,
+          "insert": "<"
+        },
+        {
+          "offset": 23856,
+          "delete_characters": 2,
+          "insert": "||"
+        },
+        {
+          "offset": 23925,
+          "delete_characters": 54,
+          "insert": "Нет согласованной выборки посетителей с согласием на аналитику"
+        },
+        {
+          "offset": 24006,
+          "delete_characters": 0,
+          "insert": "(int)round($seconds / "
+        },
+        {
+          "offset": 24015,
+          "delete_characters": 43,
+          "insert": ")"
+        },
+        {
+          "offset": 24088,
+          "delete_characters": 19,
+          "insert": "запросам с согласием на аналитику"
+        }
+      ]
+    },
+    {
+      "path": "api/v7/admin-helpdesk.php",
+      "old_sha256": "8285496f85aa66f9a70beaa4963ca26cb48d440b6c8ef6f0726e584c8ca80992",
+      "new_sha256": "8285496f85aa66f9a70beaa4963ca26cb48d440b6c8ef6f0726e584c8ca80992",
+      "new_size_bytes": 11554,
+      "input_name": "12_api__v7__admin-helpdesk.php",
+      "verify_only": true
+    },
+    {
+      "path": "api/v7/admin-pressadm.php",
+      "old_sha256": "58a488aeb30ed7c2f85f3e91565721e54d1af945103b41b0f6630b2138625f28",
+      "new_sha256": "58a488aeb30ed7c2f85f3e91565721e54d1af945103b41b0f6630b2138625f28",
+      "new_size_bytes": 6336,
+      "input_name": "13_api__v7__admin-pressadm.php",
+      "verify_only": true
+    },
+    {
+      "path": "api/v7/admin-travel.php",
+      "old_sha256": "8d8a4158532be3a165a8489bf4a0c1f54dc34fcf51af68456ba608fa26804939",
+      "new_sha256": "4d076cdf962c7e586968a03bbb42575e5c7623d0a401197ad8bb37819a0f91e2",
+      "new_size_bytes": 70819,
+      "input_name": "14_api__v7__admin-travel.php",
+      "edits": [
+        {
+          "offset": 2951,
+          "delete_characters": 128,
+          "insert": ""
+        },
+        {
+          "offset": 36248,
+          "delete_characters": 0,
+          "insert": "require_once $_SERVER['DOCUMENT_ROOT'] . '/lib/dlv/VsDlvSys.php'; // Credential dependency, after owner confirmation.\n            "
+        },
+        {
+          "offset": 36645,
+          "delete_characters": 0,
+          "insert": "\n            require_once $_SERVER['DOCUMENT_ROOT'] . '/lib/dlv/VsDlvSys.php'; // Credential dependency, after role, login and CSRF gates."
+        }
+      ]
+    },
+    {
+      "path": "admin2/assets/vs-dash-content.min.js",
+      "old_sha256": "3c1dac66709849f7c70a0ed0aca37bbc68d2ed908b068535bb737b1be5d6ae07",
+      "new_sha256": "3429519e561e9cdcc85f86acc71d652576c83133fb3afb405d13c6e0286bb5da",
+      "new_size_bytes": 102939,
+      "input_name": "15_admin2__assets__vs-dash-content.min.js",
+      "edits": [
+        {
+          "offset": 18613,
+          "delete_characters": 0,
+          "insert": "vsCtReadOnly=false,vsCtReadReason=\"Доступен просмотр данных. Изменения, отправка ответов и загрузка файлов будут доступны после проверки этих операций.\";var "
+        },
+        {
+          "offset": 19622,
+          "delete_characters": 0,
+          "insert": "vsCtReadOnly=false;"
+        },
+        {
+          "offset": 21833,
+          "delete_characters": 0,
+          "insert": "vsCtReadOnly=!k;"
+        },
+        {
+          "offset": 22150,
+          "delete_characters": 0,
+          "insert": "k?null:nt(vsCtReadReason),"
+        },
+        {
+          "offset": 24637,
+          "delete_characters": 0,
+          "insert": "vsCtReadOnly=!k;"
+        },
+        {
+          "offset": 24750,
+          "delete_characters": 0,
+          "insert": "k?null:nt(vsCtReadReason),"
+        },
+        {
+          "offset": 25885,
+          "delete_characters": 5,
+          "insert": "vsCtLock(root){if(!vsCtReadOnly||k)return;var labels=['Взять','Взять себе','Заметка для своих','Изменить','Новая публикация','Новый партнёр','Новый шаблон','Отправить ответ','Показать e-mail','Предложить ответ (бот)','Привязать','Сделать карточку','Сохранить','Сохранить список','Удалить','↑','↓'];"
+        },
+        {
+          "offset": 25906,
+          "delete_characters": 1,
+          "insert": "root"
+        },
+        {
+          "offset": 25925,
+          "delete_characters": 49,
+          "insert": "'button'),function(button){var label=String(button.textContent||'').trim();if(labels.indexOf(label)>-1){button.disabled=true;button.setAttribute('aria-disabled','true');button.title=vsCtReadReason;}});[].forEach.call(root.querySelectorAll('.vdct-grid input,.vdct-grid select,.vdct-grid textarea,textarea,.vdct-sla input,input[type=file],.vdct-chips input[type=checkbox]'),function(control){control.disabled=true;control.title=vsCtReadReason;});[].forEach.call(root.querySelectorAll('[role=switch]'),function(control){var wrap=control.closest('.vdct-bq');if(wrap"
+        },
+        {
+          "offset": 25976,
+          "delete_characters": 1,
+          "insert": "wrap.querySelector('[data-q=hd_mine],[data-q=hd_late]'))return;control.disabled=true;control"
+        },
+        {
+          "offset": 25991,
+          "delete_characters": 0,
+          "insert": "'aria-disabled','true');control.title=vsCtReadReason;});}\nfunction F(t){vsCtLock(t);[].forEach.call(t.querySelectorAll(\".vd-q\"),(function(t){E[t.getAttribute("
+        },
+        {
+          "offset": 25997,
+          "delete_characters": 0,
+          "insert": "q\")]&&t.setAttribute(\"data-"
+        },
+        {
+          "offset": 26191,
+          "delete_characters": 0,
+          "insert": "var vsCtApiReadOnly=!k&&(t===\"helpdesk\"||t===\"pressadm\");"
+        },
+        {
+          "offset": 26278,
+          "delete_characters": 0,
+          "insert": "if(vsCtApiReadOnly&&(t===\"email\"||t===\"suggest\"))return Promise.reject({code:\"MODULE_ACTION_NOT_READY\",message:vsCtReadReason});"
+        },
+        {
+          "offset": 26359,
+          "delete_characters": 0,
+          "insert": "if(vsCtApiReadOnly)return Promise.reject({code:\"MODULE_WRITE_NOT_READY\",message:vsCtReadReason});"
+        },
+        {
+          "offset": 62725,
+          "delete_characters": 0,
+          "insert": "null=="
+        },
+        {
+          "offset": 62741,
+          "delete_characters": 0,
+          "insert": "\"—\":"
+        },
+        {
+          "offset": 62786,
+          "delete_characters": 1,
+          "insert": ",\"в среднем\",{}),r(\"В срок\",null==t.in_sla_pct?"
+        },
+        {
+          "offset": 62790,
+          "delete_characters": 29,
+          "insert": ":"
+        },
+        {
+          "offset": 62831,
+          "delete_characters": 4,
+          "insert": ""
+        },
+        {
+          "offset": 62841,
+          "delete_characters": 1,
+          "insert": "null==t.in_sla_pct?\"нет "
+        },
+        {
+          "offset": 62857,
+          "delete_characters": 0,
+          "insert": ":\"первых ответов\""
+        },
+        {
+          "offset": 62863,
+          "delete_characters": 0,
+          "insert": ":null==t.in_sla_pct?null"
+        },
+        {
+          "offset": 63084,
+          "delete_characters": 1,
+          "insert": "null=="
+        },
+        {
+          "offset": 63095,
+          "delete_characters": 4,
+          "insert": "?\"—\":t.ai_share"
+        },
+        {
+          "offset": 63105,
+          "delete_characters": 1,
+          "insert": "null==t.ai_share?\"нет "
+        },
+        {
+          "offset": 63114,
+          "delete_characters": 0,
+          "insert": ":\"ответов\""
+        },
+        {
+          "offset": 63583,
+          "delete_characters": 3,
+          "insert": "f:function(t){return Q(t."
+        },
+        {
+          "offset": 63587,
+          "delete_characters": 1,
+          "insert": ")}"
+        },
+        {
+          "offset": 63602,
+          "delete_characters": 3,
+          "insert": "f:function(t){return Q(t."
+        },
+        {
+          "offset": 63611,
+          "delete_characters": 1,
+          "insert": ")}"
+        }
+      ]
+    },
+    {
+      "path": "admin2/assets/vs-dash-growth.min.js",
+      "old_sha256": "97ea7585a612fd4700488d7499240efa456b5c1e94a398f1cc3875f32a5d9f07",
+      "new_sha256": "6341168db9c5b07b6fc4d08324305eacaed8f29c011b4102399928b07f4e7d90",
+      "new_size_bytes": 125742,
+      "input_name": "16_admin2__assets__vs-dash-growth.min.js",
+      "edits": [
+        {
+          "offset": 34278,
+          "delete_characters": 0,
+          "insert": "vsg2UiUnavailable(t,n){var a=n&&n.unavailable||{},i=Object.keys(a).map(function(t){return a[t]}).filter(Boolean);i.length&&t.appendChild(e(\"p.vd-note.vd-note--info\",{text:i.join(\" \")}))}function "
+        },
+        {
+          "offset": 44607,
+          "delete_characters": 0,
+          "insert": "vsg2UiUnavailable(l,t),"
+        },
+        {
+          "offset": 45908,
+          "delete_characters": 34,
+          "insert": "Рекомендаций за этот период пока нет"
+        },
+        {
+          "offset": 47994,
+          "delete_characters": 0,
+          "insert": ",vsg2UiUnavailable(l,n)"
+        },
+        {
+          "offset": 48061,
+          "delete_characters": 0,
+          "insert": "&&null!=t.n&&null!=n.steps[e-1].n"
+        },
+        {
+          "offset": 48223,
+          "delete_characters": 0,
+          "insert": "null==t.n||null==n.steps[a-1].n?null:"
+        },
+        {
+          "offset": 48357,
+          "delete_characters": 0,
+          "insert": "null==i?\"Показатель недоступен\":"
+        },
+        {
+          "offset": 48643,
+          "delete_characters": 0,
+          "insert": "(null==t.n?\"0\":"
+        },
+        {
+          "offset": 48675,
+          "delete_characters": 0,
+          "insert": ")"
+        },
+        {
+          "offset": 50007,
+          "delete_characters": 0,
+          "insert": ",vsg2UiUnavailable(t,l)"
+        },
+        {
+          "offset": 57368,
+          "delete_characters": 0,
+          "insert": ",vsg2UiUnavailable(t,l)"
+        },
+        {
+          "offset": 57427,
+          "delete_characters": 0,
+          "insert": "null==t.fact?null:"
+        },
+        {
+          "offset": 57692,
+          "delete_characters": 0,
+          "insert": "null==n?\" · показатель недоступен\":"
+        },
+        {
+          "offset": 57806,
+          "delete_characters": 0,
+          "insert": "null==n?e(\"p.vd-mute\",{text:t.unavailable_reason||\"Источник показателя не подключён\"}):"
+        }
+      ]
+    },
+    {
+      "path": "admin2/assets/vs-dash-moder.min.js",
+      "old_sha256": "3623082cfb252a06d491ae25a7bae3580e71112eee5aa98d516b0e96a6b51b9e",
+      "new_sha256": "3623082cfb252a06d491ae25a7bae3580e71112eee5aa98d516b0e96a6b51b9e",
+      "new_size_bytes": 115221,
+      "input_name": "17_admin2__assets__vs-dash-moder.min.js",
+      "verify_only": true
+    },
+    {
+      "path": "admin2/assets/vs-dash-seo.min.js",
+      "old_sha256": "e9087a97dbfba42575da66b80b1f7272a0f550b7816927f7496bace1e4b88ba1",
+      "new_sha256": "e9087a97dbfba42575da66b80b1f7272a0f550b7816927f7496bace1e4b88ba1",
+      "new_size_bytes": 74566,
+      "input_name": "18_admin2__assets__vs-dash-seo.min.js",
+      "verify_only": true
+    },
+    {
+      "path": "admin2/assets/vs-dash-suggestf.js",
+      "old_sha256": "b8b69e87c61abbc10f3840cd41daaa8ace2736833afd6e3aa6dc83cf38f83ce5",
+      "new_sha256": "b8b69e87c61abbc10f3840cd41daaa8ace2736833afd6e3aa6dc83cf38f83ce5",
+      "new_size_bytes": 23891,
+      "input_name": "19_admin2__assets__vs-dash-suggestf.js",
+      "verify_only": true
+    },
+    {
+      "path": "admin2/assets/vs-dash.min.js",
+      "old_sha256": "b5117fc5b2d3faf32132eab558b6230a11aa4afc343a1e33f4247f099a8a0bde",
+      "new_sha256": "431b12d8463b4587f3147635935a066029dc5943883b1b978db887fb40cb1115",
+      "new_size_bytes": 175271,
+      "input_name": "20_admin2__assets__vs-dash.min.js",
+      "edits": [
+        {
+          "offset": 188,
+          "delete_characters": 0,
+          "insert": "/* geo-module-startup */var geoModulesReady=t.readyState===\"complete\",geoPending=\"\";var waitForGeoModule=function(name){if(name!==\"cities\"&&name!==\"metro\"||U[name])return false;geoPending=name;if(!geoModulesReady)Jt(S);else Gt(S,{message:\"Не удалось загрузить раздел «\"+(name===\"cities\"?\"Города\":\"Метро\")+\"». Обновите страницу, чтобы повторить загрузку.\"},function(){location.reload()});return true};var finishGeoModules=function(){if(geoModulesReady)return;geoModulesReady=true;if(geoPending&&geoPending===Ne()&&!U[geoPending])be()};t.addEventListener(\"DOMContentLoaded\",finishGeoModules,{once:true});window.addEventListener(\"load\",finishGeoModules,{once:true});/* /geo-module-startup *//* module-availability */\nvar showDisabledModule = function(name) {\n  var flags = { lexicon: 'moder', avatars: 'avatar', analytics: 'growth', social: 'growth', yandex: 'growth', mailings: 'growth', seo: 'seo', connect: 'connect' };\n  var flag = flags[name];\n  if (!flag || e.getAttribute('data-' + flag + '-enabled') !== '0') return false;\n  var box = t.createElement('div');\n  box.className = 'vd-note vd-note--info';\n  box.setAttribute('role', 'status');\n  box.setAttribute('data-module-disabled', name);\n  box.textContent = 'Этот модуль выключен в настройках сайта. Данные и действия станут доступны после его настройки и включения.';\n  S.appendChild(box);\n  return true;\n};\n/* /module-availability */\n"
+        },
+        {
+          "offset": 104666,
+          "delete_characters": 0,
+          "insert": "var tabUpdatePending=false;function scheduleTabsUpdate(){if(tabUpdatePending)return;tabUpdatePending=true;requestAnimationFrame(function(){tabUpdatePending=false;l()})}"
+        },
+        {
+          "offset": 105292,
+          "delete_characters": 1,
+          "insert": "scheduleTabsUpdate"
+        },
+        {
+          "offset": 105339,
+          "delete_characters": 1,
+          "insert": "scheduleTabsUpdate"
+        },
+        {
+          "offset": 121552,
+          "delete_characters": 1,
+          "insert": ";if(showDisabledModule(n))return;if(waitForGeoModule(n))return;var "
+        }
+      ]
+    },
+    {
+      "path": "admin2/assets/vs-dash.min.css",
+      "input_name": "22_admin2__assets__vs-dash.min.css",
+      "old_sha256": "9a09562162d2d299522e39f3375d5a0ff54d2542aec055d54e0ba4139e1e6e3e",
+      "new_sha256": "d66ed819798a872c3180820b3d52bff7f9631dc19bf572238688feeaeb409d8a",
+      "new_size_bytes": 37392,
+      "edits": [
+        {
+          "offset": 34696,
+          "delete_characters": 0,
+          "insert": "\n"
+        },
+        {
+          "offset": 34711,
+          "delete_characters": 57,
+          "insert": "responsive header and scoped Today layout"
+        },
+        {
+          "offset": 34773,
+          "delete_characters": 134,
+          "insert": ""
+        }
+      ]
+    },
+    {
+      "path": "admin2/_layout.php",
+      "old_sha256": "03c017517f7e4da42f066e79916af61d5cdf489e703749180f8b6dcf863ba1c6",
+      "new_sha256": "835aa4b635a4df38b91f1d8a3e7fc428b259f1bbd52e7a4e84562da5cfea6727",
+      "new_size_bytes": 15854,
+      "input_name": "21_admin2___layout.php",
+      "edits": [
+        {
+          "offset": 4406,
+          "delete_characters": 8,
+          "insert": "$vsdModuleOn = static fn(string $ke"
+        },
+        {
+          "offset": 4415,
+          "delete_characters": 155,
+          "insert": "): "
+        },
+        {
+          "offset": 4572,
+          "delete_characters": 5958,
+          "insert": "ol => "
+        },
+        {
+          "offset": 10548,
+          "delete_characters": 1249,
+          "insert": ""
+        },
+        {
+          "offset": 11829,
+          "delete_characters": 19,
+          "insert": "$key"
+        },
+        {
+          "offset": 11889,
+          "delete_characters": 7,
+          "insert": "?><!doctype html>\n<html lang=\"ru\" data-theme=\"dark\">\n<head>\n<meta charset=\"ut"
+        },
+        {
+          "offset": 11897,
+          "delete_characters": 10,
+          "insert": "-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><meta name=\"robots\" content=\"noindex, nofollow\">\n<meta name=\"csrf-token\" content=\"<?= $e(function_exists('csrfToken') ? csrfToken() : '') ?>\">\n<title><?= $e($title) ?> — ВикСейл Admin</title>\n<link rel=\"stylesheet\" href=\"/admin2/assets/vs-dash.min.css?v=59.20261124.3\">\n<link rel=\"stylesheet\" href=\"/admin2/assets/vs-dash-anim.min.css?v=67.1\">\n<link rel=\"stylesheet\" href=\"/admin2/assets/vs-dash-kit.min.css?v=59.1\">\n<link rel=\"stylesheet\" href=\"/admin2/assets/vs-dash-vip.min.css?v=59.1\">\n<link rel=\"stylesheet\" href=\"/admin2/assets/vs-dash-docs.min.css?v=59.1\">\n<link rel=\"stylesheet\" href=\"/admin2/assets/vs-dash-shop.min.css?v=59.1\">\n<link rel=\"stylesheet\" href=\"/admin2/assets/vs-dash-shopmoney.css?v=55.1\">\n<link rel=\"stylesheet\" href=\"/css/vs-suggest.min.css?v=20261124.2\">\n<link rel=\"stylesheet\" href=\"/css/vs-pick.min.css?v=1.0\"><link rel=\"stylesheet\" href=\"/css/vs-catpick.min.css?v=1.0\"><!-- 18.10: «Подсказчик категорий» ядра --><link rel=\"stylesheet\" href=\"/admin2/assets/vs-dash-dicts.min.css?v=59.1\"><!-- 18.10: «Справочники» (транспорт, профессии…) -->\n<link rel=\"stylesheet\" href=\"/admin2/assets/vs-dash-business.min.css?v=59.2\"><link rel=\"stylesheet\" href=\"/admin2/assets/vs-dash-suggest.min.css?v=59.1\"><link rel=\"stylesheet\" href=\"/admin2/assets/vs-dash-citysuggest.min.css?v=59.1\"><link rel=\"stylesheet\" href=\"/css/vs-travel.min.css?v=72.1\"><!-- 59-modules-css -->\n<?php if (!empty($GL"
+        },
+        {
+          "offset": 11908,
+          "delete_characters": 1,
+          "insert": "BALS['vsd_extra_css'])) foreach ((array)$GLOBALS['vsd_extra_css'] as $css) echo '<link rel=\"stylesheet\" href=\"' . $e($css) . '\">' . \"\\n\"; ?>\n</head>\n<body class=\"vd-body\">\n<div class=\"vd\" data-vd-root data-api=\"<?= $e($vsdApiBase) ?>/dash\" data-sec-api=\"<?= $e($vsdApiBase) ?>/sec\" data-kit-api=\"<?= $e($vsdApiBase) ?>/dash-kit\" data-docs-api=\"<?= $e($vsdApiBase) ?>/docs\" data-shopmoney-api=\"<?= $e($vsdApiBase) ?>/shop-money\" data-shopmoney-help=\"/admin2/help/shop-money.html\" data-biz-api=\"<?= $e($vsdApiBase) ?>/biz2\" data-biz-help=\"/admin2/help/business.html\" data-avatar-api=\"<?= $e($vsdApiBase) ?>/avatar\" data-growth-api=\"<?= $e($vsdApiBase) ?>/growth2\" data-travel-api=\"<?= $e($vsdApiBase) ?>/travel\" data-helpdesk-api=\"<?= $e($vsdApiBase) ?>/helpdesk\" data-pressadm-api=\"<?= $e($vsdApiBase) ?>/pressadm\" data-publisher-api=\"<?= $e($vsdApiBase) ?>/publisher\" data-moder-api=\"<?= $e($vsdApiBase) ?>/moder\" data-seo-api=\"<?= $e($vsdApiBase) ?>/seo\" data-suggestf-api=\"<?= $e($vsdApiBase) ?>/suggest-fields\" data-connect-api=\"<?= $e($vsdApiBase) ?>/connect\" data-moder-enabled=\"<?= $vsdModuleOn('moder66.enabled') ? '1' : '0' ?>\" data-avatar-enabled=\"<?= ($vsdModuleOn('moder66.enabled') && $vsdModuleOn('avatar70.enabled')) ? '1' : '0' ?>\" data-growth-enabled=\"<?= $vsdModuleOn('dash59.growth') ? '1' : '0' ?>\" data-seo-enabled=\"<?= $vsdModuleOn('seo63.enabled') ? '1' : '0' ?>\" data-connect-enabled=\"<?= $vsdModuleOn('connect74_enabled') ? '1' : '0' ?>\"<?= vsdFlag('iso', false) ? ' data-logout-api=\"/admin2/api/logout\"' : '' ?> data-help=\"/admin2/help/\" data-role=\"<?= $e($A['role']) ?>\" data-setup=\"<?= vsdSet('setup_mode') === '1' ? '1' : '0' ?>\"<?= !empty($A['view_as']) ? ' data-viewas=\"' . $e($A['view_as']) . '\"' : '' ?> data-screen=\"<?= $e($screen !== '' ? $screen : $active) ?>\"\n     data-title=\"<?= $e($title) ?>\" data-refresh=\"<?= (int)vsdFlag('refresh_sec', 20) ?>\">\n <div class=\"vd-app\">\n  <aside class=\"vd-side\" id=\"vdSide\" aria-label=\"Меню админки\"><noscript><a href=\"/admin/?view=old\">Прежний вид админки</a></noscript></aside>\n  <div class=\"vd-scrim\"></div>\n  <div class=\"vd-main\">\n   <header class=\"vd-top\" id=\"vdTop\"><h1><?= $e($title) ?></h1></header>\n   <main class=\"vd-content<?= $screen === '' ? ' vd-legacy-host' : '' ?>\" id=\"vdContent\"<?= $screen === '' ? ' data-server' : '' ?>>\n<?php\n}\nfunction vsDashLayoutEnd(): void {\n    $n = htmlspecialchars((string)($GLOBALS['vsd_nonce'] ?? ''), ENT_QUOTES, 'UTF-8');\n    $A = vsdAdmin();\n    $menuArr = vsdMenu($A['role']); if (function_exists('vsagMenuFilter')) $menuArr = vsagMenuFilter($A, $menuArr);   // sec1710: администратор с пропуском видит только разделы пропуска\n    $menu = json_encode($menuArr, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);\n    ?>\n   </main>\n  </div>\n </div>\n</div>\n<script type=\"application/json\" id=\"vdMenu\"><?= $menu ?></script>\n<script src=\"/admin2/assets/vs-dash.min.js?v=59.20261124.4\" nonce=\"<?= $n ?>\" defer></script>\n<script src=\"/admin2/assets/vs-dash-shopmoney.js?v=55.1\" nonce=\"<?= $n ?>\" defer></script>\n<script src=\"/admin2/assets/vs-dash-owner.min.js?v=64.1\" nonce=\"<?= $n ?>\" defer></script>\n<?php if (vsdFlag('iso', false)): ?><script src=\"/admin2/assets/vs-dash-session.js?v=20261109.1\" nonce=\"<?= $n ?>\" defer></script><?php endif; ?>\n<script src=\"/admin2/assets/vs-dash-promo.min.js?v=59.1\" nonce=\"<?= $n ?>\" defer></script>\n<script src=\"/admin2/assets/vs-dash-docs.min.js?v=59.1\" nonce=\"<?= $n ?>\" defer></script>\n<script src=\"/js/vs-city-boot.min.js?v=20261124.2\" nonce=\"<?= $n ?>\" defer></script>\n<script src=\"/admin2/assets/vs-dash-kit.min.js?v=59.20261124.2\" nonce=\"<?= $n ?>\" defer></script>\n<script src=\"/admin2/assets/vs-dash-users.min.js?v=59.1\" nonce=\"<?= $n ?>\" defer></script>\n<script src=\"/admin2/assets/vs-dash-lists.min.js?v=59.20261124.2\" nonce=\"<?= $n ?>\" defer></script>\n<script src=\"/admin2/assets/vs-dash-chat.min.js?v=59.1\" nonce=\"<?= $n ?>\" defer></script>\n<script src=\"/admin2/assets/vs-dash-phone.min.js?v=59.1\" nonce=\"<?= $n ?>\" defer></script>\n<script src=\"/admin2/assets/vs-dash-vip.min.js?v=59.1\" nonce=\"<?= $n ?>\" defer></script>\n<script src=\"/admin2/assets/vs-dash-shop.min.js?v=59.1\" nonce=\"<?= $n ?>\" defer></script>\n<script src=\"/admin2/assets/vs-dash-sec.min.js?v=59.1\" nonce=\"<?= $n ?>\" defer></script>\n<script src=\"/admin2/assets/vs-dash-mascot.min.js?v=59.4\" nonce=\"<?= $n ?>\" defer></script>\n<script src=\"/admin2/assets/vs-dash-support.min.js?v=1.0\" nonce=\"<?= $n ?>\" defer></script><!-- 18.10: ВикДруг v2.2 — раздел «ВикДруг: плашка поддержки» -->\n<script src=\"/js/vs-anim.min.js?v=1.1\" nonce=\"<?= $n ?>\" defer></script><!-- 67: механизм праздничного слоя (предпросмотр в «Анимации») -->\n<script src=\"/admin2/assets/vs-dash-anim.min.js?v=67.3\" nonce=\"<?= $n ?>\" defer></script><!-- 67: раздел «Анимация» -->\n<script src=\"/js/vs-phone.min.js?v=1.0\" nonce=\"<?= $n ?>\" defer></script><!-- 17.10: общий компонент телефона ядра (+7 сам, маска) -->\n<script src=\"/js/vs-pick.min.js?v=1.0\" nonce=\"<?= $n ?>\" defer></script><!-- 18.10: ядро «Помощник выбора» (сам догрузит vs-suggest.min.js, если его нет) -->\n<script src=\"/admin2/assets/vs-dash-dicts.min.js?v=59.1\" nonce=\"<?= $n ?>\" defer></script><!-- 18.10: раздел «Справочники» -->\n<script src=\"/js/vs-catpick.min.js?v=1.0\" nonce=\"<?= $n ?>\" defer></script><script src=\"/admin2/assets/vs-dash-catpick.min.js?v=59.1\" nonce=\"<?= $n ?>\" defer></script><!-- 18.10: «Подсказчик категорий»: ядро (все поля «Категория» админки) + экран «Справочники → Подсказчик категорий» -->\n<?php if (!function_exists('vsFilter')"
+        },
+        {
+          "offset": 11955,
+          "delete_characters": 1,
+          "insert": "VsH"
+        },
+        {
+          "offset": 11960,
+          "delete_characters": 3,
+          "insert": ".php')) require"
+        },
+        {
+          "offset": 11964,
+          "delete_characters": 375,
+          "insert": "once "
+        },
+        {
+          "offset": 12367,
+          "delete_characters": 6,
+          "insert": "'/lib/VsHooks.php';   // 19.10 (пакет 74): точки расширения ядра\n      $vsdJs = function_exists('vsFilter') ? vsFilter('admin2.scripts', "
+        },
+        {
+          "offset": 12374,
+          "delete_characters": 0,
+          "insert": "]) : [];\n      // Compatibility with bootstrap's inert vsHook/vsDo: load installed UI modules\n      // without enabling business-event subscribers or changing access/feature gates.\n      if (!function_exists('vsFilter')) {\n          if (is_file($_SERVER['DOCUMENT_ROOT'] . '/lib/hooks/59_modules.hook.php')) {\n              $vsdJs = [\n                  '/admin2/assets/vs-dash-business.min.js?v=59.2',\n                  '/admin2/assets/vs-dash-content.min.js?v=59."
+        },
+        {
+          "offset": 12375,
+          "delete_characters": 0,
+          "insert": "',\n                  '/admin2/assets/vs-dash-growth.min.js?v=59.1',\n                  '/admin2/assets/vs-dash-suggest.min.js?v=59.1',\n                  '/admin2/assets/vs-dash-botsdir.min.js?v=59.1',\n                  '/admin2/assets/vs-dash-citysuggest.min.js?v=59.1',\n                  '/admin2/assets/vs-dash-avatar.min.js?v=71.1',\n                  '/admin2/assets/vs-dash-media.min.js?v=73.1',\n                  '/admin2/assets/vs-dash-travel.min.js?v=72.1',\n              "
+        },
+        {
+          "offset": 12376,
+          "delete_characters": 9,
+          "insert": ";\n          }\n          $connectOn = !f"
+        },
+        {
+          "offset": 12386,
+          "delete_characters": 1,
+          "insert": "nction_exists('feature') || filter_var(feature('connect74_enabled') ?? true, FILTER_VALIDATE_BOOLEAN)"
+        },
+        {
+          "offset": 12399,
+          "delete_characters": 0,
+          "insert": "if ($connectOn && is_file($_SERVER['DOCUMENT_ROOT'] . '/lib/hooks/74_connect.hook.php')) $vsdJs[] = '/admin2/assets/vs-dash-connect.min.js?v=74.1';\n      }\n      $vsdJs = array_merge((array)$vsdJs, [\n          '/admin2/assets/vs-dash-moder.min.js?v=66.20261124.1',\n          '/admin2/assets/vs-dash-seo.min.js?v=63.20261124.1',\n          '/admin2/assets/vs-dash-suggestf.js?v=59.20261124.1',\n      ]);\n      $vsdAssetVersions = [\n          '/admin2/assets/vs-dash-growth.min.js' => '59.20261124.3',\n          '/admin2/assets/vs-dash-content.min.js' => '59.20261124.3',\n          '/admin2/assets/vs-dash-avatar.min.js' => '71.20261124.3',\n          '/admin2/assets/vs-dash-travel.min.js' => '72.20261124.3',\n          '/admin2/assets/vs-dash-moder.min.js' => '66.20261124.1',\n          '/admin2/assets/vs-dash-seo.min.js' => '63.20261124.1',\n          '/admin2/assets/vs-dash-suggestf.js' => '59.20261124.1',\n      ];\n      $vsdPrinted = [];\n      foreach (array_merge((array)($GLOBALS['vsd_extra_js'] ?? []), (array)$vsdJs) as $js) {\n          if (!is_string($js) || !preg_match('~^(/[A-Za-z0-9/_.\\-]+\\.js)(\\?v=[0-9.]+)?$~', $js, $parts)) continue;\n          if (isset("
+        },
+        {
+          "offset": 12421,
+          "delete_characters": 5,
+          "insert": ") || !is_file($_SERVER['DOCUMENT_ROOT'] . $parts[1])) contin"
+        },
+        {
+          "offset": 12428,
+          "delete_characters": 0,
+          "insert": ";\n          $vsdPrinted[$parts[1]] = true;\n          if (isset($vsdAssetVersions[$parts[1]])) $js = $parts[1] . '?v=' . $vsdAssetVersions[$parts[1]]"
+        }
+      ]
+    }
+  ]
+}
