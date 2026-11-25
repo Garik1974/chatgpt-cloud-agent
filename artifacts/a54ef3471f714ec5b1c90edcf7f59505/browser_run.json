@@ -1,0 +1,118 @@
+{
+  "schema": "viksale-browser-review-run/v1",
+  "status": "completed",
+  "phase": "completed",
+  "expected_commit": "9ac966ea1065672d6d5e3b63854a1362768cfb3e",
+  "stream_id": "stream_224b355297",
+  "started_at": "2026-11-25T12:41:42.992369+00:00",
+  "local_http_only": true,
+  "temporary_task_directory": "C:\\Users\\igor_\\AppData\\Local\\Temp\\viksale_demo_review_8a5yds29",
+  "cloned_commit": "9ac966ea1065672d6d5e3b63854a1362768cfb3e",
+  "checkout_clean_before": true,
+  "http_server_implementation": "repository tools/serve_demo.py",
+  "base_url": "http://127.0.0.1:63451/",
+  "browser_version": "158.0.8127.88",
+  "selected_stream_profile_used": true,
+  "incognito": true,
+  "checks": {
+    "report": "browser_final_review.json",
+    "summary": {
+      "passed": 0,
+      "failed": 6,
+      "skipped": 7
+    },
+    "success": false,
+    "screenshots": []
+  },
+  "tooling_checks": {
+    "schema": "localsite-tooling-validation/v1",
+    "started_at": "2026-11-25T12:43:17.524252+00:00",
+    "repository_root": "C:\\Users\\igor_\\AppData\\Local\\Temp\\viksale_demo_review_8a5yds29\\repository",
+    "source_root": "C:\\Users\\igor_\\Desktop",
+    "python_version": "3.13.17",
+    "platform": "win32",
+    "source_files_modified": false,
+    "hosting_or_database_requests": false,
+    "stages": [
+      {
+        "name": "initial_repository_state",
+        "status": "passed",
+        "git": {
+          "head": "9ac966ea1065672d6d5e3b63854a1362768cfb3e",
+          "clean": true,
+          "status_porcelain": []
+        },
+        "preexisting_bytecode_paths": 2,
+        "duration_seconds": 0.541
+      },
+      {
+        "name": "unit_tests",
+        "status": "failed",
+        "returncode": 1,
+        "timed_out": false,
+        "expected_tests": 12,
+        "tests_ran": 12,
+        "tests_skipped": 1,
+        "log": "tooling_unittest.log",
+        "duration_seconds": 4.392
+      },
+      {
+        "name": "windows_launcher_help",
+        "status": "failed",
+        "returncode": 1,
+        "timed_out": false,
+        "entrypoint": "cmd /d /v:off /s /c START_DEMO.cmd --help",
+        "explicit_existing_python": true,
+        "browser_opened": false,
+        "stdout": "tooling_launcher_stdout.log",
+        "stderr": "tooling_launcher_stderr.log",
+        "duration_seconds": 0.666
+      },
+      {
+        "name": "loopback_server_real_entry",
+        "status": "failed",
+        "error_type": "RuntimeError",
+        "error": "The owned local server exited before readiness; see server logs",
+        "stdout": "tooling_server_stdout.log",
+        "stderr": "tooling_server_stderr.log",
+        "owned_server_stopped": true,
+        "duration_seconds": 2.21
+      },
+      {
+        "name": "readonly_three_way_comparison",
+        "status": "failed",
+        "returncode": 1,
+        "timed_out": false,
+        "json_utf8_valid": false,
+        "error_type": "JSONDecodeError",
+        "report": "tooling_comparison.json",
+        "stderr": "tooling_comparison_stderr.log",
+        "duration_seconds": 0.156
+      },
+      {
+        "name": "final_repository_state",
+        "status": "passed",
+        "git": {
+          "head": "9ac966ea1065672d6d5e3b63854a1362768cfb3e",
+          "clean": true,
+          "status_porcelain": []
+        },
+        "same_head": true,
+        "new_bytecode_paths": [],
+        "repository_unchanged": true,
+        "duration_seconds": 0.552
+      }
+    ],
+    "success": false,
+    "finished_at": "2026-11-25T12:43:26.049935+00:00",
+    "warnings": []
+  },
+  "checkout_clean_after": true,
+  "http_status_counts": {
+    "404": 6
+  },
+  "http_requests_recorded": 6,
+  "http_log_truncated": false,
+  "temporary_clone_removed": true,
+  "finished_at": "2026-11-25T12:43:33.386965+00:00"
+}

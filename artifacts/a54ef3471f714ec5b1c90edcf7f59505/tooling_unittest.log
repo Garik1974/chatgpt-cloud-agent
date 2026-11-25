@@ -1,0 +1,88 @@
+test_clone_may_be_sibling_of_project_on_desktop (test_local_tools.ComparisonChecks.test_clone_may_be_sibling_of_project_on_desktop) ... ok
+test_manifest_traversal_is_rejected (test_local_tools.ComparisonChecks.test_manifest_traversal_is_rejected) ... ok
+test_redirected_json_is_utf8_even_with_legacy_default_encoding (test_local_tools.ComparisonChecks.test_redirected_json_is_utf8_even_with_legacy_default_encoding) ... FAIL
+test_root_tools_constructor_and_unrelated_desktop_are_outside_scope (test_local_tools.ComparisonChecks.test_root_tools_constructor_and_unrelated_desktop_are_outside_scope) ... FAIL
+test_secrets_and_profiles_are_excluded_without_hashing (test_local_tools.ComparisonChecks.test_secrets_and_profiles_are_excluded_without_hashing) ... ok
+test_three_way_changes_missing_and_additions (test_local_tools.ComparisonChecks.test_three_way_changes_missing_and_additions) ... FAIL
+test_busy_port_is_a_clear_error (test_local_tools.ServerChecks.test_busy_port_is_a_clear_error) ... ok
+test_directory_redirect_preserves_relative_asset_base (test_local_tools.ServerChecks.test_directory_redirect_preserves_relative_asset_base) ... ok
+test_external_symlink_is_denied (test_local_tools.ServerChecks.test_external_symlink_is_denied) ... skipped 'Creating symbolic links is not allowed on this system'
+test_foreign_host_and_post_are_denied (test_local_tools.ServerChecks.test_foreign_host_and_post_are_denied) ... ok
+test_redirect_html_and_head (test_local_tools.ServerChecks.test_redirect_html_and_head) ... FAIL
+test_traversal_php_secrets_and_directory_listing_are_denied (test_local_tools.ServerChecks.test_traversal_php_secrets_and_directory_listing_are_denied) ... FAIL
+
+======================================================================
+FAIL: test_redirected_json_is_utf8_even_with_legacy_default_encoding (test_local_tools.ComparisonChecks.test_redirected_json_is_utf8_even_with_legacy_default_encoding)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\igor_\AppData\Local\Temp\viksale_demo_review_8a5yds29\repository\tests\test_local_tools.py", line 240, in test_redirected_json_is_utf8_even_with_legacy_default_encoding
+    self.assertEqual(result.returncode, 0, result.stderr.decode("utf-8"))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 1 != 0 : Traceback (most recent call last):
+  File "C:\Users\igor_\AppData\Local\Temp\viksale_demo_review_8a5yds29\repository\tools\compare_snapshot.py", line 20, in <module>
+    from _safe_paths import checked_path, is_link_or_reparse, protected_reason, relative_parts, stat_identity
+ModuleNotFoundError: No module named '_safe_paths'
+
+
+======================================================================
+FAIL: test_root_tools_constructor_and_unrelated_desktop_are_outside_scope (test_local_tools.ComparisonChecks.test_root_tools_constructor_and_unrelated_desktop_are_outside_scope)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\igor_\AppData\Local\Temp\viksale_demo_review_8a5yds29\repository\tests\test_local_tools.py", line 216, in test_root_tools_constructor_and_unrelated_desktop_are_outside_scope
+    self.assertEqual(report["status_counts"], {"unchanged": 2})
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: {'unverified': 2} != {'unchanged': 2}
+- {'unverified': 2}
++ {'unchanged': 2}
+
+======================================================================
+FAIL: test_three_way_changes_missing_and_additions (test_local_tools.ComparisonChecks.test_three_way_changes_missing_and_additions)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\igor_\AppData\Local\Temp\viksale_demo_review_8a5yds29\repository\tests\test_local_tools.py", line 177, in test_three_way_changes_missing_and_additions
+    self.assertEqual(statuses, {
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+        "demo/unchanged.txt": "unchanged", "demo/source.txt": "source_changed",
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+        "demo/new_repo.txt": "repository_added",
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    })
+    ^^
+AssertionError: {'demo/both_missing.txt': 'both_missing', 'demo/[357 chars]ied'} != {'demo/unchanged.txt': 'unchanged', 'demo/source[383 chars]ded'}
+Diff is 1173 characters long. Set self.maxDiff to None to see it.
+
+======================================================================
+FAIL: test_redirect_html_and_head (test_local_tools.ServerChecks.test_redirect_html_and_head)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\igor_\AppData\Local\Temp\viksale_demo_review_8a5yds29\repository\tests\test_local_tools.py", line 86, in test_redirect_html_and_head
+    self.assertEqual(self.request(path)[::2], (200, self.page))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: (404, b'<!DOCTYPE HTML>\n<html lang="en">\[323 chars]>\n') != (200, b'<!doctype html><title>\xd0\x94\xd0[25 chars]le>')
+
+First differing element 0:
+404
+200
+
++ (200, b'<!doctype html><title>\xd0\x94\xd0\xb5\xd0\xbc\xd0\xbe</title>')
+- (404,
+-  b'<!DOCTYPE HTML>\n<html lang="en">\n    <head>\n        <meta charset="utf-8'
+-  b'">\n        <title>Error response</title>\n    </head>\n    <body>\n        '
+-  b'<h1>Error response</h1>\n        <p>Error code: 404</p>\n        <p>Messag'
+-  b'e: Static demo file not found.</p>\n        <p>Error code explanation: 40'
+-  b'4 - Nothing matches the given URI.</p>\n    </body>\n</html>\n')
+
+======================================================================
+FAIL: test_traversal_php_secrets_and_directory_listing_are_denied (test_local_tools.ServerChecks.test_traversal_php_secrets_and_directory_listing_are_denied)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\igor_\AppData\Local\Temp\viksale_demo_review_8a5yds29\repository\tests\test_local_tools.py", line 104, in test_traversal_php_secrets_and_directory_listing_are_denied
+    self.assertEqual(self.request("/data/cities.json")[0], 200)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 404 != 200
+
+----------------------------------------------------------------------
+Ran 12 tests in 3.937s
+
+FAILED (failures=5, skipped=1)
