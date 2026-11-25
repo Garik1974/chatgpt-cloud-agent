@@ -1,0 +1,118 @@
+{
+  "schema": "viksale-page-rollout-preflight/v1",
+  "job_id": "b5bc1cbb9e15484298c2eb6bbd40e8c1",
+  "stream_id": "stream_224b355297",
+  "status": "failed",
+  "site_files_written": false,
+  "database_writes_performed": false,
+  "started_at": "2026-11-25T20:22:35.072945+00:00",
+  "sources": [
+    {
+      "path": "admin/index.php",
+      "size": 650,
+      "sha256": "a02e2ab1889c83a4f4940c245772fb17eb15e1097adb6aa5ef8e1bdc138a140e",
+      "matches_repository": true
+    },
+    {
+      "path": "admin2/index.php",
+      "size": 9424,
+      "sha256": "c185edf94accd5a1de22c4ecc14f06cf87568062d1eb7d30679b44b9ec1e8670",
+      "matches_repository": true
+    },
+    {
+      "path": "admin2/_layout.php",
+      "size": 15854,
+      "sha256": "835aa4b635a4df38b91f1d8a3e7fc428b259f1bbd52e7a4e84562da5cfea6727",
+      "matches_repository": true
+    },
+    {
+      "path": "admin2/assets/vs-dash.min.js",
+      "size": 175271,
+      "sha256": "431b12d8463b4587f3147635935a066029dc5943883b1b978db887fb40cb1115",
+      "matches_repository": true
+    },
+    {
+      "path": "lib/dash/menu59.json",
+      "size": 78007,
+      "sha256": "7cb3462134281a9d4964c986c9cce243ef267427f0eab67c347e99c9534ff5d0",
+      "matches_repository": true
+    },
+    {
+      "path": "lib/dash/VsDash.php",
+      "size": 57911,
+      "sha256": "acae05fb1c05a86ad0ec045a2282638a3fbdbf91873a3be147de9b2406046ae7",
+      "matches_repository": true
+    },
+    {
+      "path": "api/v7/admin-dash.php",
+      "size": 29519,
+      "sha256": "beb570d0cd3497f74bfc11ce26ed200f80677d345a6043c9733efeed9505aba3",
+      "matches_repository": true
+    }
+  ],
+  "capabilities": {
+    "sha256": true,
+    "database": true,
+    "backup_list_restore": true
+  },
+  "audit_database": {
+    "writes": false,
+    "ping_returned": true,
+    "ping_fields": [
+      "connected",
+      "driver",
+      "server_version"
+    ],
+    "query_fields": [
+      "count",
+      "driver",
+      "has_more",
+      "next_offset",
+      "offset",
+      "response_bytes",
+      "rows",
+      "truncated"
+    ],
+    "connection_confirmed": true,
+    "schema_fields": [
+      "count",
+      "cursor",
+      "driver",
+      "has_more",
+      "limit",
+      "next_cursor",
+      "tables",
+      "total"
+    ],
+    "schema_table_fields": [
+      "create_sql",
+      "name",
+      "type"
+    ],
+    "schema_complete": true,
+    "schema_pages": 7,
+    "schema_tables": 657,
+    "audit_schema": {
+      "table": "vs_dash_log",
+      "create_sql": "CREATE TABLE `vs_dash_log` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `admin_id` int unsigned NOT NULL,\n  `role` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `action` varchar(48) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `target` varchar(160) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',\n  `meta_json` json DEFAULT NULL,\n  `ip_h` binary(8) DEFAULT NULL,\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  PRIMARY KEY (`id`),\n  KEY `ix_time` (`created_at`),\n  KEY `ix_admin` (`admin_id`,`id`)\n) ENGINE=InnoDB AUTO_INCREMENT=223 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+      "sha256": "b77a7b03adea159690f8364c030b8f79854abc7d1f9b2524a8be1dc8f56d5fbf"
+    },
+    "counts": {
+      "total": 222,
+      "first_id": 1,
+      "last_id": 222
+    },
+    "ready": true
+  },
+  "updated_at": "2026-11-25T20:23:42.339088+00:00",
+  "owner_confirmed": false,
+  "login_form_present": true,
+  "failure_stage": "owner_session",
+  "error_type": "RuntimeError",
+  "error_code": "owner_session_required",
+  "cleanup": {
+    "tabs_blank": true,
+    "browser_closed": true
+  },
+  "finished_at": "2026-11-25T20:23:42.339068+00:00"
+}
