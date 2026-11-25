@@ -1,0 +1,124 @@
+{
+  "acceptance_scope": "homepage_city_native_selection_reload_semantic_restore",
+  "background_mutations_policy": "all_blocked_without_stopping_city_picker",
+  "browser_owned_by_caller": true,
+  "browser_write_requests_allowed": 0,
+  "business_records_checked": false,
+  "checks": {
+    "all_browser_mutation_requests_blocked": true,
+    "city_reload_equal": true,
+    "native_city_selected": true,
+    "observed_requests_quiescent": true,
+    "original_city_semantics_restored": true,
+    "restored_semantics_survive_reload": true
+  },
+  "complete": true,
+  "execute": true,
+  "finished_at_utc": "2026-11-25T07:41:35+00:00",
+  "full_homepage_or_favorites_acceptance": false,
+  "future_document_hook_removed": true,
+  "home_city_restoration_pending": false,
+  "live_document_guard_halted": true,
+  "network_pages": [
+    {
+      "active": 0,
+      "events": [
+        {
+          "allowed": false,
+          "blocked": true,
+          "city": false,
+          "finished": true,
+          "method": "GET",
+          "path": "external_origin",
+          "read": true,
+          "reason": "outside_reviewed_read_scope",
+          "seq": 1,
+          "transport": "xhr"
+        },
+        {
+          "allowed": true,
+          "city": true,
+          "finished": true,
+          "http": 200,
+          "method": "GET",
+          "path": "/api/v7/cities/where",
+          "read": true,
+          "seq": 2,
+          "success": true,
+          "transport": "fetch"
+        },
+        {
+          "allowed": true,
+          "city": true,
+          "finished": true,
+          "http": 200,
+          "method": "GET",
+          "path": "/api/v7/cities/suggest",
+          "read": true,
+          "seq": 3,
+          "success": true,
+          "transport": "fetch"
+        }
+      ],
+      "frozen": true,
+      "overflow": false,
+      "page": "home_choose",
+      "seq": 3,
+      "suppressed_mutations": 0,
+      "suppressed_reads": 1
+    },
+    {
+      "active": 0,
+      "events": [
+        {
+          "allowed": false,
+          "blocked": true,
+          "city": false,
+          "finished": true,
+          "method": "GET",
+          "path": "external_origin",
+          "read": true,
+          "reason": "outside_reviewed_read_scope",
+          "seq": 1,
+          "transport": "xhr"
+        }
+      ],
+      "frozen": true,
+      "overflow": false,
+      "page": "home_reload",
+      "seq": 1,
+      "suppressed_mutations": 0,
+      "suppressed_reads": 1
+    },
+    {
+      "active": 0,
+      "events": [
+        {
+          "allowed": false,
+          "blocked": true,
+          "city": false,
+          "finished": true,
+          "method": "GET",
+          "path": "external_origin",
+          "read": true,
+          "reason": "outside_reviewed_read_scope",
+          "seq": 1,
+          "transport": "xhr"
+        }
+      ],
+      "frozen": true,
+      "overflow": false,
+      "page": "home_restored_reload",
+      "seq": 1,
+      "suppressed_mutations": 0,
+      "suppressed_reads": 1
+    }
+  ],
+  "pending_step": null,
+  "schema": "viksale-stage9-home-city/v1",
+  "selected_city_id": "1",
+  "source_commit": "8ea5a8495145d75d67e162bea3011eb8930ad918",
+  "started_at_utc": "2026-11-25T07:41:31+00:00",
+  "status": "native_home_city_selected_reloaded_and_restored",
+  "target_city": "Москва"
+}
