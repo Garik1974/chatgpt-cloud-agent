@@ -1,0 +1,31 @@
+{
+  "schema": "viksale-exact-text-recovery/v1",
+  "path": "after/lib/dash/VsDashShop.php",
+  "old_sha256": "302326715327d7d66604c0dc07e59c016be09dbc44ecd121ab71c5cc2a49bd9a",
+  "new_sha256": "050d59bea41507ebf44056fa7cda0baa9684c0bf5c056836b09e88032d53293f",
+  "new_size_bytes": 114586,
+  "changes": [
+    {
+      "old": "function vsdsHome(array $A): array {\n",
+      "new": "/** AP-043: package 52 company key and public business name; home fields only. */\nfunction vsdsHomeSellers(): array {\n    $rows = vsdsAll('SELECT c.company_id id, u.biz_name name, c.status st,\n            (SELECT v.status FROM ' . vsdsT('verif') . \" v WHERE v.user_id = c.company_id AND v.type = 'business' ORDER BY v.id DESC LIMIT 1) ver,\n            (SELECT ROUND(100 * AVG(o.confirmed_at IS NOT NULL AND o.confirmed_at <= o.deadline_at)) FROM vs_biz_orders o WHERE o.company_id = c.company_id AND o.created_at > UTC_TIMESTAMP() - INTERVAL 30 DAY) sla,\n            (SELECT ROUND(100 * AVG(o.status = 'cancelled' AND o.cancelled_by IN ('seller','system')), 1) FROM vs_biz_orders o WHERE o.company_id = c.company_id AND o.created_at > UTC_TIMESTAMP() - INTERVAL 30 DAY) cancel\n        FROM \" . vsdsT('companies') . ' c JOIN users u ON u.id = c.company_id JOIN vs_shop_seller_settings s ON s.company_id = c.company_id ORDER BY u.biz_name LIMIT 300');\n    $out = [];\n    foreach ($rows as $r) {\n        $ver = (string)($r['ver'] ?? 'pending'); $sla = (int)($r['sla'] ?? 100);\n        $cmp = (int)vsdsVal('SELECT COUNT(*) FROM ' . vsdsT('complaints') . \" WHERE subject_id = ? AND created_at > UTC_TIMESTAMP() - INTERVAL 30 DAY\", [(int)$r['id']]);\n        $st = $r['st'] === 'blocked' ? 'blocked' : ((int)vsdsVal(\"SELECT COUNT(*) FROM vs_dash_shop_case WHERE ref_type = 'seller_limit' AND ref_id = ? AND closed_at IS NULL AND (due_at IS NULL OR due_at > UTC_TIMESTAMP())\", [(int)$r['id']]) ? 'limited' : 'active');\n        if (!($sla < 80 || $cmp >= 5 || in_array($ver, ['failed', 'manual'], true))) continue;\n        $out[] = ['id' => (int)$r['id'], 'name' => (string)$r['name'], 'st' => $st, 'ver' => $ver,\n                  'sla' => $sla, 'cancel' => (float)($r['cancel'] ?? 0), 'compl30' => $cmp];\n    }\n    return $out;\n}\nfunction vsdsHome(array $A): array {\n"
+    },
+    {
+      "old": "    $problem = array_values(array_filter(vsdsSellers(['view' => 'attn']), fn($s) => true));\n",
+      "new": "    $problem = vsdsHomeSellers();\n"
+    }
+  ],
+  "source_proof": [
+    {
+      "repository": "Garik1974/COPY-VikSale",
+      "branch": "main",
+      "path": "api/v7/_biz_lib.php",
+      "git_blob": "5c2d31e19145412dc797827ed5542df6a811fcbc"
+    },
+    {
+      "repository": "Garik1974/COPY-VikSale",
+      "branch": "main",
+      "path": "lib/dash/VsBizAdmin.php",
+      "git_blob": "2e82b7f20befbe30ccf9cc02365fac4908464656"
+    }
+  ]
+}
