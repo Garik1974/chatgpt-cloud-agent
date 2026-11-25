@@ -1,0 +1,41 @@
+{
+  "schema": "chat-cloud-job/v2",
+  "job_id": "df7bd64f48e9b8d2b7e8068543d4ba5e",
+  "stream_id": "stream_224b355297",
+  "operation": "python",
+  "filename": "deploy_shop_home_r2_launcher.py",
+  "timeout_seconds": 1800,
+  "input_files": [
+    {
+      "name": "deploy_shop_home_r2.py",
+      "size": 29147,
+      "sha256": "df0ddd6b1c31c8de0bc7a02f64a62492ae977c7f7349be93380c0608401cc158",
+      "path": "uploads/df7bd64f48e9b8d2b7e8068543d4ba5e/deploy_shop_home_r2.py"
+    },
+    {
+      "name": "new_shop_library.php",
+      "size": 114586,
+      "sha256": "050d59bea41507ebf44056fa7cda0baa9684c0bf5c056836b09e88032d53293f",
+      "path": "uploads/df7bd64f48e9b8d2b7e8068543d4ba5e/new_shop_library.php"
+    },
+    {
+      "name": "maintained-vs-dash-shop.js",
+      "size": 219918,
+      "sha256": "52656f0ea9b986d165314f99d90d9945d7b6f386dcf38b9b817262e5a555231c",
+      "path": "uploads/df7bd64f48e9b8d2b7e8068543d4ba5e/maintained-vs-dash-shop.js"
+    },
+    {
+      "name": "shop_adapter_preflight.json",
+      "size": 17389,
+      "sha256": "bd5574be0d107c42a4b824c52475533d687f1b5cb1391efd14bec7ffd47f32e3",
+      "path": "uploads/df7bd64f48e9b8d2b7e8068543d4ba5e/shop_adapter_preflight.json"
+    },
+    {
+      "name": "shop_home_patch.zip",
+      "size": 110017,
+      "sha256": "026a8ddae7216e7f12145f2df429b3bdbb9cfd7cc16561d30878f7c35272fceb",
+      "path": "uploads/df7bd64f48e9b8d2b7e8068543d4ba5e/shop_home_patch.zip"
+    }
+  ],
+  "python_code": "import hashlib\nimport os\nfrom pathlib import Path\nimport sbx\n_deploy_path = Path(os.environ[\"CLOUD_AGENT_INPUT_DIR\"]) / \"deploy_shop_home_r2.py\"\n_deploy_source = _deploy_path.read_bytes()\nif len(_deploy_source) != 29147 or hashlib.sha256(_deploy_source).hexdigest() != \"df0ddd6b1c31c8de0bc7a02f64a62492ae977c7f7349be93380c0608401cc158\":\n    raise RuntimeError(\"deployment_wrapper_integrity_mismatch\")\nimport ctypes\nfrom ctypes import wintypes\nif os.name != \"nt\":\n    raise RuntimeError(\"windows_runtime_required\")\nclass _ProcessEntry(ctypes.Structure):\n    _fields_ = [(\"dwSize\",wintypes.DWORD),(\"cntUsage\",wintypes.DWORD),(\"th32ProcessID\",wintypes.DWORD),\n                (\"th32DefaultHeapID\",ctypes.c_size_t),(\"th32ModuleID\",wintypes.DWORD),(\"cntThreads\",wintypes.DWORD),\n                (\"th32ParentProcessID\",wintypes.DWORD),(\"pcPriClassBase\",wintypes.LONG),(\"dwFlags\",wintypes.DWORD),\n                (\"szExeFile\",wintypes.WCHAR*260)]\n_kernel=ctypes.WinDLL(\"kernel32\",use_last_error=True)\n_kernel.CreateToolhelp32Snapshot.argtypes=[wintypes.DWORD,wintypes.DWORD]\n_kernel.CreateToolhelp32Snapshot.restype=wintypes.HANDLE\n_kernel.Process32FirstW.argtypes=[wintypes.HANDLE,ctypes.POINTER(_ProcessEntry)]\n_kernel.Process32FirstW.restype=wintypes.BOOL\n_kernel.Process32NextW.argtypes=[wintypes.HANDLE,ctypes.POINTER(_ProcessEntry)]\n_kernel.Process32NextW.restype=wintypes.BOOL\n_kernel.CloseHandle.argtypes=[wintypes.HANDLE]\n_kernel.CloseHandle.restype=wintypes.BOOL\n_snapshot=_kernel.CreateToolhelp32Snapshot(2,0)\nif _snapshot == ctypes.c_void_p(-1).value:\n    raise RuntimeError(\"process_inventory_unavailable\")\n_driver_count=0\ntry:\n    _entry=_ProcessEntry();_entry.dwSize=ctypes.sizeof(_entry)\n    if not _kernel.Process32FirstW(_snapshot,ctypes.byref(_entry)):\n        raise RuntimeError(\"process_inventory_unavailable\")\n    while True:\n        if _entry.szExeFile.lower()==\"chromedriver.exe\":\n            _driver_count+=1\n        ctypes.set_last_error(0)\n        if not _kernel.Process32NextW(_snapshot,ctypes.byref(_entry)):\n            if ctypes.get_last_error()!=18:\n                raise RuntimeError(\"process_inventory_incomplete\")\n            break\nfinally:\n    _kernel.CloseHandle(_snapshot)\nif _driver_count:\n    raise RuntimeError(\"existing_chromedriver_do_not_start_parallel\")\n\nexec(compile(_deploy_source, str(_deploy_path), \"exec\"), {\"__name__\":\"__main__\", \"__file__\":str(_deploy_path)})\n"
+}
