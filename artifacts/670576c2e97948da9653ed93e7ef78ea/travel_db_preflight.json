@@ -1,0 +1,698 @@
+{
+  "schema": "viksale-travel-db-preflight/v1",
+  "status": "completed_read_only",
+  "started_at": "2026-11-25T20:53:12.738521+00:00",
+  "database_mutations_requested": false,
+  "schemas": {
+    "vs_travel_click": {
+      "table": "vs_travel_click",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "nullable": false,
+          "default_current_timestamp": false
+        },
+        {
+          "name": "at",
+          "type": "datetime",
+          "nullable": false,
+          "default_current_timestamp": true
+        },
+        {
+          "name": "kind",
+          "type": "enum",
+          "nullable": false,
+          "default_current_timestamp": false
+        },
+        {
+          "name": "partner_id",
+          "type": "smallint",
+          "nullable": true,
+          "default_current_timestamp": false
+        },
+        {
+          "name": "offer_id",
+          "type": "int",
+          "nullable": true,
+          "default_current_timestamp": false
+        },
+        {
+          "name": "company_id",
+          "type": "int",
+          "nullable": true,
+          "default_current_timestamp": false
+        },
+        {
+          "name": "sub_id",
+          "type": "char",
+          "nullable": true,
+          "default_current_timestamp": false,
+          "numeric_type_arguments": "16"
+        },
+        {
+          "name": "r_from",
+          "type": "varchar",
+          "nullable": true,
+          "default_current_timestamp": false,
+          "numeric_type_arguments": "8"
+        },
+        {
+          "name": "r_to",
+          "type": "varchar",
+          "nullable": true,
+          "default_current_timestamp": false,
+          "numeric_type_arguments": "8"
+        },
+        {
+          "name": "user_hash",
+          "type": "char",
+          "nullable": true,
+          "default_current_timestamp": false,
+          "numeric_type_arguments": "16"
+        }
+      ],
+      "required_columns_present": true,
+      "ddl_sha256": "389333ac57d96395f1e0222a56d8084e09dfc64dc5a76dc904fb7e3998364425",
+      "ddl_size_bytes": 685,
+      "has_explicit_time_of_day_column": true
+    },
+    "vs_travel_offer": {
+      "table": "vs_travel_offer",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int",
+          "nullable": false,
+          "default_current_timestamp": false
+        },
+        {
+          "name": "company_id",
+          "type": "int",
+          "nullable": false,
+          "default_current_timestamp": false
+        },
+        {
+          "name": "kind",
+          "type": "enum",
+          "nullable": false,
+          "default_current_timestamp": false
+        },
+        {
+          "name": "title",
+          "type": "varchar",
+          "nullable": false,
+          "default_current_timestamp": false,
+          "numeric_type_arguments": "160"
+        },
+        {
+          "name": "place",
+          "type": "varchar",
+          "nullable": false,
+          "default_current_timestamp": false,
+          "numeric_type_arguments": "160"
+        },
+        {
+          "name": "place_norm",
+          "type": "varchar",
+          "nullable": false,
+          "default_current_timestamp": false,
+          "numeric_type_arguments": "160"
+        },
+        {
+          "name": "country",
+          "type": "char",
+          "nullable": false,
+          "default_current_timestamp": false,
+          "numeric_type_arguments": "2"
+        },
+        {
+          "name": "from_city",
+          "type": "varchar",
+          "nullable": true,
+          "default_current_timestamp": false,
+          "numeric_type_arguments": "80"
+        },
+        {
+          "name": "from_norm",
+          "type": "varchar",
+          "nullable": false,
+          "default_current_timestamp": false,
+          "numeric_type_arguments": "80"
+        },
+        {
+          "name": "nights",
+          "type": "tinyint",
+          "nullable": false,
+          "default_current_timestamp": false
+        },
+        {
+          "name": "food",
+          "type": "enum",
+          "nullable": false,
+          "default_current_timestamp": false
+        },
+        {
+          "name": "inc_json",
+          "type": "json",
+          "nullable": true,
+          "default_current_timestamp": false
+        },
+        {
+          "name": "program_json",
+          "type": "json",
+          "nullable": true,
+          "default_current_timestamp": false
+        },
+        {
+          "name": "price_kop",
+          "type": "bigint",
+          "nullable": false,
+          "default_current_timestamp": false
+        },
+        {
+          "name": "old_price_kop",
+          "type": "bigint",
+          "nullable": true,
+          "default_current_timestamp": false
+        },
+        {
+          "name": "who",
+          "type": "enum",
+          "nullable": false,
+          "default_current_timestamp": false
+        },
+        {
+          "name": "dates_json",
+          "type": "json",
+          "nullable": true,
+          "default_current_timestamp": false
+        },
+        {
+          "name": "first_date",
+          "type": "date",
+          "nullable": true,
+          "default_current_timestamp": false
+        },
+        {
+          "name": "photos_json",
+          "type": "json",
+          "nullable": true,
+          "default_current_timestamp": false
+        },
+        {
+          "name": "ksr_no",
+          "type": "varchar",
+          "nullable": true,
+          "default_current_timestamp": false,
+          "numeric_type_arguments": "40"
+        },
+        {
+          "name": "bus_license",
+          "type": "varchar",
+          "nullable": true,
+          "default_current_timestamp": false,
+          "numeric_type_arguments": "40"
+        },
+        {
+          "name": "tags",
+          "type": "set",
+          "nullable": false,
+          "default_current_timestamp": false
+        },
+        {
+          "name": "status",
+          "type": "enum",
+          "nullable": false,
+          "default_current_timestamp": false
+        },
+        {
+          "name": "robot_json",
+          "type": "json",
+          "nullable": true,
+          "default_current_timestamp": false
+        },
+        {
+          "name": "reject_reason",
+          "type": "varchar",
+          "nullable": true,
+          "default_current_timestamp": false,
+          "numeric_type_arguments": "300"
+        },
+        {
+          "name": "vip_until",
+          "type": "datetime",
+          "nullable": true,
+          "default_current_timestamp": false
+        },
+        {
+          "name": "hot_until",
+          "type": "datetime",
+          "nullable": true,
+          "default_current_timestamp": false
+        },
+        {
+          "name": "bumped_at",
+          "type": "datetime",
+          "nullable": true,
+          "default_current_timestamp": false
+        },
+        {
+          "name": "price_ok_at",
+          "type": "datetime",
+          "nullable": true,
+          "default_current_timestamp": false
+        },
+        {
+          "name": "views",
+          "type": "int",
+          "nullable": false,
+          "default_current_timestamp": false
+        },
+        {
+          "name": "contacts",
+          "type": "int",
+          "nullable": false,
+          "default_current_timestamp": false
+        },
+        {
+          "name": "created_at",
+          "type": "datetime",
+          "nullable": false,
+          "default_current_timestamp": true
+        },
+        {
+          "name": "updated_at",
+          "type": "datetime",
+          "nullable": false,
+          "default_current_timestamp": true
+        }
+      ],
+      "required_columns_present": true,
+      "ddl_sha256": "c9ac1aa7f19d98b7b7ced3443a20436a36ceb005a140467ca251cdd32420f8ec",
+      "ddl_size_bytes": 2637,
+      "has_explicit_time_of_day_column": true
+    },
+    "vs_travel_partner": {
+      "table": "vs_travel_partner",
+      "columns": [
+        {
+          "name": "id",
+          "type": "smallint",
+          "nullable": false,
+          "default_current_timestamp": false
+        },
+        {
+          "name": "code",
+          "type": "varchar",
+          "nullable": false,
+          "default_current_timestamp": false,
+          "numeric_type_arguments": "32"
+        },
+        {
+          "name": "title",
+          "type": "varchar",
+          "nullable": false,
+          "default_current_timestamp": false,
+          "numeric_type_arguments": "80"
+        },
+        {
+          "name": "about",
+          "type": "varchar",
+          "nullable": true,
+          "default_current_timestamp": false,
+          "numeric_type_arguments": "400"
+        },
+        {
+          "name": "kinds",
+          "type": "set",
+          "nullable": false,
+          "default_current_timestamp": false
+        },
+        {
+          "name": "enabled",
+          "type": "tinyint",
+          "nullable": false,
+          "default_current_timestamp": false,
+          "numeric_type_arguments": "1"
+        },
+        {
+          "name": "search_url",
+          "type": "varchar",
+          "nullable": true,
+          "default_current_timestamp": false,
+          "numeric_type_arguments": "500"
+        },
+        {
+          "name": "report_url",
+          "type": "varchar",
+          "nullable": true,
+          "default_current_timestamp": false,
+          "numeric_type_arguments": "500"
+        },
+        {
+          "name": "deeplink_url",
+          "type": "varchar",
+          "nullable": true,
+          "default_current_timestamp": false,
+          "numeric_type_arguments": "500"
+        },
+        {
+          "name": "allowed_hosts",
+          "type": "varchar",
+          "nullable": false,
+          "default_current_timestamp": false,
+          "numeric_type_arguments": "300"
+        },
+        {
+          "name": "map_json",
+          "type": "json",
+          "nullable": true,
+          "default_current_timestamp": false
+        },
+        {
+          "name": "marker",
+          "type": "varchar",
+          "nullable": true,
+          "default_current_timestamp": false,
+          "numeric_type_arguments": "64"
+        },
+        {
+          "name": "key_enc",
+          "type": "varbinary",
+          "nullable": true,
+          "default_current_timestamp": false,
+          "numeric_type_arguments": "512"
+        },
+        {
+          "name": "secret_enc",
+          "type": "varbinary",
+          "nullable": true,
+          "default_current_timestamp": false,
+          "numeric_type_arguments": "512"
+        },
+        {
+          "name": "key_fp",
+          "type": "char",
+          "nullable": true,
+          "default_current_timestamp": false,
+          "numeric_type_arguments": "12"
+        },
+        {
+          "name": "erid",
+          "type": "varchar",
+          "nullable": true,
+          "default_current_timestamp": false,
+          "numeric_type_arguments": "64"
+        },
+        {
+          "name": "advertiser",
+          "type": "varchar",
+          "nullable": true,
+          "default_current_timestamp": false,
+          "numeric_type_arguments": "160"
+        },
+        {
+          "name": "timeout_ms",
+          "type": "smallint",
+          "nullable": false,
+          "default_current_timestamp": false
+        },
+        {
+          "name": "cache_min",
+          "type": "smallint",
+          "nullable": false,
+          "default_current_timestamp": false
+        },
+        {
+          "name": "pct_hint",
+          "type": "varchar",
+          "nullable": true,
+          "default_current_timestamp": false,
+          "numeric_type_arguments": "40"
+        },
+        {
+          "name": "reward_model",
+          "type": "enum",
+          "nullable": false,
+          "default_current_timestamp": false
+        },
+        {
+          "name": "hold_days",
+          "type": "smallint",
+          "nullable": false,
+          "default_current_timestamp": false
+        },
+        {
+          "name": "min_payout_kop",
+          "type": "bigint",
+          "nullable": false,
+          "default_current_timestamp": false
+        },
+        {
+          "name": "rates_json",
+          "type": "json",
+          "nullable": true,
+          "default_current_timestamp": false
+        },
+        {
+          "name": "cookie_days",
+          "type": "smallint",
+          "nullable": true,
+          "default_current_timestamp": false
+        },
+        {
+          "name": "payout_terms",
+          "type": "varchar",
+          "nullable": true,
+          "default_current_timestamp": false,
+          "numeric_type_arguments": "200"
+        },
+        {
+          "name": "connect_terms",
+          "type": "varchar",
+          "nullable": true,
+          "default_current_timestamp": false,
+          "numeric_type_arguments": "200"
+        },
+        {
+          "name": "tariff_at",
+          "type": "datetime",
+          "nullable": true,
+          "default_current_timestamp": false
+        },
+        {
+          "name": "tariff_by",
+          "type": "int",
+          "nullable": true,
+          "default_current_timestamp": false
+        },
+        {
+          "name": "last_ok_at",
+          "type": "datetime",
+          "nullable": true,
+          "default_current_timestamp": false
+        },
+        {
+          "name": "last_err",
+          "type": "varchar",
+          "nullable": true,
+          "default_current_timestamp": false,
+          "numeric_type_arguments": "200"
+        },
+        {
+          "name": "fail_n",
+          "type": "smallint",
+          "nullable": false,
+          "default_current_timestamp": false
+        },
+        {
+          "name": "created_at",
+          "type": "datetime",
+          "nullable": false,
+          "default_current_timestamp": true
+        }
+      ],
+      "required_columns_present": true,
+      "ddl_sha256": "cc93080888197a0d218fc09504009e10663eea989de1de07fe47911ad50dbdc5",
+      "ddl_size_bytes": 2467,
+      "has_explicit_time_of_day_column": true
+    },
+    "vs_travel_partner_order": {
+      "table": "vs_travel_partner_order",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "nullable": false,
+          "default_current_timestamp": false
+        },
+        {
+          "name": "partner_id",
+          "type": "smallint",
+          "nullable": false,
+          "default_current_timestamp": false
+        },
+        {
+          "name": "sub_id",
+          "type": "char",
+          "nullable": true,
+          "default_current_timestamp": false,
+          "numeric_type_arguments": "16"
+        },
+        {
+          "name": "ext_id",
+          "type": "varchar",
+          "nullable": false,
+          "default_current_timestamp": false,
+          "numeric_type_arguments": "64"
+        },
+        {
+          "name": "status",
+          "type": "enum",
+          "nullable": false,
+          "default_current_timestamp": false
+        },
+        {
+          "name": "order_kop",
+          "type": "bigint",
+          "nullable": false,
+          "default_current_timestamp": false
+        },
+        {
+          "name": "commission_kop",
+          "type": "bigint",
+          "nullable": false,
+          "default_current_timestamp": false
+        },
+        {
+          "name": "reason",
+          "type": "varchar",
+          "nullable": true,
+          "default_current_timestamp": false,
+          "numeric_type_arguments": "200"
+        },
+        {
+          "name": "act_no",
+          "type": "varchar",
+          "nullable": true,
+          "default_current_timestamp": false,
+          "numeric_type_arguments": "40"
+        },
+        {
+          "name": "booked_at",
+          "type": "datetime",
+          "nullable": true,
+          "default_current_timestamp": false
+        },
+        {
+          "name": "cancelled_at",
+          "type": "datetime",
+          "nullable": true,
+          "default_current_timestamp": false
+        },
+        {
+          "name": "updated_at",
+          "type": "datetime",
+          "nullable": false,
+          "default_current_timestamp": true
+        }
+      ],
+      "required_columns_present": true,
+      "ddl_sha256": "28049fd58f01137e3a2e3f2a08fe38f627f69b6a2a2432cd8fc798240673c5b7",
+      "ddl_size_bytes": 794,
+      "has_explicit_time_of_day_column": true
+    },
+    "vs_travel_route_day": {
+      "table": "vs_travel_route_day",
+      "columns": [
+        {
+          "name": "day",
+          "type": "date",
+          "nullable": false,
+          "default_current_timestamp": false
+        },
+        {
+          "name": "kind",
+          "type": "enum",
+          "nullable": false,
+          "default_current_timestamp": false
+        },
+        {
+          "name": "r_from",
+          "type": "varchar",
+          "nullable": false,
+          "default_current_timestamp": false,
+          "numeric_type_arguments": "80"
+        },
+        {
+          "name": "r_to",
+          "type": "varchar",
+          "nullable": false,
+          "default_current_timestamp": false,
+          "numeric_type_arguments": "80"
+        },
+        {
+          "name": "n",
+          "type": "int",
+          "nullable": false,
+          "default_current_timestamp": false
+        }
+      ],
+      "required_columns_present": true,
+      "ddl_sha256": "ad5f3940e245d2e42b6aaa9ac6ab7b61798362b9529c2c6950ac57abbfd9541d",
+      "ddl_size_bytes": 328,
+      "has_explicit_time_of_day_column": false
+    }
+  },
+  "counts": {
+    "vs_travel_click": {
+      "rows_total": 0,
+      "first_at": null,
+      "last_at": null,
+      "future_timestamp_rows": 0
+    },
+    "vs_travel_partner": {
+      "rows_total": 9
+    },
+    "vs_travel_partner_order": {
+      "rows_total": 0,
+      "first_booked_at": null,
+      "last_booked_at": null,
+      "confirmed_paid_rows": 0,
+      "future_timestamp_rows": 0
+    },
+    "vs_travel_offer": {
+      "rows_total": 0,
+      "active_rows": 0,
+      "views_total": 0,
+      "contacts_total": 0
+    },
+    "vs_travel_route_day": {
+      "rows_total": 0,
+      "first_day": null,
+      "last_day": null,
+      "events_total": 0,
+      "future_utc_date_rows": 0
+    }
+  },
+  "query_errors": {},
+  "clock_scope": "SDK database session only; it does not prove the web PDO session configuration",
+  "database_connection_confirmed": true,
+  "schema_inventory": {
+    "complete": true,
+    "pages": 7,
+    "tables_scanned": 657
+  },
+  "clock": {
+    "session_time_zone": "SYSTEM",
+    "global_time_zone": "SYSTEM",
+    "system_time_zone": "MSK",
+    "utc_now": "2026-11-25 20:53:14",
+    "session_now": "2026-11-25 23:53:14",
+    "session_offset_seconds": 10800
+  },
+  "route_day_full_table_empty": true,
+  "history_decision": "empty_table_candidate_requires_reader_writer_review_and_recheck_before_switch",
+  "finished_at": "2026-11-25T20:53:14.812159+00:00"
+}
