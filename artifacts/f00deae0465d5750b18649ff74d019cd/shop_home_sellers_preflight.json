@@ -1,0 +1,377 @@
+{
+  "schema": "viksale-shop-home-sellers-preflight/v1",
+  "status": "completed_read_only",
+  "started_at": "2026-11-25T22:26:43.469986+00:00",
+  "database_mutations_requested": false,
+  "prepared_library_sha256": "050d59bea41507ebf44056fa7cda0baa9684c0bf5c056836b09e88032d53293f",
+  "base_sql_sha256": "91b672922f53584063dcf9b2843abb5afc0bb965a51d13d731cbed93c7322dd2",
+  "schemas": {
+    "users": {
+      "table": "users",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "nullable": false
+        },
+        {
+          "name": "public_id",
+          "type": "int",
+          "nullable": true
+        },
+        {
+          "name": "name",
+          "type": "varchar",
+          "nullable": true,
+          "numeric_type_arguments": "120"
+        },
+        {
+          "name": "email",
+          "type": "varchar",
+          "nullable": true,
+          "numeric_type_arguments": "190"
+        },
+        {
+          "name": "email_verified_at",
+          "type": "datetime",
+          "nullable": true
+        },
+        {
+          "name": "phone",
+          "type": "varchar",
+          "nullable": true,
+          "numeric_type_arguments": "12"
+        },
+        {
+          "name": "phone_verified_at",
+          "type": "datetime",
+          "nullable": true
+        },
+        {
+          "name": "password_hash",
+          "type": "varchar",
+          "nullable": true,
+          "numeric_type_arguments": "255"
+        },
+        {
+          "name": "avatar",
+          "type": "varchar",
+          "nullable": true,
+          "numeric_type_arguments": "64"
+        },
+        {
+          "name": "avatar_sm",
+          "type": "varchar",
+          "nullable": true,
+          "numeric_type_arguments": "64"
+        },
+        {
+          "name": "avatar_live",
+          "type": "varchar",
+          "nullable": true,
+          "numeric_type_arguments": "64"
+        },
+        {
+          "name": "avatar_consent_at",
+          "type": "datetime",
+          "nullable": true
+        },
+        {
+          "name": "city_id",
+          "type": "int",
+          "nullable": true
+        },
+        {
+          "name": "account_type",
+          "type": "enum",
+          "nullable": false
+        },
+        {
+          "name": "biz_kind",
+          "type": "enum",
+          "nullable": true
+        },
+        {
+          "name": "biz_inn",
+          "type": "varchar",
+          "nullable": true,
+          "numeric_type_arguments": "12"
+        },
+        {
+          "name": "biz_ogrn",
+          "type": "varchar",
+          "nullable": true,
+          "numeric_type_arguments": "20"
+        },
+        {
+          "name": "biz_name",
+          "type": "varchar",
+          "nullable": true,
+          "numeric_type_arguments": "120"
+        },
+        {
+          "name": "status",
+          "type": "enum",
+          "nullable": false
+        },
+        {
+          "name": "last_seen_at",
+          "type": "datetime",
+          "nullable": true
+        },
+        {
+          "name": "created_at",
+          "type": "datetime",
+          "nullable": false
+        },
+        {
+          "name": "updated_at",
+          "type": "datetime",
+          "nullable": true
+        },
+        {
+          "name": "deleted_at",
+          "type": "datetime",
+          "nullable": true
+        },
+        {
+          "name": "supporter_badge_hidden",
+          "type": "tinyint",
+          "nullable": false,
+          "numeric_type_arguments": "1"
+        },
+        {
+          "name": "phone_unverified",
+          "type": "varchar",
+          "nullable": true,
+          "numeric_type_arguments": "16"
+        },
+        {
+          "name": "biz_form",
+          "type": "varchar",
+          "nullable": true,
+          "numeric_type_arguments": "8"
+        },
+        {
+          "name": "biz_position",
+          "type": "varchar",
+          "nullable": true,
+          "numeric_type_arguments": "60"
+        },
+        {
+          "name": "biz_check_status",
+          "type": "enum",
+          "nullable": true
+        },
+        {
+          "name": "biz_checked_at",
+          "type": "datetime",
+          "nullable": true
+        },
+        {
+          "name": "mascot_helper",
+          "type": "enum",
+          "nullable": true
+        },
+        {
+          "name": "mascot_off",
+          "type": "tinyint",
+          "nullable": false,
+          "numeric_type_arguments": "1"
+        },
+        {
+          "name": "mascot_greet",
+          "type": "tinyint",
+          "nullable": false,
+          "numeric_type_arguments": "1"
+        },
+        {
+          "name": "mascot_steps_off",
+          "type": "tinyint",
+          "nullable": false,
+          "numeric_type_arguments": "1"
+        }
+      ],
+      "required_columns_present": true,
+      "missing_required_columns": [],
+      "ddl_sha256": "7250dee3ba2a3021b4836ee8ad5150d335a733733406630a98c3a608ac978ac6",
+      "ddl_size_bytes": 3197
+    },
+    "vs_biz_companies": {
+      "table": "vs_biz_companies",
+      "columns": [
+        {
+          "name": "company_id",
+          "type": "bigint",
+          "nullable": false
+        },
+        {
+          "name": "status",
+          "type": "enum",
+          "nullable": false
+        },
+        {
+          "name": "block_reason",
+          "type": "varchar",
+          "nullable": true,
+          "numeric_type_arguments": "255"
+        },
+        {
+          "name": "blocked_by",
+          "type": "bigint",
+          "nullable": true
+        },
+        {
+          "name": "blocked_at",
+          "type": "datetime",
+          "nullable": true
+        },
+        {
+          "name": "onboarding_done",
+          "type": "tinyint",
+          "nullable": false,
+          "numeric_type_arguments": "1"
+        },
+        {
+          "name": "created_at",
+          "type": "datetime",
+          "nullable": false
+        },
+        {
+          "name": "updated_at",
+          "type": "datetime",
+          "nullable": false
+        }
+      ],
+      "required_columns_present": true,
+      "missing_required_columns": [],
+      "ddl_sha256": "27d8521acb72837d2f0c079b77bb45b6ccb65336994ff5ddf419bde6330495f4",
+      "ddl_size_bytes": 696
+    },
+    "vs_shop_seller_settings": {
+      "table": "vs_shop_seller_settings",
+      "columns": [
+        {
+          "name": "company_id",
+          "type": "bigint",
+          "nullable": false
+        },
+        {
+          "name": "shop_on",
+          "type": "tinyint",
+          "nullable": false,
+          "numeric_type_arguments": "1"
+        },
+        {
+          "name": "offer_version",
+          "type": "varchar",
+          "nullable": true,
+          "numeric_type_arguments": "20"
+        },
+        {
+          "name": "prep_days",
+          "type": "tinyint",
+          "nullable": false
+        },
+        {
+          "name": "courier_on",
+          "type": "tinyint",
+          "nullable": false,
+          "numeric_type_arguments": "1"
+        },
+        {
+          "name": "courier_kop",
+          "type": "bigint",
+          "nullable": false
+        },
+        {
+          "name": "courier_free_from_kop",
+          "type": "bigint",
+          "nullable": true
+        },
+        {
+          "name": "courier_days",
+          "type": "tinyint",
+          "nullable": false
+        },
+        {
+          "name": "courier_cities",
+          "type": "varchar",
+          "nullable": true,
+          "numeric_type_arguments": "500"
+        },
+        {
+          "name": "pay_direct",
+          "type": "tinyint",
+          "nullable": false,
+          "numeric_type_arguments": "1"
+        },
+        {
+          "name": "pay_on_receipt",
+          "type": "tinyint",
+          "nullable": false,
+          "numeric_type_arguments": "1"
+        },
+        {
+          "name": "updated_by",
+          "type": "bigint",
+          "nullable": true
+        },
+        {
+          "name": "updated_at",
+          "type": "datetime",
+          "nullable": false
+        }
+      ],
+      "required_columns_present": true,
+      "missing_required_columns": [],
+      "ddl_sha256": "b9bd0ee4bd744fd473caaad6c8078ee34bfe95991b082946aacea7f482a75e3b",
+      "ddl_size_bytes": 910
+    }
+  },
+  "queries": {
+    "users_count": {
+      "ok": true,
+      "max_rows": 1,
+      "max_bytes": 131072,
+      "returned_rows": 1
+    },
+    "company_user_mapping": {
+      "ok": true,
+      "max_rows": 1,
+      "max_bytes": 131072,
+      "returned_rows": 1
+    },
+    "home_sellers_base": {
+      "ok": true,
+      "max_rows": 300,
+      "max_bytes": 131072,
+      "returned_rows": 0
+    }
+  },
+  "counts": {
+    "users_count": {
+      "users_rows": 3
+    },
+    "company_user_mapping": {
+      "seller_rows": 0,
+      "matched_user_rows": 0,
+      "missing_user_rows": 0,
+      "empty_name_rows": 0
+    }
+  },
+  "query_errors": {},
+  "raw_rows_saved": false,
+  "home_browser_acceptance": false,
+  "database_connection_confirmed": true,
+  "schema_inventory": {
+    "complete": true,
+    "pages": 7,
+    "tables_scanned": 657
+  },
+  "missing_required_tables": [],
+  "schema_requirements_match": true,
+  "mapping_integrity_confirmed": true,
+  "base_select_success": true,
+  "finished_at": "2026-11-25T22:26:44.881591+00:00"
+}
