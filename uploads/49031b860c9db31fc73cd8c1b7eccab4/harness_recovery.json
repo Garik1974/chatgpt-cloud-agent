@@ -1,0 +1,70 @@
+{
+  "schema": "viksale-exact-text-recovery/v1",
+  "old_sha256": "fbb2712966890ebcf5c1b005e2e106c993b57d853358f92fc3825d67e80757ae",
+  "new_sha256": "21d087449600f51e7deda020247a9cc2e6f1d9d45c3394dc15b235af01edf51e",
+  "path": "verify_reads.php",
+  "apply_rule": "Each old string must occur exactly once; replace once sequentially; verify new UTF-8 SHA256 before use.",
+  "changes": [
+    {
+      "label": "retain prepared parameters inside the fake statement",
+      "old": "    private string $sql;\n",
+      "new": "    private string $sql;\n    private array $params = [];\n"
+    },
+    {
+      "label": "record synthetic execution parameters",
+      "old": "        $GLOBALS['fake_exec']++;\n",
+      "new": "        $GLOBALS['fake_exec']++;\n        $this->params = $params ?? [];\n        $GLOBALS['fake_executions'][] = ['sql' => $this->sql, 'params' => $this->params];\n"
+    },
+    {
+      "label": "dispatch home seller row fixture",
+      "old": "        if ($this->fixture === 'rows_throw') throw new PDOException('synthetic');\n",
+      "new": "        if ($this->fixture === 'rows_throw') throw new PDOException('synthetic');\n        if ($this->fixture === 'home_sellers' && str_starts_with($this->sql, 'SELECT c.company_id id, u.biz_name name,')) return homeSellerRowsFromQuery($this->sql);\n"
+    },
+    {
+      "label": "dispatch dependent count fixtures",
+      "old": "        if ($this->fixture === 'manager_existing') return 7;\n",
+      "new": "        if ($this->fixture === 'manager_existing') return 7;\n        if ($this->fixture === 'home_sellers') {\n            $id = (int)($this->params[0] ?? 0);\n            if (str_contains($this->sql, 'WHERE subject_id = ?')) return $GLOBALS['home_complaints'][$id] ?? 0;\n            if (str_contains($this->sql, \"WHERE ref_type = 'seller_limit' AND ref_id = ?\")) return $GLOBALS['home_limits'][$id] ?? 0;\n        }\n"
+    },
+    {
+      "label": "reset synthetic home state",
+      "old": "    $GLOBALS['fake_sql'] = []; $GLOBALS['fake_late_ship'] = 0;\n",
+      "new": "    $GLOBALS['fake_sql'] = []; $GLOBALS['fake_late_ship'] = 0;\n    $GLOBALS['fake_executions'] = []; $GLOBALS['home_seller_rows'] = [];\n    $GLOBALS['home_complaints'] = []; $GLOBALS['home_limits'] = [];\n"
+    },
+    {
+      "label": "reject the old general seller adapter in home",
+      "old": "function vsdsSellers(array $filter): array { return []; }\n",
+      "new": "function vsdsSellers(array $filter): array { throw new RuntimeException('general seller adapter must not run in home'); }\n"
+    },
+    {
+      "label": "extract the new actual PHP helper",
+      "old": "eval(selectedFunctions($library, ['vsdsCounts']));\n",
+      "new": "eval(selectedFunctions($library, ['vsdsCounts']));\neval(selectedFunctions($library, ['vsdsHomeSellers']));\n"
+    },
+    {
+      "label": "add the seventeen scoped synthetic checks",
+      "old": "class VslFail extends RuntimeException {}\n",
+      "new": "// New home adapter only: synthetic rows follow the actual SELECT projection.\n// The oracle applies SQL name ordering and LIMIT before the real PHP filter.\nfunction homeSellerRowsFromQuery(string $sql): array {\n    $rows = $GLOBALS['home_seller_rows'];\n    if (str_contains($sql, 'ORDER BY u.biz_name')) usort($rows, fn($a, $b) => strcmp((string)$a['name'], (string)$b['name']));\n    if (preg_match('/LIMIT (\\d+)$/', $sql, $m)) $rows = array_slice($rows, 0, (int)$m[1]);\n    return $rows;\n}\ncheck(selectedFunctions($beforeLibrary, ['vsdsSellers']) === selectedFunctions($library, ['vsdsSellers']), 'general_sellers_function_byte_identical');\nresetFixture('home_sellers');\ncheck(vsdsStrictRead(fn() => vsdsHomeSellers()) === [] && $fake_prepare === 1, 'home_sellers_empty_is_successful_empty');\nresetFixture('home_sellers');\n$home_seller_rows = [\n    ['id'=>5, 'name'=>'Echo', 'st'=>'active', 'ver'=>'verified', 'sla'=>100, 'cancel'=>20],\n    ['id'=>2, 'name'=>'Bravo', 'st'=>'blocked', 'ver'=>'failed', 'sla'=>null, 'cancel'=>null],\n    ['id'=>1, 'name'=>'Alpha', 'st'=>'active', 'ver'=>'verified', 'sla'=>79, 'cancel'=>9.5],\n    ['id'=>3, 'name'=>'Charlie', 'st'=>'active', 'ver'=>'manual', 'sla'=>100, 'cancel'=>0],\n    ['id'=>4, 'name'=>'Delta', 'st'=>'active', 'ver'=>null, 'sla'=>80, 'cancel'=>0],\n    ['id'=>6, 'name'=>'Foxtrot', 'st'=>'active', 'ver'=>'pending', 'sla'=>80, 'cancel'=>20],\n    ['id'=>7, 'name'=>'', 'st'=>'active', 'ver'=>'manual', 'sla'=>null, 'cancel'=>null],\n];\n$home_complaints = [4=>5, 6=>4]; $home_limits = [3=>1];\n$homeSellers = vsdsStrictRead(fn() => vsdsHomeSellers());\ncheck(array_column($homeSellers, 'id') === [7,1,2,3,4], 'home_sellers_same_attn_predicate_and_name_order');\ncheck($homeSellers[0]['name'] === '' && $homeSellers[0]['sla'] === 100 && $homeSellers[0]['cancel'] === 0.0, 'home_sellers_empty_name_not_invented_null_metrics_preserved');\ncheck($homeSellers[1]['sla'] === 79 && $homeSellers[1]['cancel'] === 9.5 && $homeSellers[1]['st'] === 'active', 'home_sellers_fractional_cancel_and_sla_preserved');\ncheck($homeSellers[2]['st'] === 'blocked' && $homeSellers[2]['ver'] === 'failed' && $homeSellers[3]['st'] === 'limited' && $homeSellers[3]['ver'] === 'manual', 'home_sellers_verification_and_limit_status_preserved');\ncheck($homeSellers[4]['compl30'] === 5 && $homeSellers[4]['ver'] === 'pending' && $homeSellers[4]['sla'] === 80, 'home_sellers_complaint_boundary_and_pending_default');\n$keys = array_keys($homeSellers[0]); sort($keys); $expectedKeys = ['id','name','st','ver','sla','cancel','compl30']; sort($expectedKeys);\ncheck($keys === $expectedKeys, 'home_sellers_only_card_fields');\n$baseQuery = $fake_sql[0];\ncheck(str_contains($baseQuery, 'SELECT c.company_id id, u.biz_name name, c.status st,') && str_contains($baseQuery, 'JOIN users u ON u.id = c.company_id') && str_contains($baseQuery, 'JOIN vs_shop_seller_settings s ON s.company_id = c.company_id'), 'home_sellers_uses_business_owner_key_and_public_name');\ncheck(!preg_match('/\\bc\\.(id|name|legal_form|city)\\b/', $baseQuery) && str_ends_with($baseQuery, 'ORDER BY u.biz_name LIMIT 300'), 'home_sellers_no_absent_company_columns_and_original_limit');\ncheck(str_contains($baseQuery, \"v.user_id = c.company_id AND v.type = 'business' ORDER BY v.id DESC LIMIT 1\") && str_contains($baseQuery, 'AVG(o.confirmed_at IS NOT NULL AND o.confirmed_at <= o.deadline_at)') && str_contains($baseQuery, \"AVG(o.status = 'cancelled' AND o.cancelled_by IN ('seller','system')), 1)\") && substr_count($baseQuery, 'o.created_at > UTC_TIMESTAMP() - INTERVAL 30 DAY') === 2, 'home_sellers_metric_sql_semantics_preserved');\n$limitIds = [];\nforeach ($fake_executions as $item) if (str_contains($item['sql'], \"WHERE ref_type = 'seller_limit'\")) $limitIds[] = $item['params'][0];\ncheck(!in_array(2, $limitIds, true) && in_array(3, $limitIds, true), 'home_sellers_blocked_short_circuit_and_company_id_parameters');\ncheck($fake_nonselect === 0 && $allocating_adapter_calls === 0 && !preg_match('/mgr_no|vs_biz_members|SELECT note|vs_shop_review_links/', implode(\"\\n\", $fake_sql)), 'home_sellers_no_allocation_or_unused_personal_lookups');\nresetFixture('home_sellers');\n$home_seller_rows = [['id'=>1, 'name'=>'Healthy', 'st'=>'active', 'ver'=>'verified', 'sla'=>100, 'cancel'=>50], ['id'=>2, 'name'=>'Boundary', 'st'=>'active', 'ver'=>'pending', 'sla'=>80, 'cancel'=>0]];\n$home_complaints = [1=>4,2=>4];\ncheck(vsdsStrictRead(fn() => vsdsHomeSellers()) === [], 'home_sellers_non_attn_rows_excluded_even_when_cancel_high');\nresetFixture('home_sellers');\nfor ($i = 0; $i < 300; $i++) $home_seller_rows[] = ['id'=>$i+1, 'name'=>'A' . str_pad((string)$i,3,'0',STR_PAD_LEFT), 'st'=>'active', 'ver'=>'verified', 'sla'=>100, 'cancel'=>0];\n$home_seller_rows[] = ['id'=>301, 'name'=>'Z-last', 'st'=>'active', 'ver'=>'failed', 'sla'=>0, 'cancel'=>0];\ncheck(vsdsStrictRead(fn() => vsdsHomeSellers()) === [], 'home_sellers_limit_300_precedes_php_attention_filter');\nresetFixture('home_sellers');\nfor ($i = 9; $i >= 0; $i--) $home_seller_rows[] = ['id'=>101+$i, 'name'=>'Seller-' . chr(65+$i), 'st'=>'active', 'ver'=>'manual', 'sla'=>100, 'cancel'=>0];\n$homeWithSellers = vsdsStrictRead(fn() => vsdsHomeRealForTest(['id'=>123, 'role'=>'owner']));\ncheck(array_column($homeWithSellers['problem'], 'id') === [101,102,103,104,105,106], 'home_keeps_first_six_attn_sellers_in_name_order');\ncheck($fake_nonselect === 0 && $allocating_adapter_calls === 0, 'home_with_populated_synthetic_sellers_remains_read_only');\n\nclass VslFail extends RuntimeException {}\n"
+    }
+  ],
+  "added_check_names": [
+    "general_sellers_function_byte_identical",
+    "home_sellers_empty_is_successful_empty",
+    "home_sellers_same_attn_predicate_and_name_order",
+    "home_sellers_empty_name_not_invented_null_metrics_preserved",
+    "home_sellers_fractional_cancel_and_sla_preserved",
+    "home_sellers_verification_and_limit_status_preserved",
+    "home_sellers_complaint_boundary_and_pending_default",
+    "home_sellers_only_card_fields",
+    "home_sellers_uses_business_owner_key_and_public_name",
+    "home_sellers_no_absent_company_columns_and_original_limit",
+    "home_sellers_metric_sql_semantics_preserved",
+    "home_sellers_blocked_short_circuit_and_company_id_parameters",
+    "home_sellers_no_allocation_or_unused_personal_lookups",
+    "home_sellers_non_attn_rows_excluded_even_when_cancel_high",
+    "home_sellers_limit_300_precedes_php_attention_filter",
+    "home_keeps_first_six_attn_sellers_in_name_order",
+    "home_with_populated_synthetic_sellers_remains_read_only"
+  ],
+  "expected_records": 61,
+  "expected_unique_names": 60
+}
