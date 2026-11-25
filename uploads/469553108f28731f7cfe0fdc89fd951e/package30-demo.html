@@ -1,0 +1,1195 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<script data-vs-embed>/* ВикСейл/VikSale · vs-embed.js · сжатая версия; исходник для правок — папка «Исходники_для_правок» */
+(function(){'use strict';var W=window,D=document,H=D.documentElement;if(W.vsEmbed)return;var q=null,inFrame=false;try{q=new URLSearchParams(W.location.search);}catch(e){q=null;}
+try{inFrame=W.parent!==W;}catch(e){inFrame=true;}
+if(!q||q.get('embed')!=='1'||!inFrame){W.vsEmbed={on:false};return;}
+var th=q.get('theme');th=th==='light'||th==='dark'?th:null;H.classList.add('vs-embed');var st=D.createElement('style');st.setAttribute('data-vs-embed','');var BAR='[data-vs-demo-bar],#demoTheme,#dmTheme,#dTheme,button.demo-theme';st.textContent=BAR.split(',').map(function(x){return'html.vs-embed '+x;}).join(',')+'{display:none!important}html.vs-embed body{margin:0!important}';var csp=D.querySelector('meta[http-equiv="Content-Security-Policy"]'),cc=csp?csp.getAttribute('content')||'':'';if(!/style-src[^;]*'self'/.test(cc)||/style-src[^;]*'unsafe-inline'/.test(cc))(D.head||H).appendChild(st);function apply(){if(!H.classList.contains('vs-embed'))H.classList.add('vs-embed');if(!th)return;if(H.getAttribute('data-theme')!==th)H.setAttribute('data-theme',th);if(th==='dark'&&H.classList.contains('pre-light'))H.classList.remove('pre-light');var b=D.body;if(b&&b.classList.contains('light-theme')!==(th==='light'))b.classList.toggle('light-theme',th==='light');}
+function hide(){var l=D.querySelectorAll(BAR);for(var i=0;i<l.length;i++)l[i].style.setProperty('display','none','important');}
+var tabDone=false;function openTab(){var t=q.get('tab');if(tabDone||!t||!/^[a-z0-9_-]{1,32}$/i.test(t))return;var b=D.querySelector('[role=tab][data-tab="'+t+'"],[data-tab="'+t+'"]');if(b){tabDone=true;b.click();}}
+function pad(){var b=D.body;if(!b)return;var cs=getComputedStyle(b);if((parseFloat(cs.paddingLeft)||0)>12){b.style.paddingLeft='12px';b.style.paddingRight='12px';}
+if((parseFloat(cs.paddingTop)||0)>12)b.style.paddingTop='12px';}
+var mo=W.MutationObserver?new MutationObserver(apply):null;function watchBody(){apply();if(mo&&D.body)mo.observe(D.body,{attributes:true,attributeFilter:['class']});}
+if(mo)mo.observe(H,{attributes:true,attributeFilter:['data-theme','class']});apply();if(D.body)watchBody();else if(W.MutationObserver){var mb=new MutationObserver(function(){if(D.body){mb.disconnect();watchBody();}});mb.observe(H,{childList:true});}
+D.addEventListener('DOMContentLoaded',function(){apply();hide();pad();});W.addEventListener('load',function(){apply();hide();openTab();setTimeout(openTab,400);setTimeout(openTab,1200);});W.addEventListener('message',function(e){if(e.source!==W.parent)return;var file=W.location.protocol==='file:';if(file?e.origin!=='null':e.origin!==W.location.origin)return;var d=e.data;if(!d||typeof d!=='object')return;var v=d.vsTheme;if(v!=='light'&&v!=='dark')return;if(v!==th){th=v;H.removeAttribute('data-vs-tone');}
+apply();});W.vsEmbed={on:true,theme:function(){return th;}};})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Админка ВикСейл — макет</title>
+<style>
+:root{--bg:#141726;--bg2:#1b1f33;--card:#20253c;--line:#2e3452;--tx:#e6e8f2;--mut:#a3a9c4;--acc:#8b7cf0;--acc-tx:#ADA2FA;--acc2:#6a4fd3;
+--ok:#4fbf8f;--warn:#e0b24f;--bad:#e2726d;--chip:#2a3050;--tip:#f3f1ff;--tiptx:#1b1c33;--sh:0 1px 2px rgba(0,0,0,.3)}
+:root[data-theme=light]{--bg:#f4f5fa;--bg2:var(--vs-l-s1,#ECE3D8);--card:var(--vs-l-s1,#ECE3D8);--line:#d9dcea;--tx:#1b1c33;--mut:#525873;--acc:#5a43c4;--acc-tx:#5a43c4;--acc2:#5a43c4;
+--ok:#1e7f55;--warn:#875a00;--bad:#b23b35;--chip:#eceefa;--tip:#1b1c33;--tiptx:#f4f5fa;--sh:0 1px 3px rgba(20,20,60,.08)}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow-x:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{background:var(--bg2);border:1px solid var(--line);border-radius:9px;padding:9px 11px;font-size:16px;width:100%;min-height:44px}
+.app{display:flex;min-height:100vh}
+.side{width:244px;flex:none;background:var(--bg2);border-right:1px solid var(--line);padding:14px 10px;position:sticky;top:0;height:100vh;overflow:auto}
+.brand{font-weight:var(--vs-fw-medium,460);font-size:17px;padding:4px 10px 12px}.brand small{display:block;font-weight:400;color:var(--mut);font-size:12px}
+.nav button{display:flex;width:100%;align-items:center;gap:10px;border:0;background:none;padding:8px 10px;border-radius:9px;cursor:pointer;text-align:left;min-height:40px}
+.nav button:hover{background:var(--chip)}
+.nav button[aria-current=page]{background:var(--chip);color:var(--acc-tx,var(--acc));font-weight:var(--vs-fw-medium,460);box-shadow:inset 3px 0 0 var(--acc)}
+.nav button.subi{padding-left:42px;font-size:14px;min-height:36px;color:var(--mut)}
+.nav button.subi[aria-current=page]{color:var(--acc-tx,var(--acc))}
+.nav .ic{width:22px;text-align:center;opacity:.85}
+.nav .sep{border-top:1px solid var(--line);margin:8px 6px}
+.nav .ext{margin-left:auto;font-size:11px;color:var(--mut)}
+.main{flex:1;min-width:0;padding:18px 22px 60px}
+.top{display:flex;gap:10px;align-items:center;margin-bottom:16px;flex-wrap:wrap}
+.burger{display:none}
+.search{flex:1;min-width:160px;display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:0 12px}
+.search input{border:0;background:none;outline:none;flex:1;min-width:0;padding:8px 0}
+.kbd{font:12px/1 Consolas,monospace;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:3px 6px;color:var(--mut);background:var(--bg2);white-space:nowrap}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 14px;cursor:pointer;min-height:44px}
+.btn:hover{border-color:var(--acc)}
+.btn--main{background:var(--vs-cta,linear-gradient(135deg,#6C5CBC 0%,#5D4DB2 100%));color:#fff;border:0;font-weight:var(--vs-fw-medium,460)}
+.btn--ok{border-color:var(--ok);color:var(--ok)}.btn--bad{border-color:var(--bad);color:var(--bad)}
+.btn[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+h1{font-size:var(--vs-fs-section,18px);margin:0 0 4px;font-weight:var(--vs-fw-h1,490);line-height:var(--vs-lh-h,1.2)}.sub{color:var(--mut);margin:0 0 16px}
+h2{font-size:16px;margin:0 0 10px;font-weight:var(--vs-fw-h2,450)}
+.q{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;border:1px solid var(--line);background:var(--chip);color:var(--mut);font-size:12px;font-weight:var(--vs-fw-medium,460);cursor:help;margin-left:6px;padding:0;vertical-align:middle;min-height:0}
+.q:hover{color:var(--acc-tx,var(--acc));border-color:var(--acc)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;box-shadow:var(--sh);cursor:pointer;text-align:left;width:100%}
+.tile:hover{border-color:var(--acc)}
+.tile b{display:block;font-size:22px;font-weight:var(--vs-fw-num,600);margin-top:2px;font-variant-numeric:tabular-nums;letter-spacing:var(--vs-ls-num,-.01em)}
+.tile span{color:var(--mut);font-size:13px}.tile i{font-style:normal;font-size:12px}
+.t-warn{border-left:4px solid var(--warn)}.t-bad{border-left:4px solid var(--bad)}.t-ok{border-left:4px solid var(--ok)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:14px;box-shadow:var(--sh)}
+.note{border-radius:10px;padding:10px 14px;margin-bottom:14px;border:1px solid var(--warn);background:var(--card)}
+.note button{background:none;border:0;color:var(--acc-tx,var(--acc));text-decoration:underline;cursor:pointer;padding:2px;min-height:0;text-align:left}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.row{display:flex;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.row:first-child{border-top:0}
+.row .grow{flex:1;min-width:150px}
+.mut{color:var(--mut)}.ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}
+.chip{display:inline-block;background:var(--chip);border-radius:20px;padding:2px 10px;font-size:12.5px}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.seg button{border:1px solid var(--line);background:var(--card);border-radius:20px;padding:7px 14px;cursor:pointer;min-height:40px}
+.seg button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+/* переключатель — единый вид ВикСейл (Игорь 16.10, вариант № 1 «Прямоугольная клавиша»): 52×28, квадратный ползунок, бегущий огонёк при наведении/фокусе, мягкое заполнение, замок — .locked */
+@property --vsl-a{syntax:'<angle>';initial-value:0deg;inherits:false}@keyframes vsl-run{to{--vsl-a:360deg}}
+.sw{--sw-trk:#33335A;--sw-knob:#A3A3C0;--sw-line:rgba(233,233,245,.30);position:relative;width:52px;height:28px;flex:none;box-sizing:border-box;border:1px solid var(--sw-line);border-radius:8px;background:linear-gradient(135deg,#6C5CBC 0%,#5D4DB2 100%) 0 0/0 100% no-repeat,var(--sw-trk);cursor:pointer;padding:0;min-height:0;transition:background-size .22s ease-out,border-color .18s}
+:root[data-theme=light] .sw{--sw-trk:#E2E4EF;--sw-knob:#6E7089;--sw-line:rgba(27,28,51,.34)}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:5px;background:var(--sw-knob) 50% 50%/12px 12px no-repeat;box-shadow:0 1px 2px rgba(0,0,0,.3);transition:transform .18s ease-out,background-color .18s}
+.sw[aria-checked=true]{background-size:100% 100%;border-color:transparent}.sw[aria-checked=true]::after{transform:translateX(24px);background-color:#fff}
+.sw::before{content:"";position:absolute;top:-5px;right:-5px;bottom:-5px;left:-5px;border-radius:12px;padding:1.5px;pointer-events:none;background:conic-gradient(from var(--vsl-a),transparent 0 68%,#D77342 80%,#8D73DE 90%,transparent);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:0;transition:opacity .2s}
+.sw:not(.locked):hover::before,.sw:focus-visible::before{opacity:1;animation:vsl-run 2.4s linear infinite}
+.sw:focus-visible{outline:2px solid var(--acc);outline-offset:5px}
+.sw.locked{opacity:.5;cursor:not-allowed}.sw.locked::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='3' y='7' width='10' height='7' rx='1.5' fill='%2344465F'/%3E%3Cpath d='M5.5 7V5a2.5 2.5 0 015 0v2' fill='none' stroke='%2344465F' stroke-width='1.6'/%3E%3C/svg%3E")}
+@media (prefers-reduced-motion:reduce){.sw,.sw::after{transition:none}.sw:hover::before,.sw:focus-visible::before{animation:none}}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th{text-align:left;color:var(--mut);font-weight:var(--vs-fw-medium,460);font-size:12.5px;padding:6px 6px;border-bottom:1px solid var(--line);white-space:nowrap;cursor:help}
+.tbl td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.modcard{display:grid;grid-template-columns:260px 1fr;gap:16px}
+.ph{aspect-ratio:4/3;border-radius:10px;background:linear-gradient(135deg,#3a4170,#6a5bb8);display:flex;align-items:flex-end;justify-content:center;padding:8px;color:#fff;font-size:12px}
+.mark{background:rgba(226,114,109,.3);border-radius:3px;padding:0 2px}
+.keys{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.keys .btn{display:flex;gap:8px;align-items:center}
+.reasons{display:none;margin-top:10px;border:1px dashed var(--bad);border-radius:10px;padding:10px}.reasons.on{display:block}
+.reasons .r{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.bars{display:flex;align-items:flex-end;gap:6px;height:120px;padding-top:8px}
+.bars div{flex:1;background:var(--acc);border-radius:4px 4px 0 0;opacity:.8;min-width:6px}
+.funnel button{display:flex;height:32px;margin:6px 0;border-radius:6px;background:var(--acc);color:#fff;align-items:center;padding:0 10px;font-size:13px;white-space:nowrap;overflow:hidden;border:0;cursor:pointer;min-width:120px;max-width:100%}
+.heat{display:grid;grid-template-columns:100px repeat(4,minmax(0,1fr));gap:4px;font-size:12.5px}
+.heat button,.heat span{padding:6px 2px;border-radius:6px;text-align:center;border:0;min-height:32px;cursor:pointer;color:var(--tx)}
+.heat span{background:none;text-align:left;color:var(--mut);cursor:default}
+.steps{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.steps span{padding:6px 12px;border-radius:20px;background:var(--chip);font-size:13px}.steps span.on{background:var(--acc);color:#fff}
+.diff{font-family:Consolas,monospace;font-size:13px}.was{color:var(--bad);text-decoration:line-through}.now{color:var(--ok)}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--tip);color:var(--tiptx);padding:10px 16px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;z-index:80}
+.toast.on{opacity:1}
+.hide{display:none!important}
+.scr{display:none}.scr.on{display:block}
+.overlay{display:none}
+.win-bg{position:fixed;inset:0;background:rgba(8,10,25,.6);display:none;align-items:center;justify-content:center;z-index:60;padding:16px}
+.win-bg.on{display:flex}
+.win{background:var(--card);border:1px solid var(--line);border-radius:14px;width:100%;max-width:520px;max-height:90vh;overflow:auto;padding:18px;box-shadow:0 10px 40px rgba(0,0,0,.4)}
+.win h3{margin:0 0 6px;font-size:var(--vs-fs-sub,16px);line-height:var(--vs-lh-h,1.2)}
+.win .what{background:var(--chip);border-radius:9px;padding:8px 12px;margin:0 0 12px;font-size:14px}
+.win .what b{display:block;font-size:12px;color:var(--mut);font-weight:var(--vs-fw-medium,460)}
+.win label{display:block;margin:10px 0 4px;font-size:14px;font-weight:var(--vs-fw-medium,460)}
+.win .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;justify-content:flex-end}
+.win .res{border-left:4px solid var(--ok);padding:8px 12px;background:var(--bg2);border-radius:8px}
+.win .err{color:var(--bad);font-size:13px;margin-top:6px}
+.wstep{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}.wstep span{font-size:12px;padding:3px 9px;border-radius:12px;background:var(--chip);color:var(--mut)}.wstep span.on{background:var(--acc);color:#fff}
+.tipbox{position:fixed;z-index:90;max-width:300px;background:var(--tip);color:var(--tiptx);border-radius:10px;padding:10px 12px;font-size:13.5px;line-height:1.4;box-shadow:0 6px 24px rgba(0,0,0,.35);display:none}
+.tipbox.on{display:block}.tipbox b{display:block;margin-bottom:3px}.tipbox i{display:block;margin-top:5px;font-style:normal;opacity:.85}
+body.helpmode [data-hint]{outline:2px dashed var(--acc);outline-offset:2px;cursor:help}
+@media (max-width:1023px){
+ .side{position:fixed;left:0;top:0;z-index:40;transform:translateX(-105%);transition:transform .2s;box-shadow:0 0 30px rgba(0,0,0,.4)}
+ .side.open{transform:none}
+ .overlay.on{display:block;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:30}
+ .burger{display:inline-flex}
+ .main{padding:14px 16px 60px}
+ .grid2{grid-template-columns:1fr}
+}
+@media (max-width:640px){
+ .modcard{grid-template-columns:1fr}
+ .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .heat{grid-template-columns:76px repeat(4,minmax(0,1fr));font-size:11.5px}
+ .top .kbd{display:none}
+ h1{font-size:var(--vs-fs-sub,16px);line-height:var(--vs-lh-h,1.2)}
+ .tbl thead{display:block}.tbl thead tr{display:flex;flex-wrap:wrap;gap:4px 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+ .tbl th{border:0;padding:2px 0}
+ .tbl,.tbl tbody,.tbl tr,.tbl td{display:block;width:100%}
+ .tbl tbody tr{border-bottom:1px solid var(--line);padding:6px 0}.tbl td{border:0;padding:2px 0}
+ .tbl td[data-l]::before{content:attr(data-l) ": ";color:var(--mut);font-size:12.5px}
+}
+</style>
+<!--vs-unified-style 16.10-->
+</head>
+<body>
+<div class="app">
+<aside class="side" id="side" aria-label="Меню админки">
+ <div class="brand">ВикСейл<small>админка · макет, данные вымышленные</small></div>
+ <nav class="nav" id="nav">
+  <button data-go="today" data-hint="m.today" aria-current="page"><span class="ic">◉</span>Сегодня</button>
+  <button data-go="mod" data-hint="m.mod"><span class="ic">✓</span>Модерация <span class="ext">128</span></button>
+  <button class="subi" data-go="automod" data-hint="m.automod">Автомодератор <span class="ext">пакет 32</span></button>
+  <button data-go="ads" data-hint="m.ads"><span class="ic">▤</span>Объявления</button>
+  <button data-go="people" data-hint="m.people"><span class="ic">☺</span>Люди</button>
+  <button class="subi" data-go="complaints" data-hint="m.complaints">Жалобы и шаблоны</button>
+  <button class="subi" data-go="vip" data-hint="m.vip">VIP-клиенты <span class="ext">пакет 34</span></button>
+  <button data-go="money" data-hint="m.money"><span class="ic">₽</span>Деньги</button>
+  <button class="subi" data-go="acc" data-hint="m.acc">Бухгалтер <span class="ext">пакет 31</span></button>
+  <button data-go="growth" data-hint="m.growth"><span class="ic">↗</span>Рост и цифры</button>
+  <button data-go="adv" data-hint="m.adv"><span class="ic">◈</span>Реклама <span class="ext">пакет 28</span></button>
+  <button class="subi" data-go="adplaces" data-hint="m.adplaces">Рекламные места <span class="ext">28/35</span></button>
+  <button data-go="flags" data-hint="m.flags"><span class="ic">⏻</span>Функции и тарифы</button>
+  <button data-go="integr" data-hint="m.integr"><span class="ic">⇄</span>Подключения <span class="ext">пакет 25</span></button>
+  <button data-go="excel" data-hint="m.excel"><span class="ic">▦</span>Excel</button>
+  <button data-go="law" data-hint="m.law"><span class="ic">§</span>Закон</button>
+  <button data-go="rel" data-hint="m.rel"><span class="ic">⛨</span>Надёжность</button>
+  <button class="subi" data-go="staff" data-hint="m.staff">Помощники и роли</button>
+  <button class="subi" data-go="archive" data-hint="m.archive">Архив переписки <span class="ext">пакет 33</span></button>
+  <button data-go="seo" data-hint="m.seo"><span class="ic">✎</span>Контент и SEO</button>
+  <div class="sep"></div>
+  <button data-go="more" data-hint="m.more"><span class="ic">…</span>Ещё (прежние разделы)</button>
+ </nav>
+</aside>
+<div class="overlay" id="ov"></div>
+<main class="main">
+ <div class="top">
+  <button class="btn burger" id="burger" data-hint="b.burger" aria-label="Открыть меню">☰</button>
+  <label class="search"><span aria-hidden="true">⌕</span><input id="q" type="search" data-hint="f.search" placeholder="№ объявления, телефон, почта, № платежа" autocomplete="off"><span class="kbd">Ctrl+K</span></label>
+  <button class="btn" id="helpmode" data-hint="b.helpmode" aria-pressed="false">? Подсказки</button>
+  <button data-vs-demo-bar class="btn" id="theme" data-hint="b.theme" aria-label="Сменить тему">☀ Светлая</button>
+ </div>
+
+ <section class="scr on" id="s-today">
+  <h1>Сегодня</h1><p class="sub">Чт, 16 октября · обновлено 1 мин назад</p>
+  <div class="note"><b>Требует внимания:</b> <button data-go="law" data-hint="b.attn1">2 запроса о данных — срок через 3 рабочих дня</button> · <button data-go="rel" data-hint="b.attn2">задача «Снять просроченные» не отработала в 03:00</button></div>
+  <div class="tiles">
+   <button class="tile t-warn" data-go="mod" data-hint="t.mod"><span>На модерации</span><b>128</b><i class="warn">старейшее ждёт 1 ч 40 мин</i></button>
+   <button class="tile t-bad" data-go="complaints" data-hint="t.compl"><span>Жалобы новые</span><b>14</b><i class="bad">5 на одно объявление</i></button>
+   <button class="tile" data-win="support" data-hint="t.support"><span>Обращения</span><b>6</b><i class="mut">в срок</i></button>
+   <button class="tile t-warn" data-go="money" data-hint="t.receipts"><span>Чеки не пробиты</span><b>2</b><i class="warn">повторить</i></button>
+   <button class="tile" data-go="money" data-hint="t.refunds"><span>Возвраты ждут</span><b>1</b><i class="mut">срок 8 дней</i></button>
+   <button class="tile t-bad" data-go="rel" data-hint="t.cron"><span>Задачи по расписанию</span><b>1 сбой</b><i class="bad">03:00 снять просроченные</i></button>
+   <button class="tile t-ok" data-go="rel" data-hint="t.backup"><span>Резервная копия</span><b>OK</b><i class="ok">сегодня 02:10 · 1,8 ГБ</i></button>
+   <button class="tile" data-go="automod" data-hint="t.automod"><span>Задержано фильтром</span><b>37</b><i class="mut">Автомодератор</i></button>
+  </div>
+  <div class="grid2">
+   <div class="panel"><h2>Деньги за день<button class="q" aria-expanded="false" data-hint="h.moneyday" aria-label="Что это">?</button></h2>
+    <div class="row"><span class="grow">Оплачено услуг</span><b>18 450 ₽</b></div>
+    <div class="row"><span class="grow">ВикКойнами</span><b>3 200 ВК</b></div>
+    <div class="row"><span class="grow">Возвраты</span><b>0 ₽</b></div>
+    <div class="row"><button class="btn" data-go="money" data-hint="b.openmoney">Открыть «Деньги»</button></div>
+   </div>
+   <div class="panel"><h2>Люди и объявления<button class="q" aria-expanded="false" data-hint="h.peopleday" aria-label="Что это">?</button></h2>
+    <div class="row"><span class="grow">Новых пользователей</span><b>212</b> <span class="ok">+9 %</span></div>
+    <div class="row"><span class="grow">Новых объявлений</span><b>1 034</b> <span class="mut">≈ как обычно</span></div>
+    <div class="row"><span class="grow">Контактов</span><b>3 871</b> <span class="ok">+4 %</span></div>
+    <div class="row"><button class="btn" data-go="growth" data-hint="b.opengrowth">Открыть «Рост и цифры»</button></div>
+   </div>
+  </div>
+  <div class="panel"><h2>Здоровье сайта<button class="q" aria-expanded="false" data-hint="h.health" aria-label="Что это">?</button></h2>
+   <div class="row"><span class="grow">Ошибки PHP за сутки</span><b>3</b><button class="btn" data-win="errors" data-hint="b.errors">Посмотреть</button></div>
+   <div class="row"><span class="grow">Версия PHP</span><b class="warn">8.2 — заплатки до 31.12.2026</b><button class="btn" data-win="php" data-hint="b.php">Что делать</button></div>
+  </div>
+ </section>
+
+ <section class="scr" id="s-mod">
+  <h1>Модерация</h1><p class="sub">Осталось <b id="left">128</b> · примерно <span id="eta">43</span> мин · медиана ожидания 22 мин<button class="q" aria-expanded="false" data-hint="h.median" aria-label="Что это">?</button></p>
+  <div class="panel">
+   <div class="modcard">
+    <div><div class="ph" id="mph">фото 1 из 4 · ← →</div>
+     <p class="mut" style="margin:8px 0 0;font-size:13px">Автор: id 48211 · 7 объявлений · отказов 1 · жалоб 0<button class="q" aria-expanded="false" data-hint="h.author" aria-label="Что это">?</button></p></div>
+    <div>
+     <div class="mut" style="font-size:13px">№ <span id="mid">5 120 377</span> · <span id="mcat">Электроника → Телефоны · Красноярск</span></div>
+     <h2 id="mtitle" style="font-size:18px;margin:6px 0">Смартфон, 128 ГБ, отличное состояние</h2>
+     <p><b id="mprice">14 500 ₽</b></p>
+     <p id="mtext">Продаю телефон, пользовался аккуратно. Пишите в <span class="mark">мессенджер на сторонний номер</span>, отвечу быстро.</p>
+     <div class="keys">
+      <button class="btn btn--ok" id="kA" data-hint="b.approve"><span class="kbd">A</span>Одобрить</button>
+      <button class="btn btn--bad" id="kR" data-hint="b.reject"><span class="kbd">R</span>Отклонить…</button>
+      <button class="btn" id="kS" data-hint="b.skip"><span class="kbd">S</span>Пропустить</button>
+      <button class="btn" id="kU" data-hint="b.undo"><span class="kbd">U</span>Отменить последнее</button>
+     </div>
+     <div class="reasons" id="reasons" role="dialog" aria-label="Причина отказа">
+      <b>Что делаем:</b> отклоняем объявление. Выберите причину (клавиша 1–5) — автор получит понятное объяснение по шаблону. Esc — закрыть без решения.
+      <div class="r">
+       <button class="btn" data-r="1" data-hint="r.1"><span class="kbd">1</span>Контакты в тексте</button>
+       <button class="btn" data-r="2" data-hint="r.2"><span class="kbd">2</span>Не та категория</button>
+       <button class="btn" data-r="3" data-hint="r.3"><span class="kbd">3</span>Фото не товара</button>
+       <button class="btn" data-r="4" data-hint="r.4"><span class="kbd">4</span>Запрещённый товар</button>
+       <button class="btn" data-r="5" data-hint="r.5"><span class="kbd">5</span>Дубль</button>
+       <button class="btn" id="rClose" data-hint="b.close">Закрыть</button>
+      </div>
+     </div>
+    </div>
+   </div>
+  </div>
+  <p class="mut" style="font-size:13px">A — одобрить · R, затем 1–5 — причина · S — пропустить · U — отменить последнее (5 мин) · ← → — фото.</p>
+ </section>
+
+ <section class="scr" id="s-automod">
+  <h1>Модерация → Автомодератор</h1><p class="sub">Строгий фильтр текста отзывов, ответов, жалоб и чата. Делается пакетом 32 «Модератор» — здесь только сводка.</p>
+  <div class="tiles">
+   <button class="tile" data-win="pkg32" data-hint="t.am.rev"><span>Отзывы задержаны</span><b>21</b></button>
+   <button class="tile" data-win="pkg32" data-hint="t.am.rep"><span>Ответы задержаны</span><b>6</b></button>
+   <button class="tile" data-win="pkg32" data-hint="t.am.compl"><span>Жалобы задержаны</span><b>3</b></button>
+   <button class="tile" data-win="pkg32" data-hint="t.am.chat"><span>Сообщения в чате</span><b>7</b></button>
+  </div>
+  <div class="panel"><button class="btn btn--main" data-win="pkg32" data-hint="b.pkg32">Открыть Автомодератор</button></div>
+ </section>
+
+ <section class="scr" id="s-ads">
+  <h1>Объявления</h1><p class="sub">Отметьте строки — затем «Действие с выбранными».</p>
+  <div class="panel">
+   <table class="tbl"><thead><tr><th data-hint="c.sel">✓</th><th data-hint="c.adid">№</th><th data-hint="c.title">Название</th><th data-hint="c.status">Статус</th><th data-hint="c.city">Город</th></tr></thead>
+   <tbody id="adsBody"></tbody></table>
+   <div class="row"><span class="grow mut" id="selInfo">Выбрано: 0</span>
+    <button class="btn" data-win="bulk" data-hint="b.bulk">Действие с выбранными</button>
+    <button class="btn" data-win="export" data-hint="b.export">Скачать в Excel</button></div>
+  </div>
+ </section>
+
+ <section class="scr" id="s-people">
+  <h1>Люди · карточка 360°</h1><p class="sub">id 48211 · с 12.03.2024 · Красноярск</p>
+  <div class="panel">
+   <div class="row"><span class="grow"><b>Пользователь 48211</b> <span class="chip">телефон подтверждён</span></span>
+    <span>Телефон: <b>+7 9•• •••-45-67</b><button class="q" aria-expanded="false" data-hint="h.mask" aria-label="Что это">?</button></span><button class="btn" data-win="reveal" data-hint="b.reveal">Показать полностью</button></div>
+   <div class="row"><span class="grow">Почта: <b>i•••@mail.ru</b></span><span class="mut">Флаги риска: нет<button class="q" aria-expanded="false" data-hint="h.risk" aria-label="Что это">?</button></span></div>
+  </div>
+  <div class="seg" id="seg360">
+   <button aria-pressed="true" data-s="ads" data-hint="s.ads">Объявления 7</button><button aria-pressed="false" data-s="pay" data-hint="s.pay">Платежи и чеки 3</button>
+   <button aria-pressed="false" data-s="coins" data-hint="s.coins">ВикКойны</button><button aria-pressed="false" data-s="complaints" data-hint="s.compl">Жалобы 0 / 1</button>
+   <button aria-pressed="false" data-s="dev" data-hint="s.dev">Устройства</button><button aria-pressed="false" data-s="log" data-hint="s.log">Журнал</button>
+  </div>
+  <div class="panel" id="seg-body"></div>
+  <div class="panel"><h2>Действия<button class="q" aria-expanded="false" data-hint="h.actions" aria-label="Что это">?</button></h2>
+   <div class="row"><button class="btn" data-win="warn" data-hint="b.warnuser">Предупредить</button>
+   <button class="btn" data-win="limit" data-hint="b.limit">Ограничить</button>
+   <button class="btn btn--bad" data-win="block" data-hint="b.block">Заблокировать</button>
+   <button class="btn" data-win="logout" data-hint="b.logout">Выйти со всех устройств</button>
+   <button class="btn" data-win="quar" data-hint="b.quar">Карантин номера</button></div>
+  </div>
+ </section>
+
+ <section class="scr" id="s-complaints">
+  <h1>Жалобы и шаблоны</h1>
+  <div class="panel"><h2>Жалобы<button class="q" aria-expanded="false" data-hint="h.compl" aria-label="Что это">?</button></h2>
+   <table class="tbl"><thead><tr><th data-hint="c.cobj">Объект</th><th data-hint="c.cgroup">Причина</th><th data-hint="c.ccount">Сколько</th><th data-hint="c.cdue">Срок</th><th data-hint="c.cact">Действие</th></tr></thead><tbody>
+   <tr><td data-l="Объект">Объявление № 5 118 004</td><td data-l="Причина">Мошенничество</td><td data-l="Сколько">5</td><td data-l="Срок" class="warn">сегодня</td><td><button class="btn" data-win="resolve" data-hint="b.resolve">Решить</button></td></tr>
+   <tr><td data-l="Объект">Отзыв № 9 211</td><td data-l="Причина">Оскорбление</td><td data-l="Сколько">1</td><td data-l="Срок">2 дня</td><td><button class="btn" data-win="resolve" data-hint="b.resolve">Решить</button></td></tr>
+   </tbody></table></div>
+  <div class="panel"><h2>Шаблоны ответов<button class="q" aria-expanded="false" data-hint="h.tpl" aria-label="Что это">?</button></h2>
+   <div class="row"><span class="grow">Контакты в тексте · модерация</span><button class="btn" data-win="tpl" data-hint="b.tpledit">Изменить</button></div>
+   <div class="row"><span class="grow">Жалоба подтверждена · жалобы</span><button class="btn" data-win="tpl" data-hint="b.tpledit">Изменить</button></div>
+   <div class="row"><button class="btn" data-win="tpl" data-hint="b.tplnew">Новый шаблон</button></div>
+  </div>
+ </section>
+
+ <section class="scr" id="s-money">
+  <h1>Деньги</h1><p class="sub">Только из кассы 26 и учёта ТЗ v7 — своих сумм админка не хранит.</p>
+  <div class="panel"><h2>Платежи<button class="q" aria-expanded="false" data-hint="h.payments" aria-label="Что это">?</button></h2>
+   <table class="tbl"><thead><tr><th data-hint="c.pid">№</th><th data-hint="c.pwhat">За что</th><th data-hint="c.psum">Сумма</th><th data-hint="c.prc">Чек</th><th data-hint="c.pact">Действие</th></tr></thead><tbody>
+   <tr><td data-l="№">77 •••12</td><td data-l="За что">VIP 7 дней</td><td data-l="Сумма">490 ₽</td><td data-l="Чек" class="bad">ошибка кассы</td><td><button class="btn" data-win="receipt" data-hint="b.receipt">Повторить чек</button></td></tr>
+   <tr><td data-l="№">77 •••09</td><td data-l="За что">Пакет поднятий</td><td data-l="Сумма">690 ₽</td><td data-l="Чек" class="ok">пробит</td><td><button class="btn" data-win="refund" data-hint="b.refund">Вернуть</button></td></tr>
+   </tbody></table></div>
+  <div class="panel"><h2>ВикКойны<button class="q" aria-expanded="false" data-hint="h.coins" aria-label="Что это">?</button></h2>
+   <div class="row"><span class="grow">На руках у людей (обязательства)</span><b>1 284 300 ВК</b></div>
+   <div class="row"><button class="btn" data-win="coins" data-hint="b.coins">Начислить / списать</button><button class="btn" data-go="acc" data-hint="b.toacc">Выписки — в «Бухгалтер»</button></div>
+  </div>
+ </section>
+
+ <section class="scr" id="s-acc">
+  <h1>Деньги → Бухгалтер</h1><p class="sub">Автоматический учёт — пакет 31 «Бухгалтер». Здесь сводка и переходы.</p>
+  <div class="tiles">
+   <button class="tile" data-win="pkg31" data-hint="t.acc.st"><span>Выписки за месяц</span><b>3 412</b><i class="mut">кошелёк, платежи, ВикКойны</i></button>
+   <button class="tile" data-win="pkg31" data-hint="t.acc.50"><span>Правило 50 %</span><b>OK</b><i class="mut">нарушений нет</i></button>
+   <button class="tile" data-win="pkg31" data-hint="t.acc.biz"><span>Частные / бизнес</span><b>91 / 9 %</b></button>
+   <button class="tile t-warn" data-win="pkg31" data-hint="t.acc.rec"><span>Сверка с банком</span><b>2</b><i class="warn">расхождения</i></button>
+   <button class="tile" data-win="pkg31" data-hint="t.acc.ads"><span>Отчёты рекламодателям</span><b>5</b><i class="mut">показы и клики</i></button>
+  </div>
+ </section>
+
+ <section class="scr" id="s-growth">
+  <h1>Рост и цифры</h1>
+  <div class="seg" id="segPer"><button aria-pressed="false" data-hint="p.1">Вчера</button><button aria-pressed="true" data-hint="p.7">7 дней</button><button aria-pressed="false" data-hint="p.30">30 дней</button></div>
+  <div class="tiles">
+   <button class="tile" data-go="people" data-hint="t.g.users"><span>Новые люди</span><b>1 418</b><i class="ok">+7 %</i></button>
+   <button class="tile" data-go="ads" data-hint="t.g.ads"><span>Новые объявления</span><b>7 260</b><i class="mut">≈ как обычно</i></button>
+   <button class="tile" data-go="ads" data-hint="t.g.liq"><span>Ликвидность</span><b>41 %</b><i class="mut">доля с контактом</i></button>
+   <button class="tile" data-go="money" data-hint="t.g.rev"><span>Выручка</span><b>121 300 ₽</b><i class="ok">+12 %</i></button>
+  </div>
+  <div class="grid2">
+   <div class="panel"><h2>Выручка по дням<button class="q" aria-expanded="false" data-hint="h.revdays" aria-label="Что это">?</button></h2><div class="bars"><div style="height:45%"></div><div style="height:60%"></div><div style="height:52%"></div><div style="height:70%"></div><div style="height:66%"></div><div style="height:90%"></div><div style="height:78%"></div></div><p class="mut" style="font-size:12.5px;margin:6px 0 0">Пн … Вс · VIP 46 % · поднятия 31 % · пакеты 23 %</p></div>
+   <div class="panel"><h2>Воронка<button class="q" aria-expanded="false" data-hint="h.funnel" aria-label="Что это">?</button></h2><div class="funnel">
+    <button style="width:100%" data-go="ads" data-hint="f.f1">Показ в выдаче · 1 240 000</button><button style="width:62%" data-go="ads" data-hint="f.f2">Открыли · 218 000</button><button style="width:40%" data-go="ads" data-hint="f.f3">Позвонили / написали · 27 100</button></div></div>
+  </div>
+  <div class="panel"><h2>Ищут, но не находят<button class="q" aria-expanded="false" data-hint="h.heat" aria-label="Что это">?</button></h2>
+   <div class="heat" id="heat"></div>
+   <div class="row" style="margin-top:8px"><span class="grow mut">Топ: «снегоход б/у», «гараж в аренду», «бытовка»</span><button class="btn" data-win="export" data-hint="b.export">Скачать в Excel</button></div>
+  </div>
+  <div class="panel"><h2>Предупреждения и отчёты<button class="q" aria-expanded="false" data-hint="h.alerts" aria-label="Что это">?</button></h2>
+   <div class="row"><span class="grow">0 платежей за 6 часов днём → почта + SMS</span><button class="sw" role="switch" aria-checked="true" data-win="alert" data-hint="b.alert" aria-label="Правило"></button></div>
+   <div class="row"><span class="grow">Очередь модерации больше 200 или старше 2 часов</span><button class="sw" role="switch" aria-checked="true" data-win="alert" data-hint="b.alert" aria-label="Правило"></button></div>
+   <div class="row"><span class="grow">Письмо по понедельникам «неделя в цифрах»</span><button class="btn" data-win="report" data-hint="b.report">Настроить</button></div>
+  </div>
+ </section>
+
+ <section class="scr" id="s-adv"><h1>Реклама</h1><p class="sub">Раздел целиком в пакете 28 (кампании, маркировка, счётчики показов и кликов). Отчёт рекламодателю — экран пакета 31.</p>
+  <div class="panel"><button class="btn btn--main" data-win="pkg28" data-hint="b.pkg28">Открыть раздел «Реклама»</button> <button class="btn" data-win="pkg31" data-hint="b.advrep">Отчёт рекламодателю</button></div></section>
+ <section class="scr" id="s-integr"><h1>Подключения</h1><p class="sub">Банки и доставка — пакет 25 (реестр интеграций, выключатели). Здесь ничего не дублируется.</p>
+  <div class="panel"><button class="btn btn--main" data-win="pkg25" data-hint="b.pkg25">Открыть «Подключения»</button></div></section>
+
+ <section class="scr" id="s-flags">
+  <h1>Функции и тарифы</h1><p class="sub">Все выключатели сайта. Каждое переключение — в журнал, откат одной кнопкой.</p>
+  <div class="seg" id="segFlags"><button aria-pressed="true" data-f="" data-hint="g.all">Все</button><button aria-pressed="false" data-f="lk" data-hint="g.lk">Личный кабинет</button><button aria-pressed="false" data-f="pay" data-hint="g.pay">Оплата и доставка</button><button aria-pressed="false" data-f="adm" data-hint="g.adm">Админка</button></div>
+  <div class="panel" id="flagList"></div>
+  <div class="panel"><h2>Журнал переключений<button class="q" aria-expanded="false" data-hint="h.flaglog" aria-label="Что это">?</button></h2><div id="flagLog"><div class="row mut">Пока пусто в этом сеансе.</div></div></div>
+ </section>
+
+ <section class="scr" id="s-excel">
+  <h1>Excel · загрузка справочника</h1><p class="sub">Сначала проверка и предпросмотр. Ничего не меняется, пока не нажмёте «Применить».</p>
+  <div class="steps"><span class="on" id="st1">1. Файл</span><span id="st2">2. Предпросмотр</span><span id="st3">3. Применено</span></div>
+  <div class="panel" id="ex1">
+   <label for="exKind" style="font-weight:var(--vs-fw-medium,460);display:block;margin-bottom:4px">Что загружаем<button class="q" type="button" aria-expanded="false" data-hint="f.exkind" aria-label="Что это">?</button></label>
+   <select id="exKind" data-hint="f.exkind"><option>Города</option><option>Метро</option><option>Категории</option><option>Поля объявлений</option></select>
+   <div class="row"><span class="grow">Шаблон: листы «Данные», «Как заполнять», «Справочник»</span><button class="btn" data-win="tplfile" data-hint="b.tplfile">Скачать шаблон</button></div>
+   <table class="tbl"><thead><tr><th data-hint="x.id">id</th><th data-hint="x.name">name</th><th data-hint="x.slug">slug</th><th data-hint="x.lat">lat</th><th data-hint="x.lon">lon</th><th data-hint="x.active">active</th></tr></thead>
+   <tbody><tr><td data-l="id">87</td><td data-l="name">Норильск</td><td data-l="slug">norilsk</td><td data-l="lat">69.35</td><td data-l="lon">88.20</td><td data-l="active">1</td></tr></tbody></table>
+   <p class="mut" style="font-size:13px">Наведите на заголовок столбца (или включите «? Подсказки») — увидите, что в него писать.</p>
+   <div class="row"><span class="grow mut">Только .xlsx или .csv · до 5 МБ · формулы не выполняются</span><button class="btn btn--main" id="exCheck" data-hint="b.excheck">Загрузить и проверить</button></div>
+  </div>
+  <div class="panel hide" id="ex2">
+   <div class="tiles"><button class="tile t-ok" data-hint="t.x.new" data-win="xnew"><span>Создастся</span><b>12</b></button><button class="tile" data-hint="t.x.chg" data-win="xchg"><span>Изменится</span><b>2</b></button><button class="tile t-bad" data-hint="t.x.err" data-win="errfile"><span>Ошибки</span><b>2</b></button></div>
+   <h2>Изменится</h2>
+   <div class="row diff"><span class="grow">id 311 · Дудинка · slug</span><span class="was">dudinka-1</span>→<span class="now">dudinka</span></div>
+   <div class="row diff"><span class="grow">id 87 · Норильск · active</span><span class="was">0</span>→<span class="now">1</span></div>
+   <h2 style="margin-top:12px">Ошибки</h2>
+   <div class="row"><span class="grow">Строка 17, lat: «69,3 с.ш.» — нужно число с точкой, например 69.35</span></div>
+   <div class="row"><span class="grow">Строка 23, name: начинается с «=» — формулы не принимаются</span></div>
+   <div class="row"><button class="btn" data-win="errfile" data-hint="b.errfile">Скачать файл ошибок</button><button class="btn" id="exBack" data-hint="b.exback">Другой файл</button><button class="btn btn--main" data-win="exapply" data-hint="b.exapply">Применить 14 строк</button></div>
+  </div>
+  <div class="panel hide" id="ex3">
+   <p><b class="ok">Готово.</b> Создано 12, изменено 2, строки с ошибками пропущены. Загрузка № 41 в журнале.</p>
+   <div class="row"><span class="grow mut">Откатить можно 30 дней.</span><button class="btn btn--bad" data-win="exundo" data-hint="b.exundo">Откатить эту загрузку</button></div>
+  </div>
+ </section>
+
+ <section class="scr" id="s-law">
+  <h1>Закон</h1>
+  <div class="panel"><h2>Запросы о данных<button class="q" aria-expanded="false" data-hint="h.lawreq" aria-label="Что это">?</button></h2>
+   <table class="tbl"><thead><tr><th data-hint="c.lkind">Вид</th><th data-hint="c.lgot">Получен</th><th data-hint="c.ldue">Срок</th><th data-hint="c.lact">Действие</th></tr></thead><tbody>
+   <tr><td data-l="Вид">Доступ к данным</td><td data-l="Получен">09.10</td><td data-l="Срок" class="warn">23.10 (3 р. д.)</td><td><button class="btn" data-win="answer" data-hint="b.answer">Ответить</button> <button class="btn" data-win="extend" data-hint="b.extend">Продлить</button></td></tr>
+   <tr><td data-l="Вид">Отзыв согласия</td><td data-l="Получен">14.10</td><td data-l="Срок">13.11 (30 дн.)</td><td><button class="btn" data-win="answer" data-hint="b.answer">Ответить</button></td></tr>
+   </tbody></table>
+   <div class="row"><button class="btn" data-win="newreq" data-hint="b.newreq">Новый запрос</button><button class="btn btn--bad" data-win="incident" data-hint="b.incident">Зарегистрировать инцидент</button><button class="btn" data-win="takedown" data-hint="b.takedown">Требование удаления</button></div>
+  </div>
+  <div class="panel"><h2>Проверки юриста<button class="q" aria-expanded="false" data-hint="h.lawchk" aria-label="Что это">?</button></h2>
+   <div class="row"><span class="grow">Правила сменены для оплаты товаров</span><span class="bad">нет</span></div>
+   <div class="row"><span class="grow">289-ФЗ (платформы) проверен юристом</span><span class="bad">нет</span></div>
+  </div>
+ </section>
+
+ <section class="scr" id="s-rel">
+  <h1>Надёжность</h1>
+  <div class="panel"><h2>Расписание<button class="q" aria-expanded="false" data-hint="h.cron" aria-label="Что это">?</button></h2>
+   <div class="row"><span class="grow">Каждый день в 03:00 — снять просроченные объявления. <span class="bad">Сегодня: сбой</span></span><button class="btn" data-win="cronrun" data-hint="b.cronrun">Запустить сейчас</button><button class="btn" data-win="cronpause" data-hint="b.cronpause">Пауза</button></div>
+   <div class="row"><span class="grow">Каждую ночь в 02:00 — сводка цифр. <span class="ok">OK</span></span><button class="btn" data-win="cronrun" data-hint="b.cronrun">Запустить сейчас</button></div>
+  </div>
+  <div class="panel"><h2>Журнал и копии<button class="q" aria-expanded="false" data-hint="h.audit" aria-label="Что это">?</button></h2>
+   <div class="row"><span class="grow">Записей: 18 204 · последняя 10:02</span><button class="btn" data-win="auditcheck" data-hint="b.auditcheck">Проверить журнал</button></div>
+   <div class="row"><span class="grow">Копия: сегодня 02:10 · 1,8 ГБ · проверена восстановлением 01.10</span><button class="btn" data-win="backup" data-hint="b.backup">Скачать копию</button></div>
+   <div class="row"><span class="grow">Ваши сеансы: 2</span><button class="btn" data-win="mylogout" data-hint="b.mylogout">Выйти со всех устройств</button></div>
+  </div>
+ </section>
+
+ <section class="scr" id="s-staff">
+  <h1>Помощники и роли</h1><p class="sub">Владелец, Бухгалтер, Модератор, Поддержка — каждому только своё.</p>
+  <div class="panel">
+   <table class="tbl"><thead><tr><th data-hint="c.srole">Роль</th><th data-hint="c.ssees">Что видит</th><th data-hint="c.sno">Чего нет</th></tr></thead><tbody>
+   <tr><td data-l="Роль">Владелец</td><td data-l="Что видит">Всё</td><td data-l="Чего нет">—</td></tr>
+   <tr><td data-l="Роль">Бухгалтер</td><td data-l="Что видит">Деньги, Бухгалтер, цифры</td><td data-l="Чего нет">Телефоны целиком, модерация, выключатели</td></tr>
+   <tr><td data-l="Роль">Модератор</td><td data-l="Что видит">Модерация, Автомодератор, объявления, жалобы</td><td data-l="Чего нет">Деньги, закон, выключатели</td></tr>
+   <tr><td data-l="Роль">Поддержка</td><td data-l="Что видит">Обращения, карточки людей в маске, жалобы</td><td data-l="Чего нет">Деньги, выгрузки</td></tr>
+   </tbody></table>
+   <div class="row"><span class="grow">Модератор m•••@mail.ru · 2FA включена</span><button class="btn" data-win="staffoff" data-hint="b.staffoff">Отключить</button></div>
+   <div class="row"><button class="btn btn--main" data-win="staffadd" data-hint="b.staffadd">Добавить помощника</button></div>
+  </div>
+ </section>
+
+ <section class="scr" id="s-seo">
+  <h1>Контент и SEO</h1>
+  <div class="panel"><h2>Страницы с версиями<button class="q" aria-expanded="false" data-hint="h.versions" aria-label="Что это">?</button></h2>
+   <div class="row"><span class="grow">Правила сайта · версия 4 от 16.10</span><button class="btn" data-win="compare" data-hint="b.compare">Сравнить версии</button><button class="btn" data-win="ruleedit" data-hint="b.ruleedit">Точечная правка</button></div>
+   <div class="row"><span class="grow">Редиректы: 14 · Карта сайта: сегодня 04:00</span><button class="btn" data-win="redirect" data-hint="b.redirect">Добавить редирект</button></div>
+  </div>
+ </section>
+
+ <section class="scr" id="s-vip">
+  <h1>Люди → VIP-клиенты</h1><p class="sub">Вы вносите номер телефона — человек получает значок VIP, как только зарегистрируется и подтвердит номер. Делается пакетом 34.</p>
+  <div class="panel">
+   <table class="tbl"><thead><tr><th data-hint="c.vphone">Телефон</th><th data-hint="c.vstate">Состояние</th><th data-hint="c.vnote">Заметка</th><th data-hint="c.vact">Действие</th></tr></thead><tbody>
+   <tr><td data-l="Телефон">+7 913 •••-11-02</td><td data-l="Состояние" class="ok">значок выдан</td><td data-l="Заметка">Постоянный партнёр</td><td><button class="btn" data-win="vipoff" data-hint="b.vipoff">Снять VIP</button></td></tr>
+   <tr><td data-l="Телефон">+7 902 •••-45-90</td><td data-l="Состояние" class="warn">ждёт регистрации</td><td data-l="Заметка">Автосалон</td><td><button class="btn" data-win="vipoff" data-hint="b.vipoff">Убрать из списка</button></td></tr>
+   </tbody></table>
+   <div class="row"><button class="btn btn--main" data-win="vipadd" data-hint="b.vipadd">Добавить номер</button><button class="btn" data-win="pkg34" data-hint="b.pkg34">Открыть раздел пакета 34</button></div>
+  </div>
+ </section>
+
+ <section class="scr" id="s-archive">
+  <h1>Надёжность → Архив переписки</h1><p class="sub">Защищённый архив сообщений пользователей. Вход — только по коду, присланному на почту владельца. Делается пакетом 33.</p>
+  <div class="panel">
+   <div class="row"><span class="grow">Доступ закрыт. Каждое открытие пишется в журнал с причиной.<button class="q" aria-expanded="false" data-hint="h.archive" aria-label="Что это">?</button></span><button class="btn btn--main" data-win="archcode" data-hint="b.archcode">Получить код на почту</button></div>
+   <div class="row"><span class="grow mut">Хранение: факты переписки — 3 года, содержание — до 6 месяцев (если юрист подтвердит статус ОРИ).</span><button class="btn" data-win="pkg33" data-hint="b.pkg33">Открыть раздел пакета 33</button></div>
+  </div>
+ </section>
+
+ <section class="scr" id="s-adplaces">
+  <h1>Реклама → Рекламные места</h1><p class="sub">Витрина для заказчика: какие места на сайте можно купить, размеры, цены, свободные даты. Пакеты 28 и 35.</p>
+  <div class="tiles">
+   <button class="tile" data-win="pkg35" data-hint="t.ap.home"><span>Главная, верх</span><b>свободно</b><i class="mut">с 01.11</i></button>
+   <button class="tile" data-win="pkg35" data-hint="t.ap.cat"><span>В категории</span><b>3 из 8</b><i class="mut">занято</i></button>
+   <button class="tile" data-win="pkg35" data-hint="t.ap.list"><span>В выдаче</span><b>свободно</b></button>
+  </div>
+  <div class="panel"><button class="btn btn--main" data-win="pkg35" data-hint="b.pkg35">Открыть витрину</button> <button class="btn" data-win="showcase" data-hint="b.showcase">Ссылка для заказчика</button></div>
+ </section>
+
+ <section class="scr" id="s-more">
+  <h1>Ещё — прежние разделы</h1><p class="sub">Остаются как есть, ничего не удаляется.</p>
+  <div class="panel">
+   <div class="row"><span class="grow">Страницы, категории, поля объявлений, локация, отзывы, переписка, настройки, изображения, SMS</span><button class="btn" data-win="old" data-hint="b.old">Открыть прежний вид</button></div>
+  </div>
+ </section>
+</main>
+</div>
+
+<div class="win-bg" id="winBg"><div class="win" role="dialog" aria-modal="true" aria-labelledby="winT" id="win"></div></div>
+<div class="tipbox" id="tip" role="tooltip"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+(function(){
+'use strict';
+var $=function(s,r){return (r||document).querySelector(s)}, $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+var tt;function toast(t){var e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(function(){e.classList.remove('on')},2600)}
+function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+var auditNo=18204;
+
+/* ПОДСКАЗКИ: ключ -> [заголовок, что это и зачем, пример] */
+var H={
+'m.today':['Сегодня','Пульт: что горит прямо сейчас. Каждая плитка ведёт в нужный список.','открывайте первым делом утром'],
+'m.mod':['Модерация','Проверка новых объявлений перед публикацией. Число справа — сколько ждут.',''],
+'m.automod':['Автомодератор','Строгий фильтр текста отзывов, ответов, жалоб и чата. Делается пакетом 32.',''],
+'m.ads':['Объявления','Все объявления: фильтры, действия над многими сразу, выгрузка в Excel.',''],
+'m.people':['Люди','Карточка человека: всё о нём на одном экране.',''],
+'m.complaints':['Жалобы и шаблоны','Жалобы людей в одной очереди и готовые тексты ответов.',''],
+'m.money':['Деньги','Платежи, чеки, возвраты, ВикКойны — из кассы 26.',''],
+'m.acc':['Бухгалтер','Автоматический учёт: выписки по людям, правило 50 % ВикКойнов, сверка, отчёты рекламодателям. Пакет 31.',''],
+'m.growth':['Рост и цифры','Растём ли мы, где деньги, что ищут и не находят.',''],
+'m.adv':['Реклама','Кампании, маркировка, показы и клики — пакет 28.',''],
+'m.flags':['Функции и тарифы','Все выключатели сайта и цены: включить, посмотреть как пользователь, откатить.',''],
+'m.integr':['Подключения','Банки и службы доставки — пакет 25.',''],
+'m.excel':['Excel','Шаблоны, загрузка с предпросмотром и откатом, выгрузки.',''],
+'m.law':['Закон','Согласия, запросы людей о данных, утечки, требования удалить запрещённое.',''],
+'m.rel':['Надёжность','Журнал действий, расписание задач, копии, ваши сеансы.',''],
+'m.staff':['Помощники и роли','Кого вы пустили в админку и что им можно.','модератор не видит денег'],
+'m.seo':['Контент и SEO','Страницы и правила с версиями, редиректы, карта сайта.',''],
+'m.more':['Ещё','Прежние разделы админки — без изменений.',''],
+'b.burger':['Меню','Открывает список разделов.',''],
+'f.search':['Поиск по всему','Введите, что знаете, и нажмите Enter — найдём объявление, человека или платёж. Телефон — в любом виде.','5120377, 8 913 123-45-67'],
+'b.helpmode':['Режим подсказок','Включите — касание любой кнопки или поля покажет подсказку вместо действия. Удобно на телефоне.',''],
+'b.theme':['Тема','Тёмная или светлая — как удобнее глазам.',''],
+'b.attn1':['Срочные запросы','По закону ответить нужно за 10 рабочих дней. Откроет список запросов.',''],
+'b.attn2':['Сбой задачи','Ночная задача не сработала. Откроет расписание — там «Запустить сейчас».',''],
+'t.mod':['На модерации','Сколько объявлений ждут проверки. Цвет — по сроку ожидания.',''],
+'t.compl':['Жалобы','Новые жалобы людей. «5 на одно» — повод проверить первым.',''],
+'t.support':['Обращения','Вопросы людей в поддержку. Полный раздел — волна 2.',''],
+'t.receipts':['Чеки не пробиты','Платёж прошёл, а чека нет. Закон требует чек — нажмите «Повторить».',''],
+'t.refunds':['Возвраты','Просьбы вернуть деньги. Срок решения — 10 дней.',''],
+'t.cron':['Задачи по расписанию','Что сайт делает сам по ночам. «Сбой» — задача не выполнилась.',''],
+'t.backup':['Резервная копия','Когда сделана последняя копия. Настройка — только с вашего «да» (хостинг).',''],
+'t.automod':['Задержано фильтром','Тексты, которые Автомодератор не пропустил.',''],
+'h.moneyday':['Деньги за день','Оплачено сегодня деньгами и ВикКойнами, сколько вернули.',''],
+'h.peopleday':['Люди и объявления','Новые за сегодня и сравнение с обычным днём недели.',''],
+'h.health':['Здоровье сайта','Ошибки программы и версия PHP. Если растут — сообщить Виктору.',''],
+'b.openmoney':['Открыть «Деньги»','Переход в раздел платежей.',''],'b.opengrowth':['Открыть «Рост и цифры»','Переход к подробным цифрам.',''],
+'b.errors':['Посмотреть ошибки','Последние ошибки простыми словами.',''],'b.php':['Что делать с PHP','Объясним, что это и почему надо обновить.',''],
+'h.median':['Медиана ожидания','Половина объявлений проверена быстрее этого времени.','22 мин — хорошо, больше часа — люди уходят'],
+'h.author':['Об авторе','Сколько у него объявлений, отказов и жалоб — помогает решить быстрее.',''],
+'b.approve':['Одобрить (A)','Объявление сразу появится на сайте. Отменить — U в течение 5 минут.',''],
+'b.reject':['Отклонить (R)','Откроется выбор причины. Автор получит понятное объяснение.',''],
+'b.skip':['Пропустить (S)','Карточка уйдёт в конец очереди.',''],
+'b.undo':['Отменить последнее (U)','Вернёт ваше прошлое решение, если прошло меньше 5 минут.',''],
+'r.1':['Контакты в тексте','Телефон или мессенджер в описании вместо кнопки «Показать телефон».',''],
+'r.2':['Не та категория','Объявление подано не в свой раздел.','шины в «Телефонах»'],
+'r.3':['Фото не товара','Картинка из интернета, логотип или не то.',''],
+'r.4':['Запрещённый товар','То, что нельзя продавать по закону или правилам.',''],
+'r.5':['Дубль','Такое же объявление этого автора уже есть.',''],
+'b.close':['Закрыть','Закрыть без изменений.',''],
+'t.am.rev':['Отзывы задержаны','Отзывы с грубостью, контактами, ссылками — ждут решения в Автомодераторе.',''],
+'t.am.rep':['Ответы задержаны','Ответы продавцов на отзывы, не прошедшие фильтр.',''],
+'t.am.compl':['Жалобы задержаны','Тексты жалоб с оскорблениями или спамом.',''],
+'t.am.chat':['Сообщения в чате','Подозрительные сообщения (мошенничество, ссылки).',''],
+'b.pkg32':['Открыть Автомодератор','Переход на экран пакета 32.',''],
+'c.sel':['Выбор','Отметьте строки, чтобы сделать с ними одно действие.',''],
+'c.adid':['№','Номер объявления на сайте.','5 120 377'],'c.title':['Название','Как видят люди.',''],
+'c.status':['Статус','Активно / на модерации / отклонено / истекло.',''],'c.city':['Город','Где размещено.',''],
+'b.bulk':['Действие с выбранными','Одобрить, отклонить, снять, продлить сразу много. Сначала покажем, что изменится.',''],
+'b.export':['Скачать в Excel','Таблица с текущими фильтрами. Телефоны и почты — в маске.',''],
+'h.mask':['Маска','Телефон скрыт частично — так закон о персональных данных бережёт людей.','полностью — кнопка «Показать полностью»'],
+'h.risk':['Флаги риска','Признаки мошенничества: много жалоб, частая смена номера, одинаковые объявления.',''],
+'b.reveal':['Показать полностью','Телефон и почта целиком на 60 секунд. Нужны причина и код 2FA.',''],
+'s.ads':['Объявления','Все объявления человека.',''],'s.pay':['Платежи и чеки','Что покупал, есть ли чеки.',''],
+'s.coins':['ВикКойны','Начисления и списания из общего учёта.',''],'s.compl':['Жалобы','На него / от него.',''],
+'s.dev':['Устройства','Где входил. IP скрыт частично.',''],'s.log':['Журнал','Что админы делали с этим человеком.',''],
+'h.actions':['Действия','Каждое действие спросит причину и попадёт в журнал.',''],
+'b.warnuser':['Предупредить','Вежливое письмо по шаблону.',''],
+'b.limit':['Ограничить','Временно запретит подачу или сообщения на N дней.',''],
+'b.block':['Заблокировать','Закроет вход. Нужны причина и код 2FA.',''],
+'b.logout':['Выйти со всех устройств','Завершит все сеансы человека — например, если аккаунт взломан.',''],
+'b.quar':['Карантин номера','Номер нельзя будет привязать к новому аккаунту — пакет 13.',''],
+'h.compl':['Жалобы','Из окна «Пожаловаться». Сгруппированы по объекту.',''],
+'c.cobj':['Объект','На что пожаловались.',''],'c.cgroup':['Причина','Что выбрал человек.',''],
+'c.ccount':['Сколько','Сколько жалоб на этот объект.',''],'c.cdue':['Срок','Когда нужно ответить.',''],'c.cact':['Действие','Решить жалобу.',''],
+'b.resolve':['Решить','Выберите итог и ответ по шаблону.',''],
+'h.tpl':['Шаблоны ответов','Готовые тексты, чтобы отвечать одинаково вежливо в один клик.','{имя}, {объявление}, {причина} подставятся сами'],
+'b.tpledit':['Изменить шаблон','Откроет текст шаблона.',''],'b.tplnew':['Новый шаблон','Создать свой текст ответа.',''],
+'h.payments':['Платежи','Берутся из кассы 26. Своих сумм админка не хранит.',''],
+'c.pid':['№ платежа','Номер в кассе, скрыт частично.',''],'c.pwhat':['За что','Какая услуга.',''],'c.psum':['Сумма','Сколько заплатил.',''],
+'c.prc':['Чек','Пробит / ждёт / ошибка кассы. При ошибке — «Повторить».',''],'c.pact':['Действие','Повторить чек или вернуть деньги.',''],
+'b.receipt':['Повторить чек','Повторно отправит чек в кассу.',''],'b.refund':['Вернуть','Возврат на карту с чеком возврата.',''],
+'h.coins':['ВикКойны','Только из общего учёта ТЗ v7. «На руках» — сколько люди ещё могут потратить.',''],
+'b.coins':['Начислить / списать','Ручная правка с причиной. Свыше 1 000 — ваш код 2FA.',''],
+'b.toacc':['Выписки','Подробные выписки — в разделе «Бухгалтер».',''],
+'t.acc.st':['Выписки','Выписка по каждому человеку: кошелёк, платежи, ВикКойны. Пакет 31.',''],
+'t.acc.50':['Правило 50 %','Проверка, что ВикКойнами оплачено не больше разрешённой доли. Пакет 31.',''],
+'t.acc.biz':['Частные / бизнес','Кто платит как частное лицо, а кто как бизнес — для бухгалтерии.',''],
+'t.acc.rec':['Сверка с банком','Расхождения между нашими платежами и банком.',''],
+'t.acc.ads':['Отчёты рекламодателям','Показы и клики кампаний — готовый отчёт.',''],
+'p.1':['Вчера','Цифры за вчерашний день.',''],'p.7':['7 дней','Последняя неделя.',''],'p.30':['30 дней','Последний месяц.',''],
+'t.g.users':['Новые люди','Зарегистрировались за период. Процент — к прошлому периоду.',''],
+'t.g.ads':['Новые объявления','Подано за период.',''],
+'t.g.liq':['Ликвидность','Доля объявлений, по которым хоть раз позвонили или написали.','41 % — 41 из 100'],
+'t.g.rev':['Выручка','Оплата услуг деньгами за период.',''],
+'h.revdays':['Выручка по дням','Сколько оплатили каждый день.',''],
+'h.funnel':['Воронка','Сколько увидели объявления, открыли и связались с продавцом.',''],
+'f.f1':['Показ в выдаче','Сколько раз объявления показали в списках.',''],'f.f2':['Открыли','Сколько раз открыли карточку.',''],
+'f.f3':['Связались','Позвонили или написали продавцу.',''],
+'h.heat':['Ищут, но не находят','Чем краснее клетка — тем чаще ищут и не находят. Сюда звать продавцов.',''],
+'heat':['Клетка','Сколько раз искали в этом городе и разделе и не нашли. Нажмите — выгрузим запросы.',''],
+'h.alerts':['Предупреждения','Письмо или SMS, когда что-то идёт не так.',''],
+'b.alert':['Правило','Изменить порог и куда слать.','200 — письмо, если в очереди больше 200'],
+'b.report':['Отчёт на почту','Письмо с Excel каждую неделю, без персональных данных.',''],
+'b.pkg28':['Реклама','Переход на экран пакета 28.',''],'b.advrep':['Отчёт рекламодателю','Показы и клики — экран пакета 31.',''],
+'b.pkg25':['Подключения','Переход на экран пакета 25.',''],
+'g.all':['Все','Все выключатели.',''],'g.lk':['Личный кабинет','Функции кабинета пользователя.',''],
+'g.pay':['Оплата и доставка','Деньги и доставка — есть зависимости.',''],'g.adm':['Админка','Новые разделы админки.',''],
+'h.flaglog':['Журнал переключений','Кто и когда переключил. «Откатить» вернёт как было.',''],
+'b.preview':['Как пользователь','Откроет сайт под тестовым аккаунтом с этой функцией.',''],
+'b.flag':['Выключатель','Включить или выключить функцию. Спросим, для кого.',''],
+'b.rollback':['Откатить','Вернёт прежнее положение выключателя.',''],
+'f.exkind':['Что загружаем','Выберите справочник — от него зависит шаблон и проверка.','Города'],
+'b.tplfile':['Скачать шаблон','Файл Excel с нужными столбцами и подсказками внутри.',''],
+'x.id':['id','Номер записи на сайте. Пусто — новая запись.','87'],'x.name':['name','Название, как увидят люди.','Норильск'],
+'x.slug':['slug','Часть адреса страницы латиницей, без пробелов.','norilsk'],
+'x.lat':['lat','Широта числом с точкой.','69.35'],'x.lon':['lon','Долгота числом с точкой.','88.20'],
+'x.active':['active','1 — показывать, 0 — скрыть (не удаляется).','1'],
+'b.excheck':['Загрузить и проверить','Проверим каждую строку и покажем, что изменится. Пока ничего не меняется.',''],
+'t.x.new':['Создастся','Новые записи из файла.',''],'t.x.chg':['Изменится','Записи, где что-то поменяется: было → стало.',''],
+'t.x.err':['Ошибки','Строки, которые не загрузятся. Причина указана.',''],
+'b.errfile':['Файл ошибок','Ваши строки + столбец «Что исправить».',''],'b.exback':['Другой файл','Вернуться и загрузить другой файл.',''],
+'b.exapply':['Применить','Запишет данные на сайт. Снимок «до» хранится 30 дней.',''],
+'b.exundo':['Откатить','Вернёт данные к состоянию до загрузки.',''],
+'h.lawreq':['Запросы о данных','Человек просит показать, исправить или удалить свои данные. Срок — 10 рабочих дней.',''],
+'c.lkind':['Вид','Что просит человек.',''],'c.lgot':['Получен','Дата получения — от неё считается срок.',''],
+'c.ldue':['Срок','До какой даты ответить. Жёлтый — осталось 3 дня.',''],'c.lact':['Действие','Ответить или продлить.',''],
+'b.answer':['Ответить','Шаблон ответа + отметка «выполнено».',''],'b.extend':['Продлить','+5 рабочих дней, только с письмом-объяснением.',''],
+'b.newreq':['Новый запрос','Записать запрос, пришедший письмом.',''],
+'b.incident':['Инцидент','Утечка или взлом. Таймеры 24 и 72 часа для Роскомнадзора.',''],
+'b.takedown':['Требование удаления','Письмо РКН/прокуратуры: снять запрещённое.',''],
+'h.lawchk':['Проверки юриста','Пока не отмечены — оплата товаров не включится.',''],
+'h.cron':['Расписание','Что сайт делает сам и когда. Настройки хостинга не трогаем без вас.',''],
+'b.cronrun':['Запустить сейчас','Выполнит задачу немедленно.',''],'b.cronpause':['Пауза','Задача не будет запускаться, пока не включите.',''],
+'h.audit':['Журнал','Все действия админов. Записи нельзя стереть.',''],
+'b.auditcheck':['Проверить журнал','Убедиться, что записи никто не подменил.',''],
+'b.backup':['Скачать копию','Только владельцу, с кодом 2FA.',''],'b.mylogout':['Выйти со всех устройств','Закроет ваши другие сеансы.',''],
+'c.srole':['Роль','Набор прав.',''],'c.ssees':['Что видит','Разделы, доступные роли.',''],'c.sno':['Чего нет','Что роли закрыто.',''],
+'b.staffoff':['Отключить','Помощник больше не войдёт, сеансы закроются.',''],
+'b.staffadd':['Добавить помощника','Логин, почта, роль — подтвердите своим кодом 2FA.',''],
+'h.versions':['Версии','Каждая правка хранит старую версию с датой.',''],
+'b.compare':['Сравнить версии','Покажет, что изменилось.',''],'b.ruleedit':['Точечная правка','«Было → стало» в одном пункте, не весь текст.',''],
+'b.redirect':['Редирект','Старый адрес будет вести на новый.','/old-cars/ → /avto/'],
+'b.old':['Прежний вид','Старая админка — всегда доступна.',''],
+'w.reason':['Причина','Зачем вы это делаете. Попадёт в журнал. Не короче 10 знаков.','Телефон в тексте объявления'],
+'w.code':['Код 2FA','6 цифр из приложения на вашем телефоне.','482913'],
+'w.amount':['Сумма','Только цифры.','490'],'w.days':['Срок, дней','На сколько дней.','7'],
+'w.tpl':['Шаблон','Готовый текст. Можно поправить перед отправкой.',''],
+'w.aud':['Кому видно','Все / тестовые / часть людей в %.','10 % — каждый десятый'],
+'w.th':['Порог','Число, при котором придёт предупреждение.','200'],
+'w.mail':['Почта','Куда прислать.','kalmar1974@mail.ru'],'w.day':['День и время','Когда присылать.','Пн 08:00'],
+'w.user':['Номер','id человека или № объявления.','48211'],
+'w.notice':['Уведомление','Почему ответ задержится — закон требует причину.','Собираем сведения из архива, ответим до 05.11'],
+'w.what':['Что случилось','Коротко: что утекло и как узнали.','Утечка выгрузки платежей'],
+'w.people':['Сколько людей','Примерно, сколько затронуто.','120'],
+'w.login':['Логин','Имя для входа помощника.','moder1'],'w.role':['Роль','Модератор / Бухгалтер / Поддержка.','Модератор'],
+'w.name':['Название','Как называется шаблон.','Контакты в тексте'],
+'w.text':['Текст','Можно вставлять {имя}, {объявление}, {причина}.','Здравствуйте, {имя}!'],
+'w.doc':['Номер требования','Номер и дата документа.','№ 123 от 15.10'],
+'w.from':['Откуда','Старый адрес.','/old-cars/'],'w.to':['Куда','Новый адрес.','/avto/'],
+'w.act':['Действие','Что сделать.','Продлить'],'w.status':['Итог','Чем закончилась проверка.','Подтверждена'],
+'w.kind':['Вид','Что просит человек.','Доступ к данным'],'w.cols':['Столбцы','Что попадёт в файл.',''],
+'m.vip':['VIP-клиенты','Список номеров, которым вы даёте значок VIP. Значок появится, когда человек зарегистрируется и подтвердит номер. Пакет 34.',''],
+'m.archive':['Архив переписки','Защищённый архив сообщений. Открывается только по коду с вашей почты. Пакет 33.',''],
+'m.adplaces':['Рекламные места','Витрина для заказчика: места, размеры, цены, свободные даты. Пакеты 28 и 35.',''],
+'c.vphone':['Телефон','Номер, которому положен VIP. Скрыт частично.',''],'c.vstate':['Состояние','«Ждёт регистрации» — человек ещё не подтвердил номер; «значок выдан» — VIP уже виден.',''],
+'c.vnote':['Заметка','Для вас: кто это и почему VIP. Человек её не видит.','Постоянный партнёр'],'c.vact':['Действие','Снять VIP или убрать номер.',''],
+'b.vipadd':['Добавить номер','Внести номер в VIP-список. Значок выдастся автоматически после регистрации.',''],
+'b.vipoff':['Снять VIP','Значок пропадёт, человек останется обычным пользователем.',''],
+'b.pkg34':['Пакет 34','Полный раздел VIP-клиентов.',''],
+'h.archive':['Архив переписки','Нужен, если пришёл законный запрос или спор. Читать без причины нельзя.',''],
+'b.archcode':['Получить код','Пришлём одноразовый код на почту владельца. Действует 10 минут.',''],
+'b.pkg33':['Пакет 33','Полный раздел архива.',''],
+'t.ap.home':['Главная, верх','Самое заметное место. Нажмите — размеры, цена, даты.',''],
+'t.ap.cat':['В категории','Места на страницах категорий.',''],'t.ap.list':['В выдаче','Места среди объявлений в списках.',''],
+'b.pkg35':['Открыть витрину','Экран пакетов 28/35.',''],'b.showcase':['Ссылка для заказчика','Ссылка на витрину, которую можно отправить рекламодателю.',''],
+'w.phone':['Телефон','Номер в любом виде.','+7 913 123-45-67'],'w.archcode':['Код из письма','6 цифр из письма на вашу почту.','583120'],
+'w.ok':['Подтвердить','Выполнит действие. Запись в журнал.',''],'w.cancel':['Отмена','Закрыть без изменений.',''],
+'w.close':['Закрыть','Закрыть окно.',''],'w.revert':['Отменить','Вернуть как было.','']
+};
+
+/* ОКНА */
+var F={reason:['Причина','text','','w.reason'],code:['Код 2FA','text','','w.code']};
+var W={
+support:{t:'Обращения',what:'Раздел поддержки появится в волне 2. Сейчас обращения приходят на почту.',info:1},
+errors:{t:'Ошибки за сутки',what:'3 ошибки: «не найден файл фото» (2), «таймаут кассы» (1). Подробности — у Виктора в логе.',info:1},
+php:{t:'Версия PHP',what:'PHP — язык, на котором работает сайт. 8.2 получает заплатки безопасности до 31.12.2026. Переход на 8.4 — сначала на копии сайта и только после вашего «да» (это хостинг).',info:1},
+pkg32:{t:'Автомодератор',what:'Здесь откроется экран пакета 32 «Модератор» (фильтр текста отзывов, ответов, жалоб, чата). Пока пакет не установлен — это окно.',info:1},
+pkg31:{t:'Бухгалтер',what:'Здесь откроется экран пакета 31 «Бухгалтер»: выписки, правило 50 %, частные/бизнес, сверка, отчёты рекламодателям. Пока пакет не установлен — это окно.',info:1},
+pkg28:{t:'Реклама',what:'Здесь откроется раздел пакета 28.',info:1},pkg25:{t:'Подключения',what:'Здесь откроется раздел пакета 25.',info:1},
+bulk:{t:'Действие с выбранными',what:'Сделаем одно действие со всеми отмеченными объявлениями.',f:[['Действие','select',['Одобрить','Отклонить','Снять','Продлить на 30 дней'],'w.act'],F.reason],ok:'Выполнить',res:'Готово: сделано по всем выбранным, ошибок 0. Отменить можно 24 часа.',undo:1,needSel:1},
+export:{t:'Скачать в Excel',what:'Соберём файл с текущими фильтрами. Телефоны и почты — в маске.',f:[['Столбцы','select',['Основные','Все без персональных данных'],'w.cols']],ok:'Собрать файл',res:'Файл готов. Ссылка работает 15 минут и один раз.'},
+reveal:{t:'Показать полностью',what:'Покажем телефон и почту целиком на 60 секунд. Только владелец. Запись в журнал.',f:[F.reason,F.code],ok:'Показать',res:'Значение показано на 60 секунд (в макете не выводится).'},
+warn:{t:'Предупредить',what:'Отправим человеку вежливое письмо по шаблону.',f:[['Шаблон','select',['Контакты в тексте','Не та категория','Грубость в отзывах'],'w.tpl'],['Текст','textarea','Здравствуйте! В объявлении № 5 120 377 указан телефон в тексте. Уберите его, пожалуйста — для звонков есть кнопка.','w.text']],ok:'Отправить',res:'Письмо отправлено.'},
+limit:{t:'Ограничить',what:'Временно запретим действие. По окончании срока снимется само.',f:[['Что ограничить','select',['Подачу объявлений','Сообщения'],'w.act'],['Срок, дней','number','7','w.days'],F.reason],ok:'Ограничить',res:'Ограничение действует до 23.10.',undo:1},
+block:{t:'Заблокировать',what:'Человек не сможет войти. Объявления можно снять сразу.',f:[['Снять объявления','select',['Да','Нет'],'w.act'],F.reason,F.code],ok:'Заблокировать',res:'Заблокирован. Объявления сняты (не удалены).',undo:1},
+logout:{t:'Выйти со всех устройств',what:'Завершим 2 сеанса человека. Ему придётся войти заново.',ok:'Завершить',res:'Сеансы завершены.'},
+quar:{t:'Карантин номера',what:'Номер нельзя будет привязать к другому аккаунту. Делается в разделе пакета 13 «Профиль».',info:1},
+resolve:{t:'Решить жалобу',what:'Выберите итог и ответ. Человек получит ответ по шаблону.',f:[['Итог','select',['Подтверждена — снять объект','Отклонена','Нужна проверка'],'w.status'],['Ответ','select',['Жалоба подтверждена','Нарушений не нашли'],'w.tpl']],ok:'Сохранить и ответить',res:'Жалоба решена, ответ отправлен.'},
+tpl:{t:'Шаблон ответа',what:'Текст, который подставится в один клик. {имя}, {объявление}, {причина} заменятся сами.',f:[['Название','text','Контакты в тексте','w.name'],['Вид','select',['модерация','жалобы','поддержка','предупреждение'],'w.tpl'],['Текст','textarea','Здравствуйте, {имя}! Объявление {объявление} отклонено: {причина}.','w.text']],ok:'Сохранить',res:'Шаблон сохранён.'},
+receipt:{t:'Повторить чек',what:'Отправим чек по платежу 77 •••12 в кассу ещё раз.',ok:'Повторить',res:'Чек пробит.'},
+refund:{t:'Вернуть деньги',what:'Вернём деньги на карту через кассу 26, будет чек возврата. Не больше оплаченного (690 ₽).',f:[['Сумма','number','690','w.amount'],F.reason,F.code],ok:'Вернуть',res:'Возврат создан, ждём банк.',max:690},
+coins:{t:'Начислить / списать ВикКойны',what:'Запишем в общий учёт ВикКойнов. Свыше 1 000 — нужен ваш код 2FA.',f:[['Человек','text','48211','w.user'],['Сумма (минус — списать)','number','500','w.amount'],F.reason,['Код 2FA (если больше 1 000)','text','','w.code']],ok:'Записать',res:'Записано в журнал ВикКойнов.',coins:1},
+alert:{t:'Правило предупреждения',what:'Когда сработает и куда прислать.',f:[['Порог','number','200','w.th'],['Куда','select',['Почта + SMS','Только почта','Только плашка в админке'],'w.mail']],ok:'Сохранить',res:'Правило сохранено. Не чаще раза в час.'},
+report:{t:'Отчёт на почту',what:'Письмо с Excel «неделя в цифрах», без персональных данных.',f:[['День и время','text','Пн 08:00','w.day'],['Почта','text','kalmar1974@mail.ru','w.mail']],ok:'Сохранить',res:'Следующее письмо: пн 20.10, 08:00.'},
+tplfile:{t:'Скачать шаблон',what:'Файл Excel: листы «Данные», «Как заполнять» (что писать в каждый столбец), «Справочник».',ok:'Скачать',res:'Шаблон скачан (в макете — без файла).'},
+errfile:{t:'Файл ошибок',what:'Ваши строки с ошибками + столбец «Что исправить».',ok:'Скачать',res:'Файл скачан (в макете — без файла).'},
+xnew:{t:'Создастся 12',what:'Новые города из файла: Талнах, Кайеркан, Снежногорск и ещё 9. Добавятся только после «Применить».',info:1},
+xchg:{t:'Изменится 2',what:'id 311 Дудинка: slug dudinka-1 → dudinka; id 87 Норильск: active 0 → 1.',info:1},
+exapply:{t:'Применить загрузку',what:'Запишем 14 строк на сайт. Снимок «до» хранится 30 дней — можно откатить.',ok:'Применить',res:'Готово.',after:function(){exStep(3)}},
+exundo:{t:'Откатить загрузку',what:'Вернём данные к снимку до загрузки № 41.',ok:'Откатить',res:'Откачено.',after:function(){exStep(1)}},
+answer:{t:'Ответить на запрос',what:'Ответ по шаблону + отметка «выполнено».',f:[['Шаблон','select',['Сведения о ваших данных','Данные исправлены','Данные удалены'],'w.tpl']],ok:'Отправить',res:'Ответ отправлен, запрос закрыт.'},
+extend:{t:'Продлить срок',what:'Закон разрешает +5 рабочих дней, только если человек получит объяснение причины.',f:[['Уведомление','textarea','','w.notice']],ok:'Продлить',res:'Срок продлён до 30.10.',req:[0]},
+newreq:{t:'Новый запрос',what:'Запишем запрос, пришедший письмом. Срок посчитается сам.',f:[['Вид','select',['Доступ к данным','Исправление','Удаление','Отзыв согласия','Прекратить обработку','Запрос Роскомнадзора'],'w.kind'],['Человек','text','','w.user']],ok:'Создать',res:'Запрос создан, срок посчитан.'},
+incident:{t:'Зарегистрировать инцидент',what:'Утечка или взлом. Запустим таймеры: 24 ч — первичное уведомление Роскомнадзора, 72 ч — итоги. Отправляете вы сами.',f:[['Что случилось','textarea','','w.what'],['Сколько людей','number','','w.people']],ok:'Зарегистрировать',res:'Таймеры запущены. Чек-лист — в разделе «Закон».',req:[0]},
+takedown:{t:'Требование удаления',what:'Снимем указанное объявление (не удаляем) и отметим время.',f:[['Номер требования','text','','w.doc'],['№ объявления','text','','w.user']],ok:'Снять',res:'Объявление снято, время отмечено.',req:[0,1]},
+cronrun:{t:'Запустить сейчас',what:'Выполним задачу немедленно.',ok:'Запустить',res:'Выполнено: 412 шт., OK.'},
+cronpause:{t:'Пауза',what:'Задача не будет запускаться, пока не включите снова.',ok:'Поставить на паузу',res:'Задача на паузе.',undo:1},
+auditcheck:{t:'Проверить журнал',what:'Проверим, что ни одну запись не меняли.',ok:'Проверить',res:'Цепочка цела: 18 204 записи, нарушений нет.'},
+backup:{t:'Скачать копию',what:'Только владельцу. Файл зашифрован.',f:[F.code],ok:'Скачать',res:'Ссылка на 15 минут создана.'},
+mylogout:{t:'Выйти со всех устройств',what:'Закроем все ваши сеансы, кроме этого.',ok:'Выйти',res:'Другие сеансы закрыты.'},
+staffoff:{t:'Отключить помощника',what:'Он больше не войдёт, сеансы закроются. Записи журнала сохранятся.',ok:'Отключить',res:'Помощник отключён.',undo:1},
+staffadd:{t:'Добавить помощника',what:'Помощник получит письмо, сам задаст пароль и включит 2FA.',f:[['Логин','text','','w.login'],['Почта','text','','w.mail'],['Роль','select',['Модератор','Бухгалтер','Поддержка'],'w.role'],F.code],ok:'Пригласить',res:'Приглашение отправлено.',req:[0,1]},
+compare:{t:'Сравнить версии',what:'Версия 3 (12.10) ↔ версия 4 (16.10): изменён пункт 5.2 — добавлено слово «ВикКойны».',info:1},
+ruleedit:{t:'Точечная правка',what:'Меняем один фрагмент «было → стало», не весь текст. Старая версия сохранится.',f:[['Было','text','оплата услуг','w.text'],['Стало','text','оплата услуг и ВикКойнов','w.text']],ok:'Сохранить новую версию',res:'Версия 5 сохранена.'},
+redirect:{t:'Добавить редирект',what:'Старый адрес будет вести на новый.',f:[['Откуда','text','','w.from'],['Куда','text','','w.to']],ok:'Добавить',res:'Редирект работает.',req:[0,1]},
+vipadd:{t:'Добавить VIP-номер',what:'Внесём номер в список. Когда человек зарегистрируется и подтвердит этот номер, у него появится значок VIP.',f:[['Телефон','text','','w.phone'],['Заметка','text','','c.vnote']],ok:'Добавить',res:'Номер в списке: ждёт регистрации.',req:[0]},
+vipoff:{t:'Снять VIP',what:'Значок пропадёт, человек останется обычным пользователем.',f:[F.reason],ok:'Снять',res:'VIP снят.',undo:1},
+pkg34:{t:'VIP-клиенты',what:'Здесь откроется раздел пакета 34. Пока пакет не установлен — это окно.',info:1},
+archcode:{t:'Вход в архив переписки',what:'Пришлём код на почту владельца k•••@mail.ru. Введите его и причину — откроется архив, вход попадёт в журнал.',f:[['Код из письма','text','','w.archcode'],F.reason],ok:'Открыть архив',res:'Доступ открыт на 15 минут (в макете — без архива).',req:[0]},
+pkg33:{t:'Архив переписки',what:'Здесь откроется раздел пакета 33. Пока пакет не установлен — это окно.',info:1},
+pkg35:{t:'Рекламные места',what:'Здесь откроется витрина пакетов 28/35: места, размеры, цены, свободные даты.',info:1},
+showcase:{t:'Ссылка для заказчика',what:'Создадим ссылку на витрину рекламных мест для отправки рекламодателю.',ok:'Создать ссылку',res:'Ссылка создана и скопирована (в макете — без ссылки).'},
+old:{t:'Прежний вид',what:'Откроется старая админка — без изменений.',info:1},
+heat:{t:'Пустые поиски',what:'Выгрузим запросы этой клетки в Excel — без персональных данных.',ok:'Скачать',res:'Файл готов.'}
+};
+
+var bg=$('#winBg'),win=$('#win'),lastFocus=null;
+function closeWin(){bg.classList.remove('on');win.textContent='';hideTip();if(lastFocus)try{lastFocus.focus()}catch(e){}}
+function stepBar(n,info){var s=el('div','wstep');(info?['Пояснение']:['1 Что делаем','2 Подтвердить','3 Результат']).forEach(function(t,i){s.appendChild(el('span',(info||i===n||(n===0&&i===1))?'on':'',t))});return s}
+function btn(txt,cls,hint,fn){var b=el('button','btn'+(cls?' '+cls:''),txt);b.type='button';b.setAttribute('data-hint',hint);b.addEventListener('click',fn);return b}
+function openWin(key){
+ var w=W[key];if(!w)return;lastFocus=document.activeElement;win.textContent='';
+ var h=el('h3',null,w.t);h.id='winT';win.appendChild(h);
+ win.appendChild(stepBar(0,w.info));
+ var wh=el('div','what');wh.appendChild(el('b',null,w.info?'Что это':'Что делаем'));wh.appendChild(document.createTextNode(w.what));win.appendChild(wh);
+ var inputs=[];
+ (w.f||[]).forEach(function(f,i){
+  var id='wf'+i,lb=el('label',null,f[0]);lb.setAttribute('for',id);
+  var q=el('button','q','?');q.type='button';q.setAttribute('data-hint',f[3]);q.setAttribute('aria-label','Подсказка');lb.appendChild(q);win.appendChild(lb);
+  var inp;
+  if(f[1]==='select'){inp=el('select');f[2].forEach(function(o){inp.appendChild(el('option',null,o))})}
+  else if(f[1]==='textarea'){inp=el('textarea');inp.rows=3;inp.value=f[2]||''}
+  else{inp=el('input');inp.type=f[1]==='number'?'number':'text';inp.value=f[2]||''}
+  inp.id=id;inp.setAttribute('data-hint',f[3]);var ex=H[f[3]]&&H[f[3]][2];if(ex&&f[1]!=='select')inp.placeholder='Например: '+ex;
+  win.appendChild(inp);inputs.push([f,inp]);
+ });
+ var err=el('div','err');err.setAttribute('role','alert');win.appendChild(err);
+ var acts=el('div','acts');win.appendChild(acts);
+ if(w.info){acts.appendChild(btn('Закрыть','btn--main','w.close',closeWin))}
+ else{
+  acts.appendChild(btn('Отмена','','w.cancel',closeWin));
+  acts.appendChild(btn(w.ok,'btn--main','w.ok',function(){
+   var bad='';
+   inputs.forEach(function(p,idx){var f=p[0],v=p[1].value.trim();
+    var must=(f===F.reason||f===F.code||(w.req&&w.req.indexOf(idx)>=0));
+    if(w.coins&&f[0].indexOf('Код')===0){must=Math.abs(+inputs[1][1].value||0)>1000}
+    if(!bad&&must&&!v)bad='Заполните поле «'+f[0]+'».';
+    if(!bad&&v&&f[3]==='w.code'&&!/^\d{6}$/.test(v))bad='Код 2FA — 6 цифр из приложения.';
+    if(!bad&&must&&f===F.reason&&v.length<10)bad='Причина — хотя бы 10 знаков, чтобы потом было понятно.';
+   });
+   if(!bad&&w.max){var a=+inputs[0][1].value;if(!(a>0&&a<=w.max))bad='Сумма от 1 до '+w.max+' ₽ (не больше оплаченного).'}
+   if(!bad&&w.needSel&&!selCount())bad='Сначала отметьте строки в таблице, затем снова нажмите «Действие с выбранными».';
+   if(bad){err.textContent=bad;return}
+   showRes(w);
+  }));
+ }
+ bg.classList.add('on');var first=win.querySelector('input,select,textarea')||win.querySelector('.acts .btn--main');if(first)first.focus();
+}
+function showRes(w){
+ auditNo++;var h=win.querySelector('h3').textContent;win.textContent='';
+ var t=el('h3',null,h);t.id='winT';win.appendChild(t);win.appendChild(stepBar(2));
+ var r=el('div','res');r.appendChild(el('b',null,'Результат'));r.appendChild(el('div',null,w.res));r.appendChild(el('div','mut','Запись журнала № '+auditNo));win.appendChild(r);
+ var acts=el('div','acts');
+ if(w.undo)acts.appendChild(btn('Отменить','btn--bad','w.revert',function(){closeWin();toast('Отменено. Отмена тоже записана в журнал.')}));
+ acts.appendChild(btn('Закрыть','btn--main','w.close',closeWin));win.appendChild(acts);
+ acts.lastChild.focus();
+ if(w.after)w.after();
+}
+bg.addEventListener('click',function(e){if(e.target===bg)closeWin()});
+
+/* подсказки */
+var tip=$('#tip'),helpOn=false;
+var tipFor=null;
+function showTip(t){var d=H[t.getAttribute('data-hint')];if(!d)return;tip.textContent='';tip.appendChild(el('b',null,d[0]));var sp=el('span',null,d[1]);sp.id='tipT';tip.appendChild(sp);if(d[2])tip.appendChild(el('i',null,'Пример: '+d[2]));
+ tip.classList.add('on');var r=t.getBoundingClientRect(),tw=tip.offsetWidth,th=tip.offsetHeight;
+ var x=Math.min(Math.max(8,r.left),window.innerWidth-tw-8),y=r.bottom+6;if(y+th>window.innerHeight-8)y=Math.max(8,r.top-th-6);tip.style.left=x+'px';tip.style.top=y+'px';
+ tipFor=t;t.setAttribute('aria-describedby','tipT');if(t.classList.contains('q'))t.setAttribute('aria-expanded','true')}
+function hideTip(){tip.classList.remove('on');if(tipFor){tipFor.removeAttribute('aria-describedby');if(tipFor.classList.contains('q'))tipFor.setAttribute('aria-expanded','false');tipFor=null}}
+/* поведение подсказок — правило 16.10 (как VSL.popCtl в ядре ЛК): мышь — открыть при наведении, держать, пока курсор на «?»/элементе или окне,
+   ушёл — закрыть через 200 мс; телефон — по нажатию, закрыть нажатием вне окна; Esc; фокус открывает, уход фокуса закрывает */
+  /* Поведение подсказок — как в ядре ЛК (VSL.popCtl, правило Игоря 16.10): мышь — открывается при наведении и держится, пока курсор
+     на кнопке ИЛИ на окне; ушёл — закрывается через outMs (мост без мигания). Сенсор — по нажатию; закрытие — нажатие вне окна,
+     повторное нажатие, крестик. Esc закрывает. Фокус клавиатурой открывает, уход фокуса (не внутрь окна) закрывает.
+     o: {sel, inMs, outMs, show(el), hide(), box(), owner(), prevent: 'селектор, где гасить действие по умолчанию'} */
+  function popCtl(o) {
+    var FINE = !!(window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches), tIn = 0, tOut = 0, by = '', ptr = false, mute = false;
+    document.addEventListener('pointerdown', function () { ptr = true; setTimeout(function () { ptr = false; }, 700); }, true);
+    function within(n) { var b = o.box(), w = o.owner(); return !!(n && n.nodeType === 1) && (!!(b && b.contains(n)) || !!(w && w.contains(n))); }
+    function open(el, how) { clearTimeout(tIn); clearTimeout(tOut); if (o.owner() !== el) o.show(el); if (o.owner() === el) by = how || 'click'; }
+    function close() { clearTimeout(tIn); clearTimeout(tOut); by = ''; o.hide(); }
+    function closeFocus() { var f = o.owner(); close(); if (f && f.focus && document.body.contains(f)) { mute = true; f.focus(); mute = false; } }
+    function trig(n) { var el = n && n.closest && n.closest(o.sel), b = o.box(); return el && !(b && b.contains(el)) ? el : null; }
+    document.addEventListener('mouseover', function (e) {
+      if (!FINE) return;
+      if (o.owner() && within(e.target)) { clearTimeout(tOut); return; }
+      var el = trig(e.target); if (!el) return;
+      clearTimeout(tIn); tIn = setTimeout(function () { open(el, 'hover'); }, o.inMs);
+    });
+    document.addEventListener('mouseout', function (e) {
+      if (!FINE) return;
+      var el = trig(e.target), rt = e.relatedTarget;
+      if (el && rt && el.contains(rt)) return;
+      if (el) clearTimeout(tIn);
+      if (!o.owner() || !within(e.target) || within(rt)) return;
+      clearTimeout(tOut); tOut = setTimeout(close, o.outMs);
+    });
+    document.addEventListener('click', function (e) {
+      var el = trig(e.target);
+      if (el) { if (o.prevent && el.matches(o.prevent)) e.preventDefault(); if (o.owner() === el) { if (by === 'click') close(); else by = 'click'; } else open(el, 'click'); return; }
+      if (o.owner() && !within(e.target)) close();
+    });
+    document.addEventListener('focusin', function (e) { if (mute || ptr) return; var el = trig(e.target); if (el) open(el, 'focus'); });
+    document.addEventListener('focusout', function (e) { var rt = e.relatedTarget; if (o.owner() && rt && within(e.target) && !within(rt)) close(); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && o.owner()) { closeFocus(); return; }
+      if (e.key !== 'Tab' || !o.owner() || !o.box()) return;   // клавиатура: Tab с «?» — внутрь окна, с последнего — дальше по странице
+      var b = o.box(), w = o.owner(), f = [].slice.call(b.querySelectorAll('a[href],button,input,select,textarea')).filter(function (x) { return !x.disabled; });
+      if (!f.length) return;
+      if (e.target === w && !e.shiftKey) { e.preventDefault(); f[0].focus(); return; }
+      var i = f.indexOf(e.target); if (i < 0) return;
+      if (e.shiftKey && i === 0) { e.preventDefault(); mute = true; w.focus(); mute = false; }
+      else if (!e.shiftKey && i === f.length - 1) { close(); mute = true; w.focus(); mute = false; }
+    });
+    return { open: open, close: close, closeFocus: closeFocus };
+  }
+var tipCtl=popCtl({sel:'[data-hint]',inMs:150,outMs:200,show:showTip,hide:hideTip,box:function(){return tipFor?tip:null},owner:function(){return tipFor},prevent:'.q'});
+window.addEventListener('scroll',function(){if(!helpOn)tipCtl.close()},true);
+$('#helpmode').addEventListener('click',function(){helpOn=!helpOn;this.setAttribute('aria-pressed',helpOn?'true':'false');document.body.classList.toggle('helpmode',helpOn);hideTip();toast(helpOn?'Режим подсказок: касание покажет, что это. Нажмите ещё раз, чтобы выйти.':'Режим подсказок выключен.')});
+document.addEventListener('click',function(e){
+ if(!helpOn||e.target.closest('#helpmode'))return;var h=e.target.closest('[data-hint]');if(h){e.preventDefault();e.stopPropagation();tipCtl.open(h,'click')}else tipCtl.close();
+},true);
+
+/* тема, меню, переходы */
+var root=document.documentElement;
+function setTheme(t){root.setAttribute('data-theme',t);$('#theme').textContent=t==='light'?'☾ Тёмная':'☀ Светлая';try{localStorage.setItem('vsAdmTheme',t)}catch(e){}}
+var saved='dark';try{saved=localStorage.getItem('vsAdmTheme')||'dark'}catch(e){}
+setTheme(saved);
+$('#theme').addEventListener('click',function(){setTheme(root.getAttribute('data-theme')==='light'?'dark':'light')});
+var side=$('#side'),ov=$('#ov');
+function closeMenu(){side.classList.remove('open');ov.classList.remove('on')}
+$('#burger').addEventListener('click',function(){side.classList.add('open');ov.classList.add('on')});
+ov.addEventListener('click',closeMenu);
+function go(id){
+ $$('#nav button').forEach(function(b){b.setAttribute('aria-current',b.getAttribute('data-go')===id?'page':'false')});
+ $$('.scr').forEach(function(s){s.classList.remove('on')});var s=$('#s-'+id);if(s)s.classList.add('on');
+ closeMenu();hideTip();window.scrollTo(0,0);
+}
+document.addEventListener('click',function(e){
+ if(e.target.closest('.q'))return;
+ var g=e.target.closest('[data-go]');if(g){go(g.getAttribute('data-go'));return}
+ var w=e.target.closest('[data-win]');if(w){openWin(w.getAttribute('data-win'));return}
+});
+$$('.seg').forEach(function(sg){if(sg.id==='seg360'||sg.id==='segFlags')return;sg.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;$$('button',sg).forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});toast('Цифры обновлены: '+b.textContent+'.')})});
+
+/* поиск */
+$('#q').addEventListener('keydown',function(e){if(e.key==='Enter'){W.search={t:'Результаты поиска',what:'Объявление № 5 120 377 · Пользователь 48211 (телефон в маске). Закройте окно и откройте нужный раздел.',info:1};openWin('search')}});
+
+/* объявления */
+var ADS=[['5 120 377','Смартфон, 128 ГБ','на модерации','Красноярск'],['5 120 381','Зимние шины R16','активно','Норильск'],['5 120 390','Детская кроватка','активно','Дудинка'],['5 120 402','Сдаю гараж','истекло','Норильск']];
+var tb=$('#adsBody');ADS.forEach(function(a){var tr=el('tr');var td=el('td');var c=el('input');c.type='checkbox';c.style.width='22px';c.style.minHeight='22px';c.setAttribute('data-hint','c.sel');c.setAttribute('aria-label','Выбрать № '+a[0]);td.appendChild(c);tr.appendChild(td);
+ [['№',a[0]],['Название',a[1]],['Статус',a[2]],['Город',a[3]]].forEach(function(p){var d=el('td',null,p[1]);d.setAttribute('data-l',p[0]);tr.appendChild(d)});tb.appendChild(tr)});
+function selCount(){return $$('#adsBody input:checked').length}
+tb.addEventListener('change',function(){$('#selInfo').textContent='Выбрано: '+selCount()});
+
+/* модерация */
+var queue=[['5 120 377','Смартфон, 128 ГБ, отличное состояние','Электроника → Телефоны · Красноярск','14 500 ₽','Продаю телефон, пользовался аккуратно. Пишите в ','мессенджер на сторонний номер',', отвечу быстро.'],['5 120 381','Зимние шины R16, комплект','Авто → Шины и диски · Норильск','18 000 ₽','Комплект из 4 шин, один сезон, хранились в гараже.','',''],['5 120 390','Детская кроватка с матрасом','Для детей → Мебель · Дудинка','4 200 ₽','Кроватка в хорошем состоянии, матрас новый.','',''],['5 120 402','Сдаю гараж, центр','Недвижимость → Гаражи · Норильск','6 000 ₽ в мес.','Тёплый гараж, свет, яма.','','']];
+var qi=0,left=128,last=null,rmode=false,photo=1;
+function showAd(){var a=queue[qi%queue.length];$('#mid').textContent=a[0];$('#mtitle').textContent=a[1];$('#mcat').textContent=a[2];$('#mprice').textContent=a[3];var tx=$('#mtext');tx.textContent=a[4];if(a[5]){tx.appendChild(el('span','mark',a[5]));tx.appendChild(document.createTextNode(a[6]))}$('#left').textContent=left;$('#eta').textContent=Math.round(left/3);photo=1;$('#mph').textContent='фото 1 из 4 · ← →'}
+function closeReasons(){rmode=false;$('#reasons').classList.remove('on')}
+function decide(kind,r){last={qi:qi};left--;qi++;closeReasons();showAd();auditNo++;toast(kind==='A'?'Одобрено · журнал № '+auditNo+' · U — отменить':kind==='S'?'Пропущено — в конец очереди.':'Отклонено: причина '+r+'. Автор получил объяснение. Журнал № '+auditNo)}
+function undo(){if(!last){W.undoMod={t:'Отменить последнее',what:'Вы ещё не приняли ни одного решения в этом сеансе — отменять нечего.',info:1};openWin('undoMod');return}
+ W.undoMod={t:'Отменить последнее решение',what:'Вернём объявление № '+queue[last.qi%queue.length][0]+' в очередь.',ok:'Отменить решение',res:'Решение отменено, карточка снова в очереди.',after:function(){qi=last.qi;left++;last=null;showAd()}};openWin('undoMod')}
+function reject(){rmode=true;$('#reasons').classList.add('on');var b=$('#reasons [data-r]');if(b)b.focus()}
+$('#kA').addEventListener('click',function(){decide('A')});$('#kS').addEventListener('click',function(){decide('S')});
+$('#kR').addEventListener('click',reject);$('#kU').addEventListener('click',undo);$('#rClose').addEventListener('click',closeReasons);
+$('#reasons').addEventListener('click',function(e){var b=e.target.closest('[data-r]');if(b)decide('R',b.getAttribute('data-r'))});
+document.addEventListener('keydown',function(e){
+ if(e.key==='Escape'){if(bg.classList.contains('on')){closeWin();return}if(rmode){closeReasons();return}hideTip();return}
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();$('#q').focus();return}
+ if(bg.classList.contains('on')||!$('#s-mod').classList.contains('on'))return;
+ var tag=(e.target.tagName||'').toLowerCase();if(tag==='input'||tag==='select'||tag==='textarea')return;
+ var k=e.key.toLowerCase();
+ if(rmode&&/^[1-5]$/.test(k)){decide('R',k);return}
+ if(k==='a'||k==='ф')decide('A');else if(k==='r'||k==='к')reject();else if(k==='s'||k==='ы')decide('S');else if(k==='u'||k==='г')undo();
+ else if(k==='arrowright'||k==='arrowleft'){photo=(photo+(k==='arrowright'?1:3))%4||4;$('#mph').textContent='фото '+photo+' из 4 · ← →'}
+});
+
+/* карточка 360 */
+var SEG={ads:[['Смартфон, 128 ГБ','активно · 14 500 ₽'],['Зимние шины R16','продано']],
+ pay:[['16.10 · VIP 7 дней','490 ₽ · чек пробит'],['02.10 · Поднятие','99 ₽ · чек пробит']],
+ coins:[['Подарок за отзыв','+50 ВК'],['Поднятие','−99 ВК'],['Сгорит 12.11','30 ВК']],
+ complaints:[['На него: 0',''],['От него: 1 (решена)','12.10']],
+ dev:[['Android · Красноярск · IP 85.140.•.•','сейчас'],['Windows · Норильск · IP 31.173.•.•','3 дня назад']],
+ log:[['16.10 10:02 · Владелец','открыл карточку'],['12.10 18:40 · Модератор','решил жалобу № 311']]};
+function setSeg(s){$$('#seg360 button').forEach(function(b){b.setAttribute('aria-pressed',b.getAttribute('data-s')===s?'true':'false')});
+ var box=$('#seg-body');box.textContent='';(SEG[s]||[]).forEach(function(r){var d=el('div','row');d.appendChild(el('span','grow',r[0]));d.appendChild(el('span','mut',r[1]));box.appendChild(d)})}
+$('#seg360').addEventListener('click',function(e){var b=e.target.closest('button');if(b)setSeg(b.getAttribute('data-s'))});
+setSeg('ads');
+
+/* тепловая карта */
+var heat=$('#heat'),cols=['Авто','Работа','Жильё','Услуги'],rowsH=[['Норильск',[412,120,260,40]],['Красноярск',[96,22,180,70]],['Дудинка',[210,35,300,8]]];
+heat.appendChild(el('span'));cols.forEach(function(c){heat.appendChild(el('span',null,c))});
+rowsH.forEach(function(r){heat.appendChild(el('span',null,r[0]));r[1].forEach(function(v){var b=el('button',null,String(v));b.type='button';b.style.background='rgba(226,114,109,'+(0.12+v/500).toFixed(2)+')';b.setAttribute('data-hint','heat');b.setAttribute('data-win','heat');b.setAttribute('aria-label',r[0]+': '+v+' пустых поисков');heat.appendChild(b)})});
+
+/* функции и тарифы */
+var FLAGS=[['lk_my_ads','Мои объявления (ЛК)',true,'все',null],['lk_wallet','Кошелёк (ЛК)',true,'все',null],['lk_delivery','Доставка (ЛК)',false,'тестовые',null],
+ ['adm_stats_collect','Сбор цифр «Рост и цифры»',false,'—',null],['adm_metrika','Яндекс Метрика (после согласия на cookie)',false,'—',null],
+ ['pay_goods','Оплата товаров продавцам',false,'—','Нельзя включить: не отмечены «правила сменены» и «289-ФЗ проверен юристом».']];
+var flagGroup='';
+function grp(k){return k.indexOf('adm_')===0?'adm':(k==='lk_delivery'||k.indexOf('pay_')===0)?'pay':'lk'}
+function renderFlags(){var box=$('#flagList');box.textContent='';
+ FLAGS.forEach(function(f){if(flagGroup&&grp(f[0])!==flagGroup)return;var d=el('div','row');
+  var a=el('span','grow');a.appendChild(el('b',null,f[1]));var c=el('div','mut',f[0]+' · кому видно: '+f[3]+(f[4]?' · '+f[4]:''));c.style.fontSize='12.5px';a.appendChild(c);
+  var pv=btn('Как пользователь','','b.preview',function(){W.pv={t:'Посмотреть как пользователь',what:'Откроем сайт под тестовым аккаунтом, у которого включено «'+f[1]+'». Обычные люди изменений не увидят.',ok:'Открыть',res:'Открыта вкладка тестового аккаунта (в макете — без перехода).'};openWin('pv')});
+  var sw=el('button','sw'+(f[4]?' locked':''));sw.type='button';sw.setAttribute('role','switch');sw.setAttribute('data-hint','b.flag');sw.setAttribute('aria-label',f[1]);sw.setAttribute('aria-checked',f[2]?'true':'false');
+  sw.addEventListener('click',function(){
+   if(f[4]){W.fl={t:'Нельзя включить',what:f[4]+' Отметки ставятся в разделе «Закон» после юриста.',info:1};openWin('fl');return}
+   var was=f[2];W.fl={t:(was?'Выключить':'Включить')+': '+f[1],what:'Изменим выключатель '+f[0]+'. Запись в журнал, откат одной кнопкой.',f:was?[F.reason]:[['Кому видно','select',['Только тестовые аккаунты','10 % людей','Все'],'w.aud'],F.reason],ok:was?'Выключить':'Включить',res:'Сохранено.',after:function(){f[2]=!was;renderFlags();logFlag(f,was)}};openWin('fl')});
+  d.appendChild(a);d.appendChild(pv);d.appendChild(sw);box.appendChild(d)})}
+function logFlag(f,was){var box=$('#flagLog');if(box.querySelector('.mut'))box.textContent='';
+ var d=el('div','row');var n=new Date();d.appendChild(el('span','grow diff',('0'+n.getHours()).slice(-2)+':'+('0'+n.getMinutes()).slice(-2)+' · Владелец · '+f[0]+': '+(was?'вкл':'выкл')+' → '+(f[2]?'вкл':'выкл')));
+ var u=btn('Откатить','','b.rollback',function(){W.rb={t:'Откатить',what:'Вернём '+f[0]+' в положение «'+(was?'вкл':'выкл')+'».',ok:'Откатить',res:'Возвращено. Откат тоже в журнале.',after:function(){f[2]=was;renderFlags();u.disabled=true}};openWin('rb')});
+ d.appendChild(u);box.insertBefore(d,box.firstChild)}
+renderFlags();
+$('#segFlags').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;$$('#segFlags button').forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});flagGroup=b.getAttribute('data-f');renderFlags()});
+
+/* excel */
+function exStep(n){[1,2,3].forEach(function(i){$('#ex'+i).classList.toggle('hide',i!==n);$('#st'+i).classList.toggle('on',i===n)})}
+$('#exCheck').addEventListener('click',function(){exStep(2);toast('Файл проверен: 18 строк. Пока ничего не изменено.')});
+$('#exBack').addEventListener('click',function(){exStep(1)});
+})();
+</script>
+<style data-vs-ui>/* ВикСейл/VikSale · vs-ui.css · сжатая версия; исходник для правок — папка «Исходники_для_правок» */
+:root{--vs-fw-h1:490;--vs-fw-h2:450;--vs-fw-text:400;--vs-fw-medium:460;--vs-fw-strong:460;--vs-fw-num:600}h1,h2{font-weight:var(--vs-fw-h1,490)}h3,h4,h5,h6,legend,caption{font-weight:var(--vs-fw-h2,450)}b,strong,th,optgroup,dt{font-weight:var(--vs-fw-strong,460)}.vs-num,.vsl-num,[class*="price"] b,[class*="price"] strong,[class*="amount"] b,[class*="__num"],[class*="-num"]{font-weight:var(--vs-fw-num,600)}/* Разметка (новая):<div class="vs-tabs"><div class="vs-tabs__list" role="tablist">…кнопки…</div></div>Готовые полосы (.vsl-seg,[role=tablist],*tabs*,*chips*,*seg*) vs-ui.js оборачивает сам:wrapper .vs-tabs + стрелки. */ .vs-tabs{position:relative;display:block;min-width:0;max-width:100%}.vs-tabs__list,.vs-tabs>.vs-tabs__scroll:not(.vs-tabs__scroll--grid){display:flex!important;flex-wrap:nowrap!important}.vs-tabs__list,.vs-tabs>.vs-tabs__scroll{overflow-x:auto!important;overflow-y:hidden;-webkit-overflow-scrolling:touch;scroll-behavior:smooth;scrollbar-width:none;overscroll-behavior-x:contain;max-width:100%;min-width:0}.vs-tabs__list::-webkit-scrollbar,.vs-tabs>.vs-tabs__scroll::-webkit-scrollbar{display:none}.vs-tabs__list>*,.vs-tabs>.vs-tabs__scroll:not(.vs-tabs__scroll--grid)>*{flex:0 0 auto!important;max-width:none!important;white-space:nowrap!important;text-overflow:clip!important;overflow:visible}.vs-tabs.is-l>.vs-tabs__scroll,.vs-tabs.is-l>.vs-tabs__list{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 44px);mask-image:linear-gradient(90deg,transparent 0,#000 44px)}.vs-tabs.is-r>.vs-tabs__scroll,.vs-tabs.is-r>.vs-tabs__list{-webkit-mask-image:linear-gradient(270deg,transparent 0,#000 44px);mask-image:linear-gradient(270deg,transparent 0,#000 44px)}.vs-tabs.is-l.is-r>.vs-tabs__scroll,.vs-tabs.is-l.is-r>.vs-tabs__list{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 44px,#000 calc(100% - 44px),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 44px,#000 calc(100% - 44px),transparent 100%)}.vs-tabs__ar{position:absolute;top:50%;z-index:2;display:none;align-items:center;justify-content:center;width:30px;height:30px;margin-top:-15px;padding:0;border:1px solid var(--vs-tabs-line,rgba(233,233,245,.16));border-radius:50%;background:var(--vs-tabs-ar-bg,#2D2D4C);color:var(--vs-tabs-ar-tx,#E9E9F5);box-shadow:0 2px 8px rgba(0,0,0,.28);cursor:pointer;font:inherit;line-height:1;transition:opacity .15s}.vs-tabs__ar svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.vs-tabs__ar--l{left:2px}.vs-tabs__ar--r{right:2px}.vs-tabs.is-l>.vs-tabs__ar--l,.vs-tabs.is-r>.vs-tabs__ar--r{display:inline-flex}.vs-tabs__ar:hover{border-color:var(--vs-tabs-acc,#A99FFF)}.vs-tabs__ar:focus-visible{outline:2px solid var(--vs-tabs-acc,#A99FFF);outline-offset:2px}:is(body.light-theme,html.light,[data-theme=light],html[data-vs-tone=light]) .vs-tabs__ar,html[data-vs-tone=light] .vs-tabs__ar{--vs-tabs-ar-bg:#FFFFFF;--vs-tabs-ar-tx:#1B1C33;--vs-tabs-line:rgba(27,28,51,.16);--vs-tabs-acc:#5047C9;box-shadow:0 2px 8px rgba(27,28,51,.14)}html[data-vs-tone=dark] .vs-tabs__ar{--vs-tabs-ar-bg:#2D2D4C;--vs-tabs-ar-tx:#E9E9F5;--vs-tabs-line:rgba(233,233,245,.16);--vs-tabs-acc:#A99FFF;box-shadow:0 2px 8px rgba(0,0,0,.28)}@media (pointer:coarse){.vs-tabs__ar{display:none!important}}@media (prefers-reduced-motion:reduce){.vs-tabs__list,.vs-tabs>.vs-tabs__scroll{scroll-behavior:auto}}.vs-tabs__list>*,.vs-tabs>.vs-tabs__scroll:not(.vs-tabs__scroll--grid)>*,.vsl-seg__b{font-weight:var(--vs-fw-medium,460)!important}/* Разметка:<span class="vs-status vs-status--ok">Активно</span>. Тоны:ok | wait | off | bad | broken. vs-ui.js сам раскрашивает готовые плашки статусов по тексту (активно/на модерации/истекло…) — словарь в vs-ui.js. */ :root,html[data-vs-tone=dark]{--vss-ok-tx:#8FDDB9;--vss-ok-bg:#1E3B33;--vss-ok-ln:rgba(143,221,185,.30);--vss-wait-tx:#EDC97C;--vss-wait-bg:#3B3221;--vss-wait-ln:rgba(237,201,124,.30);--vss-off-tx:#BAC5DD;--vss-off-bg:#2B3249;--vss-off-ln:rgba(186,197,221,.26);--vss-bad-tx:#F4ABA4;--vss-bad-bg:#43232D;--vss-bad-ln:rgba(244,171,164,.32);--vss-bad-dot:#F07B70}body.light-theme,html.light,[data-theme=light],html[data-vs-tone=light]{--vss-ok-tx:#0B6646;--vss-ok-bg:#E1F3EA;--vss-ok-ln:rgba(11,102,70,.22);--vss-wait-tx:#6B4300;--vss-wait-bg:#FAE5BF;--vss-wait-ln:rgba(107,67,0,.38);--vss-off-tx:#3D4862;--vss-off-bg:#E6EBF4;--vss-off-ln:rgba(61,72,98,.20);--vss-bad-tx:#9C2C25;--vss-bad-bg:#FBE4E1;--vss-bad-ln:rgba(156,44,37,.22);--vss-bad-dot:#D2453B}html[data-vs-tone=dark] body{--vss-ok-tx:#8FDDB9;--vss-ok-bg:#1E3B33;--vss-ok-ln:rgba(143,221,185,.30);--vss-wait-tx:#EDC97C;--vss-wait-bg:#3B3221;--vss-wait-ln:rgba(237,201,124,.30);--vss-off-tx:#BAC5DD;--vss-off-bg:#2B3249;--vss-off-ln:rgba(186,197,221,.26);--vss-bad-tx:#F4ABA4;--vss-bad-bg:#43232D;--vss-bad-ln:rgba(244,171,164,.32);--vss-bad-dot:#F07B70}html[data-vs-tone=light] body{--vss-ok-tx:#0B6646;--vss-ok-bg:#E1F3EA;--vss-ok-ln:rgba(11,102,70,.22);--vss-wait-tx:#6B4300;--vss-wait-bg:#FAE5BF;--vss-wait-ln:rgba(107,67,0,.38);--vss-off-tx:#3D4862;--vss-off-bg:#E6EBF4;--vss-off-ln:rgba(61,72,98,.20);--vss-bad-tx:#9C2C25;--vss-bad-bg:#FBE4E1;--vss-bad-ln:rgba(156,44,37,.22);--vss-bad-dot:#D2453B}.vs-status{display:inline-flex!important;align-items:center;gap:6px;width:max-content;max-width:100%;padding:3px 10px!important;border-radius:999px!important;font-size:12px;font-weight:var(--vs-fw-medium,460)!important;line-height:1.35;white-space:nowrap;text-shadow:none!important;background-image:none!important}.vs-status::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:currentColor}.vs-status.vs-status--nodot::before,.vs-status:has(>svg)::before,.vs-status:has(>i)::before{display:none}.vs-status--ok{background-color:var(--vss-ok-bg)!important;color:var(--vss-ok-tx)!important;border:1px solid var(--vss-ok-ln)!important}.vs-status--wait{background-color:var(--vss-wait-bg)!important;color:var(--vss-wait-tx)!important;border:1px solid var(--vss-wait-ln)!important}.vs-status--off{background-color:var(--vss-off-bg)!important;color:var(--vss-off-tx)!important;border:1px solid var(--vss-off-ln)!important}.vs-status--bad,.vs-status--broken{background-color:var(--vss-bad-bg)!important;color:var(--vss-bad-tx)!important;border:1px solid var(--vss-bad-ln)!important}.vs-status--broken::before{background:var(--vss-bad-dot);box-shadow:0 0 0 0 var(--vss-bad-dot);animation:vsStatusBlink 1.4s ease-in-out infinite}.vs-status--broken{animation:vsStatusRing 1.4s ease-in-out infinite}@keyframes vsStatusBlink{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.25;transform:scale(.8)}}@keyframes vsStatusRing{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 0 3px var(--vss-bad-ln)}}@media (prefers-reduced-motion:reduce){.vs-status--broken,.vs-status--broken::before{animation:none!important}.vs-status--broken::before{content:"!";width:auto;height:auto;background:none;color:var(--vss-bad-tx);font-weight:var(--vs-fw-num,600)}.vs-status--broken{box-shadow:0 0 0 2px var(--vss-bad-ln)}}td>.vs-status,li>.vs-status{vertical-align:middle}:root{--vs-l-bg:#FFFFFF;--vs-l-white:#FFFFFF;--vs-l-s1:#ECE3D8;--vs-l-s2:#DFD3C4;--vs-l-line:rgba(60,45,30,.16);--vs-l-sh:0 1px 2px rgba(60,45,30,.10),0 6px 18px rgba(60,45,30,.08);--vs-l-hdr:rgba(255,255,255,.92);--vs-l-mute:#4F5168}body.light-theme,html.light body,html[data-theme=light] body,body[data-theme=light],html[data-vs-tone=light] body{background-color:var(--vs-l-bg)!important}:is(body.light-theme,html.light,[data-theme=light],html[data-vs-tone=light]) .vsl{--s0:var(--vs-l-bg);--s1:var(--vs-l-s1);--s2:var(--vs-l-s2);--line:var(--vs-l-line);--sh:var(--vs-l-sh);--mute:var(--vs-l-mute)}:root{--vs-l-tile:#E4D9CB;--vs-l-field:#F7F2EB;--vs-l-tile-line:#CBBDAC;--vs-l-tile-hover:#D9CCBC;--vs-l-tile-tx:#1B1C33;--vs-l-tile-tx2:#44465F;--vs-l-tile-mute:#4F5168;--vs-l-tile-sh:0 1px 2px rgba(60,45,30,.10);--vs-l-tile-sh-hover:0 6px 18px rgba(60,45,30,.14),0 2px 4px rgba(60,45,30,.08);--vs-l-lift:-2px}@media (prefers-reduced-motion:reduce){:root{--vs-l-lift:0px}}:is(body.light-theme,html.light,[data-theme=light],html[data-vs-tone=light]) .vsl :is(.vsl-input,.vsl-select,.vsl-textarea){background:var(--vs-l-field);border-color:var(--vs-l-tile-line)}:is(body.light-theme,html.light,[data-theme=light],html[data-vs-tone=light]) .vsl :is(.vsl-input,.vsl-select,.vsl-textarea):is(:hover,:focus){background:var(--vs-l-white)}:is(body.light-theme,html.light,[data-theme=light],html[data-vs-tone=light]) .vsl .vsl-tile,:is(body.light-theme,html.light,[data-theme=light],html[data-vs-tone=light]) .vs-tile{background:var(--vs-l-tile)!important;border-color:var(--vs-l-tile-line);box-shadow:var(--vs-l-tile-sh);transition:background-color .15s,box-shadow .15s,transform .15s}:is(body.light-theme,html.light,[data-theme=light],html[data-vs-tone=light]) .vsl .vsl-tile:is(:hover,:focus-visible),:is(body.light-theme,html.light,[data-theme=light],html[data-vs-tone=light]) .vs-tile:is(:hover,:focus-visible){background:var(--vs-l-tile-hover)!important;box-shadow:var(--vs-l-tile-sh-hover);transform:translateY(var(--vs-l-lift))}:root{--vs-l-link-on-hover:#4038B0;--vs-l-ok-on-hover:#0A5A3E}:is(body.light-theme,html.light,[data-theme=light],html[data-vs-tone=light]) :is(.vs-tile,.vsl-tile,.vsl-row,[class*="tile"],[class*="card"],[class*="chip"],[class*="pill"]):is(:hover,:focus-visible,:focus-within),:is(body.light-theme,html.light,[data-theme=light],html[data-vs-tone=light]) :is(button,a[class],[role=tab],[role=button],.key):is(:hover,:focus-visible),:is(body.light-theme,html.light,[data-theme=light],html[data-vs-tone=light]) [class*="chip"]{--acc:var(--vs-l-link-on-hover);--vss-ok-tx:var(--vs-l-ok-on-hover);--ok-tx:var(--vs-l-ok-on-hover)}:is(body.light-theme,html.light,[data-theme=light],html[data-vs-tone=light]) :is(.vs-tile,.vsl-tile,.vsl-row,[class*="tile"],[class*="card"],[class*="chip"]):is(:hover,:focus-visible,:focus-within) :is(a:not([class]),.vsl-link,.vs-link){color:var(--vs-l-link-on-hover)!important}.vsl-top>.vsl-acts,.vsl-top .vsl-acts{border-top:0;padding-top:0}html.vs-embed[data-theme=light] :is(.demo-bar,.dm-bar):not([data-vs-demo-bar]){background:var(--vs-l-s2)!important;color:var(--vs-l-tile-tx2)!important;border-bottom:1px solid var(--vs-l-tile-line)}html.vs-embed[data-theme=light] :is(.demo-bar,.dm-bar):not([data-vs-demo-bar]) :is(a,button){background:var(--vs-l-tile)!important;color:var(--vs-l-tile-tx)!important;border-color:var(--vs-l-tile-line)!important;box-shadow:var(--vs-l-tile-sh)}html.vs-embed[data-theme=light] :is(.demo-bar,.dm-bar):not([data-vs-demo-bar]) :is(a,button):is(:hover,:focus-visible){background:var(--vs-l-tile-hover)!important;box-shadow:var(--vs-l-tile-sh-hover)}html.vs-embed[data-theme=light] :is(.demo-bar,.dm-bar):not([data-vs-demo-bar]) :is(.on,[aria-pressed=true]){background:#5047C9!important;border-color:#5047C9!important;color:#fff!important}html.vs-embed[data-theme=light] .vsl-rows:not(:is(.vsl-card,.vsl-panel,.vsl-box,[class*="card"]) .vsl-rows)>.vsl-row{background:var(--vs-l-tile);border:1px solid var(--vs-l-tile-line);border-radius:12px;box-shadow:var(--vs-l-tile-sh);padding:12px 14px;margin-top:8px;transition:background-color .15s,box-shadow .15s,transform .15s}html.vs-embed[data-theme=light] .vsl-rows:not(:is(.vsl-card,.vsl-panel,.vsl-box,[class*="card"]) .vsl-rows)>.vsl-row:is(:hover,:focus-within){background:var(--vs-l-tile-hover);box-shadow:var(--vs-l-tile-sh-hover);transform:translateY(var(--vs-l-lift))}/* ── 6. Узор на фоне (Игорь 18.10.2026):только светлая тема и только на страницах с классом body.vs-bg-pattern ── Где ставить (дизайнер + маркетолог + психолог):главная,пустые состояния,вход/регистрация,«Помощь»/«О компании»,витрины магазина и бизнеса,промо. Где НЕ ставить:выдача/категория с фильтрами,объявление,сделка/оплата,чаты,подача объявления,админка. Класс ставит шаблон страницы,если в админке включён выключатель «Узор на фоне» (vsFlag('bg_pattern'),по умолчанию ВКЛ). Тайл — отдельный кешируемый файл img/brand/vs-bg-pattern.svg (7,7 КБ,gzip 2,1 КБ),прокручивается со страницей (без fixed). Карточки и плитки непрозрачные — узор виден только между ними. Пустые состояния:.vsl-empty в ЛК — сам;в любом другом разделе — класс .vs-empty-pat. */ :root{--vs-pat:url("../img/brand/vs-bg-pattern.svg")}:is(body.light-theme,html.light body,html[data-theme=light] body,body[data-theme=light],html[data-vs-tone=light] body).vs-bg-pattern{--vs-l-bg:transparent;background:#FFFFFF var(--vs-pat) repeat scroll!important}:is(body.light-theme,html.light,[data-theme=light],html[data-vs-tone=light]) :is(.vs-empty-pat,.vsl .vsl-empty){background:#FFFFFF var(--vs-pat) repeat scroll}@property --vs-ra{syntax:'<angle>';initial-value:0deg;inherits:false}@keyframes vs-run{to{--vs-ra:360deg}}:root{--vs-run-anim:vs-run 2.4s linear infinite;--vs-run-gap:70%}@media (hover:none){:root{--vs-run-anim:vs-run .8s linear 1}}@media (prefers-reduced-motion:reduce){:root{--vs-run-anim:none;--vs-run-gap:0%}}:where(:is(button,[role=button],[role=tab],[role=menuitem],[role=option],[role=link],a[href],summary,label:has(>input[type=radio],>input[type=checkbox]),[onclick],[tabindex="0"],.vs-tile,.vsl-tile,.vsl-opt):not(:disabled,[aria-disabled=true],p a,small a,.vsl-sub a,figcaption a,.vs-noglow,[data-noglow],.on,.or,.sw,.tg,.locked,.is-locked,.is-off,.is-done,.is-side,.card__ph,.ia-btn,.vd-tile--static,.vkp-coin,.vma-bub,.vsm-bub,.vs-nat__i,.vs-support,.vs-switch,.vsl-switch,.vs-vip,.vs38-pm,.vsa-mod--review,.vsc-more,.vsl-app__tr,.vsl-add-sim summary,.vkp-faq summary,.vd-team__g>summary,.tick a)){position:relative}:where(:is(button,[role=button],[role=tab],[role=menuitem],[role=option],[role=link],a[href],summary,label:has(>input[type=radio],>input[type=checkbox]),[onclick],[tabindex="0"],.vs-tile,.vsl-tile,.vsl-opt):not(:disabled,[aria-disabled=true],p a,small a,.vsl-sub a,figcaption a,.vs-noglow,[data-noglow],.on,.or,.sw,.tg,.locked,.is-locked,.is-off,.is-done,.is-side,.card__ph,.ia-btn,.vd-tile--static,.vkp-coin,.vma-bub,.vsm-bub,.vs-nat__i,.vs-support,.vs-switch,.vsl-switch,.vs-vip,.vs38-pm,.vsa-mod--review,.vsc-more,.vsl-app__tr,.vsl-add-sim summary,.vkp-faq summary,.vd-team__g>summary,.tick a)):is(:hover,:focus-visible,:active)::after{content:"";position:absolute;inset:0;z-index:1;border-radius:inherit;padding:1.5px;pointer-events:none;background:conic-gradient(from var(--vs-ra),transparent 0 var(--vs-run-gap),var(--vs-run1,#D77342) 80%,var(--vs-run2,#8D73DE) 90%,transparent);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:var(--vs-run-anim)}:where(.tick a,.vs-glow-b){position:relative}:where(.tick a,.vs-glow-b):is(:hover,:focus-visible,:active)::before{content:"";position:absolute;inset:0;z-index:1;border-radius:inherit;padding:1.5px;pointer-events:none;background:conic-gradient(from var(--vs-ra),transparent 0 var(--vs-run-gap),var(--vs-run1,#D77342) 80%,var(--vs-run2,#8D73DE) 90%,transparent);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:var(--vs-run-anim)}@media (hover:none){:where(:hover:not(:focus-visible,:active))::after,:where(.tick a,.vs-glow-b):hover:not(:focus-visible,:active)::before{content:none}}:root{--vs-pat:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22348%22 height=%22320%22 viewBox=%220 0 348 320%22%3E%3Cdefs%3E%3Cg id=%22h%22%3E%3Cpath d=%22M0 9C-15 0-10-12 0-4 10-12 15 0 0 9z%22/%3E%3C/g%3E%3Cg id=%22c%22%3E%3Ccircle cx=%220%22 cy=%220%22 r=%2210%22/%3E%3Ccircle cx=%220%22 cy=%220%22 r=%227.5%22/%3E%3Ctext y=%224%22 font-size=%2211%22 font-weight=%22700%22 fill=%22%236B5440%22 stroke=%22none%22 text-anchor=%22middle%22 font-family=%22Arial,sans-serif%22%3EВ%3C/text%3E%3C/g%3E%3Cg id=%22t%22%3E%3Cpath d=%22M1-12h11v11l-13 13-11-11zM7-7h0%22/%3E%3C/g%3E%3Cg id=%22s%22%3E%3Cpath d=%22M0-7l2 5 5 2-5 2-2 5-2-5-5-2 5-2z%22/%3E%3C/g%3E%3C/defs%3E%3Cg opacity=%22.07%22 fill=%22none%22 stroke=%22%236B5440%22 stroke-width=%221.5%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cg transform=%22translate(26 18) rotate(-5)%22%3E%3Cpath d=%22M-9 4v-11h18v11M-12 4h24l-2 3h-20z%22/%3E%3C/g%3E%3Cg transform=%22translate(85 19) rotate(-10)%22%3E%3Cpath d=%22M-5-11l-7 4 3 5 3-2v15h12v-15l3 2 3-5-7-4-5 5zM0-6v15%22/%3E%3C/g%3E%3Cg transform=%22translate(204 23) rotate(7)%22%3E%3Cpath d=%22M-8-8l-3 8 4 1M8-8l3 8-4 1M-7-9h14v8a7 7 0 0 1-14 0zM-3-3h0M3-3h0M-2 3h4l-2 2z%22/%3E%3C/g%3E%3Cuse href=%22%23t%22 transform=%22translate(261 23) rotate(12)%22/%3E%3Cg transform=%22translate(323 23)%22%3E%3Cpath d=%22M-6 3h12l-2 9h-8zM0 3v-7M0-4c-5 0-7-4-6-7 4 0 6 3 6 7zM0-6c4 0 7-3 6-6-4 0-6 2-6 6z%22/%3E%3C/g%3E%3Cg transform=%22translate(62 61) rotate(-12)%22%3E%3Cpath d=%22M-12 4v-7l4-1 2 2h3l3-4 4 1 2 4 6 2v3zM-12 4h24M-2-1l2 2M1-3l2 2%22/%3E%3C/g%3E%3Cuse href=%22%23c%22 transform=%22translate(115 62) rotate(-12)%22/%3E%3Cg transform=%22translate(177 63) rotate(-4)%22%3E%3Cpath d=%22M-11 0l11-10 11 10M-8-2v12h16v-12M-3 10v-6h6v6%22/%3E%3C/g%3E%3Cg transform=%22translate(230 63) rotate(9)%22%3E%3Ccircle cx=%220%22 cy=%22-5%22 r=%225.5%22/%3E%3Ccircle cx=%22-5%22 cy=%22-10%22 r=%222.5%22/%3E%3Ccircle cx=%225%22 cy=%22-10%22 r=%222.5%22/%3E%3Ccircle cx=%220%22 cy=%227%22 r=%226%22/%3E%3Cpath d=%22M-1-4h2%22/%3E%3C/g%3E%3Cuse href=%22%23c%22 transform=%22translate(287 58) rotate(-3)%22/%3E%3Cg transform=%22translate(4 62) rotate(1)%22%3E%3Cpath d=%22M-10 1v-6a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v6M-13 1a2 2 0 0 1 4 0v3h18v-3a2 2 0 0 1 4 0v7h-26zM-11 8v3M11 8v3%22/%3E%3C/g%3E%3Cg transform=%22translate(33 103) rotate(2)%22%3E%3Cpath d=%22M-7 6h13l3-15M6-9h5%22/%3E%3Ccircle cx=%22-9%22 cy=%226%22 r=%222.5%22/%3E%3Ccircle cx=%229%22 cy=%226%22 r=%222.5%22/%3E%3C/g%3E%3Cg transform=%22translate(89 103) rotate(-2)%22%3E%3Cpath d=%22M-12 3v-4l3-1 3-5h11l4 5 3 1v4h-3M-3 3h6M-9 3h-3%22/%3E%3Ccircle cx=%22-6%22 cy=%223%22 r=%222.5%22/%3E%3Ccircle cx=%226%22 cy=%223%22 r=%222.5%22/%3E%3C/g%3E%3Cg transform=%22translate(145 100) rotate(10)%22%3E%3Cpath d=%22M-3-12h6l1 6 6 17h-20l6-17zM-4-6h8%22/%3E%3C/g%3E%3Cg transform=%22translate(199 101) rotate(6)%22%3E%3Ccircle cx=%220%22 cy=%220%22 r=%2210%22/%3E%3Cpath d=%22M-10 0h20M0-10c-5 5-5 15 0 20M0-10c5 5 5 15 0 20%22/%3E%3C/g%3E%3Cg transform=%22translate(260 102) rotate(-8)%22%3E%3Cpath d=%22M-8 4l4-8h8l4 8M-4-4l4 8 4-8M-6-7h4M4-4l-1-4h3%22/%3E%3Ccircle cx=%22-8%22 cy=%224%22 r=%225%22/%3E%3Ccircle cx=%228%22 cy=%224%22 r=%225%22/%3E%3C/g%3E%3Cg transform=%22translate(315 97) rotate(-2)%22%3E%3Ccircle cx=%22-6%22 cy=%22-5%22 r=%225%22/%3E%3Ccircle cx=%22-6%22 cy=%22-5%22 r=%221.5%22/%3E%3Cpath d=%22M-2-1l12 12M6 7l3-3M9 10l3-3%22/%3E%3C/g%3E%3Cg transform=%22translate(59 142) rotate(-12)%22%3E%3Cpath d=%22M5-11a6 6 0 0 0-6 8l-9 9a2 2 0 0 0 3 3l9-9a6 6 0 0 0 8-6l-4 4-4-1-1-4z%22/%3E%3C/g%3E%3Cuse href=%22%23h%22 transform=%22translate(112 139) rotate(-8)%22/%3E%3Cg transform=%22translate(173 141) rotate(-10)%22%3E%3Cpath d=%22M-5-12h10l4 9h-18zM0-3v12M-6 11h12%22/%3E%3C/g%3E%3Cg transform=%22translate(233 137) rotate(-10)%22%3E%3Ccircle cx=%22-4%22 cy=%226%22 r=%226%22/%3E%3Ccircle cx=%221%22 cy=%221%22 r=%224%22/%3E%3Cpath d=%22M1 1l9-10M8-12l3 3M-5 7l2-2%22/%3E%3C/g%3E%3Cuse href=%22%23t%22 transform=%22translate(289 142) rotate(8)%22/%3E%3Cuse href=%22%23s%22 transform=%22translate(3 139) rotate(-14)%22/%3E%3Cg transform=%22translate(33 180) rotate(7)%22%3E%3Cpath d=%22M-12-5l12-6 12 6v12l-12 6-12-6zM-12-5l12 6 12-6M0 1v12M-6-8l12 6%22/%3E%3C/g%3E%3Cg transform=%22translate(91 178) rotate(-6)%22%3E%3Crect x=%22-10%22 y=%22-12%22 width=%2220%22 height=%2224%22 rx=%222%22/%3E%3Ccircle cx=%220%22 cy=%222%22 r=%226%22/%3E%3Cpath d=%22M-10-7h20M-7-10h3%22/%3E%3C/g%3E%3Cg transform=%22translate(206 181) rotate(-7)%22%3E%3Cpath d=%22M-10 5v-3a10 10 0 0 1 20 0v3M-10 3h3v8h-3zM7 3h3v8h-3z%22/%3E%3C/g%3E%3Cg transform=%22translate(261 180) rotate(-13)%22%3E%3Ccircle cx=%220%22 cy=%220%22 r=%227%22/%3E%3Cpath d=%22M-4-6l1-6h6l1 6M-4 6l1 6h6l1-6M0-3v3l2 2%22/%3E%3C/g%3E%3Cg transform=%22translate(323 181) rotate(8)%22%3E%3Cpath d=%22M-11-3h16a8 8 0 0 1-16 0zM-11-3a8 8 0 0 1 8-8v8M5-3l3-6h3%22/%3E%3Ccircle cx=%22-8%22 cy=%229%22 r=%222.5%22/%3E%3Ccircle cx=%223%22 cy=%229%22 r=%222.5%22/%3E%3C/g%3E%3Cg transform=%22translate(59 221) rotate(-13)%22%3E%3Cpath d=%22M-8 4l5-7h6l5 7M-1-3l-2-4h-3M5-3l2-4h3%22/%3E%3Ccircle cx=%22-8%22 cy=%224%22 r=%224%22/%3E%3Ccircle cx=%228%22 cy=%224%22 r=%224%22/%3E%3C/g%3E%3Cg transform=%22translate(119 219) rotate(11)%22%3E%3Crect x=%22-12%22 y=%22-8%22 width=%2224%22 height=%2216%22 rx=%222%22/%3E%3Crect x=%22-9%22 y=%22-5%22 width=%2213%22 height=%2210%22 rx=%221%22/%3E%3Cpath d=%22M8-4v0M8 0v0M8 4v0%22/%3E%3C/g%3E%3Cg transform=%22translate(174 222) rotate(5)%22%3E%3Crect x=%22-7%22 y=%22-13%22 width=%2214%22 height=%2226%22 rx=%222%22/%3E%3Cpath d=%22M-7-3h14M-4-10v4M-4 0v5%22/%3E%3C/g%3E%3Cg transform=%22translate(228 218) rotate(7)%22%3E%3Cpath d=%22M-10-11h14v6h-14zM-3-5v17M4-11c4 0 6 2 7 5%22/%3E%3C/g%3E%3Cg transform=%22translate(294 221) rotate(14)%22%3E%3Crect x=%22-12%22 y=%22-7%22 width=%2224%22 height=%2215%22 rx=%222%22/%3E%3Cpath d=%22M-5 12h10M0 8v4M-4-11l4 4 4-4%22/%3E%3C/g%3E%3Cuse href=%22%23h%22 transform=%22translate(347 217) rotate(-9)%22/%3E%3Cg transform=%22translate(29 263) rotate(-7)%22%3E%3Cpath d=%22M-10-5h20l-2 16h-16zM-5-5v-2a5 5 0 0 1 10 0v2%22/%3E%3C/g%3E%3Cg transform=%22translate(86 260) rotate(-12)%22%3E%3Cpath d=%22M-8-9h16v3h-16zM-6-6l-2 15M6-6l2 15M-7 4h14%22/%3E%3C/g%3E%3Cg transform=%22translate(149 263) rotate(-9)%22%3E%3Cpath d=%22M-7-2v-9l4 4h6l4-4v9a7 6 0 0 1-14 0zM-6 3c-3 3-4 7-3 11h18c1-4 0-8-3-11M9 14c4 0 6-2 5-6M-3-2h0M3-2h0%22/%3E%3C/g%3E%3Cg transform=%22translate(199 260) rotate(3)%22%3E%3Cpath d=%22M-11 10v-18h5v18zM-6 10v-20h5v20zM0 10l3-18 5 1-3 18zM-12 10h22%22/%3E%3C/g%3E%3Cg transform=%22translate(260 260) rotate(-12)%22%3E%3Cpath d=%22M-12 5v-12h14v12M2-2h5l4 4v3h-2M-12 5h2M-3 5h6%22/%3E%3Ccircle cx=%22-7%22 cy=%225%22 r=%222.5%22/%3E%3Ccircle cx=%226%22 cy=%225%22 r=%222.5%22/%3E%3C/g%3E%3Cuse href=%22%23s%22 transform=%22translate(322 260) rotate(-8)%22/%3E%3Cg transform=%22translate(57 303)%22%3E%3Crect x=%22-6%22 y=%22-11%22 width=%2212%22 height=%2222%22 rx=%222.5%22/%3E%3Cpath d=%22M-2 8h4%22/%3E%3C/g%3E%3Cuse href=%22%23s%22 transform=%22translate(117 302) rotate(-6)%22/%3E%3Cg transform=%22translate(176 299) rotate(-10)%22%3E%3Crect x=%22-9%22 y=%22-13%22 width=%2218%22 height=%2225%22 rx=%221%22/%3E%3Cpath d=%22M0-13v25M-3-1v2M3-1v2M-7 12v2M7 12v2%22/%3E%3C/g%3E%3Cuse href=%22%23h%22 transform=%22translate(231 300) rotate(12)%22/%3E%3Cuse href=%22%23c%22 transform=%22translate(291 302) rotate(8)%22/%3E%3Cg transform=%22translate(4 301) rotate(-6)%22%3E%3Cpath d=%22M-5-11l-6 3v19h22v-19l-6-3-5 9zM0-2v13M-5-11l2 6M5-11l-2 6%22/%3E%3C/g%3E%3Cg transform=%22translate(374 18) rotate(-5)%22%3E%3Cpath d=%22M-9 4v-11h18v11M-12 4h24l-2 3h-20z%22/%3E%3C/g%3E%3Cg transform=%22translate(-25 23)%22%3E%3Cpath d=%22M-6 3h12l-2 9h-8zM0 3v-7M0-4c-5 0-7-4-6-7 4 0 6 3 6 7zM0-6c4 0 7-3 6-6-4 0-6 2-6 6z%22/%3E%3C/g%3E%3Cg transform=%22translate(352 62) rotate(1)%22%3E%3Cpath d=%22M-10 1v-6a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v6M-13 1a2 2 0 0 1 4 0v3h18v-3a2 2 0 0 1 4 0v7h-26zM-11 8v3M11 8v3%22/%3E%3C/g%3E%3Cg transform=%22translate(381 103) rotate(2)%22%3E%3Cpath d=%22M-7 6h13l3-15M6-9h5%22/%3E%3Ccircle cx=%22-9%22 cy=%226%22 r=%222.5%22/%3E%3Ccircle cx=%229%22 cy=%226%22 r=%222.5%22/%3E%3C/g%3E%3Cg transform=%22translate(-33 97) rotate(-2)%22%3E%3Ccircle cx=%22-6%22 cy=%22-5%22 r=%225%22/%3E%3Ccircle cx=%22-6%22 cy=%22-5%22 r=%221.5%22/%3E%3Cpath d=%22M-2-1l12 12M6 7l3-3M9 10l3-3%22/%3E%3C/g%3E%3Cuse href=%22%23s%22 transform=%22translate(351 139) rotate(-14)%22/%3E%3Cg transform=%22translate(381 180) rotate(7)%22%3E%3Cpath d=%22M-12-5l12-6 12 6v12l-12 6-12-6zM-12-5l12 6 12-6M0 1v12M-6-8l12 6%22/%3E%3C/g%3E%3Cg transform=%22translate(-25 181) rotate(8)%22%3E%3Cpath d=%22M-11-3h16a8 8 0 0 1-16 0zM-11-3a8 8 0 0 1 8-8v8M5-3l3-6h3%22/%3E%3Ccircle cx=%22-8%22 cy=%229%22 r=%222.5%22/%3E%3Ccircle cx=%223%22 cy=%229%22 r=%222.5%22/%3E%3C/g%3E%3Cuse href=%22%23h%22 transform=%22translate(-1 217) rotate(-9)%22/%3E%3Cg transform=%22translate(377 263) rotate(-7)%22%3E%3Cpath d=%22M-10-5h20l-2 16h-16zM-5-5v-2a5 5 0 0 1 10 0v2%22/%3E%3C/g%3E%3Cuse href=%22%23s%22 transform=%22translate(-26 260) rotate(-8)%22/%3E%3Cg transform=%22translate(352 301) rotate(-6)%22%3E%3Cpath d=%22M-5-11l-6 3v19h22v-19l-6-3-5 9zM0-2v13M-5-11l2 6M5-11l-2 6%22/%3E%3C/g%3E%3Cg fill=%22%236B5440%22 stroke=%22none%22 font-family=%22Arial,sans-serif%22 text-anchor=%22middle%22%3E%3Ctext transform=%22translate(148 21) rotate(-4)%22 font-size=%2211%22%3EКупи · Продай%3C/text%3E%3Ctext transform=%22translate(147 182) rotate(4)%22 font-size=%2212%22 font-weight=%22700%22%3EВикСейл%3C/text%3E%3C/g%3E%3C/g%3E%3C/svg%3E")}</style><script data-vs-ui>/* ВикСейл/VikSale · vs-ui-noembed.js · сжатая версия; исходник для правок — папка «Исходники_для_правок» */
+(function(){'use strict';if(window.vsUi&&window.vsUi.v>=1)return;var D=document,H=D.documentElement;var RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;function rgb(s){var m=/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/.exec(s||'');return m&&(m[4]===undefined||+m[4]>0.5)?[+m[1],+m[2],+m[3]]:null;}
+function lum(c){return(0.2126*c[0]+0.7152*c[1]+0.0722*c[2])/255;}
+function tone(){H.removeAttribute('data-vs-tone');var c=rgb(getComputedStyle(D.body||H).backgroundColor)||rgb(getComputedStyle(H).backgroundColor);var t=c?(lum(c)>0.5?'light':'dark'):(/light/.test((D.body&&D.body.className)+' '+H.className+' '+H.getAttribute('data-theme'))?'light':'dark');if(H.getAttribute('data-vs-tone')!==t)H.setAttribute('data-vs-tone',t);}
+var TAB_SEL='.vsl-seg,[role=tablist],.vs-tabs__list,[class*="tabs"],[class*="Tabs"],[class*="chips"],[class*="-seg"],[class*="__seg"],[class*="filters"],[class*="pills"],[class*="shelf"]';var ITEM=/^(BUTTON|A|LABEL)$/;function isItem(c){return ITEM.test(c.tagName)||c.getAttribute('role')==='tab'||/(^|[\s_-])(tab|chip|seg|pill|filter)/i.test(c.className&&c.className.baseVal===undefined?c.className:'');}
+function isStrip(el){if(el.closest('.vs-tabs__ar')||el.classList.contains('vs-tabs')||el.hasAttribute('data-vs-tabs-no'))return false;var k=el.children,n=0,it=0;for(var i=0;i<k.length;i++){var c=k[i];if(c.tagName==='SCRIPT'||c.tagName==='TEMPLATE'||c.hidden)continue;n++;if(isItem(c)&&c.offsetHeight<170)it++;}
+return n>=2&&it>=Math.max(2,Math.ceil(n*0.7));}
+function overflowing(el){if(el.scrollWidth>el.clientWidth+1)return true;var k=el.children;for(var i=0;i<k.length;i++){var c=k[i];if(c.offsetWidth&&c.scrollWidth>c.clientWidth+1&&getComputedStyle(c).overflow!=='visible')return true;}
+return false;}
+var AR={l:'M15 18l-6-6 6-6',r:'M9 6l6 6-6 6'};function arrow(side){var b=D.createElement('button');b.type='button';b.className='vs-tabs__ar vs-tabs__ar--'+side;b.tabIndex=-1;b.setAttribute('aria-label',side==='l'?'Предыдущие вкладки':'Следующие вкладки');var NS='http://www.w3.org/2000/svg',s=D.createElementNS(NS,'svg'),p=D.createElementNS(NS,'path');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');p.setAttribute('d',AR[side]);s.appendChild(p);b.appendChild(s);return b;}
+function activeOf(list){var q='[aria-selected=true],[aria-current]:not([aria-current=false]),.is-active,.active,.is-on,.on,.is-cur,.cur,.sel,.selected,[aria-pressed=true],input:checked+label';try{return list.querySelector(q+',label:has(input:checked)');}catch(e){return list.querySelector(q);}}
+function reveal(list,smooth){var a=activeOf(list);if(!a||a.parentNode!==list&&!list.contains(a))return;var lr=list.getBoundingClientRect(),ar=a.getBoundingClientRect(),pad=40,dx=0;if(ar.left<lr.left+pad)dx=ar.left-lr.left-pad;else if(ar.right>lr.right-pad)dx=ar.right-lr.right+pad;if(Math.abs(dx)>1){if(list.scrollBy)list.scrollBy({left:dx,behavior:smooth&&!RM?'smooth':'auto'});else list.scrollLeft+=dx;}}
+function upd(w,list){var max=list.scrollWidth-list.clientWidth;w.classList.toggle('is-l',list.scrollLeft>2);w.classList.toggle('is-r',max>2&&list.scrollLeft<max-2);}
+function tabs(list){if(!list||list.__vsTabs)return;list.__vsTabs=1;var w=list.parentNode&&list.parentNode.classList&&list.parentNode.classList.contains('vs-tabs')?list.parentNode:null;var cs=getComputedStyle(list);if(!w){w=D.createElement('div');w.className='vs-tabs';w.style.margin=cs.marginTop+' '+cs.marginRight+' '+cs.marginBottom+' '+cs.marginLeft;if(cs.gridArea&&cs.gridArea!=='auto / auto / auto / auto'&&cs.gridArea!=='auto')w.style.gridArea=cs.gridArea;if(cs.flexGrow!=='0')w.style.flex=cs.flex;if(cs.position==='sticky'){w.style.position='sticky';w.style.top=cs.top;w.style.zIndex=cs.zIndex==='auto'?'3':cs.zIndex;}
+list.parentNode.insertBefore(w,list);w.appendChild(list);list.style.margin='0';}
+if(!list.classList.contains('vs-tabs__list'))list.classList.add('vs-tabs__scroll');if(/grid/.test(cs.display))list.classList.add('vs-tabs__scroll--grid');w.insertBefore(arrow('l'),list);w.appendChild(arrow('r'));var step=function(dir){var d=Math.max(120,list.clientWidth*0.7)*dir;if(list.scrollBy)list.scrollBy({left:d,behavior:RM?'auto':'smooth'});else list.scrollLeft+=d;};w.querySelector('.vs-tabs__ar--l').addEventListener('click',function(){step(-1);});w.querySelector('.vs-tabs__ar--r').addEventListener('click',function(){step(1);});var raf=0,u=function(){if(!raf)raf=requestAnimationFrame(function(){raf=0;upd(w,list);});};list.addEventListener('scroll',u,{passive:true});list.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('button,a,label,[role=tab]');if(t&&list.contains(t))setTimeout(function(){reveal(list,true);},30);});list.addEventListener('focusin',function(){reveal(list,true);});if(window.ResizeObserver)new ResizeObserver(u).observe(list);if(window.MutationObserver)new MutationObserver(function(){u();reveal(list,true);}).observe(list,{subtree:true,attributes:true,attributeFilter:['aria-selected','class','aria-current','aria-pressed']});upd(w,list);reveal(list,false);upd(w,list);}
+function scanTabs(root){var els=(root.querySelectorAll?root:D).querySelectorAll(TAB_SEL);for(var i=0;i<els.length;i++){var el=els[i];if(el.__vsTabs||!el.offsetParent&&getComputedStyle(el).position!=='fixed')continue;if(el.classList.contains('vs-tabs__list')||el.classList.contains('vsl-seg')){tabs(el);continue;}
+if(!isStrip(el))continue;var cs=getComputedStyle(el);if(/flex/.test(cs.display)&&cs.flexDirection.indexOf('column')===0)continue;var scroller=/auto|scroll|hidden|clip/.test(cs.overflowX);if(overflowing(el)||(scroller&&cs.flexWrap!=='wrap'))tabs(el);}}
+var DICT=[
+['broken',/^(сломан[оаы]?|не работает|авария|сбой|упал[оа]?|недоступ[ен]+[оа]?)$/],['bad',/^(истекл[оаи]?|истёк|просрочен[оаы]?|отклонен[оаы]?|отклонён|заблокирован[оаы]?|блокировк[аи]|ошибк[аи]|ошибка оплаты|не оплачен[оаы]?|не прошл[оа]|отменен[оаы]?|отменён|отказ(ано)?|удален[оаы]?|удалён|бан|забанен|спор|возврат отклонён|не доставлен[оа]?|просрочка)$/],['wait',/^(на модерации|модерация|ожида(ет|ют|ние)( оплаты| ответа| подтверждения| проверки| банк[а]?| доставки| отправки)?|на проверке|проверка|в обработке|обрабатывается|в работе|в пути|готовится к отправке|ждёт( оплаты| ответа| проверки| банк[а]?)?|ждём( банк[а]?| ответа)?|запланирован[оаы]?|по расписанию|частично|на согласовании|рассматривается|в очереди|требует внимания|скоро истечёт|истекает)$/],['off',/^(выключен[оаы]?|выкл\.?|отключен[оаы]?|отключён|черновик|черновики|в архиве|архив|архивирован[оаы]?|приостановлен[оаы]?|на паузе|пауза|скрыт[оаы]?|снят[оаы]? с публикации|снят[оаы]?|неактивн[оаы]?[ея]?|не активн[оаы]?|закрыт[оаы]?|завершен[оаы]?|завершён|продан[оаы]?|не начат[оаы]?|ключ не задан|не подключен[оаы]?|не подключён)$/],['ok',/^(актив(но|на|ен|ные|ный|ное)|работает|работают|опубликован[оаы]?|включен[оаы]?|включён|вкл\.?|онлайн|в сети|оплачен[оаы]?|оплата прошла|доставлен[оаы]?|получен[оаы]?|выполнен[оаы]?|подтвержден[оаы]?|подтверждён|проверен[оаы]?|одобрен[оаы]?|принят[оаы]?|готово|готов|подключен[оаы]?|подключён|в продаже|идёт|запущен[оаы]?|успешно|зачислен[оаы]?|вручен[оаы]?|норма|ок|ok)$/]
+];var ST_SEL='.vsl-st,.vs-status,[class*="status"],[class*="Status"],[class*="badge"],[class*="state"],[class*="pill"],[class*="chip"],[class*="tag"],[class*="-st "],[class$="-st"],[class*="__st"],[class*="-st--"],[class*="lbl"]';function norm(t){return t.replace(/[ \s]+/g,' ').replace(/^[\s●•·✓✔✕✖×!—–-]+|[\s.!…:]+$/g,'').trim().toLowerCase().replace(/ё/g,'ё');}
+function toneOf(text){var t=norm(text);if(!t||t.length>32)return'';for(var i=0;i<DICT.length;i++)if(DICT[i][1].test(t))return DICT[i][0];return'';}
+var TONES=['ok','wait','off','bad','broken'];function status(el,t){if(!t)return;var c=el.classList;for(var i=0;i<TONES.length;i++)if(TONES[i]!==t&&c.contains('vs-status--'+TONES[i]))c.remove('vs-status--'+TONES[i]);if(!c.contains('vs-status'))c.add('vs-status');if(!c.contains('vs-status--'+t))c.add('vs-status--'+t);}
+function scanStatus(root){var els=(root.querySelectorAll?root:D).querySelectorAll(ST_SEL);for(var i=0;i<els.length;i++){var el=els[i];if(el.getAttribute('data-vs-status')==='no'||el.classList.contains('vs-soon'))continue;if(/\bvs-status--/.test(el.className)&&!el.__vsSt)continue;if(/^(BUTTON|A|LABEL|INPUT|SELECT|OPTION|TEXTAREA|SVG|BODY|HTML|MAIN|SECTION|TABLE|TR|UL|OL|FORM)$/i.test(el.tagName))continue;if(el.closest('button,a,label,[role=tab],[role=tablist],.vs-tabs,select,[contenteditable=true]'))continue;if(el.querySelector('div,p,table,ul,ol,button,input,select,img'))continue;var t=toneOf(el.textContent||'');if(t){status(el,t);el.__vsSt=1;}
+else if(el.__vsSt){for(var j=0;j<TONES.length;j++)if(el.classList.contains('vs-status--'+TONES[j]))el.classList.remove('vs-status--'+TONES[j]);el.classList.remove('vs-status');el.__vsSt=0;}}}
+function scan(root){root=root||D;try{tone();scanTabs(root);scanStatus(root);}catch(e){}}
+var tmr=0;function later(){if(!tmr)tmr=setTimeout(function(){tmr=0;scan(D);},120);}
+function start(){scan(D);if(window.MutationObserver){new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var m=ms[i];if(m.type==='attributes'||m.addedNodes.length||m.type==='characterData'){later();return;}}}).observe(D.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['hidden','open','aria-hidden','aria-expanded']});new MutationObserver(later).observe(H,{attributes:true,attributeFilter:['class','data-theme','style']});new MutationObserver(later).observe(D.body,{attributes:true,attributeFilter:['class','data-theme','style']});}
+var rt=0;window.addEventListener('resize',function(){clearTimeout(rt);rt=setTimeout(function(){scan(D);},150);},{passive:true});if(window.matchMedia){var mq=matchMedia('(prefers-color-scheme: light)');if(mq.addEventListener)mq.addEventListener('change',later);}}
+window.vsUi={v:1,scan:scan,tabs:tabs,status:status,toneOf:toneOf};if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',start);else start();})();
+/* ВикСейл · vs-place v1.0 · общий слой всплывающих окон (vsUi.place); исходник — vs-ui.js */
+(function () {
+'use strict';
+var U = window.vsUi = window.vsUi || {};
+if (U.place) return;
+var D = document, L = [], raf = 0, M = 8;
+function find(pop) { for (var i = 0; i < L.length; i++) if (L[i].pop === pop) return L[i]; return null; }
+function setXY(el, x, y) {   // fixed внутри предка с transform/filter считается от предка — поправка на сдвиг
+css(el, 'left', x + 'px'); css(el, 'top', y + 'px');
+var r = el.getBoundingClientRect(), dx = r.left - x, dy = r.top - y;
+if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) { css(el, 'left', (x - dx) + 'px'); css(el, 'top', (y - dy) + 'px'); }
+}
+var KEEP = ['position', 'left', 'top', 'right', 'bottom', 'width', 'max-height', 'margin', 'transform', 'z-index', 'overflow-y', 'overscroll-behavior',
+'border-radius', 'min-width', 'max-width', 'box-shadow', 'padding-bottom'];
+function css(el, k, v) { el.style.setProperty(k, v, 'important'); }
+function shown(el) {
+if (!el.isConnected || el.hidden) return false;
+var cs = getComputedStyle(el); return cs.display !== 'none' && cs.visibility !== 'hidden';
+}
+function close(it) {
+var o = it.o, a = it.a; unplace(it.pop);
+if (o.watch) return;   // меню пакета закрывает сам пакет
+if (typeof o.close === 'function') o.close(); else { it.pop.hidden = true; if (a && a.hasAttribute('aria-expanded')) a.setAttribute('aria-expanded', 'false'); }
+}
+function put(it) {
+var pop = it.pop, a = it.a, o = it.o, W = D.documentElement.clientWidth || innerWidth, H = innerHeight, G = o.gap == null ? 6 : o.gap;
+if (!shown(pop) || !a.isConnected) { unplace(pop); return; }
+var r = a.getBoundingClientRect();
+if (r.bottom < 0 || r.top > H || (!r.width && !r.height)) { close(it); return; }
+var sheet = o.sheet !== false && W <= 600;
+pop.classList.add('vs-pop-fixed'); pop.classList.toggle('vs-pop-sheet', sheet);
+css(pop, 'position', 'fixed'); css(pop, 'right', 'auto'); css(pop, 'bottom', 'auto'); css(pop, 'margin', '0'); css(pop, 'transform', 'none');
+css(pop, 'z-index', '1200'); css(pop, 'overscroll-behavior', 'contain');
+pop.style.removeProperty('max-height'); pop.style.removeProperty('width'); pop.style.removeProperty('overflow-y');
+if (sheet) {
+if (!it.bd) {
+it.bd = D.createElement('div'); it.bd.className = 'vs-pop-bd'; it.bd.setAttribute('aria-hidden', 'true');
+css(it.bd, 'position', 'fixed'); css(it.bd, 'z-index', '1199'); css(it.bd, 'margin', '0'); css(it.bd, 'background', 'rgba(8,8,20,.5)');
+it.bd.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); close(it); });
+pop.parentNode.insertBefore(it.bd, pop.nextSibling);
+}
+it.bd.style.width = W + 'px'; it.bd.style.height = H + 'px'; setXY(it.bd, 0, 0);
+css(pop, 'width', W + 'px'); css(pop, 'min-width', '0'); css(pop, 'max-width', 'none'); css(pop, 'max-height', Math.round(H * 0.8) + 'px');
+css(pop, 'overflow-y', 'auto'); css(pop, 'border-radius', '16px 16px 0 0'); css(pop, 'box-shadow', '0 -10px 30px rgba(0,0,0,.35)');
+css(pop, 'padding-bottom', 'calc(10px + env(safe-area-inset-bottom, 0px))');
+setXY(pop, 0, H - pop.offsetHeight); return;
+}
+if (it.bd) { it.bd.remove(); it.bd = null; ['min-width', 'max-width', 'border-radius', 'box-shadow', 'padding-bottom'].forEach(function (k) { pop.style.removeProperty(k); }); }
+if (pop.offsetWidth > W - 2 * M) css(pop, 'width', (W - 2 * M) + 'px');
+var w = pop.offsetWidth, h = pop.offsetHeight, x, y;
+var endX = r.right - w, startX = r.left;
+if (o.align === 'start') x = startX + w <= W - M ? startX : (endX >= M ? endX : W - M - w);
+else x = endX >= M ? endX : (startX + w <= W - M ? startX : W - M - w);
+x = Math.max(M, Math.min(x, W - M - w));
+var below = H - r.bottom - G - M, above = r.top - G - M, down;
+if (o.up) down = !(h <= above) && (h <= below || below > above); else down = h <= below || !(h <= above) && below >= above;
+var room = down ? below : above;
+if (h > room) { css(pop, 'max-height', Math.max(room, 96) + 'px'); css(pop, 'overflow-y', 'auto'); h = pop.offsetHeight; }
+y = down ? r.bottom + G : r.top - G - h;
+y = Math.max(M, Math.min(y, H - M - h));
+setXY(pop, x, y);
+var fr = pop.getBoundingClientRect();   // контрольный замер: что-то в окне выросло после расчёта — сдвигаем внутрь экрана
+if (fr.bottom > H - M + 1 || fr.top < M - 1 || fr.right > W - M + 1 || fr.left < M - 1)
+setXY(pop, x - Math.max(0, fr.right - (W - M)) + Math.max(0, M - fr.left), y - Math.max(0, fr.bottom - (H - M)) + Math.max(0, M - fr.top));
+}
+function place(pop, anchor, o) {
+if (!pop || !anchor) return null;
+var it = find(pop);
+if (it) { it.a = anchor; it.o = o || {}; } else { it = { pop: pop, a: anchor, o: o || {}, bd: null }; L.push(it); }
+put(it); return it;
+}
+function unplace(pop) {
+var it = find(pop); if (!it) return;
+L.splice(L.indexOf(it), 1); if (it.bd) it.bd.remove();
+pop.classList.remove('vs-pop-fixed', 'vs-pop-sheet');
+KEEP.forEach(function (k) { pop.style.removeProperty(k); });
+}
+function all() { raf = 0; L.slice().forEach(put); }
+function later() { if (L.length && !raf) raf = requestAnimationFrame(all); }
+window.addEventListener('scroll', later, { passive: true, capture: true });
+window.addEventListener('resize', later, { passive: true });
+D.addEventListener('keydown', function (e) {
+if (e.key !== 'Escape') return;
+for (var i = L.length - 1; i >= 0; i--) if (!L[i].o.watch) { var it = L[i]; close(it); if (it.a && it.a.focus) it.a.focus(); return; }
+});
+D.addEventListener('click', function (e) {   // клик мимо открытого окна — закрыть (кнопка и само окно не считаются)
+if (!L.length) return;
+L.slice().forEach(function (it) { if (!it.pop.contains(e.target) && !it.a.contains(e.target) && it.o.auto) close(it); });
+}, true);
+function clipped(el) {
+var r = el.getBoundingClientRect(), W = D.documentElement.clientWidth || innerWidth, H = innerHeight;
+if (r.left < -1 || r.right > W + 1 || r.top < -1 || r.bottom > H + 1) return true;
+var pos = getComputedStyle(el).position;
+if (pos === 'fixed') return false;
+var cb = el.offsetParent;
+for (var x = el.parentElement; x && x !== D.body && x !== D.documentElement; x = x.parentElement) {
+if (pos === 'absolute' && cb && !x.contains(cb)) continue;
+var cs = getComputedStyle(x); if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue;
+var a = x.getBoundingClientRect();
+var l = a.left + x.clientLeft, t = a.top + x.clientTop, rr = l + x.clientWidth, b = t + x.clientHeight;
+if ((cs.overflowX !== 'visible' && (r.left < l - 2 || r.right > rr + 2)) || (cs.overflowY !== 'visible' && (r.top < t - 2 || r.bottom > b + 2))) return true;
+}
+return false;
+}
+function popOf(btn) {
+var id = btn.getAttribute('aria-controls'), p = id ? D.getElementById(id) : null;
+if (!p) { p = btn.nextElementSibling; if (p && !/menu|pop|drop|list|sheet|dialog|tooltip|panel/i.test((p.className && p.className.baseVal == null ? p.className : '') + ' ' + (p.getAttribute('role') || ''))) p = null; }
+return p && p !== btn && !p.contains(btn) ? p : null;
+}
+function guard() {
+L.slice().forEach(function (it) { if (!shown(it.pop) || (it.o.watch && it.a.getAttribute('aria-expanded') !== 'true')) unplace(it.pop); });
+var bs = D.querySelectorAll('[aria-expanded="true"]');
+for (var i = 0; i < bs.length; i++) {
+var p = popOf(bs[i]); if (!p || !shown(p)) continue;
+var it = find(p); if (it) { put(it); continue; }
+if (getComputedStyle(p).position !== 'absolute') continue;   // fixed-окна (подсказки ядра и т. п.) ставят себя сами
+if (clipped(p)) place(p, bs[i], { sheet: false, watch: true });
+}
+}
+D.addEventListener('click', function () { setTimeout(function () { requestAnimationFrame(guard); }, 0); }, false);
+D.addEventListener('keyup', function (e) { if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') setTimeout(guard, 0); }, false);
+var NOTE = '#vsCityGeo,[data-vs-bottom-note]', MOD = '[aria-modal="true"],dialog[open],.vs-pop-sheet,.vs-pop-bd,[role="dialog"],[role="alertdialog"],[class*="dlg"],[class*="modal"],[class*="sheet"],[class*="ovl"],[class*="overlay"],[class*="backdrop"],[class*="-win"]';
+var nt = 0;
+function bigModal(notes) {
+var ms = D.querySelectorAll(MOD), A = innerWidth * innerHeight;
+for (var i = 0; i < ms.length; i++) {
+var m = ms[i]; if (notes.some(function (n) { return n === m || n.contains(m) || m.contains(n); })) continue;
+if (!shown(m)) continue;
+var cs = getComputedStyle(m); if (cs.position !== 'fixed' && cs.position !== 'absolute' && m.tagName !== 'DIALOG') continue;
+if (+cs.opacity < 0.05) continue;
+var r = m.getBoundingClientRect(); if (r.width < 2 || r.height < 2) continue;
+if (m.getAttribute('aria-modal') === 'true' || m.tagName === 'DIALOG' || r.width * r.height >= A * 0.25) return true;
+}
+return false;
+}
+function lift(n) {   // подъём — через transform: он не сдвигает вёрстку и не даёт CLS
+var cur = +(n.getAttribute('data-vs-note-dy') || 0), r = n.getBoundingClientRect(); if (!r.height) return;
+var nt0 = r.top + cur, nb0 = r.bottom + cur;   // место плашки без подъёма
+var top = Infinity, xs = [0.08, 0.3, 0.5, 0.7, 0.92], ys = [0.25, 0.75];
+xs.forEach(function (fx) { ys.forEach(function (fy) {
+var x = r.left + r.width * fx, y = nt0 + r.height * fy; if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) return;
+(D.elementsFromPoint ? D.elementsFromPoint(x, y) : []).forEach(function (e) {
+if (n.contains(e) || e === D.body || e === D.documentElement) return;
+for (var z = e; z && z !== D.body; z = z.parentElement) {
+var p = getComputedStyle(z).position;
+if (p === 'fixed' || p === 'sticky') { if (e.closest('button,a,input,select,textarea,[role="button"]') || z.querySelector('button,a')) top = Math.min(top, z.getBoundingClientRect().top); break; }
+}
+});
+}); });
+var dy = top < Infinity && top < nb0 ? Math.round(nb0 - top + 8) : 0;
+if (dy !== cur) { n.setAttribute('data-vs-note-dy', String(dy)); if (dy) css(n, 'transform', 'translateY(-' + dy + 'px)'); else n.style.removeProperty('transform'); }
+}
+function hold(n) { if (n.hasAttribute('data-vs-note-seen')) return; n.setAttribute('data-vs-note-seen', '0'); css(n, 'visibility', 'hidden'); n.setAttribute('aria-hidden', 'true'); later2(n, 0, ''); }
+function later2(n, k, prev) {
+setTimeout(function () {
+if (!n.isConnected) return;
+var r = n.getBoundingClientRect(), key = [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)].join();
+if (key !== prev && k < 16) { later2(n, k + 1, key); return; }
+n.setAttribute('data-vs-note-seen', '1'); notes();
+}, k ? 120 : 60);
+}
+function notes() {
+nt = 0; var ns = [].slice.call(D.querySelectorAll(NOTE)); if (!ns.length) return;
+var hide = bigModal(ns);
+ns.forEach(function (n) {
+if (!n.hasAttribute('data-vs-note-seen')) { hold(n); return; }
+if (n.getAttribute('data-vs-note-seen') !== '1') return;
+css(n, 'z-index', '1000');   // ниже окон, меню и шторок (они 1100–1200)
+if (!hide && shown(n)) lift(n);
+if (hide) { css(n, 'visibility', 'hidden'); n.setAttribute('aria-hidden', 'true'); }
+else { n.style.removeProperty('visibility'); n.removeAttribute('aria-hidden'); }
+});
+}
+var FAB = '.vmd-pill,.vs38-botbtn,[data-vs-fab]', ft = 0;
+function fabOn(f) { if (!shown(f)) return false; var cs = getComputedStyle(f); return cs.position === 'fixed' && +cs.opacity > 0.3 && cs.pointerEvents !== 'none'; }
+function fabs() {
+ft = 0;
+var fs = [].slice.call(D.querySelectorAll(FAB)), placed = [];
+fs.sort(function (a, b) { return (a.matches('.vmd-pill') ? 0 : 1) - (b.matches('.vmd-pill') ? 0 : 1); });
+fs.forEach(function (f) {
+var cur = +(f.getAttribute('data-vs-fab-dy') || 0);
+if (!fabOn(f)) { if (cur) { f.removeAttribute('data-vs-fab-dy'); f.style.removeProperty('translate'); } return; }
+var q = f.getBoundingClientRect(), r = { l: q.left, r: q.right, t: q.top + cur, b: q.bottom + cur }, dy = 0;
+for (var k = 0; k < 6; k++) {
+var hit = null;
+placed.forEach(function (p) { if (r.l < p.r - 2 && r.r > p.l + 2 && r.t - dy < p.b - 2 && r.b - dy > p.t + 2) hit = p; });
+if (!hit) break; dy = Math.round(r.b - hit.t + 8);
+}
+placed.push({ l: r.l, r: r.r, t: r.t - dy, b: r.b - dy });
+if (dy !== cur) { if (dy) { f.setAttribute('data-vs-fab-dy', String(dy)); css(f, 'translate', '0 -' + dy + 'px'); } else { f.removeAttribute('data-vs-fab-dy'); f.style.removeProperty('translate'); } }
+});
+}
+function fabsLater() { if (!ft && D.querySelector(FAB)) ft = setTimeout(function () { requestAnimationFrame(fabs); }, 120); }
+function notesLater() { if (!nt) nt = setTimeout(function () { requestAnimationFrame(notes); }, 60); }
+function notesStart() {
+if (!D.body || !window.MutationObserver) return;
+new MutationObserver(function (ms) {
+fabsLater();
+var ns = D.querySelectorAll(NOTE); if (!ns.length) return;
+for (var q = 0; q < ns.length; q++) hold(ns[q]);   // новая плашка — сразу невидима, до первой отрисовки
+for (var i = 0; i < ms.length; i++) { var t = ms[i].target, own = false;   // свои правки плашки не считаем — иначе цикл
+for (var k = 0; k < ns.length; k++) if (ns[k] === t || ns[k].contains(t)) { own = true; break; }
+if (!own) { notesLater(); return; } }
+})
+.observe(D.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden', 'open', 'style', 'aria-modal', 'aria-expanded'] });
+window.addEventListener('resize', function () { notesLater(); fabsLater(); }, { passive: true });
+window.addEventListener('transitionend', fabsLater, true);
+window.addEventListener('scroll', function () { if (D.querySelector(NOTE)) notesLater(); fabsLater(); }, { passive: true });
+notesLater(); fabsLater();
+}
+if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', notesStart); else notesStart();
+U.place = place; U.unplace = unplace; U.placeAll = all; U.notes = notes; U.fabs = fabs;
+})();
+</script></body>
+</html>
