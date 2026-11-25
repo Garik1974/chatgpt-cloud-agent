@@ -1,0 +1,1665 @@
+{
+  "schema": "viksale-shop-read-diagnostic/v1",
+  "job_id": "90a695677cd64afe946eda1defb8cd94",
+  "stream_id": "stream_224b355297",
+  "started_at": "2026-11-25T21:55:16.869118+00:00",
+  "status": "completed_read_only",
+  "site_writes": false,
+  "business_mutations_requested": false,
+  "finance_codes_requested": false,
+  "shop_home_opened": false,
+  "sources": [
+    {
+      "path": "lib/dash/VsDashShop.php",
+      "size_bytes": 111009,
+      "sha256": "f5d23d50c1f88426e703282bafe1570209d4e8f50865b0760a9eae7ad3d78c0e",
+      "matches_expected": true
+    },
+    {
+      "path": "api/v7/admin-dash-shop.php",
+      "size_bytes": 7858,
+      "sha256": "3bcfc3275ff8c5ed651408641c91b50983c48e95995594c366b24d52b930eb98",
+      "matches_expected": true
+    },
+    {
+      "path": "admin2/assets/vs-dash-shop.min.js",
+      "size_bytes": 181109,
+      "sha256": "1fbdc55de59d15ccb7b09ea44bd4e58094350ffe6750c2c2ff871046cf41e574",
+      "matches_expected": true
+    },
+    {
+      "path": "admin2/_layout.php",
+      "size_bytes": 15859,
+      "sha256": "9599a94ed7bfcebc83b6ada84a5e3c72281608ba73dbacc78a37de3dcba3e675",
+      "matches_expected": true
+    },
+    {
+      "path": "lib/dash/VsDashAccess.php",
+      "size_bytes": 42848,
+      "sha256": "3fbd199c209d958091fc0bbab369791672210e688fdf5d6d063849b4105e34bc",
+      "matches_expected": true
+    },
+    {
+      "path": "lib/dash/VsDash.php",
+      "size_bytes": 57911,
+      "sha256": "acae05fb1c05a86ad0ec045a2282638a3fbdbf91873a3be147de9b2406046ae7",
+      "matches_expected": true
+    },
+    {
+      "path": "api/v7/admin-dash.php",
+      "size_bytes": 29974,
+      "sha256": "6137750eeba161ea53769ac4a7a90c040645ff1582e320218ad0dca195e5c9f0",
+      "matches_expected": true
+    },
+    {
+      "path": "admin2/assets/vs-dash.min.js",
+      "size_bytes": 175310,
+      "sha256": "a4c867f54ee3a8468c126742421cf9db9c443430fcf987af112a6c65d6ad4f2c",
+      "matches_expected": true
+    }
+  ],
+  "database_probe": {
+    "schema": "viksale-shop-home-db-preflight/v1",
+    "status": "partial_read_only",
+    "started_at": "2026-11-25T21:55:19.355901+00:00",
+    "database_mutations_requested": false,
+    "site_php_executed": false,
+    "schemas": {
+      "reviews": {
+        "table": "reviews",
+        "columns": [
+          {
+            "name": "id",
+            "type": "int",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "ad_id",
+            "type": "int",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "author_id",
+            "type": "int",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "seller_id",
+            "type": "int",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "rating",
+            "type": "tinyint",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "text",
+            "type": "text",
+            "nullable": true,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "status",
+            "type": "varchar",
+            "nullable": false,
+            "default_current_timestamp": false,
+            "numeric_type_arguments": "20"
+          },
+          {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": false,
+            "default_current_timestamp": true
+          },
+          {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": true,
+            "default_current_timestamp": false
+          }
+        ],
+        "required_columns_present": true,
+        "missing_required_columns": [],
+        "ddl_sha256": "2a0e24487d6dc963dd0dd214b998470074c7c6fc2829ddd6258cc210ae680318",
+        "ddl_size_bytes": 729
+      },
+      "vs_biz_companies": {
+        "table": "vs_biz_companies",
+        "columns": [
+          {
+            "name": "company_id",
+            "type": "bigint",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "status",
+            "type": "enum",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "block_reason",
+            "type": "varchar",
+            "nullable": true,
+            "default_current_timestamp": false,
+            "numeric_type_arguments": "255"
+          },
+          {
+            "name": "blocked_by",
+            "type": "bigint",
+            "nullable": true,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "blocked_at",
+            "type": "datetime",
+            "nullable": true,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "onboarding_done",
+            "type": "tinyint",
+            "nullable": false,
+            "default_current_timestamp": false,
+            "numeric_type_arguments": "1"
+          },
+          {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": false,
+            "default_current_timestamp": true
+          },
+          {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": false,
+            "default_current_timestamp": true
+          }
+        ],
+        "required_columns_present": false,
+        "missing_required_columns": [
+          "id",
+          "name",
+          "legal_form",
+          "city"
+        ],
+        "ddl_sha256": "27d8521acb72837d2f0c079b77bb45b6ccb65336994ff5ddf419bde6330495f4",
+        "ddl_size_bytes": 696
+      },
+      "vs_biz_members": {
+        "table": "vs_biz_members",
+        "columns": [
+          {
+            "name": "id",
+            "type": "bigint",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "company_id",
+            "type": "bigint",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "user_id",
+            "type": "bigint",
+            "nullable": true,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "role",
+            "type": "enum",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "status",
+            "type": "enum",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "display_name",
+            "type": "varchar",
+            "nullable": true,
+            "default_current_timestamp": false,
+            "numeric_type_arguments": "80"
+          },
+          {
+            "name": "invited_by",
+            "type": "bigint",
+            "nullable": true,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "last_seen_at",
+            "type": "datetime",
+            "nullable": true,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": false,
+            "default_current_timestamp": true
+          },
+          {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": false,
+            "default_current_timestamp": true
+          }
+        ],
+        "required_columns_present": true,
+        "missing_required_columns": [],
+        "ddl_sha256": "75925d2bfa60a6d671d5f8caac8fbd427ef2fd7868f78aa1d23710c210590b22",
+        "ddl_size_bytes": 973
+      },
+      "vs_biz_orders": {
+        "table": "vs_biz_orders",
+        "columns": [
+          {
+            "name": "id",
+            "type": "bigint",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "company_id",
+            "type": "bigint",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "checkout_id",
+            "type": "bigint",
+            "nullable": true,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "number",
+            "type": "varchar",
+            "nullable": false,
+            "default_current_timestamp": false,
+            "numeric_type_arguments": "20"
+          },
+          {
+            "name": "buyer_user_id",
+            "type": "bigint",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "buyer_short",
+            "type": "varchar",
+            "nullable": false,
+            "default_current_timestamp": false,
+            "numeric_type_arguments": "40"
+          },
+          {
+            "name": "receiver_enc",
+            "type": "varbinary",
+            "nullable": true,
+            "default_current_timestamp": false,
+            "numeric_type_arguments": "512"
+          },
+          {
+            "name": "total_kop",
+            "type": "bigint",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "items_kop",
+            "type": "bigint",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "full_kop",
+            "type": "bigint",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "promo_kop",
+            "type": "bigint",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "delivery_kop",
+            "type": "bigint",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "promo_id",
+            "type": "bigint",
+            "nullable": true,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "wh_id",
+            "type": "bigint",
+            "nullable": true,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "delivery_code",
+            "type": "varchar",
+            "nullable": true,
+            "default_current_timestamp": false,
+            "numeric_type_arguments": "32"
+          },
+          {
+            "name": "date_get",
+            "type": "date",
+            "nullable": true,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "delivery",
+            "type": "enum",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "pay",
+            "type": "enum",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "pay_status",
+            "type": "enum",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "vs_order_id",
+            "type": "bigint",
+            "nullable": true,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "pay_until",
+            "type": "datetime",
+            "nullable": true,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "status",
+            "type": "enum",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "tracking",
+            "type": "varchar",
+            "nullable": true,
+            "default_current_timestamp": false,
+            "numeric_type_arguments": "64"
+          },
+          {
+            "name": "comment",
+            "type": "varchar",
+            "nullable": true,
+            "default_current_timestamp": false,
+            "numeric_type_arguments": "500"
+          },
+          {
+            "name": "cancel_reason",
+            "type": "varchar",
+            "nullable": true,
+            "default_current_timestamp": false,
+            "numeric_type_arguments": "255"
+          },
+          {
+            "name": "cancelled_by",
+            "type": "enum",
+            "nullable": true,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "deadline_at",
+            "type": "datetime",
+            "nullable": true,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "confirmed_at",
+            "type": "datetime",
+            "nullable": true,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "received_at",
+            "type": "datetime",
+            "nullable": true,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "reminded_at",
+            "type": "datetime",
+            "nullable": true,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "consent_id",
+            "type": "bigint",
+            "nullable": true,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": false,
+            "default_current_timestamp": true
+          },
+          {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": false,
+            "default_current_timestamp": true
+          }
+        ],
+        "required_columns_present": true,
+        "missing_required_columns": [],
+        "ddl_sha256": "a326742afd3bf8d88f609aaf3cb1da5a59288d79fca0b50380246779de64dbdd",
+        "ddl_size_bytes": 2608
+      },
+      "vs_biz_products": {
+        "table": "vs_biz_products",
+        "columns": [
+          {
+            "name": "id",
+            "type": "bigint",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "company_id",
+            "type": "bigint",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "sku",
+            "type": "varchar",
+            "nullable": false,
+            "default_current_timestamp": false,
+            "numeric_type_arguments": "64"
+          },
+          {
+            "name": "barcode",
+            "type": "varchar",
+            "nullable": true,
+            "default_current_timestamp": false,
+            "numeric_type_arguments": "32"
+          },
+          {
+            "name": "title",
+            "type": "varchar",
+            "nullable": false,
+            "default_current_timestamp": false,
+            "numeric_type_arguments": "150"
+          },
+          {
+            "name": "cat_id",
+            "type": "bigint",
+            "nullable": true,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "description",
+            "type": "text",
+            "nullable": true,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "price_kop",
+            "type": "bigint",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "old_price_kop",
+            "type": "bigint",
+            "nullable": true,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "vat",
+            "type": "enum",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "attrs",
+            "type": "json",
+            "nullable": true,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "status",
+            "type": "enum",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "pause_reason",
+            "type": "enum",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "reason",
+            "type": "varchar",
+            "nullable": true,
+            "default_current_timestamp": false,
+            "numeric_type_arguments": "255"
+          },
+          {
+            "name": "listing_id",
+            "type": "bigint",
+            "nullable": true,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "stock_tracked",
+            "type": "tinyint",
+            "nullable": false,
+            "default_current_timestamp": false,
+            "numeric_type_arguments": "1"
+          },
+          {
+            "name": "import_id",
+            "type": "bigint",
+            "nullable": true,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "created_by",
+            "type": "bigint",
+            "nullable": true,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "updated_by",
+            "type": "bigint",
+            "nullable": true,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": false,
+            "default_current_timestamp": true
+          },
+          {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": false,
+            "default_current_timestamp": true
+          },
+          {
+            "name": "deleted_at",
+            "type": "datetime",
+            "nullable": true,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "brand_code",
+            "type": "varchar",
+            "nullable": true,
+            "default_current_timestamp": false,
+            "numeric_type_arguments": "60"
+          },
+          {
+            "name": "brand_name",
+            "type": "varchar",
+            "nullable": true,
+            "default_current_timestamp": false,
+            "numeric_type_arguments": "80"
+          },
+          {
+            "name": "brand_checked",
+            "type": "tinyint",
+            "nullable": false,
+            "default_current_timestamp": false,
+            "numeric_type_arguments": "1"
+          }
+        ],
+        "required_columns_present": true,
+        "missing_required_columns": [],
+        "ddl_sha256": "4e29454098d0c18e82a63d3e4ce5d6025d332c88237d6f26d8d68069daae9130",
+        "ddl_size_bytes": 2149
+      },
+      "vs_complaints": {
+        "table": "vs_complaints",
+        "columns": [
+          {
+            "name": "id",
+            "type": "bigint",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "target_type",
+            "type": "varchar",
+            "nullable": false,
+            "default_current_timestamp": false,
+            "numeric_type_arguments": "16"
+          },
+          {
+            "name": "target_id",
+            "type": "bigint",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "reporter_id",
+            "type": "bigint",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "reporter_role",
+            "type": "enum",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "subject_id",
+            "type": "bigint",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "author_id",
+            "type": "bigint",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "reason_code",
+            "type": "varchar",
+            "nullable": false,
+            "default_current_timestamp": false,
+            "numeric_type_arguments": "40"
+          },
+          {
+            "name": "chips",
+            "type": "text",
+            "nullable": true,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "comment",
+            "type": "text",
+            "nullable": true,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "files",
+            "type": "text",
+            "nullable": true,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "priority",
+            "type": "tinyint",
+            "nullable": false,
+            "default_current_timestamp": false,
+            "numeric_type_arguments": "1"
+          },
+          {
+            "name": "auto_hidden",
+            "type": "tinyint",
+            "nullable": false,
+            "default_current_timestamp": false,
+            "numeric_type_arguments": "1"
+          },
+          {
+            "name": "weight",
+            "type": "tinyint",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "status",
+            "type": "enum",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "decision",
+            "type": "enum",
+            "nullable": true,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "decision_note",
+            "type": "varchar",
+            "nullable": true,
+            "default_current_timestamp": false,
+            "numeric_type_arguments": "500"
+          },
+          {
+            "name": "decided_by",
+            "type": "bigint",
+            "nullable": true,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "decided_at",
+            "type": "datetime",
+            "nullable": true,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "objection",
+            "type": "text",
+            "nullable": true,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "objection_at",
+            "type": "datetime",
+            "nullable": true,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "due_at",
+            "type": "datetime",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "purge_after",
+            "type": "datetime",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "hold_until",
+            "type": "datetime",
+            "nullable": true,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "open_key",
+            "type": "tinyint",
+            "nullable": true,
+            "default_current_timestamp": false
+          }
+        ],
+        "required_columns_present": true,
+        "missing_required_columns": [],
+        "ddl_sha256": "5bdfd3f91c8fd9853ba82acfc95279c13e9cf19b3e7650ef34a64ce8fda3a9f1",
+        "ddl_size_bytes": 1524
+      },
+      "vs_dash_mgr_no": {
+        "table": "vs_dash_mgr_no",
+        "columns": [
+          {
+            "name": "admin_id",
+            "type": "bigint",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "mgr_no",
+            "type": "smallint",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": false,
+            "default_current_timestamp": false
+          }
+        ],
+        "required_columns_present": true,
+        "missing_required_columns": [],
+        "ddl_sha256": "7ec126450103ac93e8000027cf0c8d22000eb5d0293216eae373c97d4b7e766b",
+        "ddl_size_bytes": 274
+      },
+      "vs_dash_shop_case": {
+        "table": "vs_dash_shop_case",
+        "columns": [
+          {
+            "name": "id",
+            "type": "int",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "ref_type",
+            "type": "enum",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "ref_id",
+            "type": "int",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "state",
+            "type": "varchar",
+            "nullable": false,
+            "default_current_timestamp": false,
+            "numeric_type_arguments": "40"
+          },
+          {
+            "name": "due_at",
+            "type": "datetime",
+            "nullable": true,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "note",
+            "type": "varchar",
+            "nullable": false,
+            "default_current_timestamp": false,
+            "numeric_type_arguments": "1000"
+          },
+          {
+            "name": "admin_id",
+            "type": "int",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "closed_at",
+            "type": "datetime",
+            "nullable": true,
+            "default_current_timestamp": false
+          }
+        ],
+        "required_columns_present": true,
+        "missing_required_columns": [],
+        "ddl_sha256": "ce6ddad3a325ec589044e9d989ae140b4413813dbd3632a558d66fb0ac6eda12",
+        "ddl_size_bytes": 678
+      },
+      "vs_dash_shop_watch": {
+        "table": "vs_dash_shop_watch",
+        "columns": [
+          {
+            "name": "code",
+            "type": "varchar",
+            "nullable": false,
+            "default_current_timestamp": false,
+            "numeric_type_arguments": "32"
+          },
+          {
+            "name": "lamp",
+            "type": "enum",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "summary",
+            "type": "varchar",
+            "nullable": false,
+            "default_current_timestamp": false,
+            "numeric_type_arguments": "300"
+          },
+          {
+            "name": "last_run",
+            "type": "datetime",
+            "nullable": true,
+            "default_current_timestamp": false
+          }
+        ],
+        "required_columns_present": true,
+        "missing_required_columns": [],
+        "ddl_sha256": "282ab2e4b6e3d1596294d96d5c0ef70c70c006745de92e332d4dac5fc935cd44",
+        "ddl_size_bytes": 447
+      },
+      "vs_settings": {
+        "table": "vs_settings",
+        "columns": [
+          {
+            "name": "k",
+            "type": "varchar",
+            "nullable": false,
+            "default_current_timestamp": false,
+            "numeric_type_arguments": "190"
+          },
+          {
+            "name": "v",
+            "type": "json",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "updated_by",
+            "type": "bigint",
+            "nullable": true,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": false,
+            "default_current_timestamp": true
+          }
+        ],
+        "required_columns_present": true,
+        "missing_required_columns": [],
+        "ddl_sha256": "2b1f2e57468105f5726777cb6a5f23e5d94991720c83e2ee3b9618428e1d9675",
+        "ddl_size_bytes": 298
+      },
+      "vs_shop_returns": {
+        "table": "vs_shop_returns",
+        "columns": [
+          {
+            "name": "id",
+            "type": "bigint",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "number",
+            "type": "varchar",
+            "nullable": false,
+            "default_current_timestamp": false,
+            "numeric_type_arguments": "20"
+          },
+          {
+            "name": "order_id",
+            "type": "bigint",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "company_id",
+            "type": "bigint",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "buyer_user_id",
+            "type": "bigint",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "idem_key",
+            "type": "char",
+            "nullable": true,
+            "default_current_timestamp": false,
+            "numeric_type_arguments": "32"
+          },
+          {
+            "name": "reason",
+            "type": "enum",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "text",
+            "type": "varchar",
+            "nullable": true,
+            "default_current_timestamp": false,
+            "numeric_type_arguments": "1000"
+          },
+          {
+            "name": "photos",
+            "type": "json",
+            "nullable": true,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "refund_kop",
+            "type": "bigint",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "status",
+            "type": "enum",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "seller_answer",
+            "type": "varchar",
+            "nullable": true,
+            "default_current_timestamp": false,
+            "numeric_type_arguments": "1000"
+          },
+          {
+            "name": "admin_answer",
+            "type": "varchar",
+            "nullable": true,
+            "default_current_timestamp": false,
+            "numeric_type_arguments": "1000"
+          },
+          {
+            "name": "admin_id",
+            "type": "bigint",
+            "nullable": true,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "buyer_sent_at",
+            "type": "datetime",
+            "nullable": true,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "seller_deadline",
+            "type": "datetime",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "dispute_at",
+            "type": "datetime",
+            "nullable": true,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "dispute_deadline",
+            "type": "datetime",
+            "nullable": true,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": false,
+            "default_current_timestamp": true
+          },
+          {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": false,
+            "default_current_timestamp": true
+          }
+        ],
+        "required_columns_present": true,
+        "missing_required_columns": [],
+        "ddl_sha256": "15c104eb36b8246ea9fbf3442d97ed6683e1a34f24351eddbb8436a1ed721330",
+        "ddl_size_bytes": 1742
+      },
+      "vs_shop_review_links": {
+        "table": "vs_shop_review_links",
+        "columns": [
+          {
+            "name": "order_item_id",
+            "type": "bigint",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "review_id",
+            "type": "bigint",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "product_id",
+            "type": "bigint",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "company_id",
+            "type": "bigint",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "buyer_user_id",
+            "type": "bigint",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "rating",
+            "type": "tinyint",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "hidden",
+            "type": "tinyint",
+            "nullable": false,
+            "default_current_timestamp": false,
+            "numeric_type_arguments": "1"
+          },
+          {
+            "name": "fraud_score",
+            "type": "tinyint",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": false,
+            "default_current_timestamp": true
+          }
+        ],
+        "required_columns_present": true,
+        "missing_required_columns": [],
+        "ddl_sha256": "c2e6c4b3ceb2c28f5a5d29c66e9075cab0a80862b3e03d44e13e8c67c51effde",
+        "ddl_size_bytes": 672
+      },
+      "vs_shop_seller_settings": {
+        "table": "vs_shop_seller_settings",
+        "columns": [
+          {
+            "name": "company_id",
+            "type": "bigint",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "shop_on",
+            "type": "tinyint",
+            "nullable": false,
+            "default_current_timestamp": false,
+            "numeric_type_arguments": "1"
+          },
+          {
+            "name": "offer_version",
+            "type": "varchar",
+            "nullable": true,
+            "default_current_timestamp": false,
+            "numeric_type_arguments": "20"
+          },
+          {
+            "name": "prep_days",
+            "type": "tinyint",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "courier_on",
+            "type": "tinyint",
+            "nullable": false,
+            "default_current_timestamp": false,
+            "numeric_type_arguments": "1"
+          },
+          {
+            "name": "courier_kop",
+            "type": "bigint",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "courier_free_from_kop",
+            "type": "bigint",
+            "nullable": true,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "courier_days",
+            "type": "tinyint",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "courier_cities",
+            "type": "varchar",
+            "nullable": true,
+            "default_current_timestamp": false,
+            "numeric_type_arguments": "500"
+          },
+          {
+            "name": "pay_direct",
+            "type": "tinyint",
+            "nullable": false,
+            "default_current_timestamp": false,
+            "numeric_type_arguments": "1"
+          },
+          {
+            "name": "pay_on_receipt",
+            "type": "tinyint",
+            "nullable": false,
+            "default_current_timestamp": false,
+            "numeric_type_arguments": "1"
+          },
+          {
+            "name": "updated_by",
+            "type": "bigint",
+            "nullable": true,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": false,
+            "default_current_timestamp": true
+          }
+        ],
+        "required_columns_present": true,
+        "missing_required_columns": [],
+        "ddl_sha256": "b9bd0ee4bd744fd473caaad6c8078ee34bfe95991b082946aacea7f482a75e3b",
+        "ddl_size_bytes": 910
+      },
+      "vs_verifications": {
+        "table": "vs_verifications",
+        "columns": [
+          {
+            "name": "id",
+            "type": "bigint",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "user_id",
+            "type": "bigint",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "type",
+            "type": "enum",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "seller_kind",
+            "type": "enum",
+            "nullable": true,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "inn",
+            "type": "varchar",
+            "nullable": true,
+            "default_current_timestamp": false,
+            "numeric_type_arguments": "12"
+          },
+          {
+            "name": "inn_hash",
+            "type": "char",
+            "nullable": true,
+            "default_current_timestamp": false,
+            "numeric_type_arguments": "64"
+          },
+          {
+            "name": "ogrn",
+            "type": "varchar",
+            "nullable": true,
+            "default_current_timestamp": false,
+            "numeric_type_arguments": "15"
+          },
+          {
+            "name": "status",
+            "type": "enum",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "fail_reason",
+            "type": "varchar",
+            "nullable": true,
+            "default_current_timestamp": false,
+            "numeric_type_arguments": "64"
+          },
+          {
+            "name": "source",
+            "type": "enum",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "checked_at",
+            "type": "datetime",
+            "nullable": true,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "valid_until",
+            "type": "datetime",
+            "nullable": true,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "attempts",
+            "type": "tinyint",
+            "nullable": false,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "next_try_at",
+            "type": "datetime",
+            "nullable": true,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "raw_summary",
+            "type": "json",
+            "nullable": true,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "decided_by",
+            "type": "bigint",
+            "nullable": true,
+            "default_current_timestamp": false
+          },
+          {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": false,
+            "default_current_timestamp": true
+          },
+          {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": false,
+            "default_current_timestamp": true
+          }
+        ],
+        "required_columns_present": true,
+        "missing_required_columns": [],
+        "ddl_sha256": "bd16d4273b8fad6f19287c4594a390a38b46bb56304cd2a09f2e156826ab3740",
+        "ddl_size_bytes": 1173
+      }
+    },
+    "counts": {
+      "orders_confirm_window": 0,
+      "orders_ship_age": 0,
+      "returns_open": 0,
+      "returns_deadlines": 0,
+      "products_moderation": 0,
+      "reviews_queue": 0,
+      "shop_complaints_open": 0,
+      "shop_complaints_overdue": 0,
+      "verifications_needing_review": 0,
+      "returns_created30": 0,
+      "rating_count30": 0,
+      "rating_suspicious": 0,
+      "seller_complaints30": 0,
+      "seller_limit_active": 0,
+      "seller_staff_active": 0
+    },
+    "queries": {
+      "orders_group30": {
+        "ok": true,
+        "parameter_source": "none",
+        "max_rows": 100,
+        "max_bytes": 131072,
+        "returned_rows": 0,
+        "truncated": false
+      },
+      "orders_confirm_window": {
+        "ok": true,
+        "parameter_source": "none",
+        "max_rows": 1,
+        "max_bytes": 131072,
+        "returned_rows": 1,
+        "truncated": false,
+        "aggregate_count": 0
+      },
+      "orders_ship_age": {
+        "ok": true,
+        "parameter_source": "none",
+        "max_rows": 1,
+        "max_bytes": 131072,
+        "returned_rows": 1,
+        "truncated": false,
+        "aggregate_count": 0
+      },
+      "returns_open": {
+        "ok": true,
+        "parameter_source": "none",
+        "max_rows": 1,
+        "max_bytes": 131072,
+        "returned_rows": 1,
+        "truncated": false,
+        "aggregate_count": 0
+      },
+      "returns_deadlines": {
+        "ok": true,
+        "parameter_source": "none",
+        "max_rows": 1,
+        "max_bytes": 131072,
+        "returned_rows": 1,
+        "truncated": false,
+        "aggregate_count": 0
+      },
+      "products_moderation": {
+        "ok": true,
+        "parameter_source": "none",
+        "max_rows": 1,
+        "max_bytes": 131072,
+        "returned_rows": 1,
+        "truncated": false,
+        "aggregate_count": 0
+      },
+      "reviews_queue": {
+        "ok": true,
+        "parameter_source": "none",
+        "max_rows": 1,
+        "max_bytes": 131072,
+        "returned_rows": 1,
+        "truncated": false,
+        "aggregate_count": 0
+      },
+      "shop_complaints_open": {
+        "ok": true,
+        "parameter_source": "none",
+        "max_rows": 1,
+        "max_bytes": 131072,
+        "returned_rows": 1,
+        "truncated": false,
+        "aggregate_count": 0
+      },
+      "shop_complaints_overdue": {
+        "ok": true,
+        "parameter_source": "none",
+        "max_rows": 1,
+        "max_bytes": 131072,
+        "returned_rows": 1,
+        "truncated": false,
+        "aggregate_count": 0
+      },
+      "verifications_needing_review": {
+        "ok": true,
+        "parameter_source": "none",
+        "max_rows": 1,
+        "max_bytes": 131072,
+        "returned_rows": 1,
+        "truncated": false,
+        "aggregate_count": 0
+      },
+      "returns_created30": {
+        "ok": true,
+        "parameter_source": "none",
+        "max_rows": 1,
+        "max_bytes": 131072,
+        "returned_rows": 1,
+        "truncated": false,
+        "aggregate_count": 0
+      },
+      "rating_avg": {
+        "ok": true,
+        "parameter_source": "none",
+        "max_rows": 1,
+        "max_bytes": 131072,
+        "returned_rows": 1,
+        "truncated": false
+      },
+      "rating_count30": {
+        "ok": true,
+        "parameter_source": "none",
+        "max_rows": 1,
+        "max_bytes": 131072,
+        "returned_rows": 1,
+        "truncated": false,
+        "aggregate_count": 0
+      },
+      "rating_suspicious": {
+        "ok": true,
+        "parameter_source": "none",
+        "max_rows": 1,
+        "max_bytes": 131072,
+        "returned_rows": 1,
+        "truncated": false,
+        "aggregate_count": 0
+      },
+      "sellers_base": {
+        "ok": false,
+        "parameter_source": "none",
+        "max_rows": 300,
+        "max_bytes": 131072
+      },
+      "seller_complaints30": {
+        "ok": true,
+        "parameter_source": "sentinel_zero",
+        "max_rows": 1,
+        "max_bytes": 131072,
+        "returned_rows": 1,
+        "truncated": false,
+        "aggregate_count": 0
+      },
+      "seller_limit_active": {
+        "ok": true,
+        "parameter_source": "sentinel_zero",
+        "max_rows": 1,
+        "max_bytes": 131072,
+        "returned_rows": 1,
+        "truncated": false,
+        "aggregate_count": 0
+      },
+      "manager_label": {
+        "ok": true,
+        "parameter_source": "sentinel_zero",
+        "max_rows": 10,
+        "max_bytes": 131072,
+        "returned_rows": 0,
+        "truncated": false
+      },
+      "seller_staff_active": {
+        "ok": true,
+        "parameter_source": "sentinel_zero",
+        "max_rows": 1,
+        "max_bytes": 131072,
+        "returned_rows": 1,
+        "truncated": false,
+        "aggregate_count": 0
+      },
+      "seller_limit_note": {
+        "ok": true,
+        "parameter_source": "sentinel_zero",
+        "max_rows": 1,
+        "max_bytes": 131072,
+        "returned_rows": 0,
+        "truncated": false
+      },
+      "dispute_task_rows": {
+        "ok": true,
+        "parameter_source": "none",
+        "max_rows": 3,
+        "max_bytes": 131072,
+        "returned_rows": 0,
+        "truncated": false
+      },
+      "watcher_rows": {
+        "ok": true,
+        "parameter_source": "none",
+        "max_rows": 100,
+        "max_bytes": 131072,
+        "returned_rows": 3,
+        "truncated": false
+      },
+      "feature_cache": {
+        "ok": true,
+        "parameter_source": "none",
+        "max_rows": 1000,
+        "max_bytes": 131072,
+        "returned_rows": 33,
+        "truncated": false
+      },
+      "stage_rules_marked": {
+        "ok": true,
+        "parameter_source": "fixed_public_setting_key",
+        "max_rows": 10,
+        "max_bytes": 131072,
+        "returned_rows": 0,
+        "truncated": false
+      }
+    },
+    "query_errors": {
+      "sellers_base": {
+        "error_type": "SbxError"
+      }
+    },
+    "coverage": {
+      "home_sql_templates": 22,
+      "dependent_parameter_samples_per_template": 1,
+      "all_sellers_executed": false,
+      "query_order_is_static_not_a_live_php_trace": true,
+      "sdk_session_does_not_prove_web_pdo_configuration": true,
+      "external_optional_vsBotsGet_not_executed": true,
+      "external_stage_bank_adapter_not_executed": true,
+      "stage_rules_read_expected_from_current_flags": false,
+      "home_sql_templates_attempted": 22,
+      "dependent_actual_samples": 0,
+      "dependent_sentinel_samples": 5
+    },
+    "database_connection_confirmed": true,
+    "schema_inventory": {
+      "complete": true,
+      "pages": 7,
+      "tables_scanned": 657,
+      "last_observed_pages": 7,
+      "last_observed_tables": 657
+    },
+    "missing_required_tables": [],
+    "schema_requirements_match": false,
+    "first_failing_home_query_in_source_order": "sellers_base",
+    "first_failing_unconditional_module_query": "sellers_base",
+    "finished_at": "2026-11-25T21:55:23.450138+00:00"
+  },
+  "finance_scope": {
+    "code_page": false,
+    "finance_scope_known": true,
+    "finance_scope_ok": false,
+    "login_page": false,
+    "owner": true,
+    "protected_route": true,
+    "ready": true,
+    "setup": true,
+    "site": true,
+    "status": "blocked_finance_scope"
+  },
+  "javascript_error_count": 0,
+  "cleanup": {
+    "browser_closed": true,
+    "temporary_removed": true
+  },
+  "finished_at": "2026-11-25T21:55:26.501208+00:00"
+}
