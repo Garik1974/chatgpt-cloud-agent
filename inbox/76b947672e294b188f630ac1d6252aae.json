@@ -1,0 +1,31 @@
+{
+  "schema": "chat-cloud-job/v2",
+  "job_id": "76b947672e294b188f630ac1d6252aae",
+  "stream_id": "stream_224b355297",
+  "operation": "python",
+  "filename": "ap107_php_gate_launcher.py",
+  "timeout_seconds": 600,
+  "input_files": [
+    {
+      "path": "uploads/76b947672e294b188f630ac1d6252aae/ap107_php_gate.py",
+      "name": "ap107_php_gate.py",
+      "sha256": "e587069228e1e1c5cbe5fb2b21c8c26f027026060dc669debb847fe93c073872"
+    },
+    {
+      "path": "uploads/76b947672e294b188f630ac1d6252aae/php_runtime_helpers.py",
+      "name": "php_runtime_helpers.py",
+      "sha256": "326920c6966df8b6379fe8391fc09ad7e871387224fbe5dd866f7b477ef04299"
+    },
+    {
+      "path": "uploads/76b947672e294b188f630ac1d6252aae/admin-catpick.php",
+      "name": "admin-catpick.php",
+      "sha256": "7f6baac2149e41dbe18ea88f6422a2e013286407cdfdb0f9d362878099244909"
+    },
+    {
+      "path": "uploads/76b947672e294b188f630ac1d6252aae/ap107_isolated_php_regression.php",
+      "name": "ap107_isolated_php_regression.php",
+      "sha256": "a9a9d7709d28bd8542814984533257c4a708c744d992be702d0d7ab18389aafe"
+    }
+  ],
+  "python_code": "import hashlib, os\nfrom pathlib import Path\np=Path(os.environ['CLOUD_AGENT_INPUT_DIR'])/'ap107_php_gate.py'\nassert p.is_file() and not p.is_symlink(), 'entrypoint_not_regular_file'\nb=p.read_bytes()\nassert len(b)==13137 and hashlib.sha256(b).hexdigest()=='e587069228e1e1c5cbe5fb2b21c8c26f027026060dc669debb847fe93c073872', 'entrypoint_integrity_mismatch'\nexec(compile(b, str(p), 'exec', dont_inherit=True), {'__name__':'__main__','__file__':str(p)})\n"
+}
