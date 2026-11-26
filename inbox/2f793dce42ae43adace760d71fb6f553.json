@@ -1,0 +1,41 @@
+{
+  "schema": "chat-cloud-job/v2",
+  "job_id": "2f793dce42ae43adace760d71fb6f553",
+  "stream_id": "stream_224b355297",
+  "operation": "python",
+  "filename": "ap107_owned_cleanup_launcher.py",
+  "timeout_seconds": 600,
+  "input_files": [
+    {
+      "path": "uploads/2f793dce42ae43adace760d71fb6f553/owned_scope_retry.json",
+      "name": "owned_scope.json",
+      "sha256": "69d9c10d9dd42031302aefc35885db9a53804d8ab626d9dfb07dff4fd7601e7c"
+    },
+    {
+      "path": "uploads/2f793dce42ae43adace760d71fb6f553/ap107_db_common_retry.py",
+      "name": "ap107_db_common.py",
+      "sha256": "c224d1474c4d00d2d6da4b559bc0ffac5fd2423f63560684a0ee244c1538adea"
+    },
+    {
+      "path": "uploads/2f793dce42ae43adace760d71fb6f553/ap107_owned_cleanup_retry.py",
+      "name": "ap107_owned_cleanup.py",
+      "sha256": "2fbc479dcff1b3e9b2231b03fb0bc4868db134c274f48923c1faa4f2e6d23907"
+    },
+    {
+      "path": "uploads/2f793dce42ae43adace760d71fb6f553/ap107_owned_seed.json",
+      "name": "ap107_owned_seed.json",
+      "sha256": "9295f6b0b7d098aa32c39257c88d0b6b011ab9dc2e0322e07120304a3a90284c"
+    },
+    {
+      "path": "uploads/2f793dce42ae43adace760d71fb6f553/ap107_live_crud.json",
+      "name": "ap107_live_crud.json",
+      "sha256": "bd5124ed3cfeec71bbe31a6232769a6f99befe215434c1d7c92318046bda1f28"
+    },
+    {
+      "path": "uploads/2f793dce42ae43adace760d71fb6f553/cleanup_execution.json",
+      "name": "cleanup_execution.json",
+      "sha256": "d6400e7e120b5aaad626be04d8759d0384a8798621c5792539eac4e2c10640b0"
+    }
+  ],
+  "python_code": "import hashlib, os\nfrom pathlib import Path\np = Path(os.environ['CLOUD_AGENT_INPUT_DIR']) / 'ap107_owned_cleanup.py'\nb = p.read_bytes()\nif hashlib.sha256(b).hexdigest() != '2fbc479dcff1b3e9b2231b03fb0bc4868db134c274f48923c1faa4f2e6d23907':\n    raise RuntimeError('reviewed_input_hash_mismatch')\nexec(compile(b, str(p), 'exec'), {'__name__': '__main__', '__file__': str(p)})\n"
+}
