@@ -1,0 +1,64 @@
+{
+  "schema": "viksale-ap107-bootstrap-schema-followup/v1",
+  "job_id": "877b1c0e10214b4fb559c81f1c14f00d",
+  "stream_id": "stream_224b355297",
+  "source_ref": "87b715e2a5d658e54351bbd1b2b42c22f7f12d41",
+  "started_at_utc": "2026-11-26T09:32:15.952355+00:00",
+  "status": "observation_completed",
+  "site_file_writes": 0,
+  "database_writes": 0,
+  "select_queries": 0,
+  "browser_started": false,
+  "php_executed": false,
+  "config_db_read": false,
+  "crud_acceptance": false,
+  "capabilities": {
+    "database": true,
+    "database_write": true,
+    "database_table_backups": true,
+    "database_group_restore": true,
+    "database_idempotency": false
+  },
+  "bootstrap": {
+    "path": "bootstrap.php",
+    "expected_size_bytes": 8737,
+    "expected_sha256": "b41f24a6737392a24e783ea776b6735e2329cf08358563ce3578cefceb574413",
+    "source_contents_exported": false,
+    "size_bytes": 8737,
+    "sha256": "b41f24a6737392a24e783ea776b6735e2329cf08358563ce3578cefceb574413",
+    "pin_matches": true,
+    "status": "match",
+    "pinned_source_mapping": {
+      "VSCAT_T": "categories",
+      "VSCAT_WHERE": "active = 1",
+      "VSCAT_T_ADS": "ads",
+      "VSCAT_ADS_WHERE": "status = 'published' AND hidden = 0"
+    }
+  },
+  "db_schema": {
+    "status": "observed",
+    "complete": true,
+    "pages": 7,
+    "target_tables": [
+      {
+        "name": "categories",
+        "create_sql": "CREATE TABLE `categories` (\n  `id` int unsigned NOT NULL AUTO_INCREMENT,\n  `parent_id` int unsigned DEFAULT NULL,\n  `name` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `slug` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `icon` varchar(190) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `sort` int NOT NULL DEFAULT '0',\n  `active` tinyint(1) NOT NULL DEFAULT '1',\n  `seo_name_acc` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'кого/что купить: автомобиль, квартиру, ноутбук',\n  `seo_kind` enum('goods','realty','jobs','services','auto') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `seo_title` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `seo_desc` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  KEY `ix_cat_parent` (`parent_id`)\n) ENGINE=InnoDB AUTO_INCREMENT=708 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+        "sha256": "aa8c13af2d276aff9129d9d92f8deefc8935124a0e648242742291cd766bf494"
+      },
+      {
+        "name": "ads",
+        "create_sql": "CREATE TABLE `ads` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `user_id` bigint unsigned NOT NULL,\n  `category_id` int unsigned DEFAULT NULL,\n  `city_id` int unsigned DEFAULT NULL,\n  `title` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',\n  `description` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,\n  `price` bigint DEFAULT NULL,\n  `status` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'draft',\n  `hidden` tinyint(1) NOT NULL DEFAULT '0',\n  `views` int unsigned NOT NULL DEFAULT '0',\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  `updated_at` datetime DEFAULT NULL,\n  `published_at` datetime DEFAULT NULL,\n  `expires_at` datetime DEFAULT NULL,\n  `social_ok` tinyint(1) NOT NULL DEFAULT '0',\n  `social_ok_at` datetime DEFAULT NULL,\n  `unpublished_at` datetime DEFAULT NULL,\n  `loc_city_id` int unsigned DEFAULT NULL,\n  `loc_city` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `loc_address` varchar(160) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `loc_street` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `loc_house` varchar(12) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `loc_district` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `loc_metro` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `loc_lat` decimal(9,6) DEFAULT NULL,\n  `loc_lng` decimal(9,6) DEFAULT NULL,\n  `loc_pub_lat` decimal(8,5) DEFAULT NULL,\n  `loc_pub_lng` decimal(8,5) DEFAULT NULL,\n  `loc_visibility` enum('area','street','exact') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'area',\n  `loc_service` enum('none','at_me','city','districts') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'none',\n  `loc_zones` varchar(1200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `loc_address_id` int unsigned DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  KEY `ix_ads_user` (`user_id`,`status`),\n  KEY `ix_ads_cat` (`category_id`,`status`),\n  KEY `idx_loc_city_district` (`loc_city`,`loc_district`),\n  KEY `idx_loc_pub` (`loc_pub_lat`,`loc_pub_lng`)\n) ENGINE=InnoDB AUTO_INCREMENT=30 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+        "sha256": "3caa7fd6ae881a9ef5bc186d733390f27db4987c0a0cc73e375f562a78bc8965"
+      }
+    ],
+    "fk_dependencies": [],
+    "rows_exported": false,
+    "select_queries": 0,
+    "dml_calls": 0,
+    "connection_confirmed_by_schema": true,
+    "table_count": 657,
+    "missing_targets": [],
+    "dependency_extraction": "identifier_index_only_not_full_trigger_or_cascade_review"
+  },
+  "finished_at_utc": "2026-11-26T09:32:17.734842+00:00"
+}
