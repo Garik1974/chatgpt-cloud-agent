@@ -1,0 +1,59 @@
+{
+  "schema": "chat-cloud-job/v2",
+  "job_id": "7c05233547194935a8b9dbd509846487",
+  "stream_id": "stream_224b355297",
+  "operation": "python",
+  "filename": "ap125_deployment_entry.py",
+  "timeout_seconds": 1800,
+  "input_files": [
+    {
+      "name": "proposal_mock_preflight.json",
+      "path": "uploads/7c05233547194935a8b9dbd509846487/proposal_mock_preflight.json",
+      "size": 75482,
+      "sha256": "36331c13f048925c5e89237890dbc54cd062e077b7d1868b08c5dd296cf35a65"
+    },
+    {
+      "name": "proposal_recovery_preflight.json",
+      "path": "uploads/7c05233547194935a8b9dbd509846487/proposal_recovery_preflight.json",
+      "size": 5934,
+      "sha256": "2cc6f860a9c1d274909e3278cdc59a6fb1444cfe5e0fa0114e25c9dd85c5c405"
+    },
+    {
+      "name": "proposal_layout_php_preflight_report.json",
+      "path": "uploads/7c05233547194935a8b9dbd509846487/proposal_layout_php_preflight_report.json",
+      "size": 2435,
+      "sha256": "d96876129f8aff37408e5b8923bc8e79259310684493adb2afc67075c1eec51c"
+    },
+    {
+      "name": "native_rollback_fixture_report.json",
+      "path": "uploads/7c05233547194935a8b9dbd509846487/native_rollback_fixture_report.json",
+      "size": 5426,
+      "sha256": "6f05eecf85fe90473fa690d3651697be864d33f7b888fa220e2026e4f88a2678"
+    },
+    {
+      "name": "file_response_envelope_contract.json",
+      "path": "uploads/7c05233547194935a8b9dbd509846487/file_response_envelope_contract.json",
+      "size": 2479,
+      "sha256": "baf7b4bb0d26af757b648660a6762f680c0ae3d38b78a98311229dfd9efdf788"
+    },
+    {
+      "name": "native_backup_reconcile_report.json",
+      "path": "uploads/7c05233547194935a8b9dbd509846487/native_backup_reconcile_report.json",
+      "size": 5444,
+      "sha256": "71ceae4b7ee1eb891f5fc66718964944f1b464ca817acda71e837388d017e371"
+    },
+    {
+      "name": "proposal_patch_prepared.zip",
+      "path": "uploads/7c05233547194935a8b9dbd509846487/proposal_patch_prepared.zip",
+      "size": 338459,
+      "sha256": "58863f39d01f89a392de0b1a5fa9b1b14ce481170a4549714e556aa27d04d836"
+    },
+    {
+      "name": "deploy_proposal_draft.py",
+      "path": "uploads/7c05233547194935a8b9dbd509846487/deploy_proposal_draft.py",
+      "size": 70191,
+      "sha256": "92ed6d0a682de681a35ba4a97ad53fbbc46eb787e5e13eb9e2a02febbbfcdfe1"
+    }
+  ],
+  "python_code": "import hashlib,json,os,types\nfrom pathlib import Path\nimport sbx\nroot=Path(os.environ['CLOUD_AGENT_INPUT_DIR']).resolve()\np=root/'deploy_proposal_draft.py';b=p.read_bytes()\nif len(b)!=70191 or hashlib.sha256(b).hexdigest()!='92ed6d0a682de681a35ba4a97ad53fbbc46eb787e5e13eb9e2a02febbbfcdfe1':raise RuntimeError('deployment_wrapper_integrity_mismatch')\nm=types.ModuleType('verified_proposal_deployment');m.__file__=str(p)\nexec(compile(b,'<verified_proposal_deployment>','exec',dont_inherit=True),m.__dict__)\nrelease={'job_id': '7c05233547194935a8b9dbd509846487', 'mock': {'job_id': 'dbf3c375d1d8684f50cc943aa8db2737', 'report_pin': {'size_bytes': 75482, 'sha256': '36331c13f048925c5e89237890dbc54cd062e077b7d1868b08c5dd296cf35a65'}}, 'mock_preflight': {'job_id': 'dbf3c375d1d8684f50cc943aa8db2737', 'report_pin': {'size_bytes': 5934, 'sha256': '2cc6f860a9c1d274909e3278cdc59a6fb1444cfe5e0fa0114e25c9dd85c5c405'}}, 'layout_lint': {'job_id': 'b3c8a60b609a789b6803d297cd6e85a4', 'report_pin': {'size_bytes': 2435, 'sha256': 'd96876129f8aff37408e5b8923bc8e79259310684493adb2afc67075c1eec51c'}}, 'native_fixture': {'job_id': 'f480c80b60b93ed6906ec2bf97afb07b', 'report_pin': {'size_bytes': 5426, 'sha256': '6f05eecf85fe90473fa690d3651697be864d33f7b888fa220e2026e4f88a2678'}}, 'native_envelope': {'job_id': '822ff2a769114635ac59b67c8af6b8ce', 'report_pin': {'size_bytes': 2479, 'sha256': 'baf7b4bb0d26af757b648660a6762f680c0ae3d38b78a98311229dfd9efdf788'}}, 'native_reconcile': {'job_id': '7615ee8cc1204ff1a9a61e4e31b4c252', 'report_pin': {'size_bytes': 5444, 'sha256': '71ceae4b7ee1eb891f5fc66718964944f1b464ca817acda71e837388d017e371'}}}\nr=m.run_proposal_deployment(release)\nok=(r.get('status')=='deployed_and_verified' and r.get('acceptance',{}).get('ok') is True and all(r.get('cleanup',{}).get(k) is True for k in ('tabs_blank','browser_closed','temporary_removed')))\nprint(json.dumps({'stage_id':'AP-125','status':r.get('status'),'deployment_verified':ok,'rollback_complete':r.get('rollback_complete'),'site_writes':r.get('site_writes')}))\nif not ok:raise SystemExit(1)\n"
+}
