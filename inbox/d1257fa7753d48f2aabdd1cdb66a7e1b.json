@@ -1,0 +1,76 @@
+{
+  "schema": "chat-cloud-job/v2",
+  "job_id": "d1257fa7753d48f2aabdd1cdb66a7e1b",
+  "stream_id": "stream_224b355297",
+  "operation": "python",
+  "filename": "ap107_r3_layout_acceptance_launcher.py",
+  "timeout_seconds": 180,
+  "input_files": [
+    {
+      "path": "uploads/d1257fa7753d48f2aabdd1cdb66a7e1b/ap107_native_fixture.py",
+      "name": "ap107_native_fixture.py",
+      "sha256": "2ec19e3928d853ca3bd3202d7aff156ca9cd6b299698090d1770709d6de9c8a9"
+    },
+    {
+      "path": "uploads/d1257fa7753d48f2aabdd1cdb66a7e1b/native_inputs_manifest.json",
+      "name": "native_inputs_manifest.json",
+      "sha256": "0a7abc12c2e02154886740ed82849344ba7db383cf0056c2456e29cd7deabd2a"
+    },
+    {
+      "path": "uploads/d1257fa7753d48f2aabdd1cdb66a7e1b/vs-catpick.min.css.b64",
+      "name": "vs-catpick.min.css.b64",
+      "sha256": "8e3f0c226a048916935b698d97bacc45326a10548517191636509ac193d9d81e"
+    },
+    {
+      "path": "uploads/d1257fa7753d48f2aabdd1cdb66a7e1b/vs-catpick.min.js.b64",
+      "name": "vs-catpick.min.js.b64",
+      "sha256": "5c102c5cffbf70ab12197c7aaf041df0ab4abfb0ac5894eed1fe83db3ce2b460"
+    },
+    {
+      "path": "uploads/d1257fa7753d48f2aabdd1cdb66a7e1b/vs-dash-anim.min.css.b64",
+      "name": "vs-dash-anim.min.css.b64",
+      "sha256": "b033af8d9a13bea6ed20d4c97928ad7d7373b8c7be2664be76a7e0b3960e7b25"
+    },
+    {
+      "path": "uploads/d1257fa7753d48f2aabdd1cdb66a7e1b/vs-dash-catpick.min.js.b64",
+      "name": "vs-dash-catpick.min.js.b64",
+      "sha256": "a01143ec8d05b631b0301c65fbb2774d890e66d4286fd4dcf4490c88e0c37c88"
+    },
+    {
+      "path": "uploads/d1257fa7753d48f2aabdd1cdb66a7e1b/vs-dash-kit.min.css.b64",
+      "name": "vs-dash-kit.min.css.b64",
+      "sha256": "6a6f9da5b1f5e19acd031b2dcc3aa6aa655e418738f54cc3cfb8d0439d93afe5"
+    },
+    {
+      "path": "uploads/d1257fa7753d48f2aabdd1cdb66a7e1b/vs-dash.min.css.b64",
+      "name": "vs-dash.min.css.b64",
+      "sha256": "29b94b9cb1b58faaaa6eb32d29d691edd69700b5a31d4fd7a4dbe578cfee8a7a"
+    },
+    {
+      "path": "uploads/d1257fa7753d48f2aabdd1cdb66a7e1b/vs-dash.min.js.b64",
+      "name": "vs-dash.min.js.b64",
+      "sha256": "36af9c3bf2d8a530f0f54905b3df884a61e525f570e01a4e60980dec667cef06"
+    },
+    {
+      "path": "uploads/d1257fa7753d48f2aabdd1cdb66a7e1b/fixture.html",
+      "name": "fixture.html",
+      "sha256": "91b06db8338382ab482c5d0d7bc515d0f0aded572916726c4cf0c49cd1dece3c"
+    },
+    {
+      "path": "uploads/d1257fa7753d48f2aabdd1cdb66a7e1b/network-guard.js",
+      "name": "network-guard.js",
+      "sha256": "7695ebdd35b3e694ad1a6cef6487f00978a428deb4e45a0922d3cb52f42138cc"
+    },
+    {
+      "path": "uploads/d1257fa7753d48f2aabdd1cdb66a7e1b/ap107_r3_layout_acceptance.py",
+      "name": "ap107_r3_layout_acceptance.py",
+      "sha256": "12373d1f608425bbb85bac34ab7cdfa1523215e558ec93bf099b13642616807d"
+    },
+    {
+      "path": "uploads/d1257fa7753d48f2aabdd1cdb66a7e1b/r3_source_checkpoint.json",
+      "name": "r3_source_checkpoint.json",
+      "sha256": "6b2e1613fe731f58fe4d4097c291d05be0a00f669cff9215768bf9b9d99ed2ee"
+    }
+  ],
+  "python_code": "import hashlib, os\nfrom pathlib import Path\np = Path(os.environ['CLOUD_AGENT_INPUT_DIR']) / 'ap107_r3_layout_acceptance.py'\nb = p.read_bytes()\nif hashlib.sha256(b).hexdigest() != '12373d1f608425bbb85bac34ab7cdfa1523215e558ec93bf099b13642616807d':\n    raise RuntimeError('reviewed_input_hash_mismatch')\nexec(compile(b, str(p), 'exec'), {'__name__': '__main__', '__file__': str(p)})\n"
+}
