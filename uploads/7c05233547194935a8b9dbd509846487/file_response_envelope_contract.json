@@ -1,0 +1,68 @@
+{
+  "schema": "viksale-sdk-response-envelope-contract/v1",
+  "job_id": "822ff2a769114635ac59b67c8af6b8ce",
+  "stream_id": "stream_224b355297",
+  "status": "completed_source_only_probe",
+  "site_requests": 0,
+  "site_writes": false,
+  "database_access": false,
+  "browser_used": false,
+  "sdk_methods_invoked": false,
+  "selected_definition_invoked": false,
+  "instance_state_serialized": false,
+  "raw_response_or_logs_read": false,
+  "sanitizer": {
+    "size_bytes": 13318,
+    "sha256": "33aa86139c7f6ddc844e0dd6b96eeaf7433db38ad22d7d81ffe1efdfed9917a5"
+  },
+  "extra_static_protocol_literals": [
+    "body",
+    "code",
+    "content",
+    "data",
+    "detail",
+    "details",
+    "error",
+    "error_code",
+    "errors",
+    "fail",
+    "failed",
+    "failure",
+    "fs",
+    "headers",
+    "http_code",
+    "http_status",
+    "json",
+    "message",
+    "ok",
+    "outcome",
+    "response",
+    "result",
+    "status",
+    "status_code",
+    "success",
+    "text",
+    "utf-8"
+  ],
+  "files_v2._data": {
+    "source_size_bytes": 957,
+    "source_sha256": "424bc8bfc9c8929ccc5b7a3af14a8c62793b979712accfd12fe7187719cee341",
+    "static_protocol": {
+      "static_field_names": [
+        "text"
+      ],
+      "static_file_operation_literals": [],
+      "excluded_non_protocol_field_literals": 0,
+      "static_literals_do_not_prove_runtime_support": true
+    },
+    "sanitized_source_not_executable": "def _data(response):\n    if not isinstance(response, dict):\n        raise SbxError('<redacted-literal>')\n    body = response.get('json')\n    if not isinstance(body, dict) and isinstance(response.get('text'), str):\n        try:\n            body = json.loads(response['text'])\n        except Exception:\n            body = None\n    if not isinstance(body, dict):\n        raise SbxError(response.get('text') or '<redacted-literal>')\n    if not response.get('ok', False) or not body.get('ok', False):\n        message = str(body.get('message') or response.get('text') or '<redacted-literal>')\n        if body.get('error_code') == 'file_not_found':\n            raise SbxFileNotFoundError(str(body.get('path') or ''), message)\n        raise SbxError(message)\n    fs = body.get('fs')\n    if not isinstance(fs, dict):\n        raise SbxError('<redacted-literal>')\n    return fs",
+    "non_protocol_constants_redacted": true,
+    "parameters": [
+      {
+        "name": "response",
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "required": true
+      }
+    ]
+  }
+}
