@@ -1,0 +1,376 @@
+{
+  "schema": "viksale-ap107-owned-seed/v1",
+  "status": "seed_committed_verified",
+  "started_at_utc": "2026-11-26T13:56:51.528102+00:00",
+  "job_id": "c59ecdf2e9e9423e8987933fa073080c",
+  "run_id": "c59ecdf2e9e9423e8987933fa073080c",
+  "site": "https://cc131013.tw1.ru",
+  "stream_id": "stream_224b355297",
+  "select_queries": 12,
+  "dictionary_create_allowed": true,
+  "transaction_committed": true,
+  "site_file_writes": 0,
+  "db_execute_calls": 1,
+  "automatic_retry": false,
+  "raw_real_searches_exported": false,
+  "credentials_or_cookies_read": false,
+  "backups_retained": true,
+  "input_evidence": {
+    "owner_evidence": {
+      "input_name": "ap107_owner_probe_v2.json",
+      "sha256": "97560063fcf2ce504fe0d54d118b8dbda74c9471f6b7fb48a38cabd099298f19",
+      "size_bytes": 5635
+    },
+    "runtime_evidence": {
+      "input_name": "ap107_runtime_installation.json",
+      "sha256": "b771bd12a1a619386d80433f3506ec53918935de2645557baf166a63d89b1d31",
+      "size_bytes": 8452
+    }
+  },
+  "accepted_prior_evidence": {
+    "preflight": {
+      "job_id": "6bb51ab2517340b1bd752730f21c3b08",
+      "sha256": "fa9c6e26ced02dad9ffe404d022ca2daf8d13953ff7db22fcae6c450f62289aa"
+    },
+    "trigger_visibility": {
+      "job_id": "3b25da497f2f4508829efb78d418cc4f",
+      "sha256": "1f63426b488fcf169ca573193ff688f873413d1441c747e1106f88e15a467c20"
+    },
+    "r3_native_acceptance": {
+      "job_id": "d1257fa7753d48f2aabdd1cdb66a7e1b",
+      "sha256": "1bb9052230ae726d62d8021a2b1b52ce9a815a69beed2f7239c4a9197e5376a1"
+    }
+  },
+  "capabilities": {
+    "database": true,
+    "database_write": true,
+    "database_table_backups": true,
+    "database_group_restore": true,
+    "database_idempotency": false
+  },
+  "db_execute_signature_confirmed": true,
+  "db_schema": {
+    "complete": true,
+    "pages": 7,
+    "target_tables": [
+      {
+        "table_name": "vs_catpick_syn",
+        "create_sql": "CREATE TABLE `vs_catpick_syn` (\n  `id` int unsigned NOT NULL AUTO_INCREMENT,\n  `word` varchar(60) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `cat_id` int unsigned NOT NULL,\n  `active` tinyint(1) NOT NULL DEFAULT '1',\n  `from_miss` int unsigned DEFAULT NULL,\n  `added_by` int unsigned DEFAULT NULL,\n  `created_at` datetime NOT NULL,\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `uq_word_cat` (`word`,`cat_id`),\n  KEY `ix_active` (`active`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+        "structural_sha256": "902eabd574ffaf75526cd9b0eea3675e442b446db7c99f1b0bd6f6fb17a2112a",
+        "matches": true
+      },
+      {
+        "table_name": "vs_catpick_pop",
+        "create_sql": "CREATE TABLE `vs_catpick_pop` (\n  `cat_id` int unsigned NOT NULL,\n  `pos` smallint unsigned NOT NULL DEFAULT '0',\n  `added_by` int unsigned DEFAULT NULL,\n  `created_at` datetime NOT NULL,\n  PRIMARY KEY (`cat_id`),\n  KEY `ix_pos` (`pos`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+        "structural_sha256": "4c9f27129b402c9bfc232da0dbd241ac072823f5cec10a6004692de2b023d961",
+        "matches": true
+      },
+      {
+        "table_name": "vs_suggest_miss",
+        "create_sql": "CREATE TABLE `vs_suggest_miss` (\n  `id` int unsigned NOT NULL AUTO_INCREMENT,\n  `set_code` varchar(48) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `q_norm` varchar(60) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `cnt` int unsigned NOT NULL DEFAULT '1',\n  `status` enum('new','done','hidden') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'new',\n  `sug_targets` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `sug_at` datetime DEFAULT NULL,\n  `first_at` datetime NOT NULL,\n  `last_at` datetime NOT NULL,\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `uq_set_q` (`set_code`,`q_norm`),\n  KEY `ix_top` (`status`,`cnt`),\n  KEY `ix_last` (`last_at`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+        "structural_sha256": "7fedcfdfae9eec91184f72570ad3b362b7e889cf21030dec7ab5c9ea5e7c8423",
+        "matches": true
+      },
+      {
+        "table_name": "categories",
+        "create_sql": "CREATE TABLE `categories` (\n  `id` int unsigned NOT NULL AUTO_INCREMENT,\n  `parent_id` int unsigned DEFAULT NULL,\n  `name` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `slug` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `icon` varchar(190) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `sort` int NOT NULL DEFAULT '0',\n  `active` tinyint(1) NOT NULL DEFAULT '1',\n  `seo_name_acc` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'кого/что купить: автомобиль, квартиру, ноутбук',\n  `seo_kind` enum('goods','realty','jobs','services','auto') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `seo_title` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `seo_desc` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  KEY `ix_cat_parent` (`parent_id`)\n) ENGINE=InnoDB AUTO_INCREMENT=708 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+        "structural_sha256": "f9f32c08ae7556069156789ace8543231300c7280b96d4b478c5e2b652ece837",
+        "matches": true
+      },
+      {
+        "table_name": "ads",
+        "create_sql": "CREATE TABLE `ads` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `user_id` bigint unsigned NOT NULL,\n  `category_id` int unsigned DEFAULT NULL,\n  `city_id` int unsigned DEFAULT NULL,\n  `title` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',\n  `description` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,\n  `price` bigint DEFAULT NULL,\n  `status` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'draft',\n  `hidden` tinyint(1) NOT NULL DEFAULT '0',\n  `views` int unsigned NOT NULL DEFAULT '0',\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  `updated_at` datetime DEFAULT NULL,\n  `published_at` datetime DEFAULT NULL,\n  `expires_at` datetime DEFAULT NULL,\n  `social_ok` tinyint(1) NOT NULL DEFAULT '0',\n  `social_ok_at` datetime DEFAULT NULL,\n  `unpublished_at` datetime DEFAULT NULL,\n  `loc_city_id` int unsigned DEFAULT NULL,\n  `loc_city` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `loc_address` varchar(160) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `loc_street` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `loc_house` varchar(12) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `loc_district` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `loc_metro` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `loc_lat` decimal(9,6) DEFAULT NULL,\n  `loc_lng` decimal(9,6) DEFAULT NULL,\n  `loc_pub_lat` decimal(8,5) DEFAULT NULL,\n  `loc_pub_lng` decimal(8,5) DEFAULT NULL,\n  `loc_visibility` enum('area','street','exact') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'area',\n  `loc_service` enum('none','at_me','city','districts') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'none',\n  `loc_zones` varchar(1200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `loc_address_id` int unsigned DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  KEY `ix_ads_user` (`user_id`,`status`),\n  KEY `ix_ads_cat` (`category_id`,`status`),\n  KEY `idx_loc_city_district` (`loc_city`,`loc_district`),\n  KEY `idx_loc_pub` (`loc_pub_lat`,`loc_pub_lng`)\n) ENGINE=InnoDB AUTO_INCREMENT=30 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+        "structural_sha256": "6d02ccc5e5293aad95d2138c4023517c52ab9680437cd1045b53b26a6f654a20",
+        "matches": true
+      }
+    ],
+    "management_fk_edges": [],
+    "table_count": 657
+  },
+  "trigger_visibility": [
+    {
+      "table_name": "vs_catpick_pop",
+      "direct_trigger_visibility_confirmed": 1,
+      "visible_trigger_count": 0
+    },
+    {
+      "table_name": "vs_catpick_syn",
+      "direct_trigger_visibility_confirmed": 1,
+      "visible_trigger_count": 0
+    },
+    {
+      "table_name": "vs_suggest_miss",
+      "direct_trigger_visibility_confirmed": 1,
+      "visible_trigger_count": 0
+    }
+  ],
+  "fresh_schema_and_trigger_gate_passed": true,
+  "source_checks": [
+    {
+      "path": "admin2/assets/vs-dash-catpick.min.js",
+      "size_bytes": 14253,
+      "sha256": "cd1855af75447fe66067111d8e633716c13b4788c8e2456669be7261bf975374",
+      "matches": true
+    },
+    {
+      "path": "api/v7/admin-catpick.php",
+      "size_bytes": 9967,
+      "sha256": "7f6baac2149e41dbe18ea88f6422a2e013286407cdfdb0f9d362878099244909",
+      "matches": true
+    },
+    {
+      "path": "admin2/_layout.php",
+      "size_bytes": 15993,
+      "sha256": "e02ed967746bf73823d1e8792b56e487077c8933ccbc4b37e90e1600b5d9e76c",
+      "matches": true
+    },
+    {
+      "path": "admin2/assets/vs-dash.min.js",
+      "size_bytes": 175896,
+      "sha256": "5c523ab06a36c79403bc1b68568441516cbb384777042cc0d1b84119efa92b3e",
+      "matches": true
+    },
+    {
+      "path": "js/vs-catpick.min.js",
+      "size_bytes": 31113,
+      "sha256": "2b04db0322e9b58813f1e9198241e435c0b04dd051a1ad1f0e679b93090cd7c4",
+      "matches": true
+    },
+    {
+      "path": "css/vs-catpick.min.css",
+      "size_bytes": 7887,
+      "sha256": "3d9f423699aaec5dfc5eb131f3a45a3132df9b0422e6543bbc826d8ea659779a",
+      "matches": true
+    },
+    {
+      "path": "lib/VsCatTree.php",
+      "size_bytes": 14291,
+      "sha256": "00c85a6df2b92718cc231eaa53b45942fbffac0d733e810270fa8ba2a602d56b",
+      "matches": true
+    },
+    {
+      "path": "api/v7/cats.php",
+      "size_bytes": 2470,
+      "sha256": "cc4d4ec935b3e5d1fcdff1cb246fcf77e2b52aa2fbf641810af467b96c0ed4db",
+      "matches": true
+    },
+    {
+      "path": "bootstrap.php",
+      "size_bytes": 8737,
+      "sha256": "b41f24a6737392a24e783ea776b6735e2329cf08358563ce3578cefceb574413",
+      "matches": true
+    }
+  ],
+  "dictionary_check": {
+    "path": "content/cat-synonyms.json",
+    "present": false,
+    "complete_listing": true
+  },
+  "preflight_process_counts": {
+    "bundled_chrome": 0,
+    "chromedriver": 0,
+    "unresolved_chrome_identity": 0
+  },
+  "owner_browser_cleanup": {
+    "task_tab_closed": true,
+    "original_tabs_preserved": true,
+    "browser_closed": true
+  },
+  "initial_owner_context": {
+    "blocked_mutation_attempts": {
+      "beacon": 0,
+      "fetch": 0,
+      "form": 0,
+      "xhr": 0
+    },
+    "catpick_try_present": false,
+    "http_status": 200,
+    "known_pathname": "/admin2/",
+    "login_browser_autofill_observed": false,
+    "login_control_present": false,
+    "login_form_present": false,
+    "login_ui_present": false,
+    "password_browser_autofill_observed": false,
+    "password_input_present": false,
+    "path_class": "dashboard",
+    "readonly_guard_present": true,
+    "ready_state": "complete",
+    "role": "owner",
+    "root_present": true,
+    "same_origin": true,
+    "screen": "catpick",
+    "title_class": "site_title",
+    "unknown_nonempty_role": false,
+    "view_as_active": false
+  },
+  "fresh_owner_context": {
+    "blocked_mutation_attempts": {
+      "beacon": 0,
+      "fetch": 0,
+      "form": 0,
+      "xhr": 0
+    },
+    "catpick_try_present": true,
+    "http_status": 200,
+    "known_pathname": "/admin2/",
+    "login_browser_autofill_observed": false,
+    "login_control_present": false,
+    "login_form_present": false,
+    "login_ui_present": false,
+    "password_browser_autofill_observed": false,
+    "password_input_present": false,
+    "path_class": "dashboard",
+    "readonly_guard_present": true,
+    "ready_state": "complete",
+    "role": "owner",
+    "root_present": true,
+    "same_origin": true,
+    "screen": "catpick",
+    "title_class": "site_title",
+    "unknown_nonempty_role": false,
+    "view_as_active": false
+  },
+  "fresh_owner_api": {
+    "base_syn": 0,
+    "can_edit": true,
+    "category_id": 2,
+    "category_is_leaf": true,
+    "category_matches": true,
+    "expected_route": true,
+    "http_status": 200,
+    "json_type": true,
+    "owner_context": true,
+    "r3_shape": true,
+    "raw_rows_exported": false
+  },
+  "post_owner_api_context": {
+    "blocked_mutation_attempts": {
+      "beacon": 0,
+      "fetch": 0,
+      "form": 0,
+      "xhr": 0
+    },
+    "catpick_try_present": true,
+    "http_status": 200,
+    "known_pathname": "/admin2/",
+    "login_browser_autofill_observed": false,
+    "login_control_present": false,
+    "login_form_present": false,
+    "login_ui_present": false,
+    "password_browser_autofill_observed": false,
+    "password_input_present": false,
+    "path_class": "dashboard",
+    "readonly_guard_present": true,
+    "ready_state": "complete",
+    "role": "owner",
+    "root_present": true,
+    "same_origin": true,
+    "screen": "catpick",
+    "title_class": "site_title",
+    "unknown_nonempty_role": false,
+    "view_as_active": false
+  },
+  "owner_observed_at_utc": "2026-11-26T13:57:01.732543+00:00",
+  "current_miss_rows_ranking_ahead": 0,
+  "hidden_miss_rows_ranking_ahead": 0,
+  "before": {
+    "guard_synonym_absent": true,
+    "miss_absent": true,
+    "popular_absent": true,
+    "miss_synonym_absent": true
+  },
+  "baseline_popular": [],
+  "category": {
+    "id": 2,
+    "parent_id": 1,
+    "slug": "avtomobili"
+  },
+  "transaction_id": "1fb6f6c7b5dee9190605e3c5b7f106bd",
+  "backups": [
+    {
+      "backup_id": "0bde4659c5e9d5ba9c069bf4a21732e7",
+      "table_name": "vs_catpick_pop",
+      "transaction_id": "1fb6f6c7b5dee9190605e3c5b7f106bd",
+      "row_count": 0,
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "created_at": 1795701427
+    },
+    {
+      "backup_id": "99269f03384a62b6f0dd46ab3822d43c",
+      "table_name": "vs_catpick_syn",
+      "transaction_id": "1fb6f6c7b5dee9190605e3c5b7f106bd",
+      "row_count": 0,
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "created_at": 1795701427
+    },
+    {
+      "backup_id": "a37c721da616561b55c13fe85064cf01",
+      "table_name": "vs_suggest_miss",
+      "transaction_id": "1fb6f6c7b5dee9190605e3c5b7f106bd",
+      "row_count": 0,
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "created_at": 1795701427
+    }
+  ],
+  "statements": [
+    {
+      "index": 1,
+      "table_name": "vs_catpick_syn",
+      "affected_rows": 1,
+      "last_insert_id": 1,
+      "backup_id": "99269f03384a62b6f0dd46ab3822d43c"
+    },
+    {
+      "index": 2,
+      "table_name": "vs_suggest_miss",
+      "affected_rows": 1,
+      "last_insert_id": 1,
+      "backup_id": "a37c721da616561b55c13fe85064cf01"
+    },
+    {
+      "index": 3,
+      "table_name": "vs_catpick_pop",
+      "affected_rows": 1,
+      "last_insert_id": null,
+      "backup_id": "0bde4659c5e9d5ba9c069bf4a21732e7"
+    }
+  ],
+  "objects": {
+    "guard_synonym": {
+      "id": 1,
+      "word": "apcheckmfjomnpcojojecdoijih",
+      "cat_id": 2,
+      "active": 0,
+      "from_miss": null,
+      "added_by": null,
+      "created_at": "2026-11-26 13:57:07"
+    },
+    "miss": {
+      "id": 1,
+      "set_code": "dict:cats",
+      "q_norm": "apmissecdoijihjddpkahdaiam",
+      "cnt": 1,
+      "status": "new",
+      "sug_targets": null,
+      "sug_at": null,
+      "first_at": "2026-11-26 13:57:07",
+      "last_at": "2026-11-26 13:57:07"
+    },
+    "popular": {
+      "cat_id": 2,
+      "pos": 1,
+      "added_by": null,
+      "created_at": "2026-11-26 13:57:08"
+    }
+  },
+  "manual_popular_after": [
+    {
+      "cat_id": 2,
+      "pos": 1
+    }
+  ],
+  "finished_at_utc": "2026-11-26T13:57:05.873810+00:00"
+}
