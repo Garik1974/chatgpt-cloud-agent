@@ -1,0 +1,41 @@
+{
+  "schema": "chat-cloud-job/v2",
+  "job_id": "011471f9e25d4aafaf4771bbb08898f4",
+  "stream_id": "stream_224b355297",
+  "operation": "python",
+  "filename": "ap001_deployment_entry.py",
+  "timeout_seconds": 1800,
+  "input_files": [
+    {
+      "name": "today_patch_prepared.zip",
+      "path": "uploads/011471f9e25d4aafaf4771bbb08898f4/today_patch_prepared.zip",
+      "size": 88209,
+      "sha256": "44f1e9544493d130f6abb59a00cfe2dd281048ec1ac95b24938a95f3ca24fa8e"
+    },
+    {
+      "name": "deploy_today.py",
+      "path": "uploads/011471f9e25d4aafaf4771bbb08898f4/deploy_today.py",
+      "size": 36444,
+      "sha256": "6a66a3940fe481e99e7fef308f3ce4470ca6637258f264a2963d6962228a6d3b"
+    },
+    {
+      "name": "ap001_browser_fixture_report.json",
+      "path": "uploads/011471f9e25d4aafaf4771bbb08898f4/ap001_browser_fixture_report.json",
+      "size": 50542,
+      "sha256": "6eb784c63673382777776db295cb1b3a2975a0127bf09dedf20b172534c2137c"
+    },
+    {
+      "name": "ap001_fixture_runner_report.json",
+      "path": "uploads/011471f9e25d4aafaf4771bbb08898f4/ap001_fixture_runner_report.json",
+      "size": 3543,
+      "sha256": "6063f21af60788157e3b6ab2a8665c6b446d4e67e777109a26b1197172ee7b40"
+    },
+    {
+      "name": "today_live_acceptance.py",
+      "path": "uploads/011471f9e25d4aafaf4771bbb08898f4/today_live_acceptance.py",
+      "size": 45146,
+      "sha256": "b4cfc73629c6bd65565c281e704302af641230918c4052c73426725887a6a359"
+    }
+  ],
+  "python_code": "import hashlib,json,os,types\nfrom pathlib import Path\nimport sbx\nroot=Path(os.environ['CLOUD_AGENT_INPUT_DIR']).resolve()\np=root/'deploy_today.py';b=p.read_bytes()\nif len(b)!=36444 or hashlib.sha256(b).hexdigest()!='6a66a3940fe481e99e7fef308f3ce4470ca6637258f264a2963d6962228a6d3b':raise RuntimeError('ap001_installer_integrity_mismatch')\nm=types.ModuleType('verified_today_deployment');m.__file__=str(p)\nexec(compile(b,'<verified_today_deployment>','exec',dont_inherit=True),m.__dict__)\nrelease={'job_id': '011471f9e25d4aafaf4771bbb08898f4', 'fixture': {'job_id': '11db49df11f5436b8027693b055d6e98', 'report_pin': {'size_bytes': 50542, 'sha256': '6eb784c63673382777776db295cb1b3a2975a0127bf09dedf20b172534c2137c'}}, 'fixture_runner': {'job_id': '11db49df11f5436b8027693b055d6e98', 'report_pin': {'size_bytes': 3543, 'sha256': '6063f21af60788157e3b6ab2a8665c6b446d4e67e777109a26b1197172ee7b40'}}, 'live_module': {'size_bytes': 45146, 'sha256': 'b4cfc73629c6bd65565c281e704302af641230918c4052c73426725887a6a359'}}\nr=m.run_today_deployment(release)\nok=(r.get('status')=='deployed_and_verified' and r.get('acceptance',{}).get('ok') is True and all(r.get('cleanup',{}).get(k) is True for k in ('tabs_blank','browser_closed','temporary_removed')))\nprint(json.dumps({'stage_id':'AP-001','status':r.get('status'),'deployment_verified':ok,'rollback_complete':r.get('rollback_complete'),'all_original_baselines_restored':r.get('all_original_baselines_restored'),'site_writes':r.get('site_writes')}))\nif not ok:raise SystemExit(1)\n"
+}
