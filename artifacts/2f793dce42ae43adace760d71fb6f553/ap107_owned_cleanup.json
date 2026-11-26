@@ -1,0 +1,94 @@
+{
+  "schema": "viksale-ap107-owned-cleanup/v1",
+  "status": "cleanup_blocked_before_DML",
+  "started_at_utc": "2026-11-26T14:18:16.816204+00:00",
+  "job_id": "2f793dce42ae43adace760d71fb6f553",
+  "run_id": "c59ecdf2e9e9423e8987933fa073080c",
+  "site": "https://cc131013.tw1.ru",
+  "stream_id": "stream_224b355297",
+  "select_queries": 0,
+  "transaction_committed": false,
+  "db_execute_calls": 0,
+  "site_file_writes": 0,
+  "browser_started": false,
+  "automatic_retry": false,
+  "audit_deleted": false,
+  "backups_retained": true,
+  "raw_real_searches_exported": false,
+  "credentials_or_cookies_read": false,
+  "baseline_popular_restored_by_write": false,
+  "only_own_inactive_rows_deleted": false,
+  "public_api_gets": 0,
+  "public_synthetic_absent": false,
+  "input_evidence": {
+    "seed_evidence": {
+      "input_name": "ap107_owned_seed.json",
+      "sha256": "9295f6b0b7d098aa32c39257c88d0b6b011ab9dc2e0322e07120304a3a90284c",
+      "size_bytes": 15882
+    },
+    "live_evidence": {
+      "input_name": "ap107_live_crud.json",
+      "sha256": "bd5124ed3cfeec71bbe31a6232769a6f99befe215434c1d7c92318046bda1f28",
+      "size_bytes": 39017
+    }
+  },
+  "seed_transaction_id": "1fb6f6c7b5dee9190605e3c5b7f106bd",
+  "baseline_popular": [],
+  "expected_final_objects": {
+    "guard_synonym": {
+      "id": 1,
+      "word": "apcheckmfjomnpcojojecdoijih",
+      "cat_id": 2,
+      "active": 0,
+      "from_miss": null,
+      "added_by": null,
+      "created_at": "2026-11-26 13:57:07"
+    },
+    "miss_synonym": {
+      "id": 3,
+      "word": "apmissecdoijihjddpkahdaiam",
+      "cat_id": 2,
+      "active": 0,
+      "from_miss": 1,
+      "added_by": 1,
+      "created_at": "2026-11-26 14:15:49"
+    },
+    "miss": {
+      "id": 1,
+      "set_code": "dict:cats",
+      "q_norm": "apmissecdoijihjddpkahdaiam",
+      "cnt": 1,
+      "status": "done",
+      "sug_targets": null,
+      "sug_at": null,
+      "first_at": "2026-11-26 13:57:07",
+      "last_at": "2026-11-26 13:57:07"
+    },
+    "popular": null
+  },
+  "live_public_absence_verified_at_utc": "2026-11-26T14:15:53.148020+00:00",
+  "capabilities": {
+    "database": true,
+    "database_write": true,
+    "database_table_backups": true,
+    "database_group_restore": true,
+    "database_idempotency": false
+  },
+  "db_execute_signature_confirmed": true,
+  "db_schema": {
+    "complete": true,
+    "pages": 7,
+    "target_tables": [
+      {
+        "table_name": "vs_catpick_syn",
+        "create_sql": "CREATE TABLE `vs_catpick_syn` (\n  `id` int unsigned NOT NULL AUTO_INCREMENT,\n  `word` varchar(60) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `cat_id` int unsigned NOT NULL,\n  `active` tinyint(1) NOT NULL DEFAULT '1',\n  `from_miss` int unsigned DEFAULT NULL,\n  `added_by` int unsigned DEFAULT NULL,\n  `created_at` datetime NOT NULL,\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `uq_word_cat` (`word`,`cat_id`),\n  KEY `ix_active` (`active`)\n) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+        "structural_sha256": "f6643110e69b600a3260313d26e0e53fadf4616e51194172d2bf8bf3a710f46f",
+        "matches": false
+      }
+    ],
+    "management_fk_edges": [],
+    "table_count": 657
+  },
+  "error_code": "target_schema_drift",
+  "finished_at_utc": "2026-11-26T14:18:18.523767+00:00"
+}
