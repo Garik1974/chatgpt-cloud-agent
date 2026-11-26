@@ -1,0 +1,16 @@
+{
+  "schema": "chat-cloud-job/v2",
+  "job_id": "34824645abf64693a3b2666b18e27643",
+  "stream_id": "stream_224b355297",
+  "operation": "python",
+  "filename": "ap107_owner_probe_v2_launcher.py",
+  "timeout_seconds": 300,
+  "input_files": [
+    {
+      "path": "uploads/34824645abf64693a3b2666b18e27643/owner_probe_v2.py",
+      "name": "owner_probe_v2.py",
+      "sha256": "c428ee1b369c2a8aee222dc96fc1491f2596b25d7456be9b7aea1a4002a56e46"
+    }
+  ],
+  "python_code": "import hashlib, os\nfrom pathlib import Path\np = Path(os.environ['CLOUD_AGENT_INPUT_DIR']) / 'owner_probe_v2.py'\nb = p.read_bytes()\nif hashlib.sha256(b).hexdigest() != 'c428ee1b369c2a8aee222dc96fc1491f2596b25d7456be9b7aea1a4002a56e46':\n    raise RuntimeError('reviewed_input_hash_mismatch')\nexec(compile(b, str(p), 'exec'), {'__name__': '__main__', '__file__': str(p)})\n"
+}
