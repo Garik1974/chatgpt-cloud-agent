@@ -1,0 +1,16 @@
+{
+  "schema": "chat-cloud-job/v2",
+  "job_id": "877b1c0e10214b4fb559c81f1c14f00d",
+  "stream_id": "stream_224b355297",
+  "operation": "python",
+  "filename": "ap107_bootstrap_schema_launcher.py",
+  "timeout_seconds": 300,
+  "input_files": [
+    {
+      "path": "uploads/877b1c0e10214b4fb559c81f1c14f00d/ap107_bootstrap_schema_followup.py",
+      "name": "ap107_bootstrap_schema_followup.py",
+      "sha256": "9308807df3ea8d78036cad9eb2b036e09a737a1f2b18a9302f817f9d47682239"
+    }
+  ],
+  "python_code": "import hashlib, os\nfrom pathlib import Path\np=Path(os.environ['CLOUD_AGENT_INPUT_DIR'])/'ap107_bootstrap_schema_followup.py'\nb=p.read_bytes()\nif hashlib.sha256(b).hexdigest()!='9308807df3ea8d78036cad9eb2b036e09a737a1f2b18a9302f817f9d47682239':\n    raise RuntimeError('reviewed_input_hash_mismatch')\nexec(compile(b,str(p),'exec'), {'__name__':'__main__','__file__':str(p)})\n"
+}
