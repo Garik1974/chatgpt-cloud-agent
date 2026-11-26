@@ -1,0 +1,185 @@
+{
+  "schema": "viksale-ap107-install-preflight/v1",
+  "job_id": "6bb51ab2517340b1bd752730f21c3b08",
+  "stream_id": "stream_224b355297",
+  "status": "observation_completed",
+  "started_at_utc": "2026-11-26T12:28:06.007529+00:00",
+  "select_queries": 8,
+  "site_file_writes": 0,
+  "database_writes": 0,
+  "browser_started": false,
+  "php_executed": false,
+  "config_db_read": false,
+  "raw_user_rows_exported": false,
+  "ready_for_deployment": false,
+  "fresh_handler_backup_guard_required": true,
+  "seed_allowed": false,
+  "capabilities": {
+    "sha256": true,
+    "backup_list_restore": true,
+    "database": true,
+    "database_write": true,
+    "database_table_backups": true,
+    "database_group_restore": true,
+    "database_idempotency": false
+  },
+  "source_checks": [
+    {
+      "path": "admin2/assets/vs-dash-catpick.min.js",
+      "size_bytes": 12673,
+      "sha256": "3a335439894cfcc974b95b8deadce0bf8c99212f530f1cd79a9ed69eae287cd6",
+      "pin_matches": true
+    },
+    {
+      "path": "api/v7/admin-catpick.php",
+      "size_bytes": 9393,
+      "sha256": "026dcbefaebbd5ab4b2522a63a6a2d5b4f72350edd9f814370ecc51ea4e33dfe",
+      "pin_matches": true
+    },
+    {
+      "path": "admin2/_layout.php",
+      "size_bytes": 15973,
+      "sha256": "9d2155235dd10b9d28fc2eefc2c5485020936b13160019f1ceaa99bdf9f62c0b",
+      "pin_matches": true
+    },
+    {
+      "path": "admin2/assets/vs-dash.min.js",
+      "size_bytes": 175896,
+      "sha256": "5c523ab06a36c79403bc1b68568441516cbb384777042cc0d1b84119efa92b3e",
+      "pin_matches": true
+    },
+    {
+      "path": "js/vs-catpick.min.js",
+      "size_bytes": 31113,
+      "sha256": "2b04db0322e9b58813f1e9198241e435c0b04dd051a1ad1f0e679b93090cd7c4",
+      "pin_matches": true
+    },
+    {
+      "path": "css/vs-catpick.min.css",
+      "size_bytes": 7887,
+      "sha256": "3d9f423699aaec5dfc5eb131f3a45a3132df9b0422e6543bbc826d8ea659779a",
+      "pin_matches": true
+    },
+    {
+      "path": "lib/VsCatTree.php",
+      "size_bytes": 14291,
+      "sha256": "00c85a6df2b92718cc231eaa53b45942fbffac0d733e810270fa8ba2a602d56b",
+      "pin_matches": true
+    },
+    {
+      "path": "api/v7/cats.php",
+      "size_bytes": 2470,
+      "sha256": "cc4d4ec935b3e5d1fcdff1cb246fcf77e2b52aa2fbf641810af467b96c0ed4db",
+      "pin_matches": true
+    },
+    {
+      "path": "bootstrap.php",
+      "size_bytes": 8737,
+      "sha256": "b41f24a6737392a24e783ea776b6735e2329cf08358563ce3578cefceb574413",
+      "pin_matches": true
+    }
+  ],
+  "dictionary_target": {
+    "path": "content/cat-synonyms.json",
+    "content_listing_complete": true,
+    "content_entry_count": 5,
+    "present": false
+  },
+  "all_source_pins_match": true,
+  "db_schema": {
+    "complete": true,
+    "pages": 7,
+    "target_tables": [
+      {
+        "name": "vs_catpick_syn",
+        "create_sql": "CREATE TABLE `vs_catpick_syn` (\n  `id` int unsigned NOT NULL AUTO_INCREMENT,\n  `word` varchar(60) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `cat_id` int unsigned NOT NULL,\n  `active` tinyint(1) NOT NULL DEFAULT '1',\n  `from_miss` int unsigned DEFAULT NULL,\n  `added_by` int unsigned DEFAULT NULL,\n  `created_at` datetime NOT NULL,\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `uq_word_cat` (`word`,`cat_id`),\n  KEY `ix_active` (`active`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+        "structural_sha256": "902eabd574ffaf75526cd9b0eea3675e442b446db7c99f1b0bd6f6fb17a2112a",
+        "prior_structure_matches": true
+      },
+      {
+        "name": "vs_catpick_pop",
+        "create_sql": "CREATE TABLE `vs_catpick_pop` (\n  `cat_id` int unsigned NOT NULL,\n  `pos` smallint unsigned NOT NULL DEFAULT '0',\n  `added_by` int unsigned DEFAULT NULL,\n  `created_at` datetime NOT NULL,\n  PRIMARY KEY (`cat_id`),\n  KEY `ix_pos` (`pos`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+        "structural_sha256": "4c9f27129b402c9bfc232da0dbd241ac072823f5cec10a6004692de2b023d961",
+        "prior_structure_matches": true
+      },
+      {
+        "name": "vs_suggest_miss",
+        "create_sql": "CREATE TABLE `vs_suggest_miss` (\n  `id` int unsigned NOT NULL AUTO_INCREMENT,\n  `set_code` varchar(48) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `q_norm` varchar(60) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `cnt` int unsigned NOT NULL DEFAULT '1',\n  `status` enum('new','done','hidden') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'new',\n  `sug_targets` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `sug_at` datetime DEFAULT NULL,\n  `first_at` datetime NOT NULL,\n  `last_at` datetime NOT NULL,\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `uq_set_q` (`set_code`,`q_norm`),\n  KEY `ix_top` (`status`,`cnt`),\n  KEY `ix_last` (`last_at`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+        "structural_sha256": "7fedcfdfae9eec91184f72570ad3b362b7e889cf21030dec7ab5c9ea5e7c8423",
+        "prior_structure_matches": true
+      },
+      {
+        "name": "categories",
+        "create_sql": "CREATE TABLE `categories` (\n  `id` int unsigned NOT NULL AUTO_INCREMENT,\n  `parent_id` int unsigned DEFAULT NULL,\n  `name` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `slug` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `icon` varchar(190) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `sort` int NOT NULL DEFAULT '0',\n  `active` tinyint(1) NOT NULL DEFAULT '1',\n  `seo_name_acc` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'кого/что купить: автомобиль, квартиру, ноутбук',\n  `seo_kind` enum('goods','realty','jobs','services','auto') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `seo_title` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `seo_desc` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  KEY `ix_cat_parent` (`parent_id`)\n) ENGINE=InnoDB AUTO_INCREMENT=708 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+        "structural_sha256": "f9f32c08ae7556069156789ace8543231300c7280b96d4b478c5e2b652ece837",
+        "prior_structure_matches": true
+      },
+      {
+        "name": "ads",
+        "create_sql": "CREATE TABLE `ads` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `user_id` bigint unsigned NOT NULL,\n  `category_id` int unsigned DEFAULT NULL,\n  `city_id` int unsigned DEFAULT NULL,\n  `title` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',\n  `description` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,\n  `price` bigint DEFAULT NULL,\n  `status` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'draft',\n  `hidden` tinyint(1) NOT NULL DEFAULT '0',\n  `views` int unsigned NOT NULL DEFAULT '0',\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  `updated_at` datetime DEFAULT NULL,\n  `published_at` datetime DEFAULT NULL,\n  `expires_at` datetime DEFAULT NULL,\n  `social_ok` tinyint(1) NOT NULL DEFAULT '0',\n  `social_ok_at` datetime DEFAULT NULL,\n  `unpublished_at` datetime DEFAULT NULL,\n  `loc_city_id` int unsigned DEFAULT NULL,\n  `loc_city` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `loc_address` varchar(160) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `loc_street` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `loc_house` varchar(12) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `loc_district` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `loc_metro` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `loc_lat` decimal(9,6) DEFAULT NULL,\n  `loc_lng` decimal(9,6) DEFAULT NULL,\n  `loc_pub_lat` decimal(8,5) DEFAULT NULL,\n  `loc_pub_lng` decimal(8,5) DEFAULT NULL,\n  `loc_visibility` enum('area','street','exact') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'area',\n  `loc_service` enum('none','at_me','city','districts') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'none',\n  `loc_zones` varchar(1200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `loc_address_id` int unsigned DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  KEY `ix_ads_user` (`user_id`,`status`),\n  KEY `ix_ads_cat` (`category_id`,`status`),\n  KEY `idx_loc_city_district` (`loc_city`,`loc_district`),\n  KEY `idx_loc_pub` (`loc_pub_lat`,`loc_pub_lng`)\n) ENGINE=InnoDB AUTO_INCREMENT=30 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+        "structural_sha256": "6d02ccc5e5293aad95d2138c4023517c52ab9680437cd1045b53b26a6f654a20",
+        "prior_structure_matches": true
+      }
+    ],
+    "management_fk_edges": [],
+    "table_count": 657,
+    "connection_confirmed_by_schema": true,
+    "all_target_structures_match": true,
+    "trigger_inspection_complete": true,
+    "trigger_visibility_privileges_confirmed": false,
+    "trigger_visibility_limit": "A successful zero-row metadata result does not prove absence of triggers when the connection metadata privileges have not been independently confirmed. No privilege probing or bypass is attempted.",
+    "trigger_counts": {
+      "vs_catpick_syn": 0,
+      "vs_catpick_pop": 0,
+      "vs_suggest_miss": 0
+    }
+  },
+  "controlled_scope": {
+    "guard_word": "apcheckgllfbklcfbhdealblnhf",
+    "miss_word": "apmissealblnhfchdapcbmdlai",
+    "synonym_word_collisions": 0,
+    "miss_word_collisions": 0,
+    "manual_popular_count": 0,
+    "manual_popular_max_pos": 0,
+    "active_category_count": 695,
+    "active_category_max_id": 707,
+    "miss_rows_ranking_ahead_of_own_completed_count_one": 0,
+    "hidden_rows_ranking_ahead_of_own_count_one": 0,
+    "candidate_category": {
+      "id": 2,
+      "parent_id": 1,
+      "slug": "avtomobili",
+      "active_leaf_by_current_sql": true,
+      "not_manual_popular": true,
+      "runtime_picker_membership_still_required": true
+    },
+    "fresh_recheck_required_before_seed": true,
+    "seed_performed": false,
+    "no_word_collisions": true,
+    "popular_slot_available": true,
+    "miss_fixture_expected_visible_in_bounded_lists": true,
+    "miss_visibility_limit": "Aggregate check only; native row visibility must be verified after fresh seed and after each status transition.",
+    "synthetic_scope_available": true
+  },
+  "previous_dictionary_compatibility": {
+    "job_id": "da2cddf88abe4ac3b670dad1ad360724",
+    "active_categories": 695,
+    "dictionary_words": 458,
+    "unique_target_slugs": 216,
+    "relations": 508,
+    "mapping_snapshot_time_utc": "2026-11-26T09:43:15.923110+00:00"
+  },
+  "dictionary_compatibility_limit": "Historical complete mapping reused; current complete mapping not recomputed. Equal active count is not proof that category contents are unchanged. Verify the effective runtime payload during acceptance.",
+  "preflight_scope_matches": false,
+  "blockers": [
+    "trigger_metadata_privileges_unconfirmed_no_DML"
+  ],
+  "remaining_gates": [
+    "owner_no_viewas",
+    "native_fixture",
+    "new_file_and_cache_rollback_contract",
+    "protected_installation",
+    "controlled_UI_CRUD_and_exact_cleanup"
+  ],
+  "finished_at_utc": "2026-11-26T12:28:14.471292+00:00"
+}
