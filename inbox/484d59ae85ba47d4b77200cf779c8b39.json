@@ -1,0 +1,23 @@
+{
+  "schema": "chat-cloud-job/v2",
+  "job_id": "484d59ae85ba47d4b77200cf779c8b39",
+  "stream_id": "stream_224b355297",
+  "operation": "python",
+  "filename": "ap125_response_envelope_probe.py",
+  "timeout_seconds": 180,
+  "input_files": [
+    {
+      "name": "sdk_response_envelope_probe.py",
+      "path": "uploads/484d59ae85ba47d4b77200cf779c8b39/sdk_response_envelope_probe.py",
+      "size": 4453,
+      "sha256": "fbcc7aadbc663d795af2c8f43bedc9c42e99937e1741f5e90f21e1f601558d1a"
+    },
+    {
+      "name": "file_rollback_contract_probe.py",
+      "path": "uploads/484d59ae85ba47d4b77200cf779c8b39/file_rollback_contract_probe.py",
+      "size": 13318,
+      "sha256": "33aa86139c7f6ddc844e0dd6b96eeaf7433db38ad22d7d81ffe1efdfed9917a5"
+    }
+  ],
+  "python_code": "import hashlib,json,os,types\nfrom pathlib import Path\nimport sbx\nroot=Path(os.environ['CLOUD_AGENT_INPUT_DIR']).resolve()\np=root/'sdk_response_envelope_probe.py';b=p.read_bytes()\nif len(b)!=4453 or hashlib.sha256(b).hexdigest()!='fbcc7aadbc663d795af2c8f43bedc9c42e99937e1741f5e90f21e1f601558d1a':\n    raise RuntimeError('envelope_probe_integrity_mismatch')\nm=types.ModuleType('verified_envelope_probe');m.__file__=str(p)\nexec(compile(b,'<verified_envelope_probe>','exec',dont_inherit=True),m.__dict__)\nr=m.run_sdk_response_envelope_probe(os.environ['CLOUD_AGENT_OUTPUT_DIR'],str(root/'file_rollback_contract_probe.py'))\nprint(json.dumps({'status':r.get('status'),'site_requests':r.get('site_requests')}))\nif r.get('status')!='completed_source_only_probe':raise SystemExit(1)\n"
+}
