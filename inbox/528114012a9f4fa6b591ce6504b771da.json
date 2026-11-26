@@ -1,0 +1,46 @@
+{
+  "schema": "chat-cloud-job/v2",
+  "job_id": "528114012a9f4fa6b591ce6504b771da",
+  "stream_id": "stream_224b355297",
+  "operation": "python",
+  "filename": "ap107_observation_diagnostic_launcher.py",
+  "timeout_seconds": 300,
+  "input_files": [
+    {
+      "path": "uploads/528114012a9f4fa6b591ce6504b771da/ap107_observation_diagnostic.py",
+      "name": "ap107_observation_diagnostic.py",
+      "sha256": "85ba8a4652cb1fe018ba212335c45bad70ef0bf153977e64103ae33d9a0af9d1"
+    },
+    {
+      "path": "uploads/528114012a9f4fa6b591ce6504b771da/ap107_db_common.py",
+      "name": "ap107_db_common.py",
+      "sha256": "5eea22773b0a57d03286972053a58a6bf4a4dba05450c05f7019879cf2a55f1a"
+    },
+    {
+      "path": "uploads/528114012a9f4fa6b591ce6504b771da/owner_probe_v2.py",
+      "name": "owner_probe_v2.py",
+      "sha256": "c428ee1b369c2a8aee222dc96fc1491f2596b25d7456be9b7aea1a4002a56e46"
+    },
+    {
+      "path": "uploads/528114012a9f4fa6b591ce6504b771da/owned_scope.json",
+      "name": "owned_scope.json",
+      "sha256": "2db6559375be4090950b54d99f24129970f4ce5bdac6ff904bc13d8ca75edd96"
+    },
+    {
+      "path": "uploads/528114012a9f4fa6b591ce6504b771da/ap107_live_guard.js",
+      "name": "ap107_live_guard.js",
+      "sha256": "224b387362c14be5170fd7f00a1406b22ebc78f4418a799bf512dbf3cda7695f"
+    },
+    {
+      "path": "uploads/528114012a9f4fa6b591ce6504b771da/ap107_owned_seed.json",
+      "name": "ap107_owned_seed.json",
+      "sha256": "9295f6b0b7d098aa32c39257c88d0b6b011ab9dc2e0322e07120304a3a90284c"
+    },
+    {
+      "path": "uploads/528114012a9f4fa6b591ce6504b771da/ap107_observation_diagnostic.js",
+      "name": "ap107_observation_diagnostic.js",
+      "sha256": "fb13422a9d3451f96e28f8626ec554e7c2d4995c9991dcfdd506ecfa5d493df0"
+    }
+  ],
+  "python_code": "import hashlib, os\nfrom pathlib import Path\np = Path(os.environ['CLOUD_AGENT_INPUT_DIR']) / 'ap107_observation_diagnostic.py'\nb = p.read_bytes()\nif hashlib.sha256(b).hexdigest() != '85ba8a4652cb1fe018ba212335c45bad70ef0bf153977e64103ae33d9a0af9d1':\n    raise RuntimeError('reviewed_input_hash_mismatch')\nexec(compile(b, str(p), 'exec'), {'__name__': '__main__', '__file__': str(p)})\n"
+}
