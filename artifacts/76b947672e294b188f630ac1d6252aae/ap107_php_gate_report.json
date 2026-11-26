@@ -1,0 +1,141 @@
+{
+  "schema": "viksale-ap107-isolated-php-gate/v1",
+  "stage_id": "AP-107",
+  "status": "passed",
+  "stage": "finished",
+  "started_at": "2026-11-26T09:30:35.171317+00:00",
+  "site_access": false,
+  "site_writes": false,
+  "database_connections": false,
+  "browser_used": false,
+  "credentials_accessed": false,
+  "endpoint_execution": false,
+  "candidate_executed": false,
+  "helper_main_called": false,
+  "network_scope": "exact_official_portable_php_archive_only",
+  "installer_used": false,
+  "PATH_changed": false,
+  "raw_process_output_saved": false,
+  "prepared_inputs": [
+    {
+      "name": "php_runtime_helpers.py",
+      "size_bytes": 42530,
+      "sha256": "326920c6966df8b6379fe8391fc09ad7e871387224fbe5dd866f7b477ef04299",
+      "verified": true
+    },
+    {
+      "name": "admin-catpick.php",
+      "size_bytes": 9967,
+      "sha256": "7f6baac2149e41dbe18ea88f6422a2e013286407cdfdb0f9d362878099244909",
+      "verified": true
+    },
+    {
+      "name": "ap107_isolated_php_regression.php",
+      "size_bytes": 9997,
+      "sha256": "a9a9d7709d28bd8542814984533257c4a708c744d992be702d0d7ab18389aafe",
+      "verified": true
+    }
+  ],
+  "lint": [
+    {
+      "name": "admin-catpick.php",
+      "status": "completed",
+      "returncode": 0,
+      "stdout_bytes": 199,
+      "stderr_bytes": 0,
+      "stderr_present": false,
+      "parse_error_present": false,
+      "passed": true
+    },
+    {
+      "name": "ap107_isolated_php_regression.php",
+      "status": "completed",
+      "returncode": 0,
+      "stdout_bytes": 215,
+      "stderr_bytes": 0,
+      "stderr_present": false,
+      "parse_error_present": false,
+      "passed": true
+    }
+  ],
+  "temporary_cleanup_verified": true,
+  "job_id": "76b947672e294b188f630ac1d6252aae",
+  "configuration_matches": {
+    "CLOUD_AGENT_STREAM_ID": true,
+    "CLOUD_AGENT_REPOSITORY": true,
+    "CLOUD_AGENT_BRANCH": true,
+    "CLOUD_AGENT_SITE_URL": true
+  },
+  "runtime_helper": {
+    "size_bytes": 42530,
+    "sha256": "326920c6966df8b6379fe8391fc09ad7e871387224fbe5dd866f7b477ef04299",
+    "verified": true,
+    "functions_used": [
+      "download_runtime",
+      "run_php",
+      "fingerprint"
+    ]
+  },
+  "runtime": {
+    "url": "https://downloads.php.net/~windows/releases/archives/php-8.3.37-nts-Win32-vs16-x64.zip",
+    "size_bytes": 34185054,
+    "sha256": "38808a798485e1c0938dfcce7e942131415fc6c7834f83a5a85a4c4edb5539d6",
+    "verified": true,
+    "scope": "job_private_temporary_directory"
+  },
+  "runtime_probe_process": {
+    "status": "completed",
+    "returncode": 0,
+    "stdout_bytes": 218,
+    "stderr_bytes": 0,
+    "stderr_present": false,
+    "parse_error_present": false
+  },
+  "runtime_probe": {
+    "php_version": "8.3.37",
+    "php_version_id": 80337,
+    "cli": true,
+    "windows": true,
+    "x64": true,
+    "nts": true,
+    "pdo_statement": true,
+    "tokenizer": true,
+    "ini_ignored": true,
+    "no_url_fopen": true,
+    "no_url_include": true,
+    "open_basedir_set": true
+  },
+  "fixture_process": {
+    "status": "completed",
+    "returncode": 0,
+    "stdout_bytes": 611,
+    "stderr_bytes": 0,
+    "stderr_present": false,
+    "parse_error_present": false
+  },
+  "fixture_expected_log": {
+    "verified": true,
+    "expected_entry_count": 1,
+    "observed_entry_count": 1,
+    "raw_saved": false
+  },
+  "fixture": {
+    "schema": "viksale-ap107-isolated-php-regression/v1",
+    "passed": true,
+    "check_count": 8,
+    "checks": {
+      "baseline_stale_request_cache_reproduced": true,
+      "candidate_fresh_payload_after_mutation": true,
+      "utc_to_moscow_day_rollover": true,
+      "hidden_rows_separate_from_current": true,
+      "invalid_suggestion_filtered": true,
+      "baseline_popular_error_masked": true,
+      "candidate_popular_error_not_false_empty": true,
+      "miss_reads_are_category_scoped_and_bounded": true
+    },
+    "network_used": false,
+    "database_connected": false,
+    "live_acceptance": false
+  },
+  "finished_at": "2026-11-26T09:30:37.988021+00:00"
+}
