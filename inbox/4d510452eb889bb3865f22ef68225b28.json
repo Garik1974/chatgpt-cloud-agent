@@ -1,0 +1,89 @@
+{
+  "schema": "chat-cloud-job/v2",
+  "job_id": "4d510452eb889bb3865f22ef68225b28",
+  "stream_id": "stream_224b355297",
+  "operation": "python",
+  "filename": "proposal_mock_entry_r4.py",
+  "timeout_seconds": 1200,
+  "input_files": [
+    {
+      "name": "index.php",
+      "path": "uploads/4d510452eb889bb3865f22ef68225b28/index.php",
+      "size": 9424,
+      "sha256": "c185edf94accd5a1de22c4ecc14f06cf87568062d1eb7d30679b44b9ec1e8670"
+    },
+    {
+      "name": "menu59.json",
+      "path": "uploads/4d510452eb889bb3865f22ef68225b28/menu59.json",
+      "size": 78007,
+      "sha256": "7cb3462134281a9d4964c986c9cce243ef267427f0eab67c347e99c9534ff5d0"
+    },
+    {
+      "name": "admin-checklist.html",
+      "path": "uploads/4d510452eb889bb3865f22ef68225b28/admin-checklist.html",
+      "size": 374782,
+      "sha256": "3fe4c0733b90f6f74c5034a1f627bc80f1a632b7b3d4298476823923c7e18430"
+    },
+    {
+      "name": "package30-demo.html",
+      "path": "uploads/4d510452eb889bb3865f22ef68225b28/package30-demo.html",
+      "size": 173045,
+      "sha256": "d107d5a1aa3c444fa5a6398dc81944e8f923fc30c6dcc907b86427a1c21f1bce"
+    },
+    {
+      "name": "vs-bg-pattern.svg",
+      "path": "uploads/4d510452eb889bb3865f22ef68225b28/vs-bg-pattern.svg",
+      "size": 7682,
+      "sha256": "e6f52375c066e933f357847b3abf37cb2bde18d88c20fb78bf2fb8456f60415a"
+    },
+    {
+      "name": "build_proposal_r2.py",
+      "path": "uploads/4d510452eb889bb3865f22ef68225b28/build_proposal_r2.py",
+      "size": 22709,
+      "sha256": "114cbd11d7c262de6477c0fd72135bb98f0a389b111593340288f8905621a19e"
+    },
+    {
+      "name": "proposal_php_preflight_report.json",
+      "path": "uploads/4d510452eb889bb3865f22ef68225b28/proposal_php_preflight_report.json",
+      "size": 2901,
+      "sha256": "e0c105bc86f0f08267518d4d86e3a047651d6e20f5e3a323518062df9b7c193e"
+    },
+    {
+      "name": "file_rollback_contract_probe.py",
+      "path": "uploads/4d510452eb889bb3865f22ef68225b28/file_rollback_contract_probe.py",
+      "size": 13318,
+      "sha256": "33aa86139c7f6ddc844e0dd6b96eeaf7433db38ad22d7d81ffe1efdfed9917a5"
+    },
+    {
+      "name": "proposal-layout.php",
+      "path": "uploads/4d510452eb889bb3865f22ef68225b28/proposal-layout.php",
+      "size": 15973,
+      "sha256": "66d59fe253057438b2e29015310874fe31267086d7235ae22ee212d97c51dfee"
+    },
+    {
+      "name": "proposal_acceptance_r4.py",
+      "path": "uploads/4d510452eb889bb3865f22ef68225b28/proposal_acceptance_r4.py",
+      "size": 62155,
+      "sha256": "ecd9ada04a5faae81cc134f5c20585b90994d12dfb8c3eb3386cbfa01dbb645b"
+    },
+    {
+      "name": "file_rollback_listing_probe.py",
+      "path": "uploads/4d510452eb889bb3865f22ef68225b28/file_rollback_listing_probe.py",
+      "size": 10538,
+      "sha256": "9b1d5cd401164d09d040b659418bd9558f9ff6814f597ad6d8125d5b1e567a02"
+    },
+    {
+      "name": "proposal_layout_php_preflight_report.json",
+      "path": "uploads/4d510452eb889bb3865f22ef68225b28/proposal_layout_php_preflight_report.json",
+      "size": 2435,
+      "sha256": "d96876129f8aff37408e5b8923bc8e79259310684493adb2afc67075c1eec51c"
+    },
+    {
+      "name": "proposal_mock_preflight_r4.py",
+      "path": "uploads/4d510452eb889bb3865f22ef68225b28/proposal_mock_preflight_r4.py",
+      "size": 15597,
+      "sha256": "c3373268b07cf0df037fd09e84018751983142606e46b5d39fe6feb53d43e322"
+    }
+  ],
+  "python_code": "import hashlib\nimport os\nfrom pathlib import Path\nimport sbx\n_path = Path(os.environ[\"CLOUD_AGENT_INPUT_DIR\"]) / \"proposal_mock_preflight_r4.py\"\n_source = _path.read_bytes()\nif len(_source) != 15597 or hashlib.sha256(_source).hexdigest() != \"c3373268b07cf0df037fd09e84018751983142606e46b5d39fe6feb53d43e322\":\n    raise RuntimeError(\"preflight_wrapper_integrity_mismatch\")\nexec(compile(_source,str(_path),\"exec\"),{\"__name__\":\"__main__\",\"__file__\":str(_path)})\n"
+}
