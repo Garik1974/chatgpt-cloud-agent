@@ -1,0 +1,690 @@
+{
+  "schema": "viksale-file-rollback-contract-discovery/v1",
+  "job_id": "b3c8a60b609a789b6803d297cd6e85a4",
+  "stream_id": "stream_224b355297",
+  "status": "completed_read_only_introspection",
+  "site_requests": 0,
+  "site_writes": false,
+  "database_access": false,
+  "browser_used": false,
+  "sdk_methods_invoked": false,
+  "instance_state_serialized": false,
+  "credential_values_exported": false,
+  "deletion_or_rollback_tested": false,
+  "services": {
+    "files": {
+      "available": true,
+      "methods": [
+        {
+          "name": "_call",
+          "parameters": [
+            {
+              "name": "payload",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "copy",
+          "parameters": [
+            {
+              "name": "path",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": true
+            },
+            {
+              "name": "destination",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": true
+            },
+            {
+              "name": "create_parents",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "delete",
+          "parameters": [
+            {
+              "name": "path",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "list",
+          "parameters": [
+            {
+              "name": "path",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": false
+            },
+            {
+              "name": "limit",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "mkdir",
+          "parameters": [
+            {
+              "name": "path",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": true
+            },
+            {
+              "name": "parents",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "move",
+          "parameters": [
+            {
+              "name": "path",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": true
+            },
+            {
+              "name": "destination",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": true
+            },
+            {
+              "name": "create_parents",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "ping",
+          "parameters": []
+        },
+        {
+          "name": "read_bytes",
+          "parameters": [
+            {
+              "name": "path",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": true
+            },
+            {
+              "name": "offset",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": false
+            },
+            {
+              "name": "limit",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "read_text",
+          "parameters": [
+            {
+              "name": "path",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": true
+            },
+            {
+              "name": "offset",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": false
+            },
+            {
+              "name": "limit",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": false
+            },
+            {
+              "name": "encoding",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": false
+            },
+            {
+              "name": "errors",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "rmdir",
+          "parameters": [
+            {
+              "name": "path",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "stat",
+          "parameters": [
+            {
+              "name": "path",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "write",
+          "parameters": [
+            {
+              "name": "path",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": true
+            },
+            {
+              "name": "content",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": true
+            },
+            {
+              "name": "create_parents",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": false
+            }
+          ]
+        }
+      ],
+      "selected_method_source": {
+        "_call": {
+          "source_size_bytes": 671,
+          "source_sha256": "a86c149755f8261306eceb14569d33e058413ee21a671d6d3dc70793400b270a",
+          "static_protocol": {
+            "static_field_names": [
+              "api_key",
+              "dch_action",
+              "payload",
+              "url"
+            ],
+            "static_file_operation_literals": [],
+            "excluded_non_protocol_field_literals": 2,
+            "static_literals_do_not_prove_runtime_support": true
+          },
+          "sanitized_source_not_executable": "def _call(self, payload):\n    _require_broker('files')\n    if _broker_enabled():\n        try:\n            return _broker_request('fs', payload, timeout_ms='<redacted-literal>')\n        except _BrokerError as exc:\n            raise SbxError(str(exc)) from exc\n    cfg = _config()\n    form = {'dch_action': '<redacted-literal>', 'payload': json.dumps(payload, ensure_ascii=False, separators=('<redacted-literal>', '<redacted-literal>'))}\n    req = urllib.request.Request(cfg['url'], data=urllib.parse.urlencode(form).encode('<redacted-literal>'), method='POST', headers={'<redacted-literal>': '<redacted-literal>', '<redacted-literal>': cfg['api_key']})\n    return _do(req, '<redacted-literal>')",
+          "non_protocol_constants_redacted": true
+        },
+        "delete": {
+          "source_size_bytes": 90,
+          "source_sha256": "6c083b072bf6b81ef717240e1346c443ba6f721e970fc1f9daacfafacfdfc54b",
+          "static_protocol": {
+            "static_field_names": [
+              "op",
+              "path"
+            ],
+            "static_file_operation_literals": [
+              "delete"
+            ],
+            "excluded_non_protocol_field_literals": 0,
+            "static_literals_do_not_prove_runtime_support": true
+          },
+          "sanitized_source_not_executable": "def delete(self, path):\n    return self._call({'op': 'delete', 'path': self._path(path)})",
+          "non_protocol_constants_redacted": true
+        }
+      },
+      "service_kind": "object"
+    },
+    "files_v2": {
+      "available": true,
+      "methods": [
+        {
+          "name": "_call",
+          "parameters": [
+            {
+              "name": "payload",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "backup_list",
+          "parameters": [
+            {
+              "name": "limit",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": false
+            },
+            {
+              "name": "cursor",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "backup_restore",
+          "parameters": [
+            {
+              "name": "backup_id",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": true
+            },
+            {
+              "name": "destination",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": true
+            },
+            {
+              "name": "expected_target_sha256",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "capabilities",
+          "parameters": []
+        },
+        {
+          "name": "db_backup_delete",
+          "parameters": [
+            {
+              "name": "backup_id",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "db_backup_list",
+          "parameters": [
+            {
+              "name": "limit",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": false
+            },
+            {
+              "name": "cursor",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "db_backup_restore",
+          "parameters": [
+            {
+              "name": "backup_id",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "db_backup_restore_group",
+          "parameters": [
+            {
+              "name": "backup_ids",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "db_execute",
+          "parameters": [
+            {
+              "name": "statements",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": true
+            },
+            {
+              "name": "operation_id",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "db_export_create",
+          "parameters": []
+        },
+        {
+          "name": "db_export_to_file",
+          "parameters": [
+            {
+              "name": "destination",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": true
+            },
+            {
+              "name": "export_id",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "db_ping",
+          "parameters": []
+        },
+        {
+          "name": "db_query",
+          "parameters": [
+            {
+              "name": "sql",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": true
+            },
+            {
+              "name": "params",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": false
+            },
+            {
+              "name": "max_rows",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": false
+            },
+            {
+              "name": "offset",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": false
+            },
+            {
+              "name": "max_bytes",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "db_schema",
+          "parameters": [
+            {
+              "name": "limit",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": false
+            },
+            {
+              "name": "cursor",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "exists",
+          "parameters": [
+            {
+              "name": "path",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "hash",
+          "parameters": [
+            {
+              "name": "path",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "list_all",
+          "parameters": [
+            {
+              "name": "path",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": false
+            },
+            {
+              "name": "limit",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "read_to_file",
+          "parameters": [
+            {
+              "name": "path",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": true
+            },
+            {
+              "name": "destination",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": true
+            },
+            {
+              "name": "chunk_size",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "restore_site_file_backup",
+          "parameters": [
+            {
+              "name": "backup_path",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": true
+            },
+            {
+              "name": "chunk_size",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "site_file_backups",
+          "parameters": [
+            {
+              "name": "limit",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "stat",
+          "parameters": [
+            {
+              "name": "path",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "upload_abort",
+          "parameters": [
+            {
+              "name": "upload_id",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "upload_status",
+          "parameters": [
+            {
+              "name": "upload_id",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "walk_all",
+          "parameters": [
+            {
+              "name": "path",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": false
+            },
+            {
+              "name": "limit",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": false
+            },
+            {
+              "name": "max_depth",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": false
+            },
+            {
+              "name": "max_entries",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": false
+            },
+            {
+              "name": "include_hidden",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "write_file",
+          "parameters": [
+            {
+              "name": "path",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": true
+            },
+            {
+              "name": "source",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": true
+            },
+            {
+              "name": "overwrite",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": false
+            },
+            {
+              "name": "upload_id",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": false
+            },
+            {
+              "name": "chunk_size",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "zip_create",
+          "parameters": [
+            {
+              "name": "path",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": true
+            },
+            {
+              "name": "destination",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": true
+            },
+            {
+              "name": "overwrite",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": false
+            },
+            {
+              "name": "include_hidden",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": false
+            },
+            {
+              "name": "exclude",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "zip_extract",
+          "parameters": [
+            {
+              "name": "path",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": true
+            },
+            {
+              "name": "destination",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": true
+            },
+            {
+              "name": "overwrite",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "zip_list",
+          "parameters": [
+            {
+              "name": "path",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": true
+            },
+            {
+              "name": "limit",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": false
+            },
+            {
+              "name": "cursor",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "zip_test",
+          "parameters": [
+            {
+              "name": "path",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": true
+            }
+          ]
+        }
+      ],
+      "selected_method_source": {
+        "_call": {
+          "source_size_bytes": 65,
+          "source_sha256": "19f1306171e9f647cbccceddc29bf83b28405a135b87785d037d4661a01f34fd",
+          "static_protocol": {
+            "static_field_names": [],
+            "static_file_operation_literals": [],
+            "excluded_non_protocol_field_literals": 0,
+            "static_literals_do_not_prove_runtime_support": true
+          },
+          "sanitized_source_not_executable": "def _call(self, payload):\n    return self._legacy._call(payload)",
+          "non_protocol_constants_redacted": true
+        }
+      },
+      "service_kind": "object"
+    }
+  },
+  "source_bytes_inspected": 826
+}
