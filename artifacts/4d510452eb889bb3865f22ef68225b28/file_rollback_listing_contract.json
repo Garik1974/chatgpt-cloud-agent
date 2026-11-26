@@ -1,0 +1,306 @@
+{
+  "schema": "viksale-file-rollback-listing-contract/v1",
+  "status": "completed_read_only_contract_probe",
+  "phase": "finished",
+  "stream_id": "stream_224b355297",
+  "site_writes": false,
+  "database_access": false,
+  "browser_used": false,
+  "mutating_sdk_methods_invoked": false,
+  "deletion_or_rollback_tested": false,
+  "instance_state_serialized": false,
+  "credential_values_exported": false,
+  "directory_entry_names_exported": false,
+  "raw_response_values_exported": false,
+  "listing_projection_is_structural_only": true,
+  "absence_or_completeness_inferred_from_shape": false,
+  "sanitizer": {
+    "size_bytes": 13318,
+    "sha256": "33aa86139c7f6ddc844e0dd6b96eeaf7433db38ad22d7d81ffe1efdfed9917a5"
+  },
+  "method_definitions": {
+    "files.list": {
+      "source_size_bytes": 138,
+      "source_sha256": "389e2e38ba632db364feb0ebc3ca269b5229cc30405b1bcfe7f45851f3272507",
+      "static_protocol": {
+        "static_field_names": [
+          "limit",
+          "op",
+          "path"
+        ],
+        "static_file_operation_literals": [],
+        "excluded_non_protocol_field_literals": 0,
+        "static_literals_do_not_prove_runtime_support": true
+      },
+      "sanitized_source_not_executable": "def list(self, path='', limit='<redacted-literal>'):\n    return self._call({'op': 'list', 'path': self._path(path, allow_root=True), 'limit': int(limit)})",
+      "non_protocol_constants_redacted": true,
+      "parameters": [
+        {
+          "name": "path",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": false
+        },
+        {
+          "name": "limit",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": false
+        }
+      ]
+    },
+    "files.stat": {
+      "source_size_bytes": 86,
+      "source_sha256": "05bc135a33bbc780968572a9387f9dc288d837bb86af5fe83cf7ba27d8361e39",
+      "static_protocol": {
+        "static_field_names": [
+          "op",
+          "path"
+        ],
+        "static_file_operation_literals": [],
+        "excluded_non_protocol_field_literals": 0,
+        "static_literals_do_not_prove_runtime_support": true
+      },
+      "sanitized_source_not_executable": "def stat(self, path):\n    return self._call({'op': 'stat', 'path': self._path(path)})",
+      "non_protocol_constants_redacted": true,
+      "parameters": [
+        {
+          "name": "path",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": true
+        }
+      ]
+    },
+    "files_v2.list_all": {
+      "source_size_bytes": 545,
+      "source_sha256": "6de97c1a545d8541416510d48b3b5daa683f363ff9b40ff9151935ca980f54ed",
+      "static_protocol": {
+        "static_field_names": [
+          "cursor",
+          "limit",
+          "op",
+          "path"
+        ],
+        "static_file_operation_literals": [],
+        "excluded_non_protocol_field_literals": 0,
+        "static_literals_do_not_prove_runtime_support": true
+      },
+      "sanitized_source_not_executable": "def list_all(self, path='', limit='<redacted-literal>'):\n    items, cursor = ([], '<redacted-literal>')\n    for _ in range('<redacted-literal>'):\n        page = self._data(self._call({'op': 'list', 'path': self._legacy._path(path, True), 'limit': int(limit), 'cursor': cursor}))\n        items.extend(page.get('items') or [])\n        if not page.get('has_more'):\n            return items\n        nxt = page.get('next_cursor')\n        if type(nxt) is not int or nxt <= cursor:\n            raise SbxError('<redacted-literal>')\n        cursor = nxt\n    raise SbxError('<redacted-literal>')",
+      "non_protocol_constants_redacted": true,
+      "parameters": [
+        {
+          "name": "path",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": false
+        },
+        {
+          "name": "limit",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": false
+        }
+      ]
+    },
+    "files_v2.backup_list": {
+      "source_size_bytes": 140,
+      "source_sha256": "687bb3ae9272607040104935191168ef77906bf5ff7cb02aa447c9d5ed5d4281",
+      "static_protocol": {
+        "static_field_names": [
+          "cursor",
+          "limit",
+          "op"
+        ],
+        "static_file_operation_literals": [
+          "backup_list"
+        ],
+        "excluded_non_protocol_field_literals": 0,
+        "static_literals_do_not_prove_runtime_support": true
+      },
+      "sanitized_source_not_executable": "def backup_list(self, limit='<redacted-literal>', cursor='<redacted-literal>'):\n    return self._data(self._call({'op': 'backup_list', 'limit': int(limit), 'cursor': int(cursor)}))",
+      "non_protocol_constants_redacted": true,
+      "parameters": [
+        {
+          "name": "limit",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": false
+        },
+        {
+          "name": "cursor",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": false
+        }
+      ]
+    }
+  },
+  "sdk_read_calls": [
+    {
+      "method": "files_v2.capabilities",
+      "status": "returned"
+    },
+    {
+      "method": "files_v2.list_all",
+      "parent": "admin2",
+      "status": "returned"
+    },
+    {
+      "method": "files_v2.list_all",
+      "parent": "admin2/assets",
+      "status": "returned"
+    }
+  ],
+  "listings": [
+    {
+      "parent": "admin2",
+      "method": "files_v2.list_all",
+      "status": "projected",
+      "shape": {
+        "kind": "list",
+        "length": 31,
+        "sample_count": 24,
+        "all_item_shapes_examined": false,
+        "sampled_item_shapes": [
+          {
+            "kind": "object",
+            "field_count": 5,
+            "recognized_fields": {
+              "modified": {
+                "kind": "integer"
+              },
+              "name": {
+                "kind": "string",
+                "value_exported": false
+              },
+              "path": {
+                "kind": "string",
+                "value_exported": false
+              },
+              "size": {
+                "kind": "integer"
+              },
+              "type": {
+                "kind": "string",
+                "value_exported": false
+              }
+            },
+            "unexported_field_name_count": 0
+          },
+          {
+            "kind": "object",
+            "field_count": 5,
+            "recognized_fields": {
+              "modified": {
+                "kind": "integer"
+              },
+              "name": {
+                "kind": "string",
+                "value_exported": false
+              },
+              "path": {
+                "kind": "string",
+                "value_exported": false
+              },
+              "size": {
+                "kind": "null"
+              },
+              "type": {
+                "kind": "string",
+                "value_exported": false
+              }
+            },
+            "unexported_field_name_count": 0
+          }
+        ]
+      }
+    },
+    {
+      "parent": "admin2/assets",
+      "method": "files_v2.list_all",
+      "status": "projected",
+      "shape": {
+        "kind": "list",
+        "length": 53,
+        "sample_count": 24,
+        "all_item_shapes_examined": false,
+        "sampled_item_shapes": [
+          {
+            "kind": "object",
+            "field_count": 5,
+            "recognized_fields": {
+              "modified": {
+                "kind": "integer"
+              },
+              "name": {
+                "kind": "string",
+                "value_exported": false
+              },
+              "path": {
+                "kind": "string",
+                "value_exported": false
+              },
+              "size": {
+                "kind": "integer"
+              },
+              "type": {
+                "kind": "string",
+                "value_exported": false
+              }
+            },
+            "unexported_field_name_count": 0
+          },
+          {
+            "kind": "object",
+            "field_count": 5,
+            "recognized_fields": {
+              "modified": {
+                "kind": "integer"
+              },
+              "name": {
+                "kind": "string",
+                "value_exported": false
+              },
+              "path": {
+                "kind": "string",
+                "value_exported": false
+              },
+              "size": {
+                "kind": "null"
+              },
+              "type": {
+                "kind": "string",
+                "value_exported": false
+              }
+            },
+            "unexported_field_name_count": 0
+          }
+        ]
+      }
+    }
+  ],
+  "job_id": "4d510452eb889bb3865f22ef68225b28",
+  "source_bytes_inspected": 909,
+  "capabilities_shape": {
+    "kind": "object",
+    "field_count": 7,
+    "recognized_fields": {
+      "api_version": {
+        "kind": "integer"
+      },
+      "features": {
+        "kind": "object",
+        "field_count": 14,
+        "recognized_fields": {
+          "pagination": {
+            "kind": "boolean"
+          },
+          "sha256": {
+            "kind": "boolean"
+          }
+        },
+        "unexported_field_name_count": 12
+      },
+      "handler_version": {
+        "kind": "string",
+        "value_exported": false
+      }
+    },
+    "unexported_field_name_count": 4
+  },
+  "suppressed_sdk_output_characters": 0
+}
