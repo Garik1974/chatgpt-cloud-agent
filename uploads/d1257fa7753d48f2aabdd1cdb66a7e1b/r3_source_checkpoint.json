@@ -1,0 +1,145 @@
+{
+  "schema": "viksale-ap107-r3-source-checkpoint/v1",
+  "candidate_manifest": {
+    "schema": "viksale-ap107-candidate/v1",
+    "status": "prepared_not_installed",
+    "source_ref": "87b715e2a5d658e54351bbd1b2b42c22f7f12d41",
+    "shared_core_unchanged": [
+      "js/vs-catpick.min.js",
+      "lib/VsCatTree.php",
+      "api/v7/cats.php"
+    ],
+    "files": [
+      {
+        "path": "api/v7/admin-catpick.php",
+        "before": {
+          "size_bytes": 9393,
+          "sha256": "026dcbefaebbd5ab4b2522a63a6a2d5b4f72350edd9f814370ecc51ea4e33dfe",
+          "git_blob": "ae94c97585dcce8e053c22a1db9525c316b78904"
+        },
+        "after": {
+          "size_bytes": 9967,
+          "sha256": "7f6baac2149e41dbe18ea88f6422a2e013286407cdfdb0f9d362878099244909",
+          "git_blob": "32c343a66efab16c49c005c08abf6ccd318cdff4"
+        },
+        "site_target": true,
+        "r2": {
+          "size_bytes": 9967,
+          "sha256": "7f6baac2149e41dbe18ea88f6422a2e013286407cdfdb0f9d362878099244909",
+          "git_blob": "32c343a66efab16c49c005c08abf6ccd318cdff4"
+        },
+        "changed_from_r2": false
+      },
+      {
+        "path": "admin2/assets/vs-dash-catpick.min.js",
+        "before": {
+          "size_bytes": 12673,
+          "sha256": "3a335439894cfcc974b95b8deadce0bf8c99212f530f1cd79a9ed69eae287cd6",
+          "git_blob": "72f5ab99c94f270aebe50f87f04074f5ccedbd42"
+        },
+        "after": {
+          "size_bytes": 14253,
+          "sha256": "cd1855af75447fe66067111d8e633716c13b4788c8e2456669be7261bf975374",
+          "git_blob": "b4635198835c961609fa09feccb53a41e5bbfe94"
+        },
+        "site_target": true,
+        "r2": {
+          "size_bytes": 14003,
+          "sha256": "07c555822870767d4faeac3e793487e3a4dacf9418bbcab69d37495c5df578fe",
+          "git_blob": "8da0390a4ae6a69eafcc400eac6064d89b84b67c"
+        },
+        "changed_from_r2": true
+      },
+      {
+        "path": "59_Новый дашборд ВикСейл Admin/1_Файлы_для_сайта/Исходники_для_правок/vs-dash-catpick.js",
+        "before": {
+          "size_bytes": 16075,
+          "sha256": "19921e8e3c47787ee114dbf740aad6f1068d59d2ab3de02b4c9bd0bce1fbfe83",
+          "git_blob": "61ea957222f13ad1a398251e86d9d6050e6263af"
+        },
+        "after": {
+          "size_bytes": 18149,
+          "sha256": "3048df9eed77e2c24bb0e6e4ecc441bfc6c283f5e1f0f103f84a37eb77d94425",
+          "git_blob": "949a9d031e7797fc3fe398846fd6e32a4eeb530e"
+        },
+        "site_target": false,
+        "r2": {
+          "size_bytes": 17741,
+          "sha256": "92e317bb82aa6ca45dbeeade0d353af2930ccbf331dc918172b2f0306f76112e",
+          "git_blob": "c1dd11c3f25be0f90764e87dba205b42521a792c"
+        },
+        "changed_from_r2": true
+      }
+    ],
+    "live_layout_rebase_required": true,
+    "live_acceptance": false,
+    "database_mutations_performed": false,
+    "revision": "R3",
+    "parent_revision": "R2",
+    "reason": "Native resize diagnosis: enhanced AP107 wrappers retained desktop pixel widths on a 375px viewport.",
+    "scope": "AP107 JS only: explicit idempotent enhance after DOM insertion, fluid width/maxWidth for its three picker wrappers. PHP unchanged from R2.",
+    "behavior_evidence_job": "2c3d148a46244ab9b60b4344a90c795f",
+    "diagnostic_evidence_job": "ac42ca9460cc4846997432eb9d449902"
+  },
+  "maintained_source_path": "59_Новый дашборд ВикСейл Admin/1_Файлы_для_сайта/Исходники_для_правок/vs-dash-catpick.js",
+  "maintained_source": "/* ВикСейл — пакет 59 + ядро «Подсказчик категорий» v1.0 (18.10.2026). Экран «Справочники → Подсказчик категорий: что ищут и не находят» (ключ catpick).\n   Что на экране: 1) карточка «Как работает» — дерево (версия, сколько категорий и конечных), синонимов, где стоит подсказчик, бот;\n   2) «Проверить» — то же поле, что у людей на сайте (ядро vs-catpick): набрал — видишь, что предложит;\n   3) «Что ищут и не находят» — слова без ответа (без цифр, почт, ссылок; без пользователя и IP), сколько раз, когда, предложение бота →\n      «Добавить синоним» (слово → категория; категория выбирается тем же подсказчиком) или «Не нужно»;\n   4) «Синонимы из админки» — список, выключить/включить (без удаления, всё в журнале).\n   Права: Владелец и Модератор (сервер проверяет роль сам). Данные: GET/POST /api/v7/admin/catpick (admin-catpick.php).\n   Подключение — ПОСЛЕ vs-dash.min.js, регистрируется через VSDashPlugins (чужие экраны не трогает); ядро /js/vs-catpick.min.js и /css/vs-catpick.min.css — в _layout.php.\n   Вывод — только textContent и атрибуты (без innerHTML/eval). POST — через ui.req: same-origin + X-CSRF-Token. */\n(function () {\n  'use strict';\n  function plug(VD) {\n    if (!VD || !VD.ui || !(VD.registerScreen || VD.screen)) return;\n    var U = VD.ui, h = U.h, clear = U.clear, card = U.card, btn = U.btn, input = U.input, dialog = U.dialog, req = U.req, tile = U.tile, table = U.table;\n    var D = document, W = window, root = D.querySelector('[data-vd-root]');\n    var ap = root && root.getAttribute('data-catpick-api'), API = ap && /^\\/[\\w\\/\\-.]{1,80}$/.test(ap) ? ap : '/api/v7/admin/catpick';\n    var HT = {\n      cp_main: ['Подсказчик категорий', 'Один помощник во всех полях, где выбирают категорию: подача объявления, товар бизнес-кабинета, портфолио, раздел витрины, фильтры, '\n        + 'нативная реклама, отчёты админки. Курсор встал в поле — сразу список наших категорий; набирает — список сужается; нажал — выбрано; ушёл — список свернулся. '\n        + 'Понимает ё/е, начало и часть слова, окончания, синонимы, опечатки и неверную раскладку («ntktajy» → телефон). Подать объявление можно только в конечную категорию.'],\n      cp_try: ['Проверить', 'То же поле, что у людей на сайте. Наберите что угодно — увидите, что предложит подсказчик (с учётом синонимов из админки).'],\n      cp_miss: ['Что ищут и не находят', 'Слова, по которым подсказчик ничего не нашёл. Хранятся без цифр, почт и ссылок, без пользователя и IP, 90 дней. '\n        + 'Бот «Подсказчик категорий» раз в сутки подбирает для частых слов до 3 похожих категорий — это предложение, решаете вы.'],\n      cp_add: ['Добавить синоним', 'Слово → категория. Сразу работает на сайте: в следующем сеансе человек, набравший это слово, увидит выбранную категорию первой.'],\n      cp_hide: ['Не нужно', 'Слово уходит в «Скрытые». Нажмите «Вернуть», чтобы снова рассмотреть его. В журнале админки видно, кто и когда изменил статус.'],\n      cp_syn: ['Синонимы из админки', 'Добавленные здесь. Базовый словарь ядра (около 460 слов: «айфон», «тачка», «холодос»…) — в файле content/cat-synonyms.json, правится разработчиком. '\n        + 'Выключенный синоним не работает, но остаётся в списке и журнале.'],\n      cp_pop: ['Популярные', 'Показываются первыми, пока человек ничего не набрал (до 12, только конечные категории). Список пуст — подсказчик сам берёт категории, где больше всего активных объявлений (пересчёт раз в сутки). Работает со следующего сеанса посетителя.'],\n      cp_bot: ['Бот «Подсказчик категорий»', 'Раз в сутки ночью: проверяет дерево категорий (не пусто, нет циклов и повторов адресов) и обновляет его для поля; не прошло проверку — '\n        + 'остаётся вчерашнее и уходит тревога. Подбирает предложения для «не нашли». Отчитывается главному боту. Сам синонимы не добавляет.']\n    };\n    if (U.HINTS) Object.keys(HT).forEach(function (k) { if (!U.HINTS[k]) U.HINTS[k] = HT[k]; });\n    function q(k) { return U.q ? U.q(k) : null; }\n    function toast(t) { if (VD.toast) VD.toast(t); }\n    function err(e) { if (U.fail) U.fail(e); else toast((e && e.message) || 'Не получилось. Попробуйте ещё раз'); }\n    function when(s) { return String(s || '').replace(/^(\\d{4})-(\\d\\d)-(\\d\\d)[ T](\\d\\d:\\d\\d).*$/, '$3.$2.$1 $4'); }\n    // The shared picker measures flex fields once; keep these AP107 wrappers fluid on resize.\n    function fitPicker(sel) {\n      if (!W.VsCatPick || !W.VsCatPick.enhance) return;\n      var p = W.VsCatPick.enhance(sel), wrap = p && p.input && p.input.parentNode;\n      if (wrap) { wrap.style.width = '100%'; wrap.style.maxWidth = '100%'; }\n    }\n    var PLACES = ['Подача объявления (29)', 'Товар бизнес-кабинета и фильтр товаров (52)', 'Раздел витрины магазина (52)', 'Портфолио (20)', 'Фильтр «Подкатегория» на странице категории (44)',\n      'Нативная реклама: «Категория предложения» (53)', 'Админка: аналитика, проверка промокода, связь раздела магазина с доской (59)'];\n\n    function screen(box) {\n      var showHidden = false, missCurrent, missHidden;\n      var S = null, popBox = h('div'), msg = h('div', { 'aria-live': 'polite' }), stats = h('div.vdcp-tiles', { style: 'display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px' }), missBox = h('div'), synBox = h('div');\n      var head = card('Подсказчик категорий', [h('p.vd-tx2', { style: 'margin:0 0 10px', text: HT.cp_main[1] }), stats,\n        h('p.vd-tx2', { style: 'margin:10px 0 4px', text: 'Где стоит:' }), h('ul.vdcp-places', { style: 'margin:0;padding-left:18px;line-height:1.6' }, PLACES.map(function (p) { return h('li', { text: p }); })),\n        h('p.vd-tx2', { style: 'margin:8px 0 0' }, [h('span', { text: 'Бот «Подсказчик категорий» — раз в сутки ночью, отчёт главному боту ' }), q('cp_bot')])], { q: 'cp_main' });\n      var trySel = h('select.vd-sel', { 'data-vs-catpick': 'leaf', 'aria-label': 'Проверить подсказчик', id: 'vdcpTry' }, [h('option', { value: '', text: 'Выберите категорию' })]);\n      var tryOut = h('p.vd-tx2', { 'aria-live': 'polite', style: 'margin:8px 0 0' });\n      trySel.addEventListener('change', function () { var n = W.VsCatPick && W.VsCatPick.node(+trySel.value); tryOut.textContent = n ? 'Выбрано: ' + n.path + ' (id ' + n.id + ')' : ''; });\n      var tryCard = card('Проверить', [h('label.vd-field', null, [h('span', { text: 'Категория — как у людей на сайте' }), trySel]), tryOut,\n        W.VsCatPick ? null : h('p.vd-note.vd-note--info', { text: 'Ядро vs-catpick.min.js не подключено на этой странице — поле обычное.' })], { q: 'cp_try' });\n      var popSel = h('select.vd-sel', { 'data-vs-catpick': 'leaf', 'aria-label': 'Добавить в популярные', id: 'vdcpPop' }, [h('option', { value: '', text: 'Выберите категорию' })]);\n      popSel.addEventListener('change', function () { var v = +popSel.value; if (!v) return; post({ action: 'pop_add', cat_id: v }, 'Добавлено в популярные'); setTimeout(function () { if (popSel.__vsCp) popSel.__vsCp.set(''); }, 0); });\n      var popCard = card('Популярные', [popBox, h('label.vd-field', { style: 'margin-top:10px' }, [h('span', { text: 'Добавить категорию' }), popSel])], { q: 'cp_pop' });\n      var missControls = h('div.vd-row', { role: 'group', 'aria-label': 'Список слов без результата', style: 'margin-bottom:10px' }, [\n        missCurrent = btn('Текущие', function () { showHidden = false; paintMiss(); }, '.vd-btn--sm'),\n        missHidden = btn('Скрытые', function () { showHidden = true; paintMiss(); }, '.vd-btn--sm')\n      ]);\n      var cards = [head, tryCard, popCard, card('Что ищут и не находят', [msg, missControls, missBox], { q: 'cp_miss' }), card('Синонимы из админки', [h('div.vd-row', { style: 'margin-bottom:10px' }, [btn('Добавить синоним', function () { addDlg(null); }, '.vd-btn--sm')]), synBox], { q: 'cp_syn' })], wait = h('div.vd-mute', { text: 'Загружаем…' }), shown = false;\n      box.appendChild(wait);                                           // экран целиком — когда пришли данные (ничего не прыгает, CLS 0)\n\n      function add(b, list) { list.forEach(function (x) { if (x) b.appendChild(x); }); }\n      function load() { req(API + '?action=get').then(paint).catch(function (e) { if (U.errorBox) U.errorBox(shown ? missBox : wait, e, load); else err(e); }); }\n      function post(body, done) { return req(API, { method: 'POST', body: body }).then(function (j) { paint(j); if (done) toast(done); return true; }).catch(function (e) { err(e); return false; }); }\n      function paint(j) {\n        S = j || {}; var t = S.tree || {};\n        clear(stats); add(stats, [tile('Категорий', String(t.n || 0), 'конечных ' + (t.leaf || 0)), tile('Синонимов', String(t.syn || 0), 'базовых ' + (t.base_syn || 0) + ', из админки ' + (S.syn || []).filter(function (s) { return s.active; }).length),\n          tile('Не нашли', String((S.miss || []).filter(function (m) { return m.st === 'new'; }).length), 'новых слов'), tile('Версия дерева', String(t.v || '—'), 'обновляет бот')]);\n        // Use the exact public tree returned after the mutation, including removals.\n        if (S.picker && W.VsCatPick && W.VsCatPick.feed) W.VsCatPick.feed(S.picker);\n        else (S.syn || []).forEach(function (s) { if (s.active && W.VsCatPick && W.VsCatPick.syn) W.VsCatPick.syn(s.word, [s.cat_id]); });\n        paintMiss(); paintSyn(); paintPop();\n        if (!shown) { shown = true; if (wait.parentNode) wait.parentNode.removeChild(wait); add(box, cards); fitPicker(trySel); fitPicker(popSel); }\n      }\n      function paintMiss() {\n        clear(missBox);\n        missCurrent.setAttribute('aria-pressed', String(!showHidden));\n        missHidden.setAttribute('aria-pressed', String(showHidden));\n        var rows = (showHidden ? (S.miss_hidden || []) : (S.miss || [])).map(function (m) { return m; });\n        missBox.appendChild(table([\n          { t: 'Что набирали', f: function (m) { return h('b', { text: m.q }); } },\n          { t: 'Раз', f: function (m) { return String(m.n); } },\n          { t: 'Последний раз, МСК', f: function (m) { return when(m.at); } },\n          { t: 'Предложение бота', f: function (m) { return m.sg && m.sg.length ? h('span', null, m.sg.map(function (g, i) { return h('span.vdcp-sg', { text: (i ? ' · ' : '') + g.path }); })) : h('span.vd-mute', { text: m.st === 'done' ? 'добавлено' : 'пока нет' }); } },\n          { t: '', f: function (m) {\n            if (m.st === 'hidden') return btn('Вернуть', function () { post({ action: 'miss_set', ids: [m.id], status: 'new' }, 'Возвращено в текущие'); }, '.vd-btn--sm');\n            if (m.st === 'done') return h('span.vd-mute', { text: 'сделано' });\n            return h('span.vdcp-acts', { style: 'display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap' }, [btn('Добавить синоним', function () { addDlg(m); }, '.vd-btn--sm'), q('cp_add'), btn('Не нужно', function () { post({ action: 'miss_set', ids: [m.id], status: 'hidden' }, 'Скрыто'); }, '.vd-btn--sm.vd-btn--ghost'), q('cp_hide')]);\n          } }\n        ], rows, { empty: showHidden ? 'Скрытых слов нет.' : 'Слов без результата пока нет.', min: 720 }));\n      }\n      function paintSyn() {\n        clear(synBox);\n        synBox.appendChild(table([\n          { t: 'Слово', f: function (s) { return h('b', { text: s.word }); } },\n          { t: 'Категория', f: function (s) { return s.path || ('id ' + s.cat_id); } },\n          { t: 'Добавлен, МСК', f: function (s) { return when(s.at); } },\n          { t: 'Работает', f: function (s) { return U.sw ? U.sw(!!s.active, 'Синоним «' + s.word + '» работает', function (v, back) { req(API, { method: 'POST', body: { action: 'syn_set', id: s.id, active: v ? 1 : 0 } }).then(function (j) { paint(j); toast(v ? 'Синоним включён' : 'Синоним выключен'); }).catch(function (e) { back(false); err(e); }); }) : (s.active ? 'да' : 'нет'); } }\n        ], S.syn || [], { empty: 'Синонимов из админки пока нет. Базовый словарь ядра работает.', min: 560 }));\n      }\n      function paintPop() {\n        clear(popBox); var own = S.pop || [];\n        popBox.appendChild(h('p.vd-tx2', { style: 'margin:0 0 8px', text: own.length ? 'Заданы здесь (по порядку):' : 'Не заданы — сейчас подсказчик показывает сам (по числу объявлений):' }));\n        var L = own.length ? own : (S.pop_now || []);\n        popBox.appendChild(h('ol', { style: 'margin:0;padding-left:20px;line-height:1.8' }, L.map(function (p) { return h('li', null, [h('span', { text: p.path || ('id ' + p.id) + ' ' }), own.length ? btn('Убрать', function () { post({ action: 'pop_del', cat_id: p.id }, 'Убрано из популярных'); }, '.vd-btn--sm.vd-btn--ghost') : null]); })));\n      }\n      function addDlg(m) {\n        var saving = false;\n        var w = input(m ? m.q : '', { maxlength: '60', 'aria-label': 'Слово или фраза', autocomplete: 'off' });\n        var cs = h('select.vd-sel', { 'data-vs-catpick': 'any', 'aria-label': 'Категория для синонима' }, [h('option', { value: '', text: 'Выберите категорию' })]);\n        if (m && m.sg && m.sg[0]) cs.appendChild(h('option', { value: String(m.sg[0].id), text: m.sg[0].path })), cs.value = String(m.sg[0].id);\n        var body = h('div.vd-stack', null, [h('label.vd-field', null, [h('span', { text: 'Слово (как набирают люди)' }), w]), h('label.vd-field', null, [h('span', { text: 'Категория' }), cs]),\n          h('p.vd-help', { text: 'Без цифр, почт и ссылок. Работает сразу после сохранения.' })]);\n        dialog('Добавить синоним', body, [{ t: 'Отмена' }, { t: 'Сохранить', main: true, fn: function (close) {\n          if (saving) return false;\n          var submittedWord = w.value, submittedCat = cs.value;\n          var cleaned = submittedWord.replace(/\\S+@\\S+|https?:\\/\\/\\S+|www\\.\\S+|\\d+/gi, ' ');\n          var word = W.VsCatPick ? W.VsCatPick.norm(cleaned) : cleaned.trim();\n          if (word.length < 2) { toast('Синоним — от 2 букв'); w.focus(); return false; }\n          if (!cs.value) { toast('Выберите категорию'); return false; }\n          saving = true;\n          post({ action: 'syn_add', word: word, cat_id: +submittedCat, from_miss: m ? m.id : undefined }, 'Синоним «' + word + '» добавлен').then(function (ok) { saving = false; if (ok && w.value === submittedWord && cs.value === submittedCat) close(); });\n          return false;\n        } }]);\n        if (m && m.sg && m.sg[0] && cs.__vsCp) cs.__vsCp.set(String(m.sg[0].id));\n        fitPicker(cs);\n      }\n      load();\n    }\n    var reg = VD.registerScreen || VD.screen;\n    reg('catpick', screen);\n  }\n  if (window.VSDashPlugins && !Array.isArray(window.VSDashPlugins)) window.VSDashPlugins.push(plug);\n  else if (window.VSDash && window.VSDash.ui) plug(window.VSDash);\n  else (window.VSDashPlugins = window.VSDashPlugins || []).push(plug);\n})();\n",
+  "r3_patch": "--- a/admin2/assets/vs-dash-catpick.min.js\n+++ b/admin2/assets/vs-dash-catpick.min.js\n@@ -26,6 +26,7 @@\n function toast(t){if(VD.toast)VD.toast(t);}\n function err(e){if(U.fail)U.fail(e);else toast((e&&e.message)||'Не получилось. Попробуйте ещё раз');}\n function when(s){return String(s||'').replace(/^(\\d{4})-(\\d\\d)-(\\d\\d)[ T](\\d\\d:\\d\\d).*$/,'$3.$2.$1 $4');}\n+function fitPicker(sel){if(!W.VsCatPick||!W.VsCatPick.enhance)return;var p=W.VsCatPick.enhance(sel),wrap=p&&p.input&&p.input.parentNode;if(wrap){wrap.style.width='100%';wrap.style.maxWidth='100%';}}\n var PLACES=['Подача объявления (29)','Товар бизнес-кабинета и фильтр товаров (52)','Раздел витрины магазина (52)','Портфолио (20)','Фильтр «Подкатегория» на странице категории (44)',\n 'Нативная реклама: «Категория предложения» (53)','Админка: аналитика, проверка промокода, связь раздела магазина с доской (59)'];\n function screen(box){\n@@ -58,7 +59,7 @@\n if(S.picker&&W.VsCatPick&&W.VsCatPick.feed)W.VsCatPick.feed(S.picker);\n else (S.syn||[]).forEach(function(s){if(s.active&&W.VsCatPick&&W.VsCatPick.syn)W.VsCatPick.syn(s.word,[s.cat_id]);});\n paintMiss();paintSyn();paintPop();\n-if(!shown){shown=true;if(wait.parentNode)wait.parentNode.removeChild(wait);add(box,cards);}\n+if(!shown){shown=true;if(wait.parentNode)wait.parentNode.removeChild(wait);add(box,cards);fitPicker(trySel);fitPicker(popSel);}\n }\n function paintMiss(){\n clear(missBox);\n@@ -111,6 +112,7 @@\n return false;\n }}]);\n if(m&&m.sg&&m.sg[0]&&cs.__vsCp)cs.__vsCp.set(String(m.sg[0].id));\n+fitPicker(cs);\n }\n load();\n }\n--- a/59_Новый дашборд ВикСейл Admin/1_Файлы_для_сайта/Исходники_для_правок/vs-dash-catpick.js\n+++ b/59_Новый дашборд ВикСейл Admin/1_Файлы_для_сайта/Исходники_для_правок/vs-dash-catpick.js\n@@ -34,6 +34,12 @@\n     function toast(t) { if (VD.toast) VD.toast(t); }\n     function err(e) { if (U.fail) U.fail(e); else toast((e && e.message) || 'Не получилось. Попробуйте ещё раз'); }\n     function when(s) { return String(s || '').replace(/^(\\d{4})-(\\d\\d)-(\\d\\d)[ T](\\d\\d:\\d\\d).*$/, '$3.$2.$1 $4'); }\n+    // The shared picker measures flex fields once; keep these AP107 wrappers fluid on resize.\n+    function fitPicker(sel) {\n+      if (!W.VsCatPick || !W.VsCatPick.enhance) return;\n+      var p = W.VsCatPick.enhance(sel), wrap = p && p.input && p.input.parentNode;\n+      if (wrap) { wrap.style.width = '100%'; wrap.style.maxWidth = '100%'; }\n+    }\n     var PLACES = ['Подача объявления (29)', 'Товар бизнес-кабинета и фильтр товаров (52)', 'Раздел витрины магазина (52)', 'Портфолио (20)', 'Фильтр «Подкатегория» на странице категории (44)',\n       'Нативная реклама: «Категория предложения» (53)', 'Админка: аналитика, проверка промокода, связь раздела магазина с доской (59)'];\n \n@@ -69,7 +75,7 @@\n         if (S.picker && W.VsCatPick && W.VsCatPick.feed) W.VsCatPick.feed(S.picker);\n         else (S.syn || []).forEach(function (s) { if (s.active && W.VsCatPick && W.VsCatPick.syn) W.VsCatPick.syn(s.word, [s.cat_id]); });\n         paintMiss(); paintSyn(); paintPop();\n-        if (!shown) { shown = true; if (wait.parentNode) wait.parentNode.removeChild(wait); add(box, cards); }\n+        if (!shown) { shown = true; if (wait.parentNode) wait.parentNode.removeChild(wait); add(box, cards); fitPicker(trySel); fitPicker(popSel); }\n       }\n       function paintMiss() {\n         clear(missBox);\n@@ -122,6 +128,7 @@\n           return false;\n         } }]);\n         if (m && m.sg && m.sg[0] && cs.__vsCp) cs.__vsCp.set(String(m.sg[0].id));\n+        fitPicker(cs);\n       }\n       load();\n     }\n",
+  "source_review": {
+    "schema": "viksale-ap107-r3-independent-source-review/v1",
+    "status": "passed_source_review",
+    "files": [
+      {
+        "path": "59_Новый дашборд ВикСейл Admin/1_Файлы_для_сайта/Исходники_для_правок/vs-dash-catpick.js",
+        "r2_sha256": "92e317bb82aa6ca45dbeeade0d353af2930ccbf331dc918172b2f0306f76112e",
+        "r3_size_bytes": 18149,
+        "r3_sha256": "3048df9eed77e2c24bb0e6e4ecc441bfc6c283f5e1f0f103f84a37eb77d94425",
+        "only_three_reviewed_additions": true
+      },
+      {
+        "path": "admin2/assets/vs-dash-catpick.min.js",
+        "r2_sha256": "07c555822870767d4faeac3e793487e3a4dacf9418bbcab69d37495c5df578fe",
+        "r3_size_bytes": 14253,
+        "r3_sha256": "cd1855af75447fe66067111d8e633716c13b4788c8e2456669be7261bf975374",
+        "only_three_reviewed_additions": true
+      }
+    ],
+    "php_unchanged_from_r2": true,
+    "php_sha256": "7f6baac2149e41dbe18ea88f6422a2e013286407cdfdb0f9d362878099244909",
+    "shared_dependencies": [
+      {
+        "path": "js/vs-catpick.min.js",
+        "size_bytes": 31113,
+        "sha256": "2b04db0322e9b58813f1e9198241e435c0b04dd051a1ad1f0e679b93090cd7c4",
+        "native_input_exact_match": true
+      },
+      {
+        "path": "css/vs-catpick.min.css",
+        "size_bytes": 7887,
+        "sha256": "3d9f423699aaec5dfc5eb131f3a45a3132df9b0422e6543bbc826d8ea659779a",
+        "native_input_exact_match": true
+      },
+      {
+        "path": "admin2/assets/vs-dash.min.js",
+        "size_bytes": 175896,
+        "sha256": "5c523ab06a36c79403bc1b68568441516cbb384777042cc0d1b84119efa92b3e",
+        "native_input_exact_match": true
+      }
+    ],
+    "findings": [
+      "Public enhance returns the existing instance when already enhanced; automatic MutationObserver is therefore idempotent.",
+      "Returned api.input is directly inside the .vs-cp wrapper in the pinned shared source.",
+      "Shared enhance snapshots select offsetWidth into an inline pixel width for flex/grid parents and may copy maxWidth:none.",
+      "R3 replaces width/maxWidth only on three AP107-owned wrappers, after cards/dialog DOM insertion.",
+      "Dialog helper synchronously appends body before returning.",
+      "Dialog fitPicker call remains after the old conditional __vsCp.set, avoiding a newly activated recent-storage side effect.",
+      "Removing exactly the helper plus the cards and dialog call additions restores both R2 JS files byte-for-byte; CRUD/API payload code is unchanged."
+    ],
+    "responsive_native_acceptance": "pending_separate_native_agent_run",
+    "deployment_manifest_changed": false,
+    "layout_token_changed": false,
+    "site_writes": 0,
+    "database_writes": 0,
+    "new_tests_executed": false
+  },
+  "installed": false
+}
