@@ -1,0 +1,16 @@
+{
+  "schema": "chat-cloud-job/v2",
+  "job_id": "3b25da497f2f4508829efb78d418cc4f",
+  "stream_id": "stream_224b355297",
+  "operation": "python",
+  "filename": "ap107_trigger_visibility_launcher.py",
+  "timeout_seconds": 120,
+  "input_files": [
+    {
+      "path": "uploads/3b25da497f2f4508829efb78d418cc4f/ap107_trigger_visibility.py",
+      "name": "ap107_trigger_visibility.py",
+      "sha256": "72fe5a2b569296a3871de3241db6e774f4581ea68f8165afa4d893f429efecb9"
+    }
+  ],
+  "python_code": "import hashlib, os\nfrom pathlib import Path\np = Path(os.environ['CLOUD_AGENT_INPUT_DIR']) / 'ap107_trigger_visibility.py'\nb = p.read_bytes()\nif hashlib.sha256(b).hexdigest() != '72fe5a2b569296a3871de3241db6e774f4581ea68f8165afa4d893f429efecb9':\n    raise RuntimeError('reviewed_input_hash_mismatch')\nexec(compile(b, str(p), 'exec'), {'__name__': '__main__', '__file__': str(p)})\n"
+}
