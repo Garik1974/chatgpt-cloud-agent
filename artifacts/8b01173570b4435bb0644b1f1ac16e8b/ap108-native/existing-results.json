@@ -1,0 +1,218 @@
+{
+  "schema": "viksale-suggest-fields-contracts/v1",
+  "status": "passed",
+  "passed": 43,
+  "total": 43,
+  "checks": [
+    {
+      "name": "owner: full GET dispatch succeeds with db() only",
+      "passed": true
+    },
+    {
+      "name": "owner: role capabilities unchanged",
+      "passed": true
+    },
+    {
+      "name": "owner: fixture reproduces the deployed bootstrap adapter shape",
+      "passed": true
+    },
+    {
+      "name": "owner: login gate and rate-limit boundary retained",
+      "passed": true
+    },
+    {
+      "name": "admin: full GET dispatch succeeds with db() only",
+      "passed": true
+    },
+    {
+      "name": "admin: role capabilities unchanged",
+      "passed": true
+    },
+    {
+      "name": "admin: fixture reproduces the deployed bootstrap adapter shape",
+      "passed": true
+    },
+    {
+      "name": "admin: login gate and rate-limit boundary retained",
+      "passed": true
+    },
+    {
+      "name": "admin: key metadata remains restricted",
+      "passed": true
+    },
+    {
+      "name": "moderator: full GET dispatch succeeds with db() only",
+      "passed": true
+    },
+    {
+      "name": "moderator: role capabilities unchanged",
+      "passed": true
+    },
+    {
+      "name": "moderator: fixture reproduces the deployed bootstrap adapter shape",
+      "passed": true
+    },
+    {
+      "name": "moderator: login gate and rate-limit boundary retained",
+      "passed": true
+    },
+    {
+      "name": "moderator: key metadata remains restricted",
+      "passed": true
+    },
+    {
+      "name": "PVZ totals count only active rows and preserve latest active timestamp",
+      "passed": true
+    },
+    {
+      "name": "Persisted disabled options remain disabled",
+      "passed": true
+    },
+    {
+      "name": "Missing provider and suggestion keys remain explicitly unset",
+      "passed": true
+    },
+    {
+      "name": "Missing-query list excludes hidden and out-of-scope records",
+      "passed": true
+    },
+    {
+      "name": "Field synonyms and daily usage reflect seeded source rows",
+      "passed": true
+    },
+    {
+      "name": "support: existing rejection retained",
+      "passed": true
+    },
+    {
+      "name": "support: rejection occurs before data queries",
+      "passed": true
+    },
+    {
+      "name": "feature_off: existing rejection retained",
+      "passed": true
+    },
+    {
+      "name": "feature_off: rejection occurs before data queries",
+      "passed": true
+    },
+    {
+      "name": "anonymous: existing rejection retained",
+      "passed": true
+    },
+    {
+      "name": "anonymous: rejection occurs before data queries",
+      "passed": true
+    },
+    {
+      "name": "twofa_required: existing rejection retained",
+      "passed": true
+    },
+    {
+      "name": "twofa_required: rejection occurs before data queries",
+      "passed": true
+    },
+    {
+      "name": "gate_required: existing rejection retained",
+      "passed": true
+    },
+    {
+      "name": "gate_required: rejection occurs before data queries",
+      "passed": true
+    },
+    {
+      "name": "invalid_action: existing rejection retained",
+      "passed": true
+    },
+    {
+      "name": "invalid_action: rejection occurs before data queries",
+      "passed": true
+    },
+    {
+      "name": "post_csrf: existing rejection retained",
+      "passed": true
+    },
+    {
+      "name": "post_csrf: rejection occurs before data queries",
+      "passed": true
+    },
+    {
+      "name": "key_owner_guard: existing rejection retained",
+      "passed": true
+    },
+    {
+      "name": "key_owner_guard: rejection occurs before data queries",
+      "passed": true
+    },
+    {
+      "name": "All API fixture scenarios perform zero business mutations",
+      "passed": true
+    },
+    {
+      "name": "legacy_class: adapter precedence and returned PDO identity are correct",
+      "passed": true
+    },
+    {
+      "name": "legacy_global: adapter precedence and returned PDO identity are correct",
+      "passed": true
+    },
+    {
+      "name": "modern_db: adapter precedence and returned PDO identity are correct",
+      "passed": true
+    },
+    {
+      "name": "invalid_global: adapter precedence and returned PDO identity are correct",
+      "passed": true
+    },
+    {
+      "name": "missing_adapter: invalid connection does not become an accepted PDO",
+      "passed": true
+    },
+    {
+      "name": "invalid_db: invalid connection does not become an accepted PDO",
+      "passed": true
+    },
+    {
+      "name": "db_error: real connection failures propagate unchanged",
+      "passed": true
+    }
+  ],
+  "sources": [
+    {
+      "path": "lib/Integrations.php",
+      "bytes": 61386,
+      "sha256": "a58b5c871fa7c6c8de653f87ac6111984ac41ce9f50eac0dfe039f2ac360f47f"
+    },
+    {
+      "path": "api/v7/admin-suggest-fields.php",
+      "bytes": 13724,
+      "sha256": "19ed50bd22f212eb21e861a39798d1cfd6bdeae6879051a2552c3d79cff32d2c"
+    },
+    {
+      "path": "lib/VsSuggestFields.php",
+      "bytes": 21464,
+      "sha256": "01c2e163e47095c51d71d48fb1cfe8244567aa908e322da5128248b9aab55d9d"
+    }
+  ],
+  "syntax_checks": 3,
+  "scope": "Complete API GET dispatch using unchanged API/library code, real integration adapter, synthetic SQLite data and authentication/rate-limit boundary stubs. No network or site DB.",
+  "limits": [
+    "This fixture does not replace live Selenium acceptance.",
+    "Optional category-tree dependency is absent; category synonyms are not covered.",
+    "Only unset synthetic credential states are tested; no secret material or provider requests are used."
+  ],
+  "wrapper": "tests/package/run_existing.py; candidate API overlay + pinned VSSF, real Integrations",
+  "command": [
+    "python3",
+    "-B",
+    "snapshot/tests/admin_dashboard/suggest_fields/run.py",
+    "--project-root",
+    "snapshot",
+    "--dependency-root",
+    "snapshot",
+    "--module-root",
+    "<private overlay: candidate API + snapshot VSSF>",
+    "--php-command-json",
+    "[\"<python-executable>\", \"-I\", \"-B\", \"-X\", \"utf8\", \"<private-work>\\\\control\\\\ap108_native_php.py\", \"--php-guard\", \"<private-work>\\\\control\\\\config.json\", \"--\"]"
+  ]
+}
