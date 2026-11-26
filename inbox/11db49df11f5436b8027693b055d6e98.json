@@ -1,0 +1,77 @@
+{
+  "schema": "chat-cloud-job/v2",
+  "job_id": "11db49df11f5436b8027693b055d6e98",
+  "stream_id": "stream_224b355297",
+  "operation": "python",
+  "filename": "ap001_fixture_entry.py",
+  "timeout_seconds": 900,
+  "input_files": [
+    {
+      "name": "vs-dash.min.js",
+      "path": "uploads/11db49df11f5436b8027693b055d6e98/vs-dash.min.js",
+      "size": 175896,
+      "sha256": "5c523ab06a36c79403bc1b68568441516cbb384777042cc0d1b84119efa92b3e"
+    },
+    {
+      "name": "vs-dash-kit.min.js",
+      "path": "uploads/11db49df11f5436b8027693b055d6e98/vs-dash-kit.min.js",
+      "size": 33297,
+      "sha256": "2f92bd239c939dbf845e54daf9079ce0fe6df3bb5b29ef2d23cecc22cc75ccbe"
+    },
+    {
+      "name": "vs-dash-lists.min.js",
+      "path": "uploads/11db49df11f5436b8027693b055d6e98/vs-dash-lists.min.js",
+      "size": 38588,
+      "sha256": "c1350d4066076bf2fcb0f242dd35c81d0b8897f8cdeb378ba0b824aea28e7a5e"
+    },
+    {
+      "name": "vs-dash-users.min.js",
+      "path": "uploads/11db49df11f5436b8027693b055d6e98/vs-dash-users.min.js",
+      "size": 52339,
+      "sha256": "8b2c59cbabc4951b6ddd4fb361e37b773c48795d3d194bad8f2c593f34e6d03a"
+    },
+    {
+      "name": "vs-dash.min.css",
+      "path": "uploads/11db49df11f5436b8027693b055d6e98/vs-dash.min.css",
+      "size": 37392,
+      "sha256": "d66ed819798a872c3180820b3d52bff7f9631dc19bf572238688feeaeb409d8a"
+    },
+    {
+      "name": "menu59.json",
+      "path": "uploads/11db49df11f5436b8027693b055d6e98/menu59.json",
+      "size": 78042,
+      "sha256": "d79047918de3b450eb466972ed0db8caf088a535625fa5e5de66e957d2bb621d"
+    },
+    {
+      "name": "acceptance_support_r5.py",
+      "path": "uploads/11db49df11f5436b8027693b055d6e98/acceptance_support_r5.py",
+      "size": 64835,
+      "sha256": "b999ecf240260f1e77fb00e05bd6fd3b4104565ad9e0c4d538d1e371bcbb69b5"
+    },
+    {
+      "name": "vs-dash-kit.min.css",
+      "path": "uploads/11db49df11f5436b8027693b055d6e98/vs-dash-kit.min.css",
+      "size": 8052,
+      "sha256": "cf62efff58e881cd2875518870832eebf3cc915ca486ce44bde371329ac20130"
+    },
+    {
+      "name": "manifest.json",
+      "path": "uploads/11db49df11f5436b8027693b055d6e98/manifest.json",
+      "size": 2390,
+      "sha256": "c3eac5c88be1bbb05dd0f69357c307b6bf7794d28acc75aca857ea24c3855065"
+    },
+    {
+      "name": "today_browser_fixture.py",
+      "path": "uploads/11db49df11f5436b8027693b055d6e98/today_browser_fixture.py",
+      "size": 39449,
+      "sha256": "809a84ed76d558159d082c82845565d56726bf808e789785367acf2a0bd25093"
+    },
+    {
+      "name": "today_browser_runner.py",
+      "path": "uploads/11db49df11f5436b8027693b055d6e98/today_browser_runner.py",
+      "size": 12083,
+      "sha256": "700a478269ecbafe5c94090ec7997d26eb6d048fa483215326c369fbadddc8dc"
+    }
+  ],
+  "python_code": "import hashlib\nimport os\nfrom pathlib import Path\nimport sbx\n_path=Path(os.environ[\"CLOUD_AGENT_INPUT_DIR\"])/\"today_browser_runner.py\"\n_source=_path.read_bytes()\nif len(_source)!=12083 or hashlib.sha256(_source).hexdigest()!=\"700a478269ecbafe5c94090ec7997d26eb6d048fa483215326c369fbadddc8dc\":\n    raise RuntimeError(\"ap001_runner_integrity_mismatch\")\nexec(compile(_source,str(_path),\"exec\"),{\"__name__\":\"__main__\",\"__file__\":str(_path)})\n"
+}
