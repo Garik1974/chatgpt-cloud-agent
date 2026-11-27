@@ -1,0 +1,26 @@
+{
+  "schema": "chat-cloud-job/v2",
+  "job_id": "1a1192481bb847ecb443ab3ebdbdaa83",
+  "stream_id": "stream_224b355297",
+  "operation": "python",
+  "filename": "ap124_mysql_fixture_lint.py",
+  "timeout_seconds": 600,
+  "input_files": [
+    {
+      "path": "uploads/8db761c1806e48feaf1bed909abf9d8f/ap124-native-inputs.zip",
+      "name": "ap124-native-inputs.zip",
+      "sha256": "640d8108233196622d030bc7f32ed7307e7da78f99d3b6c5aee69c2f273cbaba"
+    },
+    {
+      "path": "uploads/1a1192481bb847ecb443ab3ebdbdaa83/lint_integration_native.py",
+      "name": "lint_integration_native.py",
+      "sha256": "63286c6d4bc8bda21a0494c6e571b82521ad4ea852b9dd3814099db1fe852532"
+    },
+    {
+      "path": "uploads/1a1192481bb847ecb443ab3ebdbdaa83/integration.php",
+      "name": "integration.php",
+      "sha256": "c5018289589a6f48f410ec0fe7272f58f0803c61a4418e6f9f5898c830ceda55"
+    }
+  ],
+  "python_code": "\"\"\"Parse the generated AP124 integration fixture; no fixture execution.\"\"\"\nimport hashlib\nimport os\nfrom pathlib import Path\nimport runpy\nimport sys\n\nJOB_ID = '1a1192481bb847ecb443ab3ebdbdaa83'\nif os.environ.get('CLOUD_AGENT_JOB_ID') != JOB_ID:\n    raise RuntimeError('job context mismatch')\ninput_dir = Path(os.environ['CLOUD_AGENT_INPUT_DIR'])\noutput_dir = Path(os.environ['CLOUD_AGENT_OUTPUT_DIR'])\nwrapper = input_dir / 'lint_integration_native.py'\nif not wrapper.is_file() or wrapper.is_symlink():\n    raise RuntimeError('lint wrapper must be a regular input file')\nraw = wrapper.read_bytes()\nif len(raw) != 10072 or hashlib.sha256(raw).hexdigest() != '63286c6d4bc8bda21a0494c6e571b82521ad4ea852b9dd3814099db1fe852532':\n    raise RuntimeError('lint wrapper pin mismatch')\nsys.argv = [str(wrapper), '--job-id', JOB_ID,\n    '--helper-zip', str(input_dir / 'ap124-native-inputs.zip'),\n    '--harness', str(input_dir / 'integration.php'),\n    '--output-dir', str(output_dir / 'ap124-mysql-lint'), '--allow-runtime-download']\nrunpy.run_path(str(wrapper), run_name='__main__')\n"
+}
