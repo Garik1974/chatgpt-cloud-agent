@@ -1,0 +1,16 @@
+{
+  "schema": "chat-cloud-job/v2",
+  "job_id": "1b3f2bbf968345dc8b529cca6bb3b942",
+  "stream_id": "stream_224b355297",
+  "operation": "python",
+  "filename": "artifact_transport_only.py",
+  "timeout_seconds": 180,
+  "input_files": [
+    {
+      "path": "uploads/1b3f2bbf968345dc8b529cca6bb3b942/native-matrix-evidence.zip",
+      "name": "native-matrix-evidence.zip",
+      "sha256": "4082a99b7b9313714476288013ccb6bbb93176aef83ae1e56a201bed0ba292c9"
+    }
+  ],
+  "python_code": "import base64, hashlib, json, os, pathlib, zipfile\nfrom datetime import datetime, timezone\nSOURCE_NATIVE_JOB = '269e9b91c79e423ca99ef1d8266cbdb7'\nSOURCE_NATIVE_JOB_BLOB = '735da8f5e31ade7ad6bf61f9a016f2e7a5c86424'\nEXPECTED_SIZE = 6632184\nEXPECTED_SHA256 = '4082a99b7b9313714476288013ccb6bbb93176aef83ae1e56a201bed0ba292c9'\ndef require(ok, message):\n    if not ok: raise RuntimeError(message)\nrequire(os.environ.get('CLOUD_AGENT_STREAM_ID') == 'stream_224b355297', 'STREAM_MISMATCH')\nrequire(os.environ.get('CLOUD_AGENT_REPOSITORY') == 'Garik1974/chatgpt-cloud-agent', 'REPOSITORY_MISMATCH')\nrequire(os.environ.get('CLOUD_AGENT_BRANCH') == 'main', 'BRANCH_MISMATCH')\nsource=pathlib.Path(os.environ['CLOUD_AGENT_INPUT_DIR'])/'native-matrix-evidence.zip'\nout=pathlib.Path(os.environ['CLOUD_AGENT_OUTPUT_DIR'])\ndata=source.read_bytes()\nrequire(len(data)==EXPECTED_SIZE and hashlib.sha256(data).hexdigest()==EXPECTED_SHA256, 'SOURCE_ARTIFACT_PIN_MISMATCH')\nwith zipfile.ZipFile(source) as z:\n    require(z.testzip() is None, 'SOURCE_CRC_FAILURE')\n    members=z.namelist()\n    require(len(members)==len(set(members))==97, 'SOURCE_MEMBER_COUNT')\n    require(all(pathlib.PurePosixPath(n).name==n and n.endswith('.json') for n in members), 'SOURCE_UNSAFE_MEMBER')\nparts=[]\nfor index,offset in enumerate(range(0,len(data),600000),1):\n    raw=data[offset:offset+600000]; encoded=base64.b64encode(raw)\n    name=f'artifact-part-{index:03d}.b64'\n    require(len(encoded)<900000, 'PART_SIZE_LIMIT')\n    with (out/name).open('xb') as f: f.write(encoded)\n    require(base64.b64decode((out/name).read_bytes(),validate=True)==raw, 'PART_READBACK')\n    parts.append({'name':name,'offset':offset,'raw_bytes':len(raw),'raw_sha256':hashlib.sha256(raw).hexdigest(),'bytes':len(encoded),'sha256':hashlib.sha256(encoded).hexdigest()})\nrequire(len(parts)<50 and sum(p['bytes'] for p in parts)<100*1024*1024, 'OUTPUT_LIMIT')\nreport={'schema':'independent-native-artifact-export/v1','origin':'external_independent_reviewer_artifact_transport_only','export_job_id':os.environ['CLOUD_AGENT_JOB_ID'],'source_native_job_id':SOURCE_NATIVE_JOB,'source_native_job_blob':SOURCE_NATIVE_JOB_BLOB,'created_at_utc':datetime.now(timezone.utc).isoformat(),'native_executions':0,'browser_launches':0,'source_name':source.name,'source_bytes':len(data),'source_sha256':hashlib.sha256(data).hexdigest(),'source_crc_verified':True,'source_members':members,'parts':parts,'source_unchanged_after':hashlib.sha256(source.read_bytes()).hexdigest()==EXPECTED_SHA256}\nwith (out/'artifact-export-manifest.json').open('xb') as f: f.write((json.dumps(report,ensure_ascii=False,indent=2)+'\\n').encode('utf-8'))\nprint(json.dumps({'status':'EXPORTED_EXACT_ARTIFACT','parts':len(parts),'source_bytes':len(data),'source_sha256':EXPECTED_SHA256,'native_executions':0},ensure_ascii=True))\n"
+}
