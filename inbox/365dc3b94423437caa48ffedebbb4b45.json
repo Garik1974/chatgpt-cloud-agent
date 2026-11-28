@@ -1,0 +1,10 @@
+{
+  "schema": "chat-cloud-job/v2",
+  "job_id": "365dc3b94423437caa48ffedebbb4b45",
+  "stream_id": "stream_224b355297",
+  "operation": "python",
+  "filename": "tls_capability_probe.py",
+  "timeout_seconds": 60,
+  "input_files": [],
+  "python_code": "import json\nimport platform\nimport ssl\nimport importlib.util\nimport importlib.metadata\n\nreport = {\n    \"schema\": \"viksale-isolated-tls-capability-probe/v1\",\n    \"platform_system\": platform.system(),\n    \"python_version\": platform.python_version(),\n    \"openssl_version\": ssl.OPENSSL_VERSION,\n    \"modules\": {},\n}\nfor module_name, distribution_name in ((\"cryptography\", \"cryptography\"), (\"OpenSSL\", \"pyOpenSSL\")):\n    item = {\"available\": importlib.util.find_spec(module_name) is not None}\n    if item[\"available\"]:\n        try:\n            item[\"distribution_version\"] = importlib.metadata.version(distribution_name)\n        except importlib.metadata.PackageNotFoundError:\n            item[\"distribution_version\"] = None\n            item[\"metadata_status\"] = \"PackageNotFoundError\"\n    report[\"modules\"][module_name] = item\nprint(json.dumps(report, ensure_ascii=False, sort_keys=True))\n"
+}
