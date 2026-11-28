@@ -1,0 +1,219 @@
+{
+  "schema": "independent-r21-hosting-readonly-compatibility/v1",
+  "status": "COMPLETED_WITH_LIMITS",
+  "started_utc": "2026-11-28T12:40:43.619289+00:00",
+  "scope": {
+    "route": "configured sbx.files_v2 only",
+    "credentials_requested_or_exported": false,
+    "config_db_php_operations": 0,
+    "direct_db_connections": 0,
+    "database_writes": 0,
+    "database_locks_requested": 0,
+    "hosting_files_created_or_changed": 0,
+    "real_browser_sessions": 0
+  },
+  "steps": [
+    {
+      "id": "version",
+      "status": "PASS",
+      "statement": "SELECT VERSION() AS server_version, @@version_comment AS server_flavor",
+      "max_rows": 1,
+      "rows": [
+        {
+          "server_version": "8.4.11-11",
+          "server_flavor": "Percona Server (GPL), Release '11', Revision '57878ff8'"
+        }
+      ]
+    },
+    {
+      "id": "session_isolation",
+      "status": "PASS",
+      "statement": "SHOW VARIABLES LIKE 'transaction_isolation'",
+      "max_rows": 1,
+      "rows": [
+        {
+          "Variable_name": "transaction_isolation",
+          "Value": "READ-COMMITTED"
+        }
+      ]
+    },
+    {
+      "id": "cast_json_one_key",
+      "status": "PASS",
+      "statement": "SELECT CAST(CAST(? AS JSON) AS CHAR CHARACTER SET utf8mb4) AS normalized_json",
+      "max_rows": 1,
+      "rows": [
+        {
+          "normalized_json": "{\"v\": 1}"
+        }
+      ]
+    },
+    {
+      "id": "cast_json_nested",
+      "status": "PASS",
+      "statement": "SELECT CAST(CAST(? AS JSON) AS CHAR CHARACTER SET utf8mb4) AS normalized_json",
+      "max_rows": 1,
+      "rows": [
+        {
+          "normalized_json": "{\"nested\": {\"a\": 1, \"b\": [true, null, \"test\"]}}"
+        }
+      ]
+    },
+    {
+      "id": "target_table_engines",
+      "status": "PASS",
+      "statement": "SELECT TABLE_NAME AS table_name, ENGINE AS engine FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN (?,?,?,?,?,?) ORDER BY TABLE_NAME",
+      "max_rows": 6,
+      "rows": [
+        {
+          "table_name": "vs_anim_log",
+          "engine": "InnoDB"
+        },
+        {
+          "table_name": "vs_anim_settings",
+          "engine": "InnoDB"
+        },
+        {
+          "table_name": "vs_dash_owner_audit",
+          "engine": "InnoDB"
+        },
+        {
+          "table_name": "vs_dash_settings",
+          "engine": "InnoDB"
+        },
+        {
+          "table_name": "vs_mascot_anim",
+          "engine": "InnoDB"
+        },
+        {
+          "table_name": "vs_mascot_greet",
+          "engine": "InnoDB"
+        }
+      ]
+    },
+    {
+      "id": "oa_on_existing_mutex_row",
+      "status": "PASS",
+      "statement": "SELECT COUNT(*) AS mutex_rows FROM vs_dash_settings WHERE k = ?",
+      "max_rows": 1,
+      "rows": [
+        {
+          "mutex_rows": 1
+        }
+      ]
+    }
+  ],
+  "hosting_lock_files": {
+    "verdict": "BLOCKED",
+    "reason": "Candidate cache paths are outside document root. No verified handler path/allowlist or read-only permission API is established. This probe does not guess ../ paths, acquire locks, create files, or claim creation/flock rights from metadata.",
+    "creation_test_not_authorized": true
+  },
+  "job_id": "c814b7d7d6d34a668e302b53a62a70cd",
+  "queue_repository": "Garik1974/chatgpt-cloud-agent",
+  "queue_branch": "main",
+  "stream_id": "stream_224b355297",
+  "site_host": "cc131013.tw1.ru",
+  "capability_allowlist": {
+    "database": true,
+    "database_write": true,
+    "database_table_backups": true,
+    "database_idempotency": false
+  },
+  "sdk_methods": {
+    "db_ping": {
+      "available": true,
+      "signature": "()"
+    },
+    "db_schema": {
+      "available": true,
+      "signature": "(limit=100, cursor=0)"
+    },
+    "db_query": {
+      "available": true,
+      "signature": "(sql, params=None, max_rows=100, offset=0, max_bytes=131072)"
+    },
+    "stat": {
+      "available": true,
+      "signature": "(path)"
+    },
+    "list_all": {
+      "available": true,
+      "signature": "(path='', limit=1000)"
+    }
+  },
+  "db_ping": {
+    "confirmed": true,
+    "response_shape": {
+      "connected": "bool",
+      "driver": "str",
+      "server_version": "str"
+    }
+  },
+  "schema_pages_read": 4,
+  "schema_inspection": {
+    "status": "TARGET_METADATA_COMPLETE_GLOBAL_SCHEMA_NOT_ENUMERATED",
+    "all_schema_pages_complete": false,
+    "requested_tables": [
+      "vs_dash_settings",
+      "vs_dash_owner_audit",
+      "vs_anim_settings",
+      "vs_anim_log",
+      "vs_mascot_anim",
+      "vs_mascot_greet"
+    ],
+    "matched_tables": [
+      {
+        "name": "vs_anim_log",
+        "metadata_observed": true,
+        "ddl_sha256": "616b065185e57d3e569b234d54bafc9107b8701d329fdde682e6ddf4e01f7a7e",
+        "mutex_k_column_present": null,
+        "mutex_k_primary_key": null
+      },
+      {
+        "name": "vs_anim_settings",
+        "metadata_observed": true,
+        "ddl_sha256": "264a64b21dbe95dc1c52d0cba0e434cc63938bc94598910e508a0a34c0329220",
+        "mutex_k_column_present": null,
+        "mutex_k_primary_key": null
+      },
+      {
+        "name": "vs_dash_owner_audit",
+        "metadata_observed": true,
+        "ddl_sha256": "bca6f2e11b956120bb5b108f1e07ebd2083daf6c301df09af29a4b6d7c4996a4",
+        "mutex_k_column_present": null,
+        "mutex_k_primary_key": null
+      },
+      {
+        "name": "vs_dash_settings",
+        "metadata_observed": true,
+        "ddl_sha256": "4326c66d28e2eb01a0c2cb6b1453a813135bca6c6945233bb7f05b3c83931551",
+        "mutex_k_column_present": true,
+        "mutex_k_primary_key": true
+      },
+      {
+        "name": "vs_mascot_anim",
+        "metadata_observed": true,
+        "ddl_sha256": "4b9f76507666f8d86cc5a01a4cbccc51ed9b9c1195e276d5d6b9175b51d1fffd",
+        "mutex_k_column_present": null,
+        "mutex_k_primary_key": null
+      },
+      {
+        "name": "vs_mascot_greet",
+        "metadata_observed": true,
+        "ddl_sha256": "0432837c99c2abec35f3d3746a605baded24211c9c5a7fa51161c89ec4120e5c",
+        "mutex_k_column_present": null,
+        "mutex_k_primary_key": null
+      }
+    ],
+    "page_limit": 5,
+    "page_size": 100
+  },
+  "finished_utc": "2026-11-28T12:40:45.190385+00:00",
+  "limits": [
+    "Actual returned version/engine only; private MySQL8.4.13 is not assumed to be hosting.",
+    "No transaction, SELECT FOR UPDATE, mutex acquisition, CREATE/ALTER/INSERT/UPDATE/DELETE/GRANT, backup/export, or filesystem write on hosting.",
+    "CAST checks use known synthetic literals only, do not read or change journal rows, and do not fix historical hashes.",
+    "Read-only metadata cannot demonstrate successful creation/locking of the two outside-root cache lock files; that installation gate remains BLOCKED.",
+    "Unknown/denied SDK shapes are reported as BLOCKED; no direct PDO/MySQL, alternative endpoint, credential request, or policy bypass."
+  ]
+}
