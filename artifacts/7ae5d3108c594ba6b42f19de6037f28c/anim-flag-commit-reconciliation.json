@@ -1,0 +1,59 @@
+{
+  "schema": "viksale-anim-flag-commit-reconciliation/v1",
+  "job_id": "7ae5d3108c594ba6b42f19de6037f28c",
+  "prior_write_job": "c8f2169e70a34d1cb65a2f9e48d7130b",
+  "prior_report_blob": "ae6c359c0126be3823bc46658b6917deb7db51cc",
+  "started_at_utc": "2026-11-28T08:04:13.445756+00:00",
+  "status": "PASS_COMMIT_BACKUP_POSTIMAGE_AND_OTHER_SETTINGS_VERIFIED",
+  "database_writes": 0,
+  "site_file_writes": 0,
+  "target_after": [
+    {
+      "k": "feature.anim.enabled",
+      "v": "1",
+      "json_type": "INTEGER",
+      "updated_by": null,
+      "updated_at": "2026-11-28 11:03:17"
+    }
+  ],
+  "settings_count_after": 41,
+  "other_settings_after_sha256": "44f4f606b8135bf4790ac71d47ce8f7268f71bde175364b49540045c9406260e",
+  "other_settings_before_sha256": "44f4f606b8135bf4790ac71d47ce8f7268f71bde175364b49540045c9406260e",
+  "master_after": [
+    {
+      "k": "master",
+      "enabled": 1
+    }
+  ],
+  "bot_after": [
+    {
+      "code": "anim_calendar",
+      "enabled": 1,
+      "schedule": "30 3 * * *",
+      "next_run_at": null,
+      "missing_file_override": 0
+    }
+  ],
+  "backup_matching_descriptors": 1,
+  "verified_backup": {
+    "backup_id": "fcc4fcc07f43d083fa7bc5308618fb24",
+    "transaction_id": "2fbe1301cbaf5493cb5498b768c34c05",
+    "table": "vs_settings",
+    "row_count": 40,
+    "size_bytes": 3344,
+    "sha256": "e02e14fe4f0a74d7bfbd1da30cad4a34ad3d45fd84361e4f8bea6ab22acc9e92",
+    "created_at": 1795852997
+  },
+  "rollback_plan": {
+    "preimage": "row absent",
+    "sql_template": "DELETE FROM vs_settings WHERE k = ? AND CAST(v AS CHAR) = ? AND updated_by IS NULL AND updated_at = ?",
+    "params": [
+      "feature.anim.enabled",
+      "1",
+      "2026-11-28 11:03:17"
+    ],
+    "preconditions": "Fresh exact postimage and approved scope, protected db_execute transaction with fresh backup, affected_rows=1, verify target absent and all unrelated settings preserved. Do not restore entire table or automatically reverse background operations.",
+    "executed": false
+  },
+  "finished_at_utc": "2026-11-28T08:04:14.185320+00:00"
+}
