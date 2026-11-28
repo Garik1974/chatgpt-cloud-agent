@@ -1,0 +1,418 @@
+{
+  "schema": "viksale-sdk-write-restore-static-contract-introspection/v1",
+  "status": "READONLY_CONTRACT_INTROSPECTION_COMPLETE",
+  "started_at_utc": "2026-11-28T06:08:32.983455+00:00",
+  "root_methods": {
+    "write_file": {
+      "present": true,
+      "signature": {
+        "parameters": [
+          {
+            "name": "path",
+            "kind": "POSITIONAL_OR_KEYWORD",
+            "required": true
+          },
+          {
+            "name": "source",
+            "kind": "POSITIONAL_OR_KEYWORD",
+            "required": true
+          },
+          {
+            "name": "overwrite",
+            "kind": "POSITIONAL_OR_KEYWORD",
+            "required": false,
+            "default": false
+          },
+          {
+            "name": "upload_id",
+            "kind": "POSITIONAL_OR_KEYWORD",
+            "required": false,
+            "default": null
+          },
+          {
+            "name": "chunk_size",
+            "kind": "POSITIONAL_OR_KEYWORD",
+            "required": false,
+            "default": 1048576
+          }
+        ],
+        "annotations_exported": false
+      },
+      "python_implementation_available": true,
+      "module": "sbx",
+      "qualname": "_SiteFilesV2.write_file"
+    },
+    "restore_site_file_backup": {
+      "present": true,
+      "signature": {
+        "parameters": [
+          {
+            "name": "backup_path",
+            "kind": "POSITIONAL_OR_KEYWORD",
+            "required": true
+          },
+          {
+            "name": "chunk_size",
+            "kind": "POSITIONAL_OR_KEYWORD",
+            "required": false,
+            "default": 1048576
+          }
+        ],
+        "annotations_exported": false
+      },
+      "python_implementation_available": true,
+      "module": "sbx",
+      "qualname": "_SiteFilesV2.restore_site_file_backup"
+    },
+    "site_file_backups": {
+      "present": true,
+      "signature": {
+        "parameters": [
+          {
+            "name": "limit",
+            "kind": "POSITIONAL_OR_KEYWORD",
+            "required": false,
+            "default": 100
+          }
+        ],
+        "annotations_exported": false
+      },
+      "python_implementation_available": true,
+      "module": "sbx",
+      "qualname": "_SiteFilesV2.site_file_backups"
+    }
+  },
+  "implementations": [
+    {
+      "referenced_name": "write_file",
+      "module": "sbx",
+      "qualname": "_SiteFilesV2.write_file",
+      "depth": 0,
+      "signature": {
+        "parameters": [
+          {
+            "name": "self",
+            "kind": "POSITIONAL_OR_KEYWORD",
+            "required": true
+          },
+          {
+            "name": "path",
+            "kind": "POSITIONAL_OR_KEYWORD",
+            "required": true
+          },
+          {
+            "name": "source",
+            "kind": "POSITIONAL_OR_KEYWORD",
+            "required": true
+          },
+          {
+            "name": "overwrite",
+            "kind": "POSITIONAL_OR_KEYWORD",
+            "required": false,
+            "default": false
+          },
+          {
+            "name": "upload_id",
+            "kind": "POSITIONAL_OR_KEYWORD",
+            "required": false,
+            "default": null
+          },
+          {
+            "name": "chunk_size",
+            "kind": "POSITIONAL_OR_KEYWORD",
+            "required": false,
+            "default": 1048576
+          }
+        ],
+        "annotations_exported": false
+      },
+      "redacted_source": "def write_file(self, path, source, overwrite='[LITERAL_OMITTED]', upload_id='[LITERAL_OMITTED]', chunk_size='[LITERAL_OMITTED]'):\n    import hashlib\n    if type(overwrite) is not bool:\n        raise SbxError('[LITERAL_OMITTED]')\n    src = pathlib.Path(source)\n    if not src.is_file():\n        raise SbxError(f'[LITERAL_OMITTED]{src}')\n    total = src.stat().st_size\n    chunk_size = max(1, min('[LITERAL_OMITTED]' * '[LITERAL_OMITTED]', int(chunk_size)))\n    digest = hashlib.sha256()\n    with src.open('rb') as stream:\n        for block in iter(lambda: stream.read('[LITERAL_OMITTED]' * '[LITERAL_OMITTED]'), '[LITERAL_OMITTED]'):\n            digest.update(block)\n    sha = digest.hexdigest()\n    remote_path = self._legacy._path(path)\n    remote_tag = hashlib.sha256(remote_path.encode('utf-8')).hexdigest()[:'[LITERAL_OMITTED]']\n    state_path = src.with_name(src.name + '[LITERAL_OMITTED]' + remote_tag + '[LITERAL_OMITTED]')\n    state = self._load_resume_state(state_path)\n    if upload_id is None and state is not None:\n        if state.get('source') == str(src.resolve()) and state.get('path') == remote_path and (state.get('total_bytes') == total) and (state.get('sha256') == sha) and (state.get('overwrite', False) == overwrite):\n            upload_id = str(state.get('upload_id') or '[LITERAL_OMITTED]') or None\n        else:\n            previous = str(state.get('upload_id') or '[LITERAL_OMITTED]')\n            if previous:\n                try:\n                    self.upload_abort(previous)\n                except Exception:\n                    pass\n            state_path.unlink(missing_ok=True)\n            state = None\n    backup_info = None\n    if upload_id:\n        if overwrite:\n            backup_info = (state or {}).get('backup')\n            self._verify_backup_record(backup_info)\n        remote_state = self.upload_status(upload_id)\n        if remote_state.get('path') != remote_path or int(remote_state.get('total_bytes', -1)) != total or remote_state.get('sha256') not in ('[LITERAL_OMITTED]', sha):\n            raise SbxError('[LITERAL_OMITTED]')\n        offset = int(remote_state.get('received_bytes', 0))\n    else:\n        expected = '[LITERAL_OMITTED]'\n        if overwrite:\n            backup_info = self._backup_remote_file(remote_path)\n            expected = str(backup_info['sha256'])\n        begin = {'op': '[LITERAL_OMITTED]', 'path': remote_path, 'total_bytes': total, 'sha256': sha, 'create_parents': True, 'overwrite': overwrite}\n        if expected:\n            begin['expected_target_sha256'] = expected\n        created = self._data(self._call(begin))\n        upload_id = str(created['upload_id'])\n        offset = int(created.get('next_offset', 0))\n    state = {'upload_id': upload_id, 'source': str(src.resolve()), 'path': remote_path, 'total_bytes': total, 'sha256': sha, 'overwrite': overwrite, 'backup': backup_info}\n    self._save_resume_state(state_path, state)\n    with src.open('rb') as stream:\n        while offset < total:\n            stream.seek(offset)\n            chunk = stream.read(min(chunk_size, total - offset))\n            if not chunk:\n                raise SbxError('[LITERAL_OMITTED]')\n            sent = False\n            for attempt in range('[LITERAL_OMITTED]'):\n                try:\n                    chunk_state = self._data(self._call({'op': '[LITERAL_OMITTED]', 'upload_id': upload_id, 'offset': offset, 'content_base64': base64.b64encode(chunk).decode('[LITERAL_OMITTED]')}))\n                    next_offset = int(chunk_state.get('received_bytes', offset + len(chunk)))\n                    if next_offset != offset + len(chunk):\n                        raise SbxError('[LITERAL_OMITTED]')\n                    offset = next_offset\n                    sent = True\n                    break\n                except Exception as exc:\n                    try:\n                        remote_state = self.upload_status(upload_id)\n                        remote_offset = int(remote_state.get('received_bytes', offset))\n                    except Exception:\n                        if attempt == '[LITERAL_OMITTED]':\n                            raise SbxError(f'[LITERAL_OMITTED]{upload_id}[LITERAL_OMITTED]{exc}') from exc\n                        continue\n                    if remote_offset == offset + len(chunk):\n                        offset = remote_offset\n                        sent = True\n                        break\n                    if remote_offset == offset:\n                        if attempt == '[LITERAL_OMITTED]':\n                            raise SbxError(f'[LITERAL_OMITTED]{upload_id}[LITERAL_OMITTED]{exc}') from exc\n                        continue\n                    if remote_offset < 0 or remote_offset > total:\n                        raise SbxError('[LITERAL_OMITTED]')\n                    offset = remote_offset\n                    sent = True\n                    break\n            if not sent:\n                raise SbxError(f'[LITERAL_OMITTED]{upload_id}[LITERAL_OMITTED]')\n            state['received_bytes'] = offset\n            self._save_resume_state(state_path, state)\n    result = self._data(self._call({'op': '[LITERAL_OMITTED]', 'upload_id': upload_id}))\n    if int(result.get('bytes', -1)) != total or result.get('sha256') != sha:\n        raise SbxError('[LITERAL_OMITTED]')\n    state_path.unlink(missing_ok=True)\n    if backup_info is not None:\n        result['backup'] = backup_info\n    return result",
+      "mapping_key_names": [
+        "backup",
+        "bytes",
+        "content_base64",
+        "create_parents",
+        "expected_target_sha256",
+        "next_offset",
+        "offset",
+        "op",
+        "overwrite",
+        "path",
+        "received_bytes",
+        "sha256",
+        "source",
+        "total_bytes",
+        "upload_id"
+      ],
+      "source_status": "REDACTED_AST_ONLY"
+    },
+    {
+      "referenced_name": "restore_site_file_backup",
+      "module": "sbx",
+      "qualname": "_SiteFilesV2.restore_site_file_backup",
+      "depth": 0,
+      "signature": {
+        "parameters": [
+          {
+            "name": "self",
+            "kind": "POSITIONAL_OR_KEYWORD",
+            "required": true
+          },
+          {
+            "name": "backup_path",
+            "kind": "POSITIONAL_OR_KEYWORD",
+            "required": true
+          },
+          {
+            "name": "chunk_size",
+            "kind": "POSITIONAL_OR_KEYWORD",
+            "required": false,
+            "default": 1048576
+          }
+        ],
+        "annotations_exported": false
+      },
+      "redacted_source": "def restore_site_file_backup(self, backup_path, chunk_size='[LITERAL_OMITTED]'):\n    backup = pathlib.Path(backup_path).expanduser().resolve()\n    metadata = self._load_resume_state(pathlib.Path(str(backup) + '[LITERAL_OMITTED]'))\n    if not metadata:\n        raise SbxError('[LITERAL_OMITTED]')\n    self._verify_backup_record(metadata)\n    return self.write_file(str(metadata.get('remote_path') or '[LITERAL_OMITTED]'), backup, overwrite=True, chunk_size=chunk_size)",
+      "mapping_key_names": [
+        "remote_path"
+      ],
+      "source_status": "REDACTED_AST_ONLY"
+    },
+    {
+      "referenced_name": "site_file_backups",
+      "module": "sbx",
+      "qualname": "_SiteFilesV2.site_file_backups",
+      "depth": 0,
+      "signature": {
+        "parameters": [
+          {
+            "name": "self",
+            "kind": "POSITIONAL_OR_KEYWORD",
+            "required": true
+          },
+          {
+            "name": "limit",
+            "kind": "POSITIONAL_OR_KEYWORD",
+            "required": false,
+            "default": 100
+          }
+        ],
+        "annotations_exported": false
+      },
+      "redacted_source": "def site_file_backups(self, limit='[LITERAL_OMITTED]'):\n    root = self._backup_root()\n    results = []\n    metadata_paths = list(root.rglob('[LITERAL_OMITTED]'))\n    metadata_paths.sort(key=lambda item: item.stat().st_mtime if item.exists() else 0, reverse=True)\n    for metadata_path in metadata_paths:\n        try:\n            item = self._load_resume_state(metadata_path)\n            if item is None:\n                continue\n            try:\n                self._verify_backup_record(item)\n                item['verified'] = True\n            except (OSError, SbxError, TypeError, ValueError):\n                item['verified'] = False\n            results.append(item)\n        except OSError:\n            continue\n        if len(results) >= max(1, int(limit)):\n            break\n    return results",
+      "mapping_key_names": [
+        "verified"
+      ],
+      "source_status": "REDACTED_AST_ONLY"
+    },
+    {
+      "referenced_name": "self.upload_status",
+      "module": "sbx",
+      "qualname": "_SiteFilesV2.upload_status",
+      "depth": 1,
+      "signature": {
+        "parameters": [
+          {
+            "name": "self",
+            "kind": "POSITIONAL_OR_KEYWORD",
+            "required": true
+          },
+          {
+            "name": "upload_id",
+            "kind": "POSITIONAL_OR_KEYWORD",
+            "required": true
+          }
+        ],
+        "annotations_exported": false
+      },
+      "redacted_source": "def upload_status(self, upload_id):\n    return self._data(self._call({'op': '[LITERAL_OMITTED]', 'upload_id': str(upload_id)}))",
+      "mapping_key_names": [
+        "op",
+        "upload_id"
+      ],
+      "source_status": "REDACTED_AST_ONLY"
+    },
+    {
+      "referenced_name": "self._call",
+      "module": "sbx",
+      "qualname": "_SiteFilesV2._call",
+      "depth": 1,
+      "signature": {
+        "parameters": [
+          {
+            "name": "self",
+            "kind": "POSITIONAL_OR_KEYWORD",
+            "required": true
+          },
+          {
+            "name": "payload",
+            "kind": "POSITIONAL_OR_KEYWORD",
+            "required": true
+          }
+        ],
+        "annotations_exported": false
+      },
+      "redacted_source": "def _call(self, payload):\n    return self._legacy._call(payload)",
+      "mapping_key_names": [],
+      "source_status": "REDACTED_AST_ONLY"
+    },
+    {
+      "referenced_name": "self._backup_remote_file",
+      "module": "sbx",
+      "qualname": "_SiteFilesV2._backup_remote_file",
+      "depth": 1,
+      "signature": {
+        "parameters": [
+          {
+            "name": "self",
+            "kind": "POSITIONAL_OR_KEYWORD",
+            "required": true
+          },
+          {
+            "name": "path",
+            "kind": "POSITIONAL_OR_KEYWORD",
+            "required": true
+          }
+        ],
+        "annotations_exported": false
+      },
+      "redacted_source": "def _backup_remote_file(self, path):\n    from datetime import datetime, timezone\n    remote_path = self._legacy._path(path)\n    stamp = datetime.now(timezone.utc).strftime('[LITERAL_OMITTED]') + '[LITERAL_OMITTED]' + os.urandom('[LITERAL_OMITTED]').hex()\n    relative = pathlib.PurePosixPath(remote_path)\n    backup_path = self._backup_root() / stamp / pathlib.Path(*relative.parts)\n    backup_path.parent.mkdir(parents=True, exist_ok=True)\n    backup_path = backup_path.with_name(backup_path.name + '[LITERAL_OMITTED]')\n    downloaded = self.read_to_file(remote_path, backup_path)\n    metadata = {'schema': '[LITERAL_OMITTED]', 'remote_path': remote_path, 'backup_path': str(backup_path), 'created_at': datetime.now(timezone.utc).isoformat(), 'size_bytes': int(downloaded['bytes']), 'sha256': str(downloaded['sha256'])}\n    self._save_resume_state(pathlib.Path(str(backup_path) + '[LITERAL_OMITTED]'), metadata)\n    self._verify_backup_record(metadata)\n    return metadata",
+      "mapping_key_names": [
+        "backup_path",
+        "bytes",
+        "created_at",
+        "remote_path",
+        "schema",
+        "sha256",
+        "size_bytes"
+      ],
+      "source_status": "REDACTED_AST_ONLY"
+    },
+    {
+      "referenced_name": "self.upload_abort",
+      "module": "sbx",
+      "qualname": "_SiteFilesV2.upload_abort",
+      "depth": 1,
+      "signature": {
+        "parameters": [
+          {
+            "name": "self",
+            "kind": "POSITIONAL_OR_KEYWORD",
+            "required": true
+          },
+          {
+            "name": "upload_id",
+            "kind": "POSITIONAL_OR_KEYWORD",
+            "required": true
+          }
+        ],
+        "annotations_exported": false
+      },
+      "redacted_source": "def upload_abort(self, upload_id):\n    return self._data(self._call({'op': '[LITERAL_OMITTED]', 'upload_id': str(upload_id)}))",
+      "mapping_key_names": [
+        "op",
+        "upload_id"
+      ],
+      "source_status": "REDACTED_AST_ONLY"
+    },
+    {
+      "referenced_name": "self._backup_root",
+      "module": "sbx",
+      "qualname": "_SiteFilesV2._backup_root",
+      "depth": 1,
+      "signature": {
+        "parameters": [
+          {
+            "name": "self",
+            "kind": "POSITIONAL_OR_KEYWORD",
+            "required": true
+          }
+        ],
+        "annotations_exported": false
+      },
+      "redacted_source": "def _backup_root(self):\n    configured = str(os.environ.get('CLOUD_AGENT_BACKUP_DIR') or '[LITERAL_OMITTED]').strip()\n    root = pathlib.Path(configured).expanduser() if configured else BASE.parent / '[LITERAL_OMITTED]'\n    result = root / '[LITERAL_OMITTED]'\n    result.mkdir(parents=True, exist_ok=True)\n    return result",
+      "mapping_key_names": [
+        "CLOUD_AGENT_BACKUP_DIR"
+      ],
+      "source_status": "REDACTED_AST_ONLY"
+    },
+    {
+      "referenced_name": "self.read_to_file",
+      "module": "sbx",
+      "qualname": "_SiteFilesV2.read_to_file",
+      "depth": 2,
+      "signature": {
+        "parameters": [
+          {
+            "name": "self",
+            "kind": "POSITIONAL_OR_KEYWORD",
+            "required": true
+          },
+          {
+            "name": "path",
+            "kind": "POSITIONAL_OR_KEYWORD",
+            "required": true
+          },
+          {
+            "name": "destination",
+            "kind": "POSITIONAL_OR_KEYWORD",
+            "required": true
+          },
+          {
+            "name": "chunk_size",
+            "kind": "POSITIONAL_OR_KEYWORD",
+            "required": false,
+            "default": 1048576
+          }
+        ],
+        "annotations_exported": false
+      },
+      "redacted_source": "def read_to_file(self, path, destination, chunk_size='[LITERAL_OMITTED]'):\n    import hashlib\n    chunk_size = max(1, min('[LITERAL_OMITTED]' * '[LITERAL_OMITTED]', int(chunk_size)))\n    target = pathlib.Path(destination)\n    target.parent.mkdir(parents=True, exist_ok=True)\n    remote_path = self._legacy._path(path)\n    remote = self.hash(path)\n    expected_size = int(remote.get('size', -1))\n    expected_hash = str(remote.get('sha256') or '[LITERAL_OMITTED]')\n    if expected_size < 0 or len(expected_hash) != '[LITERAL_OMITTED]':\n        raise SbxError('[LITERAL_OMITTED]')\n    partial = target.with_name(target.name + '[LITERAL_OMITTED]')\n    state_path = target.with_name(target.name + '[LITERAL_OMITTED]')\n    state = self._load_resume_state(state_path)\n    resume_ok = state is not None and state.get('path') == remote_path and (state.get('size') == expected_size) and (state.get('sha256') == expected_hash) and partial.is_file() and (partial.stat().st_size <= expected_size)\n    if not resume_ok:\n        partial.unlink(missing_ok=True)\n        state = {'path': remote_path, 'size': expected_size, 'sha256': expected_hash}\n        self._save_resume_state(state_path, state)\n    offset = partial.stat().st_size if partial.exists() else 0\n    digest = hashlib.sha256()\n    if offset:\n        with partial.open('rb') as existing:\n            for block in iter(lambda: existing.read('[LITERAL_OMITTED]' * '[LITERAL_OMITTED]'), '[LITERAL_OMITTED]'):\n                digest.update(block)\n    try:\n        with partial.open('[LITERAL_OMITTED]' if offset else 'wb') as out:\n            while offset < expected_size:\n                response = self._call({'op': '[LITERAL_OMITTED]', 'path': remote_path, 'offset': offset, 'limit': chunk_size})\n                meta = self._data(response)\n                raw = base64.b64decode(meta.get('content_base64', '[LITERAL_OMITTED]'), validate=True)\n                if not raw:\n                    if meta.get('eof') and offset == expected_size:\n                        break\n                    raise SbxError('[LITERAL_OMITTED]')\n                if offset + len(raw) > expected_size:\n                    raise SbxError('[LITERAL_OMITTED]')\n                out.write(raw)\n                out.flush()\n                digest.update(raw)\n                offset += len(raw)\n                self._save_resume_state(state_path, {'path': remote_path, 'size': expected_size, 'sha256': expected_hash, 'received_bytes': offset})\n        if offset != expected_size or digest.hexdigest() != expected_hash:\n            raise SbxError('[LITERAL_OMITTED]')\n        current = self.hash(path)\n        if current.get('sha256') != expected_hash or int(current.get('size', -1)) != expected_size:\n            raise SbxError('[LITERAL_OMITTED]')\n        partial.replace(target)\n        state_path.unlink(missing_ok=True)\n        return {'path': str(target), 'bytes': offset, 'sha256': digest.hexdigest(), 'resumed': bool(offset and state.get('received_bytes'))}\n    except Exception as exc:\n        raise SbxError(f'[LITERAL_OMITTED]{partial}[LITERAL_OMITTED]{exc}') from exc",
+      "mapping_key_names": [
+        "bytes",
+        "content_base64",
+        "eof",
+        "limit",
+        "offset",
+        "op",
+        "path",
+        "received_bytes",
+        "resumed",
+        "sha256",
+        "size"
+      ],
+      "source_status": "REDACTED_AST_ONLY"
+    }
+  ],
+  "not_inspected": [
+    {
+      "referenced_name": "base64.b64encode",
+      "reason": "outside_finite_source_scope"
+    },
+    {
+      "referenced_name": "self.hash",
+      "reason": "outside_finite_source_scope"
+    },
+    {
+      "referenced_name": "self.hash",
+      "reason": "outside_finite_source_scope"
+    },
+    {
+      "referenced_name": "base64.b64decode",
+      "reason": "outside_finite_source_scope"
+    }
+  ],
+  "source_redaction": "AST only: decorators, annotations, docstrings, defaults and non-structural literal values omitted. No raw source or raw source hashes exported.",
+  "sdk_operations_invoked": [],
+  "site_requests": 0,
+  "site_writes": 0,
+  "backup_creations": 0,
+  "restore_operations": 0,
+  "browser_runs": 0,
+  "database_operations": 0,
+  "local_sdk_file_paths_exported": false,
+  "source_function_count": 9,
+  "write_contract_ready": false,
+  "coordinator_review_required": true,
+  "finished_at_utc": "2026-11-28T06:08:33.090914+00:00"
+}
