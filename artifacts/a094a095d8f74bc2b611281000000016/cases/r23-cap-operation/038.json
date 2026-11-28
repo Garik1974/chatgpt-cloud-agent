@@ -1,0 +1,35 @@
+{
+  "id": "concurrent_prepare_other_READ_COMMITTED",
+  "status": "PASS",
+  "checks": {
+    "one_reservation": true,
+    "one_busy": true,
+    "no_save": true,
+    "workers_closed": true
+  },
+  "workers": [
+    {
+      "exit_code": 0,
+      "data": {
+        "result": null,
+        "error": "CAP_BUSY",
+        "tx_open": false
+      },
+      "stdout": "{\"result\":null,\"error\":\"CAP_BUSY\",\"tx_open\":false}\n",
+      "stderr": ""
+    },
+    {
+      "exit_code": 0,
+      "data": {
+        "result": {
+          "id": "d5598d6fa39ff4def9df62925bdeb97f",
+          "outcome": "PREPARED"
+        },
+        "error": null,
+        "tx_open": false
+      },
+      "stdout": "{\"result\":{\"id\":\"d5598d6fa39ff4def9df62925bdeb97f\",\"outcome\":\"PREPARED\"},\"error\":null,\"tx_open\":false}\n",
+      "stderr": ""
+    }
+  ]
+}

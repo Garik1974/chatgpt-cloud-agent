@@ -1,0 +1,35 @@
+{
+  "id": "concurrent_prepare_READ_COMMITTED",
+  "status": "PASS",
+  "checks": {
+    "one_reservation": true,
+    "one_busy": true,
+    "no_save": true,
+    "workers_closed": true
+  },
+  "workers": [
+    {
+      "exit_code": 0,
+      "data": {
+        "result": null,
+        "error": "CAP_BUSY",
+        "tx_open": false
+      },
+      "stdout": "{\"result\":null,\"error\":\"CAP_BUSY\",\"tx_open\":false}\n",
+      "stderr": ""
+    },
+    {
+      "exit_code": 0,
+      "data": {
+        "result": {
+          "id": "4dc535b62941084bfd956099704ae084",
+          "outcome": "PREPARED"
+        },
+        "error": null,
+        "tx_open": false
+      },
+      "stdout": "{\"result\":{\"id\":\"4dc535b62941084bfd956099704ae084\",\"outcome\":\"PREPARED\"},\"error\":null,\"tx_open\":false}\n",
+      "stderr": ""
+    }
+  ]
+}
