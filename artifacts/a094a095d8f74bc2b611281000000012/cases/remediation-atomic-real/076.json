@@ -1,0 +1,86 @@
+{
+  "id": "concurrent_REPEATABLE_READ_empty_strict_strict",
+  "status": "PASS",
+  "checks": {
+    "worker_protocol_valid": true,
+    "at_least_one_worker_committed": true,
+    "exact_row_count_matches_commits": true,
+    "worker_targets_match_commit_outcomes": true,
+    "only_expected_deadlock_or_wait_errors": true,
+    "stored_chain_links_sequential": true,
+    "hash_verifier_accepts_null_payload_chain": true,
+    "workers_close_transactions": true
+  },
+  "isolation": "REPEATABLE READ",
+  "seeded": false,
+  "forced_schedule": "both workers reach the shared mutex before either obtains it; tail reads serialized by mutex",
+  "workers": [
+    {
+      "exit_code": 0,
+      "data": {
+        "name": "A",
+        "mode": "strict",
+        "error": null,
+        "result": null,
+        "tx_open": false,
+        "commit_calls": 1,
+        "rollback_calls": 0,
+        "observed_sql_errors": []
+      },
+      "stdout": "{\"name\":\"A\",\"mode\":\"strict\",\"error\":null,\"result\":null,\"tx_open\":false,\"commit_calls\":1,\"rollback_calls\":0,\"observed_sql_errors\":[]}\n",
+      "stderr": ""
+    },
+    {
+      "exit_code": 0,
+      "data": {
+        "name": "B",
+        "mode": "strict",
+        "error": null,
+        "result": null,
+        "tx_open": false,
+        "commit_calls": 1,
+        "rollback_calls": 0,
+        "observed_sql_errors": []
+      },
+      "stdout": "{\"name\":\"B\",\"mode\":\"strict\",\"error\":null,\"result\":null,\"tx_open\":false,\"commit_calls\":1,\"rollback_calls\":0,\"observed_sql_errors\":[]}\n",
+      "stderr": ""
+    }
+  ],
+  "verify": {
+    "checked": 2,
+    "bad": 0,
+    "ok": true
+  },
+  "audit": [
+    {
+      "id": 1,
+      "admin_id": 42,
+      "role": "owner",
+      "at": "2026-11-28 11:59:14",
+      "ip_mask": "192.0.2.***",
+      "device": "Independent isolated test",
+      "section": "review",
+      "action": "change",
+      "target": "concurrency_A",
+      "before_json": null,
+      "after_json": null,
+      "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "hash": "d35b4e9c6b4cf09ec2940a183a331597a55903d3faaf696a3ac937c8715b2227"
+    },
+    {
+      "id": 2,
+      "admin_id": 42,
+      "role": "owner",
+      "at": "2026-11-28 11:59:14",
+      "ip_mask": "192.0.2.***",
+      "device": "Independent isolated test",
+      "section": "review",
+      "action": "change",
+      "target": "concurrency_B",
+      "before_json": null,
+      "after_json": null,
+      "prev_hash": "d35b4e9c6b4cf09ec2940a183a331597a55903d3faaf696a3ac937c8715b2227",
+      "hash": "5296e51c4ac2b9bf1a905afa41eca910714faeb7c5f8fa2487338ad2ac35b863"
+    }
+  ]
+}
