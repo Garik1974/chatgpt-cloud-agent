@@ -1,0 +1,106 @@
+{
+  "schema": "viksale-ap094-ap095-atomic-audit-candidate/v1",
+  "job_id": "a094a095d8f74bc2b611281000000011",
+  "source_repository": "Garik1974/COPY-VikSale",
+  "source_ref": "b42090a335fcd9532b12875c3af8b6be818fdc47",
+  "files": [
+    {
+      "path": "lib/dash/VsDashAccess.php",
+      "name": "VsDashAccess.php",
+      "kind": "candidate",
+      "git_blob_sha": "5726053326c5d8f32f486be9ff415eca22d15f17",
+      "bytes": 44513,
+      "sha256": "4dab32543d6cf3541a6cce2038d98f845bddcbc641e39611ef1f83e29f4aeed0",
+      "original": {
+        "bytes": 42848,
+        "sha256": "3fbd199c209d958091fc0bbab369791672210e688fdf5d6d063849b4105e34bc",
+        "git_blob_sha": "ac390be8cfee4c41a2f090b82cfe76889c097ef6"
+      }
+    },
+    {
+      "path": "api/v7/mascot-lib.php",
+      "name": "mascot-lib.php",
+      "kind": "candidate",
+      "git_blob_sha": "f5cb5168c47ec95b45eee3758b68eb474b4554cd",
+      "bytes": 25144,
+      "sha256": "fbca1ac2a0ecb4037b1469fe3581294791122f7a1a967a03e003fcec4b67cc9b",
+      "original": {
+        "bytes": 20062,
+        "sha256": "526fd30fb3ad115fa8274d4ae0298c308b519d6eba1930f22aa7794f6517f3e0",
+        "git_blob_sha": "41bc2d455a2caaf59b973a261b3026ee7ea7ba50"
+      }
+    },
+    {
+      "path": "api/v7/admin-mascot-anim.php",
+      "name": "admin-mascot-anim.php",
+      "kind": "candidate",
+      "git_blob_sha": "84b6e32b9dc4c2f8fb796b05beb585a9a6d323b8",
+      "bytes": 6340,
+      "sha256": "9e76c8a332ba3000862082fc4df749d6ee7de6227554e4156c47f12f56406f00",
+      "original": {
+        "bytes": 6162,
+        "sha256": "adb5a01a8dfcf6cc1a77d3ac746627b64765634c201394ca1312dfa6338138ea",
+        "git_blob_sha": "d1e852f8a04c26f989044c0dcd07345ebd3fd53d"
+      }
+    },
+    {
+      "path": "lib/anim/VsAnim.php",
+      "name": "VsAnim.php",
+      "kind": "candidate",
+      "git_blob_sha": "09dc2e1aa2bfb79227192ec5c24b72e27fac14df",
+      "bytes": 48349,
+      "sha256": "ffd4edbe798687ac04fae89f38327cb04388e0bfdc17af921b1d9baf8ffab3c3",
+      "original": {
+        "bytes": 46796,
+        "sha256": "1b565d678bffdcab981c217a39e8aef5fd0e5d6c7338fd87ec1509423c4c1c2c",
+        "git_blob_sha": "088bba73d788569cf1d4483dbbce05c435afbfad"
+      }
+    }
+  ],
+  "edits": [
+    {
+      "path": "lib/dash/VsDashAccess.php",
+      "before": "function vsdOAQuery(array $f, int $page, int $per = 50): array {",
+      "after": "/** Обязательная запись AP-094/AP-095 в уже открытой транзакции.\n *  Не меняет поведение vsdOA() остальных разделов, не выполняет commit/rollback. */\nfunction vsdOARequired($pdo, array $A, string $section, string $action, string $target, ?array $before, ?array $after): void {\n    if ($pdo !== vsdDb() || !$pdo->inTransaction()) throw new RuntimeException('OA_TRANSACTION_REQUIRED');\n    $st = $pdo->query('SELECT hash FROM vs_dash_owner_audit ORDER BY id DESC LIMIT 1 FOR UPDATE');\n    if (!$st) throw new RuntimeException('OA_CHAIN_READ_FAILED');\n    $last = $st->fetchColumn();\n    $prev = $last === false ? str_repeat('0', 64) : (string)$last;\n    if (!preg_match('/\\A[a-f0-9]{64}\\z/D', $prev)) throw new RuntimeException('OA_CHAIN_INVALID');\n    $row = [$A['id'], $A['role'], gmdate('Y-m-d H:i:s'), vsdIpMask(), vsdUaShort(), mb_substr($section, 0, 32), mb_substr($action, 0, 16), mb_substr($target, 0, 200),\n            $before !== null ? json_encode($before, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) : null,\n            $after !== null ? json_encode($after, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) : null];\n    $hash = hash('sha256', $prev . '|' . implode('|', array_map(fn($v) => (string)$v, $row)));\n    $st = $pdo->prepare('INSERT INTO vs_dash_owner_audit (admin_id, role, at, ip_mask, device, section, action, target, before_json, after_json, prev_hash, hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');\n    if (!$st || !$st->execute(array_merge($row, [$prev, $hash])) || $st->rowCount() !== 1) throw new RuntimeException('OA_REQUIRED_INSERT_FAILED');\n}\n\nfunction vsdOAQuery(array $f, int $page, int $per = 50): array {"
+    },
+    {
+      "path": "api/v7/mascot-lib.php",
+      "before": "function vsmAnim(): array {\n    $def = ['on' => true, 'scenario' => 1];\n    $clean = function ($a) use ($def): array {\n        if (!is_array($a)) return $def;\n        $sc = (int)($a['scenario'] ?? 1);\n        return ['on' => !empty($a['on']), 'scenario' => in_array($sc, [1, 2, 3], true) ? $sc : 1];\n    };\n    $f = VSM_ANIM_CACHE;\n    if (is_file($f) && filemtime($f) > time() - 86400) { $d = json_decode((string)@file_get_contents($f), true); if (is_array($d)) return $clean($d); }\n    try {\n        $r = db()->query('SELECT on_flag, scenario FROM ' . VSM_T_ANIM . ' WHERE id = 1')->fetch(PDO::FETCH_ASSOC);\n        $c = $r ? $clean(['on' => (int)$r['on_flag'] === 1, 'scenario' => (int)$r['scenario']]) : $def;\n        @file_put_contents($f, json_encode($c), LOCK_EX);\n        return $c;\n    } catch (Throwable $e) { error_log('vsm anim: ' . get_class($e)); return $def; }\n}",
+      "after": "function vsmAnim(): array {\n    return vsmSettingCached('anim');\n}"
+    },
+    {
+      "path": "api/v7/mascot-lib.php",
+      "before": "function vsmGreet(): array {\n    $f = VSM_GREET_CACHE; $e = [];\n    if (is_file($f) && filemtime($f) > time() - 86400) { $d = json_decode((string)@file_get_contents($f), true); if (is_array($d)) return vsmGreetClean($d, $e); }\n    try {\n        $r = db()->query('SELECT data FROM ' . VSM_T_GREET . ' WHERE id = 1')->fetch(PDO::FETCH_ASSOC);\n        $c = $r ? vsmGreetClean(json_decode((string)$r['data'], true), $e) : vsmGreetDefaults();\n        @file_put_contents($f, json_encode($c), LOCK_EX);\n        return $c;\n    } catch (Throwable $ex) { error_log('vsm greet: ' . get_class($ex)); return vsmGreetDefaults(); }\n}",
+      "after": "function vsmGreet(): array {\n    return vsmSettingCached('greet');\n}"
+    },
+    {
+      "path": "api/v7/mascot-lib.php",
+      "before": "/** АДАПТЕР (этап 0): у человека открыта жалоба или спор → помощник в кабинете молчит.",
+      "after": "/* AP-094: единая граница записи настройки и обязательного аудита.\n * Файловый кеш — только производная от подтверждённой строки БД. */\nfunction vsmSettingCachePath(string $kind): string {\n    if ($kind === 'anim') return VSM_ANIM_CACHE;\n    if ($kind === 'greet') return VSM_GREET_CACHE;\n    throw new InvalidArgumentException('MASCOT_SETTING_KIND');\n}\nfunction vsmSettingClean(string $kind, $value): array {\n    if ($kind === 'greet') { $e = []; return vsmGreetClean($value, $e); }\n    if ($kind !== 'anim') throw new InvalidArgumentException('MASCOT_SETTING_KIND');\n    if (!is_array($value)) return ['on' => true, 'scenario' => 1];\n    $sc = (int)($value['scenario'] ?? 1);\n    return ['on' => !empty($value['on']), 'scenario' => in_array($sc, [1, 2, 3], true) ? $sc : 1];\n}\nfunction vsmSettingReadDb(string $kind, bool $forUpdate = false): array {\n    $sql = $kind === 'anim' ? 'SELECT on_flag, scenario FROM ' . VSM_T_ANIM . ' WHERE id = 1'\n        : 'SELECT data FROM ' . VSM_T_GREET . ' WHERE id = 1';\n    if ($kind !== 'anim' && $kind !== 'greet') throw new InvalidArgumentException('MASCOT_SETTING_KIND');\n    $st = db()->query($sql . ($forUpdate ? ' FOR UPDATE' : ''));\n    if (!$st) throw new RuntimeException('MASCOT_READ_FAILED');\n    $r = $st->fetch(PDO::FETCH_ASSOC);\n    if (!$r) return vsmSettingClean($kind, null);\n    return vsmSettingClean($kind, $kind === 'anim' ? ['on' => (int)$r['on_flag'] === 1, 'scenario' => (int)$r['scenario']]\n        : json_decode((string)$r['data'], true));\n}\n/** Отдельный постоянный lock-файл: чтение, инвалидация и обновление используют один замок. */\nfunction vsmSettingCacheLock(string $file, bool $wait = false) {\n    $path = $file . '.lock';\n    clearstatcache(true, $path);\n    if (is_link($path) || (file_exists($path) && !is_file($path))) return null;\n    $h = @fopen($path, 'c+b');\n    if (!$h) return null;\n    for ($i = 0; $i < ($wait ? 50 : 1); $i++) {\n        if (@flock($h, LOCK_EX | LOCK_NB)) return $h;\n        if ($wait) usleep(20000);\n    }\n    fclose($h);\n    return null;\n}\nfunction vsmSettingCacheRelease($h): void {\n    if (is_resource($h)) { flock($h, LOCK_UN); fclose($h); }\n}\nfunction vsmSettingCacheInvalidate(string $file): void {\n    clearstatcache(true, $file);\n    if (is_link($file) || (file_exists($file) && (!is_file($file) || !@unlink($file)))) {\n        throw new RuntimeException('MASCOT_CACHE_INVALIDATE_FAILED');\n    }\n}\nfunction vsmSettingCacheWrite(string $file, array $data): bool {\n    clearstatcache(true, $file);\n    if (is_link($file) || (file_exists($file) && !is_file($file))) return false;\n    $json = json_encode($data, JSON_THROW_ON_ERROR);\n    $n = @file_put_contents($file, $json, LOCK_EX);\n    if ($n === strlen($json)) return true;\n    if (is_file($file) && !is_link($file)) @unlink($file);\n    return false;\n}\nfunction vsmSettingCached(string $kind): array {\n    $file = vsmSettingCachePath($kind);\n    $lock = vsmSettingCacheLock($file);\n    try {\n        clearstatcache(true, $file);\n        if ($lock !== null && !is_link($file) && is_file($file) && filemtime($file) > time() - 86400) {\n            $data = json_decode((string)@file_get_contents($file), true);\n            if (is_array($data)) return vsmSettingClean($kind, $data);\n        }\n        $data = vsmSettingReadDb($kind);\n        if ($lock !== null) vsmSettingCacheWrite($file, $data);\n        return $data;\n    } catch (Throwable $e) {\n        error_log('vsm setting: ' . get_class($e));\n        return vsmSettingClean($kind, null);\n    } finally { vsmSettingCacheRelease($lock); }\n}\nfunction vsmSettingSaveAtomic(array $A, string $kind, array $new, string $note): array {\n    $file = vsmSettingCachePath($kind);\n    $new = vsmSettingClean($kind, $new);\n    $lock = vsmSettingCacheLock($file, true);\n    if ($lock === null) throw new RuntimeException('MASCOT_CACHE_LOCK_UNAVAILABLE');\n    $pdo = db();\n    $own = false;\n    try {\n        if ($pdo->inTransaction() || !$pdo->beginTransaction()) throw new RuntimeException('MASCOT_TRANSACTION_UNAVAILABLE');\n        $own = true;\n        $before = vsmSettingReadDb($kind, true);\n        $changed = $before !== $new;\n        if ($changed) {\n            if ($kind === 'anim') {\n                $st = $pdo->prepare('INSERT INTO ' . VSM_T_ANIM . ' (id, on_flag, scenario, updated_by, updated_at) VALUES (1, ?, ?, ?, UTC_TIMESTAMP())\n                       ON DUPLICATE KEY UPDATE on_flag = VALUES(on_flag), scenario = VALUES(scenario), updated_by = VALUES(updated_by), updated_at = VALUES(updated_at)');\n                $args = [$new['on'] ? 1 : 0, $new['scenario'], (int)$A['id']];\n                $section = 'mascot_anim'; $target = 'Живая анимация помощников';\n            } else {\n                $st = $pdo->prepare('INSERT INTO ' . VSM_T_GREET . ' (id, data, updated_by, updated_at) VALUES (1, ?, ?, UTC_TIMESTAMP())\n                       ON DUPLICATE KEY UPDATE data = VALUES(data), updated_by = VALUES(updated_by), updated_at = VALUES(updated_at)');\n                $args = [json_encode($new, JSON_THROW_ON_ERROR), (int)$A['id']];\n                $section = 'mascot_greet'; $target = 'Приветствие помощника в кабинете';\n            }\n            if (!$st || !$st->execute($args)) throw new RuntimeException('MASCOT_SAVE_FAILED');\n            vsdOARequired($pdo, $A, $section, 'change', $target . ($note !== '' ? ' · ' . $note : ''), $before, $new);\n        }\n        // Удаляем только старую производную под замком перед commit. При откате\n        // кеш будет восстановлен чтением прежней строки; старый файл не переживёт commit.\n        vsmSettingCacheInvalidate($file);\n        if (!$pdo->commit()) throw new RuntimeException('MASCOT_COMMIT_UNCONFIRMED');\n        $own = false;\n        $cacheOk = false;\n        try { $cacheOk = vsmSettingCacheWrite($file, $new); }\n        catch (Throwable $e) { error_log('vsm cache after commit: ' . get_class($e)); }\n        return ['changed' => $changed, 'cache_ok' => $cacheOk];\n    } catch (Throwable $e) {\n        if ($own && $pdo->inTransaction()) $pdo->rollBack();\n        throw $e;\n    } finally { vsmSettingCacheRelease($lock); }\n}\n\n/** АДАПТЕР (этап 0): у человека открыта жалоба или спор → помощник в кабинете молчит."
+    },
+    {
+      "path": "api/v7/admin-mascot-anim.php",
+      "before": "    $before = vsmGreet();\n    if ($before == $g) vslOk(vsmanState(true) + ['msg' => 'Ничего не изменилось']);\n    vsmGreetSave($g, (int)$A['id']);\n    vsdOA($A, 'mascot_greet', 'change', 'Приветствие помощника в кабинете' . ($note !== '' ? ' · ' . $note : ''), $before, $g, true);   // журнал Владельца — всегда\n    vslOk(vsmanState(true) + ['msg' => 'Сохранено. На сайте — сразу. Запись — в журнале Владельца.']);",
+      "after": "    try { $saved = vsmSettingSaveAtomic($A, 'greet', $g, $note); }\n    catch (Throwable $e) { error_log('mascot greet save: ' . get_class($e)); vslErr(500, 'SERVER', 'Не удалось подтвердить сохранение. Обновите страницу и проверьте настройки.'); }\n    vslOk(vsmanState(true) + ['msg' => !$saved['changed'] ? 'Ничего не изменилось' :\n        ($saved['cache_ok'] ? 'Сохранено. На сайте — сразу. Запись — в журнале Владельца.' : 'Сохранено в БД и журнале. Кеш будет обновлён при чтении.')]);"
+    },
+    {
+      "path": "api/v7/admin-mascot-anim.php",
+      "before": "$before = vsmAnim();\nif ($before['on'] === $on && $before['scenario'] === $sc) vslOk(vsmanState(true) + ['msg' => 'Ничего не изменилось']);\nvsmAnimSave($on, $sc, (int)$A['id']);\nvsdOA($A, 'mascot_anim', 'change', 'Живая анимация помощников' . ($note !== '' ? ' · ' . $note : ''),\n      ['on' => $before['on'], 'scenario' => $before['scenario']], ['on' => $on, 'scenario' => $sc], true);   // журнал Владельца — всегда\nvslOk(vsmanState(true) + ['msg' => 'Сохранено. На сайте — сразу. Запись — в журнале Владельца.']);",
+      "after": "try { $saved = vsmSettingSaveAtomic($A, 'anim', ['on' => $on, 'scenario' => $sc], $note); }\ncatch (Throwable $e) { error_log('mascot anim save: ' . get_class($e)); vslErr(500, 'SERVER', 'Не удалось подтвердить сохранение. Обновите страницу и проверьте настройки.'); }\nvslOk(vsmanState(true) + ['msg' => !$saved['changed'] ? 'Ничего не изменилось' :\n    ($saved['cache_ok'] ? 'Сохранено. На сайте — сразу. Запись — в журнале Владельца.' : 'Сохранено в БД и журнале. Кеш будет обновлён при чтении.')]);"
+    },
+    {
+      "path": "lib/anim/VsAnim.php",
+      "before": "function vsanCapSave(array $A, array $c): void {\n    $cap = ['visit' => max(0, min(3, (int)($c['visit'] ?? 1))), 'day' => max(0, min(5, (int)($c['day'] ?? 2))), 'gap_min' => max(0, min(1440, (int)($c['gap_min'] ?? 30))), 'delay_s' => max(1, min(30, (int)($c['delay_s'] ?? 3)))];\n    $old = (string)vsanSet('cap'); vsanSet('cap', json_encode($cap)); vsanLog($A, 'Общие правила показа', '', $old, $cap);\n}",
+      "after": "function vsanCapSave(array $A, array $c): void {\n    $cap = ['visit' => max(0, min(3, (int)($c['visit'] ?? 1))), 'day' => max(0, min(5, (int)($c['day'] ?? 2))), 'gap_min' => max(0, min(1440, (int)($c['gap_min'] ?? 30))), 'delay_s' => max(1, min(30, (int)($c['delay_s'] ?? 3)))];\n    $pdo = vsanimDb();\n    if ($pdo->inTransaction() || !$pdo->beginTransaction()) throw new RuntimeException('ANIM_CAP_TRANSACTION_UNAVAILABLE');\n    try {\n        $exec = static function(string $sql, array $p) use ($pdo) {\n            $st = $pdo->prepare($sql);\n            if (!$st || !$st->execute($p)) throw new RuntimeException('ANIM_CAP_SQL_FAILED');\n            return $st;\n        };\n        $old = (string)$exec('SELECT v FROM vs_anim_settings WHERE k = ? FOR UPDATE', ['cap'])->fetchColumn();\n        $json = json_encode($cap, JSON_THROW_ON_ERROR);\n        // Сохраняем исходную семантику повторного сохранения лимитов: запись журнала обязательна.\n        $set = 'INSERT INTO vs_anim_settings (k, v) VALUES (?, ?) ON DUPLICATE KEY UPDATE v = VALUES(v)';\n        $exec($set, ['cap', $json]);\n        $what = 'Общие правила показа';\n        $log = $exec('INSERT INTO vs_anim_log (at, admin_id, role, what, box, before_v, after_v, reason_v, goal_v, prompt_v) VALUES (UTC_TIMESTAMP(), ?, ?, ?, ?, ?, ?, ?, ?, ?)',\n            [(int)$A['id'], $A['role'], $what, '', mb_substr($old, 0, 2000), mb_substr($json, 0, 2000), '', '', '']);\n        if ($log->rowCount() !== 1) throw new RuntimeException('ANIM_CAP_LOG_FAILED');\n        vsdOARequired($pdo, $A, 'anim', 'change', $what, ['v' => mb_substr($old, 0, 500)], ['v' => mb_substr($json, 0, 500)]);\n        $exec($set, ['cache_ver', (string)time()]);\n        if (!$pdo->commit()) throw new RuntimeException('ANIM_CAP_COMMIT_UNCONFIRMED');\n    } catch (Throwable $e) {\n        if ($pdo->inTransaction()) $pdo->rollBack();\n        throw $e;\n    }\n}"
+    }
+  ],
+  "reverse_exact": true,
+  "scope": "isolated candidate; AP094 anim/greet and AP095 cap_save only; legacy vsdOA unchanged; no production writes",
+  "limits": [
+    "strict helper depends on same PDO and InnoDB",
+    "cache lock file and invalidation under lock need host acceptance",
+    "ambiguous commit requires readback; no automatic retry",
+    "other AP095 save actions not yet atomic",
+    "overlap VsAnim.php with independent preview candidate; merge only after review"
+  ]
+}
