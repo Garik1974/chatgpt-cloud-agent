@@ -1,0 +1,62 @@
+{
+  "schema": "independent-r231-ordinary-scope/v1",
+  "source_job": "a094a095d8f74bc2b611281000000020",
+  "source_job_git_blob": "6b50e21082570b92f0a4bdbafbc9620484798a89",
+  "candidate_files": 8,
+  "php_fixture": {
+    "unchanged": true,
+    "cases": 11,
+    "bytes": 5019,
+    "sha256": "aa700521e6a3d647f5315e5b1f7ad6b67b391dc14c0bca95b95717e6d6b9b1ae"
+  },
+  "positive_cli_dispatch": {
+    "cases": 2,
+    "assertions": 16,
+    "endpoint_and_selected_functions_exact": true,
+    "original": {
+      "bytes": 6064,
+      "sha256": "24bec9ff8b9b88f7df1077d5840356da36a5ef1f9007913321ced88557127c6d"
+    },
+    "executed": {
+      "bytes": 6390,
+      "sha256": "bd08849170dd5f91be6afe94edc5b8267a3a02d1ef07828822737efcf33ee5c6"
+    },
+    "adaptation": "Only use pinned PHP binary and isolated PHP options, retain child process stdout/stderr. Case bodies, expected values and 16 checks unchanged. CLI only, synthetic authorization/CSRF/PDO."
+  },
+  "native_cases": {
+    "cases": 3,
+    "supplied_case_bodies_unchanged": true,
+    "original": {
+      "bytes": 20592,
+      "sha256": "927b7fbeb6db6f10d03d9f213e48819bfb038086a1c11e378c36cc58a4bded13"
+    },
+    "executed": {
+      "bytes": 21433,
+      "sha256": "11a6244da43fa45852afd3228d0051476b2293367297408901acacfc98b956d7"
+    },
+    "adaptation": "Only runReviewCase records full ordinary before/after snapshots and verifies all dormant fault hooks unused. No action, case closure, source function or assertion changed."
+  },
+  "allowed": [
+    "Unchanged supplied 11 PHP synthetic authorized fixture cases",
+    "Supplied positive endpoint CLI dispatch 2 cases / 16 checks with synthetic authorized context",
+    "Three supplied ordinary positive MySQL recovery cases; same synthetic fixture identity",
+    "Fresh owned private MySQL instance bound to 127.0.0.1, no existing database",
+    "Official pinned PHP/MySQL runtime downloads, no service installation"
+  ],
+  "excluded": [
+    "New negative auth/CSRF/session-rotation tests",
+    "Stopped protocol-additions code family",
+    "Physical transport loss",
+    "Concurrent workers",
+    "Production site or hosting requests",
+    "Real user accounts, sessions, credentials, existing MySQL servers",
+    "Production writes, lock permissions, maintenance, writer transition"
+  ],
+  "limits": [
+    "Not HTTP/CGI or browser end-to-end",
+    "Not full authentication acceptance",
+    "Not strict all-target network evidence",
+    "Not production MySQL/MariaDB acceptance"
+  ],
+  "historical_matrix": "150 requirements, 99 PASS / 51 BLOCKED preserved until sufficient fresh evidence"
+}
