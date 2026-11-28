@@ -1,0 +1,262 @@
+{
+  "schema": "independent-r21-all-target-network-gate/v1",
+  "browser_websocket_own_fresh_browser": true,
+  "runtime": {
+    "websocket_client": "1.9.2",
+    "browser_socket_loopback_only": true,
+    "metadata_http_used": false,
+    "own_profile_verified": true,
+    "marker_port_matches_selenium": true,
+    "control_channel_address_family": "IPv4",
+    "control_channel_host": "127.0.0.1",
+    "browser_protocol_version": "1.3"
+  },
+  "network_policy": {
+    "urlPatterns": [
+      {
+        "urlPattern": "http://127.0.0.1:58692/*",
+        "block": false
+      },
+      {
+        "urlPattern": "http://*:*/*",
+        "block": true
+      },
+      {
+        "urlPattern": "https://*:*/*",
+        "block": true
+      },
+      {
+        "urlPattern": "ws://*:*/*",
+        "block": true
+      },
+      {
+        "urlPattern": "wss://*:*/*",
+        "block": true
+      }
+    ],
+    "urls": [
+      "http://*",
+      "https://*",
+      "ws://*",
+      "wss://*"
+    ]
+  },
+  "auto_attach": {
+    "autoAttach": true,
+    "waitForDebuggerOnStart": true,
+    "flatten": true
+  },
+  "os_or_provider_settings_changed": false,
+  "candidate_sources_changed": false,
+  "scope_start": "after owned Chrome starts on blank page, before first fixture navigation",
+  "initial_gate_ready_ms": null,
+  "startup_stages": [
+    {
+      "stage": "import_websocket",
+      "ms": 0.005
+    },
+    {
+      "stage": "capability_loopback_guard_passed",
+      "ms": 0.038
+    },
+    {
+      "stage": "own_profile_and_port_verified",
+      "ms": 0.779
+    },
+    {
+      "stage": "connecting_owned_ipv4_socket",
+      "ms": 0.834
+    },
+    {
+      "stage": "owned_ipv4_socket_connected",
+      "ms": 23.029
+    },
+    {
+      "stage": "websocket_handshake_start",
+      "ms": 23.044
+    },
+    {
+      "stage": "websocket_handshake_complete",
+      "ms": 24.157
+    },
+    {
+      "stage": "browser_reader_started",
+      "ms": 24.432
+    },
+    {
+      "stage": "browser_rpc_roundtrip_passed",
+      "ms": 24.868
+    },
+    {
+      "stage": "target_discovery_acknowledged",
+      "ms": 25.685
+    },
+    {
+      "stage": "browser_auto_attach_acknowledged",
+      "ms": 26.921
+    }
+  ],
+  "sessions": [
+    {
+      "session": "0f56b002f672ff96",
+      "target": "9f1b9bfa0d4edba1",
+      "type": "browser_ui",
+      "initial_target": false,
+      "waiting_for_debugger_at_attach": false,
+      "attached_ms": 26.263,
+      "attached_case": null,
+      "parent_session": null,
+      "initial_url": {
+        "scheme": "chrome",
+        "host": "webui-toolbar.top-chrome",
+        "loopback_exact_origin": false,
+        "path": "[external-path-redacted]",
+        "fragment_present": false,
+        "fixture_token_in_query": false
+      },
+      "policy_ack_ms": null,
+      "resume_sent_ms": null,
+      "resume_ack_ms": null,
+      "detached_ms": 41.109
+    },
+    {
+      "session": "5bab1b49a94544ab",
+      "target": "83f4b44af0f4acfd",
+      "type": "page",
+      "initial_target": true,
+      "waiting_for_debugger_at_attach": false,
+      "attached_ms": 26.629,
+      "attached_case": null,
+      "parent_session": null,
+      "initial_url": {
+        "scheme": "chrome",
+        "host": "newtab",
+        "loopback_exact_origin": false,
+        "path": "[external-path-redacted]",
+        "fragment_present": false,
+        "fixture_token_in_query": false
+      },
+      "policy_ack_ms": null,
+      "resume_sent_ms": null,
+      "resume_ack_ms": null,
+      "detached_ms": 36.46
+    },
+    {
+      "session": "01e2e3bea55f2635",
+      "target": "c090163857fcede9",
+      "type": "iframe",
+      "initial_target": true,
+      "waiting_for_debugger_at_attach": false,
+      "attached_ms": 27.478,
+      "attached_case": null,
+      "parent_session": "5bab1b49a94544ab",
+      "initial_url": {
+        "scheme": "chrome-untrusted",
+        "host": "new-tab-page",
+        "loopback_exact_origin": false,
+        "path": "[external-path-redacted]",
+        "fragment_present": false,
+        "fixture_token_in_query": false
+      },
+      "policy_ack_ms": null,
+      "resume_sent_ms": null,
+      "resume_ack_ms": null,
+      "detached_ms": 35.205
+    }
+  ],
+  "discovered_targets": [
+    {
+      "target": "9f1b9bfa0d4edba1",
+      "type": "page",
+      "url": {
+        "scheme": "chrome",
+        "host": "webui-toolbar.top-chrome",
+        "loopback_exact_origin": false,
+        "path": "[external-path-redacted]",
+        "fragment_present": false,
+        "fixture_token_in_query": false
+      },
+      "seen_ms": 41.068,
+      "destroyed_ms": 41.131
+    },
+    {
+      "target": "83f4b44af0f4acfd",
+      "type": "page",
+      "url": {
+        "scheme": "chrome",
+        "host": "newtab",
+        "loopback_exact_origin": false,
+        "path": "[external-path-redacted]",
+        "fragment_present": false,
+        "fixture_token_in_query": false
+      },
+      "seen_ms": 36.376,
+      "destroyed_ms": 36.509
+    },
+    {
+      "target": "c090163857fcede9",
+      "type": "iframe",
+      "url": {
+        "scheme": "",
+        "host": null,
+        "loopback_exact_origin": false,
+        "path": "[external-path-redacted]",
+        "fragment_present": false,
+        "fixture_token_in_query": false
+      },
+      "seen_ms": 35.128,
+      "destroyed_ms": 35.242
+    }
+  ],
+  "requests": [],
+  "errors": [
+    {
+      "kind": "new_target_was_not_paused_before_policy",
+      "session": "0f56b002f672ff96",
+      "method": null,
+      "code": null,
+      "ms": 26.455
+    },
+    {
+      "kind": "command_error",
+      "session": "01e2e3bea55f2635",
+      "method": "Target.setAutoAttach",
+      "code": -32001,
+      "ms": 48.822
+    },
+    {
+      "kind": "target_policy_gate_failed_target_not_resumed",
+      "session": "01e2e3bea55f2635",
+      "method": null,
+      "code": "RuntimeError",
+      "ms": 48.842
+    },
+    {
+      "kind": "command_error",
+      "session": "5bab1b49a94544ab",
+      "method": "Network.enable",
+      "code": -32001,
+      "ms": 49.055
+    },
+    {
+      "kind": "target_policy_gate_failed_target_not_resumed",
+      "session": "5bab1b49a94544ab",
+      "method": null,
+      "code": "RuntimeError",
+      "ms": 49.079
+    }
+  ],
+  "network_targets_without_observed_gate": [
+    "9f1b9bfa0d4edba1"
+  ],
+  "application_events_missing_request": 0,
+  "new_targets_paused_before_policy": true,
+  "all_observed_network_sessions_gated_before_resume": false,
+  "application_phase_external_attempts": 0,
+  "external_responses": 0,
+  "external_inspector_blocked_before_response": 0,
+  "external_without_terminal_evidence": 0,
+  "fixture_token_in_query_observed": false,
+  "status": "FAIL",
+  "browser_websocket_closed": true
+}
