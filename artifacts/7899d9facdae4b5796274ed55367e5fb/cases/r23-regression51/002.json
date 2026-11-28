@@ -1,0 +1,36 @@
+{
+  "id": "r21_legacy_joins_outer_transaction_rollback",
+  "status": "PASS",
+  "protocol_adapter_events": [],
+  "service_row_final": null,
+  "legacy_snapshot_scope": "all original tables and settings except the new cap_save_op service row, recorded separately",
+  "checks": {
+    "caller_transaction_remains_open": true,
+    "writer_neither_commits_nor_rolls_back": true,
+    "uncommitted_audit_not_visible_to_new_connection": true,
+    "outer_outcome_exact": true,
+    "closed_after_caller_decision": true
+  },
+  "outer_decision": "rollback",
+  "readback": {
+    "anim_full_row": {
+      "id": 1,
+      "on_flag": 1,
+      "scenario": 1,
+      "updated_by": null,
+      "updated_at": null
+    },
+    "greet_full_row": {
+      "id": 1,
+      "data": "{\"on\":true,\"repeat\":true,\"first_s\":12,\"repeat_s\":7,\"every_days\":3,\"no_limit\":3,\"pause_days\":7,\"night\":true,\"games\":true,\"games_s\":7,\"games_every\":1,\"games_who\":\"user\",\"ingame\":true,\"ingame_s\":4,\"ingame_win\":true,\"ingame_limit\":true}",
+      "updated_by": null,
+      "updated_at": null
+    },
+    "settings": {
+      "cache_ver": "prior",
+      "cap": "{\"visit\":1,\"day\":2,\"gap_min\":30,\"delay_s\":3}"
+    },
+    "audit": [],
+    "local": []
+  }
+}

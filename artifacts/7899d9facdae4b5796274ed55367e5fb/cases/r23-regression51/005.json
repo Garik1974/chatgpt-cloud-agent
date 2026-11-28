@@ -1,0 +1,20 @@
+{
+  "id": "r21_legacy_joined_failure_missing_mutex",
+  "status": "PASS",
+  "protocol_adapter_events": [],
+  "service_row_final": null,
+  "legacy_snapshot_scope": "all original tables and settings except the new cap_save_op service row, recorded separately",
+  "checks": {
+    "failure_rethrown_to_outer_owner": true,
+    "outer_transaction_not_silently_committed_or_rolled_back": true,
+    "owner_rollback_restores_every_row": true,
+    "native_error_or_mutex_missing": true
+  },
+  "error": {
+    "class": "RuntimeException",
+    "code": 0,
+    "message": "OA_CHAIN_MUTEX_MISSING",
+    "driver_code": null
+  },
+  "fault_source": "disposable fixture omits mutex row"
+}

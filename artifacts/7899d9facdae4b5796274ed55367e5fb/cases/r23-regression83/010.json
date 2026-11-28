@@ -1,0 +1,66 @@
+{
+  "id": "cap_version_increases_with_same_second_repeat",
+  "status": "PASS",
+  "protocol_adapter_events": [
+    {
+      "phase": "prepare",
+      "schema": "reviewer_9348050ed12d4b4798bc_010",
+      "result": {
+        "id": "0f986040166139d9d7cb50783b3a8936",
+        "outcome": "PREPARED"
+      },
+      "service_before": null,
+      "service_after": "{\"v\":1,\"id\":\"0f986040166139d9d7cb50783b3a8936\",\"state\":\"PREPARED\",\"actor\":42,\"role\":\"owner\",\"session\":\"5592fab58014c22acccec8ed995c68d68ccf5d951048c7eadd2b4965a9a3931b\",\"base\":\"5a0fc29db35aba8fc9dac5f14fa8420ecd5385627afade6aaaf3b1e358344056\",\"intent\":\"5a0fc29db35aba8fc9dac5f14fa8420ecd5385627afade6aaaf3b1e358344056\",\"until\":1795880288}",
+      "prepare_commit_calls": 1,
+      "prepare_rollback_calls": 0,
+      "business_snapshot_unchanged": true,
+      "transaction_closed": true,
+      "session_hash_only": "5592fab58014c22acccec8ed995c68d68ccf5d951048c7eadd2b4965a9a3931b"
+    },
+    {
+      "phase": "save_observation",
+      "id": "0f986040166139d9d7cb50783b3a8936",
+      "service_after": "{\"v\":1,\"id\":\"0f986040166139d9d7cb50783b3a8936\",\"state\":\"COMMITTED\",\"actor\":42,\"role\":\"owner\",\"session\":\"5592fab58014c22acccec8ed995c68d68ccf5d951048c7eadd2b4965a9a3931b\",\"base\":\"5a0fc29db35aba8fc9dac5f14fa8420ecd5385627afade6aaaf3b1e358344056\",\"intent\":\"5a0fc29db35aba8fc9dac5f14fa8420ecd5385627afade6aaaf3b1e358344056\",\"until\":1795880288}",
+      "caller_error": null,
+      "observer_connection_id": 36
+    },
+    {
+      "phase": "prepare",
+      "schema": "reviewer_9348050ed12d4b4798bc_010",
+      "result": {
+        "id": "36004ec4c56aa925149367d242c88738",
+        "outcome": "PREPARED"
+      },
+      "service_before": "{\"v\":1,\"id\":\"0f986040166139d9d7cb50783b3a8936\",\"state\":\"COMMITTED\",\"actor\":42,\"role\":\"owner\",\"session\":\"5592fab58014c22acccec8ed995c68d68ccf5d951048c7eadd2b4965a9a3931b\",\"base\":\"5a0fc29db35aba8fc9dac5f14fa8420ecd5385627afade6aaaf3b1e358344056\",\"intent\":\"5a0fc29db35aba8fc9dac5f14fa8420ecd5385627afade6aaaf3b1e358344056\",\"until\":1795880288}",
+      "service_after": "{\"v\":1,\"id\":\"36004ec4c56aa925149367d242c88738\",\"state\":\"PREPARED\",\"actor\":42,\"role\":\"owner\",\"session\":\"5592fab58014c22acccec8ed995c68d68ccf5d951048c7eadd2b4965a9a3931b\",\"base\":\"5a0fc29db35aba8fc9dac5f14fa8420ecd5385627afade6aaaf3b1e358344056\",\"intent\":\"5a0fc29db35aba8fc9dac5f14fa8420ecd5385627afade6aaaf3b1e358344056\",\"until\":1795880289}",
+      "prepare_commit_calls": 1,
+      "prepare_rollback_calls": 0,
+      "business_snapshot_unchanged": true,
+      "transaction_closed": true,
+      "session_hash_only": "5592fab58014c22acccec8ed995c68d68ccf5d951048c7eadd2b4965a9a3931b"
+    },
+    {
+      "phase": "save_observation",
+      "id": "36004ec4c56aa925149367d242c88738",
+      "service_after": "{\"v\":1,\"id\":\"36004ec4c56aa925149367d242c88738\",\"state\":\"COMMITTED\",\"actor\":42,\"role\":\"owner\",\"session\":\"5592fab58014c22acccec8ed995c68d68ccf5d951048c7eadd2b4965a9a3931b\",\"base\":\"5a0fc29db35aba8fc9dac5f14fa8420ecd5385627afade6aaaf3b1e358344056\",\"intent\":\"5a0fc29db35aba8fc9dac5f14fa8420ecd5385627afade6aaaf3b1e358344056\",\"until\":1795880289}",
+      "caller_error": null,
+      "observer_connection_id": 38
+    }
+  ],
+  "service_row_final": "{\"v\":1,\"id\":\"36004ec4c56aa925149367d242c88738\",\"state\":\"COMMITTED\",\"actor\":42,\"role\":\"owner\",\"session\":\"5592fab58014c22acccec8ed995c68d68ccf5d951048c7eadd2b4965a9a3931b\",\"base\":\"5a0fc29db35aba8fc9dac5f14fa8420ecd5385627afade6aaaf3b1e358344056\",\"intent\":\"5a0fc29db35aba8fc9dac5f14fa8420ecd5385627afade6aaaf3b1e358344056\",\"until\":1795880289}",
+  "legacy_snapshot_scope": "all original tables and settings except the new cap_save_op service row, recorded separately",
+  "checks": {
+    "version_strictly_increases": true,
+    "two_audit_rows": true,
+    "two_local_rows": true,
+    "chain_ok": true,
+    "closed_transaction": true,
+    "separate_prepare_preserves_business_snapshot": true,
+    "separate_prepare_commits_once_and_closes": true
+  },
+  "verify": {
+    "checked": 2,
+    "bad": 0,
+    "ok": true
+  }
+}

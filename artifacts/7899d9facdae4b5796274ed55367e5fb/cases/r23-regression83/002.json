@@ -1,0 +1,86 @@
+{
+  "id": "real_success_anim",
+  "status": "PASS",
+  "protocol_adapter_events": [],
+  "service_row_final": null,
+  "legacy_snapshot_scope": "all original tables and settings except the new cap_save_op service row, recorded separately",
+  "checks": {
+    "requested_state_committed": true,
+    "exactly_one_owner_row": true,
+    "local_log_expected": true,
+    "transaction_closed": true,
+    "existing_hash_verifier_accepts_roundtrip": true
+  },
+  "return": {
+    "changed": true,
+    "cache_ok": true
+  },
+  "verify": {
+    "checked": 1,
+    "bad": 0,
+    "ok": true
+  },
+  "stored_json": {
+    "before": "{\"on\": true, \"scenario\": 1}",
+    "after": "{\"on\": false, \"scenario\": 2}"
+  },
+  "snapshot": {
+    "anim": {
+      "on_flag": 0,
+      "scenario": 2
+    },
+    "greet": {
+      "on": true,
+      "repeat": true,
+      "first_s": 12,
+      "repeat_s": 7,
+      "every_days": 3,
+      "no_limit": 3,
+      "pause_days": 7,
+      "night": true,
+      "games": true,
+      "games_s": 7,
+      "games_every": 1,
+      "games_who": "user",
+      "ingame": true,
+      "ingame_s": 4,
+      "ingame_win": true,
+      "ingame_limit": true
+    },
+    "anim_full_row": {
+      "id": 1,
+      "on_flag": 0,
+      "scenario": 2,
+      "updated_by": 42,
+      "updated_at": "2026-11-28 15:35:06"
+    },
+    "greet_full_row": {
+      "id": 1,
+      "data": "{\"on\":true,\"repeat\":true,\"first_s\":12,\"repeat_s\":7,\"every_days\":3,\"no_limit\":3,\"pause_days\":7,\"night\":true,\"games\":true,\"games_s\":7,\"games_every\":1,\"games_who\":\"user\",\"ingame\":true,\"ingame_s\":4,\"ingame_win\":true,\"ingame_limit\":true}",
+      "updated_by": null,
+      "updated_at": null
+    },
+    "settings": {
+      "cache_ver": "prior",
+      "cap": "{\"visit\":1,\"day\":2,\"gap_min\":30,\"delay_s\":3}"
+    },
+    "audit": [
+      {
+        "id": 1,
+        "admin_id": 42,
+        "role": "owner",
+        "at": "2026-11-28 15:35:06",
+        "ip_mask": "192.0.2.***",
+        "device": "Independent isolated test",
+        "section": "mascot_anim",
+        "action": "change",
+        "target": "Живая анимация помощников",
+        "before_json": "{\"on\": true, \"scenario\": 1}",
+        "after_json": "{\"on\": false, \"scenario\": 2}",
+        "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "hash": "75f12a6323152a85f6c30874ab18bf468eadbe09291e046fd36747b3dca7503d"
+      }
+    ],
+    "local": []
+  }
+}

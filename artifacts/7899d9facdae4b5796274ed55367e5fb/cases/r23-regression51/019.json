@@ -1,0 +1,53 @@
+{
+  "id": "r21_new_readback_failure_normalize_json_false",
+  "status": "PASS",
+  "protocol_adapter_events": [
+    {
+      "phase": "prepare",
+      "schema": "reviewer_e6a02fdf36a84d0f99fc_019",
+      "result": {
+        "id": "ba3e72891a47ce65f889ec4c6a4ea543",
+        "outcome": "PREPARED"
+      },
+      "service_before": null,
+      "service_after": "{\"v\":1,\"id\":\"ba3e72891a47ce65f889ec4c6a4ea543\",\"state\":\"PREPARED\",\"actor\":42,\"role\":\"owner\",\"session\":\"5592fab58014c22acccec8ed995c68d68ccf5d951048c7eadd2b4965a9a3931b\",\"base\":\"5a0fc29db35aba8fc9dac5f14fa8420ecd5385627afade6aaaf3b1e358344056\",\"intent\":\"9a48f0a078a8722dd2f04560d9cb1e6a3649ee627222da28ea77716ba81fbfd9\",\"until\":1795880327}",
+      "prepare_commit_calls": 1,
+      "prepare_rollback_calls": 0,
+      "business_snapshot_unchanged": true,
+      "transaction_closed": true,
+      "session_hash_only": "5592fab58014c22acccec8ed995c68d68ccf5d951048c7eadd2b4965a9a3931b"
+    },
+    {
+      "phase": "save_observation",
+      "id": "ba3e72891a47ce65f889ec4c6a4ea543",
+      "service_after": "{\"v\":1,\"id\":\"ba3e72891a47ce65f889ec4c6a4ea543\",\"state\":\"PREPARED\",\"actor\":42,\"role\":\"owner\",\"session\":\"5592fab58014c22acccec8ed995c68d68ccf5d951048c7eadd2b4965a9a3931b\",\"base\":\"5a0fc29db35aba8fc9dac5f14fa8420ecd5385627afade6aaaf3b1e358344056\",\"intent\":\"9a48f0a078a8722dd2f04560d9cb1e6a3649ee627222da28ea77716ba81fbfd9\",\"until\":1795880327}",
+      "caller_error": {
+        "class": "RuntimeException",
+        "code": 0
+      },
+      "observer_connection_id": 303
+    }
+  ],
+  "service_row_final": "{\"v\":1,\"id\":\"ba3e72891a47ce65f889ec4c6a4ea543\",\"state\":\"PREPARED\",\"actor\":42,\"role\":\"owner\",\"session\":\"5592fab58014c22acccec8ed995c68d68ccf5d951048c7eadd2b4965a9a3931b\",\"base\":\"5a0fc29db35aba8fc9dac5f14fa8420ecd5385627afade6aaaf3b1e358344056\",\"intent\":\"9a48f0a078a8722dd2f04560d9cb1e6a3649ee627222da28ea77716ba81fbfd9\",\"until\":1795880327}",
+  "legacy_snapshot_scope": "all original tables and settings except the new cap_save_op service row, recorded separately",
+  "checks": {
+    "requested_fault_point_reached": true,
+    "readback_failure_reported": true,
+    "all_rows_rolled_back": true,
+    "transaction_closed": true,
+    "no_commit_attempted": true,
+    "cache_lock_released": true,
+    "separate_prepare_preserves_business_snapshot": true,
+    "separate_prepare_commits_once_and_closes": true
+  },
+  "fault_stage": "normalize_json",
+  "fault_mode": "false",
+  "fault_hits": 1,
+  "error": {
+    "class": "RuntimeException",
+    "code": 0,
+    "message": "OA_JSON_NORMALIZE_FAILED",
+    "driver_code": null
+  },
+  "fault_source": "explicit false/exception PDO adapter fault against real tables"
+}

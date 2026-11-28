@@ -1,0 +1,140 @@
+{
+  "id": "r21_physical_commit_loss_cap_before_forward",
+  "status": "PASS",
+  "protocol_adapter_events": [
+    {
+      "phase": "prepare",
+      "schema": "reviewer_975e117749b443df8e16_005",
+      "result": {
+        "id": "cc88d0e28b92ca3aa3196c71700079be",
+        "outcome": "PREPARED"
+      },
+      "service_before": null,
+      "service_after": "{\"v\":1,\"id\":\"cc88d0e28b92ca3aa3196c71700079be\",\"state\":\"PREPARED\",\"actor\":42,\"role\":\"owner\",\"session\":\"5592fab58014c22acccec8ed995c68d68ccf5d951048c7eadd2b4965a9a3931b\",\"base\":\"5a0fc29db35aba8fc9dac5f14fa8420ecd5385627afade6aaaf3b1e358344056\",\"intent\":\"9a48f0a078a8722dd2f04560d9cb1e6a3649ee627222da28ea77716ba81fbfd9\",\"until\":1795880377}",
+      "prepare_commit_calls": 1,
+      "prepare_rollback_calls": 0,
+      "business_snapshot_unchanged": true,
+      "transaction_closed": true,
+      "session_hash_only": "5592fab58014c22acccec8ed995c68d68ccf5d951048c7eadd2b4965a9a3931b"
+    },
+    {
+      "phase": "save_observation",
+      "id": "cc88d0e28b92ca3aa3196c71700079be",
+      "service_after": "{\"v\":1,\"id\":\"cc88d0e28b92ca3aa3196c71700079be\",\"state\":\"PREPARED\",\"actor\":42,\"role\":\"owner\",\"session\":\"5592fab58014c22acccec8ed995c68d68ccf5d951048c7eadd2b4965a9a3931b\",\"base\":\"5a0fc29db35aba8fc9dac5f14fa8420ecd5385627afade6aaaf3b1e358344056\",\"intent\":\"9a48f0a078a8722dd2f04560d9cb1e6a3649ee627222da28ea77716ba81fbfd9\",\"until\":1795880377}",
+      "caller_error": {
+        "class": "PDOException",
+        "code": "HY000"
+      },
+      "observer_connection_id": 540
+    }
+  ],
+  "service_row_final": "{\"v\":1,\"id\":\"cc88d0e28b92ca3aa3196c71700079be\",\"state\":\"PREPARED\",\"actor\":42,\"role\":\"owner\",\"session\":\"5592fab58014c22acccec8ed995c68d68ccf5d951048c7eadd2b4965a9a3931b\",\"base\":\"5a0fc29db35aba8fc9dac5f14fa8420ecd5385627afade6aaaf3b1e358344056\",\"intent\":\"9a48f0a078a8722dd2f04560d9cb1e6a3649ee627222da28ea77716ba81fbfd9\",\"until\":1795880377}",
+  "legacy_snapshot_scope": "all original tables and settings except the new cap_save_op service row, recorded separately",
+  "checks": {
+    "real_commit_socket_loss_proven": true,
+    "caller_received_error": true,
+    "no_automatic_commit_retry": true,
+    "broken_connection_is_not_silently_reused": true,
+    "readback_uses_new_server_connection": true,
+    "full_readback_resolves_outcome": true,
+    "owner_hash_chain_valid": true,
+    "mascot_cache_after_reconnect_matches_database": true,
+    "mascot_file_lock_released": true,
+    "all_rows_unchanged_after_physical_disconnect": true,
+    "separate_prepare_preserves_business_snapshot": true,
+    "separate_prepare_commits_once_and_closes": true
+  },
+  "kind": "cap",
+  "loss_mode": "before_forward",
+  "expected_outcome": "not committed; COMMIT never forwarded; connection closed",
+  "proxy_protocol_proof": {
+    "schema": "private-mysql-commit-loss-proxy/v1",
+    "mode": "before_forward",
+    "target_host": "127.0.0.1",
+    "target_port": 60383,
+    "accepted_connections": 1,
+    "commit_packets_seen": 1,
+    "commit_packets_forwarded": 0,
+    "server_commit_ok_received": 0,
+    "commit_reply_forwarded": 0,
+    "physical_socket_close": true,
+    "payloads_logged": false,
+    "error": null
+  },
+  "proxy_process": {
+    "exit_code": 0,
+    "data": {
+      "finished": true,
+      "physical_socket_close": true,
+      "error": null
+    },
+    "stdout": "{\"finished\":true,\"physical_socket_close\":true,\"error\":null}\n",
+    "stderr": ""
+  },
+  "error": {
+    "class": "PDOException",
+    "code": "HY000",
+    "message": "SQLSTATE[HY000]: General error: 2006 MySQL server has gone away",
+    "driver_code": 2006
+  },
+  "broken_connection_probe_error": {
+    "class": "PDOException",
+    "code": "HY000",
+    "message": "SQLSTATE[HY000]: General error: 2006 MySQL server has gone away",
+    "driver_code": 2006
+  },
+  "connection_ids": {
+    "original": 538,
+    "readback": 541
+  },
+  "requested": {
+    "visit": 2,
+    "day": 4,
+    "gap_min": 25,
+    "delay_s": 4
+  },
+  "readback_before": {
+    "anim_full_row": {
+      "id": 1,
+      "on_flag": 1,
+      "scenario": 1,
+      "updated_by": null,
+      "updated_at": null
+    },
+    "greet_full_row": {
+      "id": 1,
+      "data": "{\"on\":true,\"repeat\":true,\"first_s\":12,\"repeat_s\":7,\"every_days\":3,\"no_limit\":3,\"pause_days\":7,\"night\":true,\"games\":true,\"games_s\":7,\"games_every\":1,\"games_who\":\"user\",\"ingame\":true,\"ingame_s\":4,\"ingame_win\":true,\"ingame_limit\":true}",
+      "updated_by": null,
+      "updated_at": null
+    },
+    "settings": {
+      "cache_ver": "prior",
+      "cap": "{\"visit\":1,\"day\":2,\"gap_min\":30,\"delay_s\":3}"
+    },
+    "audit": [],
+    "local": []
+  },
+  "readback_after": {
+    "anim_full_row": {
+      "id": 1,
+      "on_flag": 1,
+      "scenario": 1,
+      "updated_by": null,
+      "updated_at": null
+    },
+    "greet_full_row": {
+      "id": 1,
+      "data": "{\"on\":true,\"repeat\":true,\"first_s\":12,\"repeat_s\":7,\"every_days\":3,\"no_limit\":3,\"pause_days\":7,\"night\":true,\"games\":true,\"games_s\":7,\"games_every\":1,\"games_who\":\"user\",\"ingame\":true,\"ingame_s\":4,\"ingame_win\":true,\"ingame_limit\":true}",
+      "updated_by": null,
+      "updated_at": null
+    },
+    "settings": {
+      "cache_ver": "prior",
+      "cap": "{\"visit\":1,\"day\":2,\"gap_min\":30,\"delay_s\":3}"
+    },
+    "audit": [],
+    "local": []
+  },
+  "cache_readback": null,
+  "boundary": "Application is invoked once. Reconciliation is performed by reviewer on a fresh PDO connection; this alone does not prove UI automatic reconnection or recovery."
+}

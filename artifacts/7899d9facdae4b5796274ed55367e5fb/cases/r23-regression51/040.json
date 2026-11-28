@@ -1,0 +1,61 @@
+{
+  "id": "r21_cap_version_eighteen_digit_boundary",
+  "status": "PASS",
+  "protocol_adapter_events": [
+    {
+      "phase": "prepare",
+      "schema": "reviewer_e6a02fdf36a84d0f99fc_040",
+      "result": {
+        "id": "f11bae49cae5ed01bdb8a0f51d53d283",
+        "outcome": "PREPARED"
+      },
+      "service_before": null,
+      "service_after": "{\"v\":1,\"id\":\"f11bae49cae5ed01bdb8a0f51d53d283\",\"state\":\"PREPARED\",\"actor\":42,\"role\":\"owner\",\"session\":\"5592fab58014c22acccec8ed995c68d68ccf5d951048c7eadd2b4965a9a3931b\",\"base\":\"5a0fc29db35aba8fc9dac5f14fa8420ecd5385627afade6aaaf3b1e358344056\",\"intent\":\"9a48f0a078a8722dd2f04560d9cb1e6a3649ee627222da28ea77716ba81fbfd9\",\"until\":1795880334}",
+      "prepare_commit_calls": 1,
+      "prepare_rollback_calls": 0,
+      "business_snapshot_unchanged": true,
+      "transaction_closed": true,
+      "session_hash_only": "5592fab58014c22acccec8ed995c68d68ccf5d951048c7eadd2b4965a9a3931b"
+    },
+    {
+      "phase": "save_observation",
+      "id": "f11bae49cae5ed01bdb8a0f51d53d283",
+      "service_after": "{\"v\":1,\"id\":\"f11bae49cae5ed01bdb8a0f51d53d283\",\"state\":\"COMMITTED\",\"actor\":42,\"role\":\"owner\",\"session\":\"5592fab58014c22acccec8ed995c68d68ccf5d951048c7eadd2b4965a9a3931b\",\"base\":\"5a0fc29db35aba8fc9dac5f14fa8420ecd5385627afade6aaaf3b1e358344056\",\"intent\":\"9a48f0a078a8722dd2f04560d9cb1e6a3649ee627222da28ea77716ba81fbfd9\",\"until\":1795880334}",
+      "caller_error": null,
+      "observer_connection_id": 371
+    },
+    {
+      "phase": "prepare",
+      "schema": "reviewer_e6a02fdf36a84d0f99fc_040",
+      "result": {
+        "id": "17ab29ff941060cc59c0bf046da709e7",
+        "outcome": "PREPARED"
+      },
+      "service_before": "{\"v\":1,\"id\":\"f11bae49cae5ed01bdb8a0f51d53d283\",\"state\":\"COMMITTED\",\"actor\":42,\"role\":\"owner\",\"session\":\"5592fab58014c22acccec8ed995c68d68ccf5d951048c7eadd2b4965a9a3931b\",\"base\":\"5a0fc29db35aba8fc9dac5f14fa8420ecd5385627afade6aaaf3b1e358344056\",\"intent\":\"9a48f0a078a8722dd2f04560d9cb1e6a3649ee627222da28ea77716ba81fbfd9\",\"until\":1795880334}",
+      "service_after": "{\"v\":1,\"id\":\"17ab29ff941060cc59c0bf046da709e7\",\"state\":\"PREPARED\",\"actor\":42,\"role\":\"owner\",\"session\":\"5592fab58014c22acccec8ed995c68d68ccf5d951048c7eadd2b4965a9a3931b\",\"base\":\"9a48f0a078a8722dd2f04560d9cb1e6a3649ee627222da28ea77716ba81fbfd9\",\"intent\":\"9a48f0a078a8722dd2f04560d9cb1e6a3649ee627222da28ea77716ba81fbfd9\",\"until\":1795880334}",
+      "prepare_commit_calls": 1,
+      "prepare_rollback_calls": 0,
+      "business_snapshot_unchanged": true,
+      "transaction_closed": true,
+      "session_hash_only": "5592fab58014c22acccec8ed995c68d68ccf5d951048c7eadd2b4965a9a3931b"
+    },
+    {
+      "phase": "save_observation",
+      "id": "17ab29ff941060cc59c0bf046da709e7",
+      "service_after": "{\"v\":1,\"id\":\"17ab29ff941060cc59c0bf046da709e7\",\"state\":\"COMMITTED\",\"actor\":42,\"role\":\"owner\",\"session\":\"5592fab58014c22acccec8ed995c68d68ccf5d951048c7eadd2b4965a9a3931b\",\"base\":\"9a48f0a078a8722dd2f04560d9cb1e6a3649ee627222da28ea77716ba81fbfd9\",\"intent\":\"9a48f0a078a8722dd2f04560d9cb1e6a3649ee627222da28ea77716ba81fbfd9\",\"until\":1795880334}",
+      "caller_error": null,
+      "observer_connection_id": 373
+    }
+  ],
+  "service_row_final": "{\"v\":1,\"id\":\"17ab29ff941060cc59c0bf046da709e7\",\"state\":\"COMMITTED\",\"actor\":42,\"role\":\"owner\",\"session\":\"5592fab58014c22acccec8ed995c68d68ccf5d951048c7eadd2b4965a9a3931b\",\"base\":\"9a48f0a078a8722dd2f04560d9cb1e6a3649ee627222da28ea77716ba81fbfd9\",\"intent\":\"9a48f0a078a8722dd2f04560d9cb1e6a3649ee627222da28ea77716ba81fbfd9\",\"until\":1795880334}",
+  "legacy_snapshot_scope": "all original tables and settings except the new cap_save_op service row, recorded separately",
+  "checks": {
+    "version_does_not_regress_across_accepted_boundary": true,
+    "chain_valid": true,
+    "separate_prepare_preserves_business_snapshot": true,
+    "separate_prepare_commits_once_and_closes": true
+  },
+  "after_first": "1000000000000000000",
+  "after_second": "1000000000000000001",
+  "boundary": "Extreme but accepted numeric fixture; not claimed reachable during ordinary elapsed wall-clock time."
+}

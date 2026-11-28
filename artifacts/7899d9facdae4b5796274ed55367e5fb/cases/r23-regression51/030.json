@@ -1,0 +1,25 @@
+{
+  "id": "r21_new_readback_failure_readback_greet_sql_error",
+  "status": "PASS",
+  "protocol_adapter_events": [],
+  "service_row_final": null,
+  "legacy_snapshot_scope": "all original tables and settings except the new cap_save_op service row, recorded separately",
+  "checks": {
+    "requested_fault_point_reached": true,
+    "readback_failure_reported": true,
+    "all_rows_rolled_back": true,
+    "transaction_closed": true,
+    "no_commit_attempted": true,
+    "cache_lock_released": true
+  },
+  "fault_stage": "readback_greet",
+  "fault_mode": "sql_error",
+  "fault_hits": 1,
+  "error": {
+    "class": "PDOException",
+    "code": "42S22",
+    "message": "SQLSTATE[42S22]: Column not found: 1054 Unknown column 'reviewer_nonexistent_column' in 'field list'",
+    "driver_code": 1054
+  },
+  "fault_source": "actual MySQL invalid-column error injected at new validation stage"
+}

@@ -1,0 +1,41 @@
+{
+  "id": "r21_cap_then_legacy_bust_preserves_monotonic_version",
+  "status": "PASS",
+  "protocol_adapter_events": [
+    {
+      "phase": "prepare",
+      "schema": "reviewer_e6a02fdf36a84d0f99fc_039",
+      "result": {
+        "id": "514fad89efe449bccb5f32d0a8895a2c",
+        "outcome": "PREPARED"
+      },
+      "service_before": null,
+      "service_after": "{\"v\":1,\"id\":\"514fad89efe449bccb5f32d0a8895a2c\",\"state\":\"PREPARED\",\"actor\":42,\"role\":\"owner\",\"session\":\"5592fab58014c22acccec8ed995c68d68ccf5d951048c7eadd2b4965a9a3931b\",\"base\":\"5a0fc29db35aba8fc9dac5f14fa8420ecd5385627afade6aaaf3b1e358344056\",\"intent\":\"9a48f0a078a8722dd2f04560d9cb1e6a3649ee627222da28ea77716ba81fbfd9\",\"until\":1795880334}",
+      "prepare_commit_calls": 1,
+      "prepare_rollback_calls": 0,
+      "business_snapshot_unchanged": true,
+      "transaction_closed": true,
+      "session_hash_only": "5592fab58014c22acccec8ed995c68d68ccf5d951048c7eadd2b4965a9a3931b"
+    },
+    {
+      "phase": "save_observation",
+      "id": "514fad89efe449bccb5f32d0a8895a2c",
+      "service_after": "{\"v\":1,\"id\":\"514fad89efe449bccb5f32d0a8895a2c\",\"state\":\"COMMITTED\",\"actor\":42,\"role\":\"owner\",\"session\":\"5592fab58014c22acccec8ed995c68d68ccf5d951048c7eadd2b4965a9a3931b\",\"base\":\"5a0fc29db35aba8fc9dac5f14fa8420ecd5385627afade6aaaf3b1e358344056\",\"intent\":\"9a48f0a078a8722dd2f04560d9cb1e6a3649ee627222da28ea77716ba81fbfd9\",\"until\":1795880334}",
+      "caller_error": null,
+      "observer_connection_id": 367
+    }
+  ],
+  "service_row_final": "{\"v\":1,\"id\":\"514fad89efe449bccb5f32d0a8895a2c\",\"state\":\"COMMITTED\",\"actor\":42,\"role\":\"owner\",\"session\":\"5592fab58014c22acccec8ed995c68d68ccf5d951048c7eadd2b4965a9a3931b\",\"base\":\"5a0fc29db35aba8fc9dac5f14fa8420ecd5385627afade6aaaf3b1e358344056\",\"intent\":\"9a48f0a078a8722dd2f04560d9cb1e6a3649ee627222da28ea77716ba81fbfd9\",\"until\":1795880334}",
+  "legacy_snapshot_scope": "all original tables and settings except the new cap_save_op service row, recorded separately",
+  "checks": {
+    "cap_strictly_increases_prior": true,
+    "legacy_bust_does_not_decrease_or_reuse_version": true,
+    "committed_cap_not_lost": true,
+    "separate_prepare_preserves_business_snapshot": true,
+    "separate_prepare_commits_once_and_closes": true
+  },
+  "prior_fixture_version": "1795880214",
+  "after_cap": "1795880215",
+  "after_exact_legacy_bust": "1795880216",
+  "boundary": "Future numeric prior is a valid setting state reachable after repeated cap saves in one second; chosen fixture makes backward transition deterministic without altering clock or candidate code."
+}

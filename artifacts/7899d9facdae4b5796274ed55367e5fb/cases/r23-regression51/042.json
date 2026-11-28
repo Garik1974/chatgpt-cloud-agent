@@ -1,0 +1,95 @@
+{
+  "id": "r22_concurrent_cap_bust_REPEATABLE_READ",
+  "status": "PASS",
+  "protocol_adapter_events": [],
+  "service_row_final": "{\"v\":1,\"id\":\"8ca75f0703caea239299ad5a646a4ef7\",\"state\":\"COMMITTED\",\"actor\":42,\"role\":\"owner\",\"session\":\"5592fab58014c22acccec8ed995c68d68ccf5d951048c7eadd2b4965a9a3931b\",\"base\":\"5a0fc29db35aba8fc9dac5f14fa8420ecd5385627afade6aaaf3b1e358344056\",\"intent\":\"9a48f0a078a8722dd2f04560d9cb1e6a3649ee627222da28ea77716ba81fbfd9\",\"until\":1795880336}",
+  "legacy_snapshot_scope": "all original tables and settings except the new cap_save_op service row, recorded separately",
+  "checks": {
+    "both_workers_committed": true,
+    "two_unique_advances": true,
+    "cap_saved": true,
+    "single_valid_audit": true,
+    "closed_transactions": true
+  },
+  "prior": "1795883756",
+  "version": "1795883758",
+  "workers": [
+    {
+      "exit_code": 0,
+      "data": {
+        "name": "A",
+        "mode": "cache_cap",
+        "error": null,
+        "result": null,
+        "tx_open": false,
+        "commit_calls": 1,
+        "rollback_calls": 0,
+        "observed_sql_errors": [],
+        "trace": [
+          {
+            "stage": "",
+            "sql": "SELECT DATABASE()",
+            "phase": "before",
+            "transaction": false
+          },
+          {
+            "stage": "",
+            "phase": "after",
+            "transaction": false
+          },
+          {
+            "stage": "",
+            "sql": "SELECT DATABASE()",
+            "phase": "before",
+            "transaction": false
+          },
+          {
+            "stage": "",
+            "phase": "after",
+            "transaction": false
+          },
+          {
+            "stage": "audit_mutex",
+            "sql": "SELECT k FROM vs_dash_settings WHERE k = 'oa_on' FOR UPDATE",
+            "phase": "before",
+            "transaction": true
+          },
+          {
+            "stage": "audit_mutex",
+            "phase": "after",
+            "transaction": true
+          },
+          {
+            "stage": "read_owner",
+            "sql": "SELECT hash FROM vs_dash_owner_audit ORDER BY id DESC LIMIT 1 FOR UPDATE",
+            "phase": "before",
+            "transaction": true
+          },
+          {
+            "stage": "read_owner",
+            "phase": "after",
+            "transaction": true
+          }
+        ]
+      },
+      "stdout": "{\"name\":\"A\",\"mode\":\"cache_cap\",\"error\":null,\"result\":null,\"tx_open\":false,\"commit_calls\":1,\"rollback_calls\":0,\"observed_sql_errors\":[],\"trace\":[{\"stage\":\"\",\"sql\":\"SELECT DATABASE()\",\"phase\":\"before\",\"transaction\":false},{\"stage\":\"\",\"phase\":\"after\",\"transaction\":false},{\"stage\":\"\",\"sql\":\"SELECT DATABASE()\",\"phase\":\"before\",\"transaction\":false},{\"stage\":\"\",\"phase\":\"after\",\"transaction\":false},{\"stage\":\"audit_mutex\",\"sql\":\"SELECT k FROM vs_dash_settings WHERE k = 'oa_on' FOR UPDATE\",\"phase\":\"before\",\"transaction\":true},{\"stage\":\"audit_mutex\",\"phase\":\"after\",\"transaction\":true},{\"stage\":\"read_owner\",\"sql\":\"SELECT hash FROM vs_dash_owner_audit ORDER BY id DESC LIMIT 1 FOR UPDATE\",\"phase\":\"before\",\"transaction\":true},{\"stage\":\"read_owner\",\"phase\":\"after\",\"transaction\":true}]}\n",
+      "stderr": ""
+    },
+    {
+      "exit_code": 0,
+      "data": {
+        "name": "B",
+        "mode": "cache_bust",
+        "error": null,
+        "result": null,
+        "tx_open": false,
+        "commit_calls": 1,
+        "rollback_calls": 0,
+        "observed_sql_errors": [],
+        "trace": []
+      },
+      "stdout": "{\"name\":\"B\",\"mode\":\"cache_bust\",\"error\":null,\"result\":null,\"tx_open\":false,\"commit_calls\":1,\"rollback_calls\":0,\"observed_sql_errors\":[],\"trace\":[]}\n",
+      "stderr": ""
+    }
+  ]
+}

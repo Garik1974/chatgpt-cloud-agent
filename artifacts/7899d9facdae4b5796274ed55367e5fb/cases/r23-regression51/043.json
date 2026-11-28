@@ -1,0 +1,77 @@
+{
+  "id": "r22_concurrent_cap_bust_READ_COMMITTED",
+  "status": "FAIL",
+  "protocol_adapter_events": [],
+  "service_row_final": "{\"v\":1,\"id\":\"8fa908701c39463063c095a38e381346\",\"state\":\"PREPARED\",\"actor\":42,\"role\":\"owner\",\"session\":\"5592fab58014c22acccec8ed995c68d68ccf5d951048c7eadd2b4965a9a3931b\",\"base\":\"5a0fc29db35aba8fc9dac5f14fa8420ecd5385627afade6aaaf3b1e358344056\",\"intent\":\"9a48f0a078a8722dd2f04560d9cb1e6a3649ee627222da28ea77716ba81fbfd9\",\"until\":1795880337}",
+  "legacy_snapshot_scope": "all original tables and settings except the new cap_save_op service row, recorded separately",
+  "checks": {
+    "both_workers_committed": false,
+    "two_unique_advances": false,
+    "cap_saved": false,
+    "single_valid_audit": false,
+    "closed_transactions": true
+  },
+  "prior": "1795883757",
+  "version": "1795883758",
+  "workers": [
+    {
+      "exit_code": 0,
+      "data": {
+        "name": "A",
+        "mode": "cache_cap",
+        "error": {
+          "class": "RuntimeException",
+          "code": 0,
+          "message": "REGRESSION_PREPARE_CONTRACT_FAILED"
+        },
+        "result": null,
+        "tx_open": false,
+        "commit_calls": 0,
+        "rollback_calls": 0,
+        "observed_sql_errors": [],
+        "trace": [
+          {
+            "stage": "",
+            "sql": "SELECT DATABASE()",
+            "phase": "before",
+            "transaction": false
+          },
+          {
+            "stage": "",
+            "phase": "after",
+            "transaction": false
+          },
+          {
+            "stage": "",
+            "sql": "SELECT DATABASE()",
+            "phase": "before",
+            "transaction": false
+          },
+          {
+            "stage": "",
+            "phase": "after",
+            "transaction": false
+          }
+        ]
+      },
+      "stdout": "{\"name\":\"A\",\"mode\":\"cache_cap\",\"error\":{\"class\":\"RuntimeException\",\"code\":0,\"message\":\"REGRESSION_PREPARE_CONTRACT_FAILED\"},\"result\":null,\"tx_open\":false,\"commit_calls\":0,\"rollback_calls\":0,\"observed_sql_errors\":[],\"trace\":[{\"stage\":\"\",\"sql\":\"SELECT DATABASE()\",\"phase\":\"before\",\"transaction\":false},{\"stage\":\"\",\"phase\":\"after\",\"transaction\":false},{\"stage\":\"\",\"sql\":\"SELECT DATABASE()\",\"phase\":\"before\",\"transaction\":false},{\"stage\":\"\",\"phase\":\"after\",\"transaction\":false}]}\n",
+      "stderr": ""
+    },
+    {
+      "exit_code": 0,
+      "data": {
+        "name": "B",
+        "mode": "cache_bust",
+        "error": null,
+        "result": null,
+        "tx_open": false,
+        "commit_calls": 1,
+        "rollback_calls": 0,
+        "observed_sql_errors": [],
+        "trace": []
+      },
+      "stdout": "{\"name\":\"B\",\"mode\":\"cache_bust\",\"error\":null,\"result\":null,\"tx_open\":false,\"commit_calls\":1,\"rollback_calls\":0,\"observed_sql_errors\":[],\"trace\":[]}\n",
+      "stderr": ""
+    }
+  ]
+}

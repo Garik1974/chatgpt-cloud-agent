@@ -1,0 +1,104 @@
+{
+  "id": "concurrent_READ_COMMITTED_seeded_strict_legacy",
+  "status": "PASS",
+  "protocol_adapter_events": [],
+  "service_row_final": null,
+  "legacy_snapshot_scope": "all original tables and settings except the new cap_save_op service row, recorded separately",
+  "checks": {
+    "worker_protocol_valid": true,
+    "at_least_one_worker_committed": true,
+    "exact_row_count_matches_commits": true,
+    "worker_targets_match_commit_outcomes": true,
+    "only_expected_deadlock_or_wait_errors": true,
+    "stored_chain_links_sequential": true,
+    "hash_verifier_accepts_null_payload_chain": true,
+    "workers_close_transactions": true
+  },
+  "isolation": "READ COMMITTED",
+  "seeded": true,
+  "forced_schedule": "concurrent start",
+  "workers": [
+    {
+      "exit_code": 0,
+      "data": {
+        "name": "A",
+        "mode": "strict",
+        "error": null,
+        "result": null,
+        "tx_open": false,
+        "commit_calls": 1,
+        "rollback_calls": 0,
+        "observed_sql_errors": []
+      },
+      "stdout": "{\"name\":\"A\",\"mode\":\"strict\",\"error\":null,\"result\":null,\"tx_open\":false,\"commit_calls\":1,\"rollback_calls\":0,\"observed_sql_errors\":[]}\n",
+      "stderr": ""
+    },
+    {
+      "exit_code": 0,
+      "data": {
+        "name": "B",
+        "mode": "legacy",
+        "error": null,
+        "result": null,
+        "tx_open": false,
+        "commit_calls": 1,
+        "rollback_calls": 0,
+        "observed_sql_errors": []
+      },
+      "stdout": "{\"name\":\"B\",\"mode\":\"legacy\",\"error\":null,\"result\":null,\"tx_open\":false,\"commit_calls\":1,\"rollback_calls\":0,\"observed_sql_errors\":[]}\n",
+      "stderr": ""
+    }
+  ],
+  "verify": {
+    "checked": 3,
+    "bad": 0,
+    "ok": true
+  },
+  "audit": [
+    {
+      "id": 1,
+      "admin_id": 42,
+      "role": "owner",
+      "at": "2026-11-28 15:35:35",
+      "ip_mask": "192.0.2.***",
+      "device": "Independent isolated test",
+      "section": "review",
+      "action": "change",
+      "target": "seed",
+      "before_json": null,
+      "after_json": null,
+      "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "hash": "733581d6abb99325a77284fe5bb3ade99b9c12b605ab2b14c52c5792aa001d7f"
+    },
+    {
+      "id": 2,
+      "admin_id": 42,
+      "role": "owner",
+      "at": "2026-11-28 15:35:35",
+      "ip_mask": "192.0.2.***",
+      "device": "Independent isolated test",
+      "section": "review",
+      "action": "change",
+      "target": "concurrency_A",
+      "before_json": null,
+      "after_json": null,
+      "prev_hash": "733581d6abb99325a77284fe5bb3ade99b9c12b605ab2b14c52c5792aa001d7f",
+      "hash": "1dc122b85cf48665def2ba1f4ef3dbf0c52f3b7abd0bc7e465834a6026aedacd"
+    },
+    {
+      "id": 3,
+      "admin_id": 42,
+      "role": "owner",
+      "at": "2026-11-28 15:35:35",
+      "ip_mask": "192.0.2.***",
+      "device": "Independent isolated test",
+      "section": "review",
+      "action": "change",
+      "target": "concurrency_B",
+      "before_json": null,
+      "after_json": null,
+      "prev_hash": "1dc122b85cf48665def2ba1f4ef3dbf0c52f3b7abd0bc7e465834a6026aedacd",
+      "hash": "1e76c09b59b85e6a152a4cf42a1d1e2bc34c6dcf4b79bd965e0673e68bb45358"
+    }
+  ]
+}

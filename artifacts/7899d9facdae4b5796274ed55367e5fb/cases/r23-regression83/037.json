@@ -1,0 +1,93 @@
+{
+  "id": "commit_anim_throw_after",
+  "status": "PASS",
+  "protocol_adapter_events": [],
+  "service_row_final": null,
+  "legacy_snapshot_scope": "all original tables and settings except the new cap_save_op service row, recorded separately",
+  "checks": {
+    "caller_received_unconfirmed_error": true,
+    "no_automatic_commit_retry": true,
+    "transaction_closed": true,
+    "readback_resolves_outcome": true,
+    "requested_setting_readback": true,
+    "updated_row_time_in_call_window": true,
+    "complete_anim_row_expected": true,
+    "complete_greet_row_expected": true,
+    "complete_settings_map_expected": true,
+    "owner_row_identity_and_payload": true,
+    "complete_local_rows_expected": true
+  },
+  "fault_source": "explicit driver exception before/after actual MySQL commit",
+  "expected_outcome": "committed",
+  "outcome": "committed confirmed by full readback",
+  "requested": {
+    "on": false,
+    "scenario": 2
+  },
+  "readback_before": {
+    "anim_full_row": {
+      "id": 1,
+      "on_flag": 1,
+      "scenario": 1,
+      "updated_by": null,
+      "updated_at": null
+    },
+    "greet_full_row": {
+      "id": 1,
+      "data": "{\"on\":true,\"repeat\":true,\"first_s\":12,\"repeat_s\":7,\"every_days\":3,\"no_limit\":3,\"pause_days\":7,\"night\":true,\"games\":true,\"games_s\":7,\"games_every\":1,\"games_who\":\"user\",\"ingame\":true,\"ingame_s\":4,\"ingame_win\":true,\"ingame_limit\":true}",
+      "updated_by": null,
+      "updated_at": null
+    },
+    "settings": {
+      "cache_ver": "prior",
+      "cap": "{\"visit\":1,\"day\":2,\"gap_min\":30,\"delay_s\":3}"
+    },
+    "audit": [],
+    "local": []
+  },
+  "readback_after": {
+    "anim_full_row": {
+      "id": 1,
+      "on_flag": 0,
+      "scenario": 2,
+      "updated_by": 42,
+      "updated_at": "2026-11-28 15:35:16"
+    },
+    "greet_full_row": {
+      "id": 1,
+      "data": "{\"on\":true,\"repeat\":true,\"first_s\":12,\"repeat_s\":7,\"every_days\":3,\"no_limit\":3,\"pause_days\":7,\"night\":true,\"games\":true,\"games_s\":7,\"games_every\":1,\"games_who\":\"user\",\"ingame\":true,\"ingame_s\":4,\"ingame_win\":true,\"ingame_limit\":true}",
+      "updated_by": null,
+      "updated_at": null
+    },
+    "settings": {
+      "cache_ver": "prior",
+      "cap": "{\"visit\":1,\"day\":2,\"gap_min\":30,\"delay_s\":3}"
+    },
+    "audit": [
+      {
+        "id": 1,
+        "admin_id": 42,
+        "role": "owner",
+        "at": "2026-11-28 15:35:16",
+        "section": "mascot_anim",
+        "action": "change",
+        "target": "Живая анимация помощников",
+        "before_json": "{\"on\": true, \"scenario\": 1}",
+        "after_json": "{\"on\": false, \"scenario\": 2}",
+        "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "hash": "695b3e0bd4f9226cff9b7c300a336e10fedaa2fe5b03cdd36d68dea445faa293"
+      }
+    ],
+    "local": []
+  },
+  "readback_window": {
+    "database_utc_before": "2026-11-28 15:35:16",
+    "database_utc_after": "2026-11-28 15:35:16",
+    "php_epoch_before": 1795880116,
+    "php_epoch_after": 1795880116
+  },
+  "error": {
+    "class": "RuntimeException",
+    "message": "INJECTED_AMBIGUOUS_AFTER_COMMIT"
+  }
+}

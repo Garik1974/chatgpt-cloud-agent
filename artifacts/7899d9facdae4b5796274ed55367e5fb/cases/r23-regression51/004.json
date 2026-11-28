@@ -1,0 +1,20 @@
+{
+  "id": "r21_legacy_joined_failure_owner_sql_error",
+  "status": "PASS",
+  "protocol_adapter_events": [],
+  "service_row_final": null,
+  "legacy_snapshot_scope": "all original tables and settings except the new cap_save_op service row, recorded separately",
+  "checks": {
+    "failure_rethrown_to_outer_owner": true,
+    "outer_transaction_not_silently_committed_or_rolled_back": true,
+    "owner_rollback_restores_every_row": true,
+    "native_error_or_mutex_missing": true
+  },
+  "error": {
+    "class": "PDOException",
+    "code": "42S22",
+    "message": "SQLSTATE[42S22]: Column not found: 1054 Unknown column 'reviewer_nonexistent_column' in 'field list'",
+    "driver_code": 1054
+  },
+  "fault_source": "actual MySQL invalid-column statement from explicit injection hook"
+}

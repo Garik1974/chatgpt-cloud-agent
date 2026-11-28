@@ -1,0 +1,122 @@
+{
+  "id": "real_success_cap",
+  "status": "PASS",
+  "protocol_adapter_events": [
+    {
+      "phase": "prepare",
+      "schema": "reviewer_9348050ed12d4b4798bc_004",
+      "result": {
+        "id": "d953339a429f61f5431e60ee4aca8577",
+        "outcome": "PREPARED"
+      },
+      "service_before": null,
+      "service_after": "{\"v\":1,\"id\":\"d953339a429f61f5431e60ee4aca8577\",\"state\":\"PREPARED\",\"actor\":42,\"role\":\"owner\",\"session\":\"5592fab58014c22acccec8ed995c68d68ccf5d951048c7eadd2b4965a9a3931b\",\"base\":\"5a0fc29db35aba8fc9dac5f14fa8420ecd5385627afade6aaaf3b1e358344056\",\"intent\":\"9a48f0a078a8722dd2f04560d9cb1e6a3649ee627222da28ea77716ba81fbfd9\",\"until\":1795880287}",
+      "prepare_commit_calls": 1,
+      "prepare_rollback_calls": 0,
+      "business_snapshot_unchanged": true,
+      "transaction_closed": true,
+      "session_hash_only": "5592fab58014c22acccec8ed995c68d68ccf5d951048c7eadd2b4965a9a3931b"
+    },
+    {
+      "phase": "save_observation",
+      "id": "d953339a429f61f5431e60ee4aca8577",
+      "service_after": "{\"v\":1,\"id\":\"d953339a429f61f5431e60ee4aca8577\",\"state\":\"COMMITTED\",\"actor\":42,\"role\":\"owner\",\"session\":\"5592fab58014c22acccec8ed995c68d68ccf5d951048c7eadd2b4965a9a3931b\",\"base\":\"5a0fc29db35aba8fc9dac5f14fa8420ecd5385627afade6aaaf3b1e358344056\",\"intent\":\"9a48f0a078a8722dd2f04560d9cb1e6a3649ee627222da28ea77716ba81fbfd9\",\"until\":1795880287}",
+      "caller_error": null,
+      "observer_connection_id": 18
+    }
+  ],
+  "service_row_final": "{\"v\":1,\"id\":\"d953339a429f61f5431e60ee4aca8577\",\"state\":\"COMMITTED\",\"actor\":42,\"role\":\"owner\",\"session\":\"5592fab58014c22acccec8ed995c68d68ccf5d951048c7eadd2b4965a9a3931b\",\"base\":\"5a0fc29db35aba8fc9dac5f14fa8420ecd5385627afade6aaaf3b1e358344056\",\"intent\":\"9a48f0a078a8722dd2f04560d9cb1e6a3649ee627222da28ea77716ba81fbfd9\",\"until\":1795880287}",
+  "legacy_snapshot_scope": "all original tables and settings except the new cap_save_op service row, recorded separately",
+  "checks": {
+    "requested_state_committed": true,
+    "exactly_one_owner_row": true,
+    "local_log_expected": true,
+    "transaction_closed": true,
+    "existing_hash_verifier_accepts_roundtrip": true,
+    "separate_prepare_preserves_business_snapshot": true,
+    "separate_prepare_commits_once_and_closes": true
+  },
+  "return": null,
+  "verify": {
+    "checked": 1,
+    "bad": 0,
+    "ok": true
+  },
+  "stored_json": {
+    "before": "{\"v\": \"{\\\"visit\\\":1,\\\"day\\\":2,\\\"gap_min\\\":30,\\\"delay_s\\\":3}\"}",
+    "after": "{\"v\": \"{\\\"visit\\\":2,\\\"day\\\":4,\\\"gap_min\\\":25,\\\"delay_s\\\":4}\"}"
+  },
+  "snapshot": {
+    "anim": {
+      "on_flag": 1,
+      "scenario": 1
+    },
+    "greet": {
+      "on": true,
+      "repeat": true,
+      "first_s": 12,
+      "repeat_s": 7,
+      "every_days": 3,
+      "no_limit": 3,
+      "pause_days": 7,
+      "night": true,
+      "games": true,
+      "games_s": 7,
+      "games_every": 1,
+      "games_who": "user",
+      "ingame": true,
+      "ingame_s": 4,
+      "ingame_win": true,
+      "ingame_limit": true
+    },
+    "anim_full_row": {
+      "id": 1,
+      "on_flag": 1,
+      "scenario": 1,
+      "updated_by": null,
+      "updated_at": null
+    },
+    "greet_full_row": {
+      "id": 1,
+      "data": "{\"on\":true,\"repeat\":true,\"first_s\":12,\"repeat_s\":7,\"every_days\":3,\"no_limit\":3,\"pause_days\":7,\"night\":true,\"games\":true,\"games_s\":7,\"games_every\":1,\"games_who\":\"user\",\"ingame\":true,\"ingame_s\":4,\"ingame_win\":true,\"ingame_limit\":true}",
+      "updated_by": null,
+      "updated_at": null
+    },
+    "settings": {
+      "cache_ver": "1795880107",
+      "cap": "{\"visit\":2,\"day\":4,\"gap_min\":25,\"delay_s\":4}"
+    },
+    "audit": [
+      {
+        "id": 1,
+        "admin_id": 42,
+        "role": "owner",
+        "at": "2026-11-28 15:35:07",
+        "ip_mask": "192.0.2.***",
+        "device": "Independent isolated test",
+        "section": "anim",
+        "action": "change",
+        "target": "Общие правила показа",
+        "before_json": "{\"v\": \"{\\\"visit\\\":1,\\\"day\\\":2,\\\"gap_min\\\":30,\\\"delay_s\\\":3}\"}",
+        "after_json": "{\"v\": \"{\\\"visit\\\":2,\\\"day\\\":4,\\\"gap_min\\\":25,\\\"delay_s\\\":4}\"}",
+        "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "hash": "8b227bb44b0c525553d08987d8b65d9fc49a10c24b0f4dea92fced241d55db97"
+      }
+    ],
+    "local": [
+      {
+        "id": 1,
+        "at": "2026-11-28 15:35:07",
+        "admin_id": 42,
+        "role": "owner",
+        "what": "Общие правила показа",
+        "box": "",
+        "before_v": "{\"visit\":1,\"day\":2,\"gap_min\":30,\"delay_s\":3}",
+        "after_v": "{\"visit\":2,\"day\":4,\"gap_min\":25,\"delay_s\":4}",
+        "reason_v": "",
+        "goal_v": "",
+        "prompt_v": ""
+      }
+    ]
+  }
+}

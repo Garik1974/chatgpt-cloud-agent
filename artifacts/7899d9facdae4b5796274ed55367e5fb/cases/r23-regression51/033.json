@@ -1,0 +1,53 @@
+{
+  "id": "r21_new_readback_failure_read_cap_sql_error",
+  "status": "PASS",
+  "protocol_adapter_events": [
+    {
+      "phase": "prepare",
+      "schema": "reviewer_e6a02fdf36a84d0f99fc_033",
+      "result": {
+        "id": "61c5a7b60365b1f7b76ddb03689242a1",
+        "outcome": "PREPARED"
+      },
+      "service_before": null,
+      "service_after": "{\"v\":1,\"id\":\"61c5a7b60365b1f7b76ddb03689242a1\",\"state\":\"PREPARED\",\"actor\":42,\"role\":\"owner\",\"session\":\"5592fab58014c22acccec8ed995c68d68ccf5d951048c7eadd2b4965a9a3931b\",\"base\":\"5a0fc29db35aba8fc9dac5f14fa8420ecd5385627afade6aaaf3b1e358344056\",\"intent\":\"9a48f0a078a8722dd2f04560d9cb1e6a3649ee627222da28ea77716ba81fbfd9\",\"until\":1795880332}",
+      "prepare_commit_calls": 1,
+      "prepare_rollback_calls": 0,
+      "business_snapshot_unchanged": true,
+      "transaction_closed": true,
+      "session_hash_only": "5592fab58014c22acccec8ed995c68d68ccf5d951048c7eadd2b4965a9a3931b"
+    },
+    {
+      "phase": "save_observation",
+      "id": "61c5a7b60365b1f7b76ddb03689242a1",
+      "service_after": "{\"v\":1,\"id\":\"61c5a7b60365b1f7b76ddb03689242a1\",\"state\":\"PREPARED\",\"actor\":42,\"role\":\"owner\",\"session\":\"5592fab58014c22acccec8ed995c68d68ccf5d951048c7eadd2b4965a9a3931b\",\"base\":\"5a0fc29db35aba8fc9dac5f14fa8420ecd5385627afade6aaaf3b1e358344056\",\"intent\":\"9a48f0a078a8722dd2f04560d9cb1e6a3649ee627222da28ea77716ba81fbfd9\",\"until\":1795880332}",
+      "caller_error": {
+        "class": "PDOException",
+        "code": "42S22"
+      },
+      "observer_connection_id": 347
+    }
+  ],
+  "service_row_final": "{\"v\":1,\"id\":\"61c5a7b60365b1f7b76ddb03689242a1\",\"state\":\"PREPARED\",\"actor\":42,\"role\":\"owner\",\"session\":\"5592fab58014c22acccec8ed995c68d68ccf5d951048c7eadd2b4965a9a3931b\",\"base\":\"5a0fc29db35aba8fc9dac5f14fa8420ecd5385627afade6aaaf3b1e358344056\",\"intent\":\"9a48f0a078a8722dd2f04560d9cb1e6a3649ee627222da28ea77716ba81fbfd9\",\"until\":1795880332}",
+  "legacy_snapshot_scope": "all original tables and settings except the new cap_save_op service row, recorded separately",
+  "checks": {
+    "requested_fault_point_reached": true,
+    "readback_failure_reported": true,
+    "all_rows_rolled_back": true,
+    "transaction_closed": true,
+    "no_commit_attempted": true,
+    "cache_lock_released": true,
+    "separate_prepare_preserves_business_snapshot": true,
+    "separate_prepare_commits_once_and_closes": true
+  },
+  "fault_stage": "read_cap",
+  "fault_mode": "sql_error",
+  "fault_hits": 1,
+  "error": {
+    "class": "PDOException",
+    "code": "42S22",
+    "message": "SQLSTATE[42S22]: Column not found: 1054 Unknown column 'reviewer_nonexistent_column' in 'field list'",
+    "driver_code": 1054
+  },
+  "fault_source": "actual MySQL invalid-column error injected at new validation stage"
+}

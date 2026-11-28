@@ -1,0 +1,25 @@
+{
+  "id": "r21_native_mutex_lock_timeout_legacy_own",
+  "status": "PASS",
+  "protocol_adapter_events": [],
+  "service_row_final": null,
+  "legacy_snapshot_scope": "all original tables and settings except the new cap_save_op service row, recorded separately",
+  "checks": {
+    "actual_1205_observed": true,
+    "correct_error_contract": true,
+    "caller_transaction_ownership_preserved": true,
+    "all_rows_unchanged": true,
+    "no_automatic_retry": true,
+    "cache_lock_released": true
+  },
+  "error": null,
+  "observed_sql_errors": [
+    {
+      "stage": "audit_mutex",
+      "sqlstate": "HY000",
+      "driver_code": 1205
+    }
+  ],
+  "elapsed_s": 1.0147759914398193,
+  "fault_source": "real incompatible InnoDB row lock held by second connection; no fabricated timeout"
+}
