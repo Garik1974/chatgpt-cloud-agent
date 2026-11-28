@@ -1,0 +1,35 @@
+{
+  "id": "r21_legacy_outside_best_effort_missing_mutex",
+  "status": "PASS",
+  "checks": {
+    "outside_contract_swallows_failure": true,
+    "transaction_closed": true,
+    "expected_database_outcome": true,
+    "no_automatic_commit_retry": true
+  },
+  "boundary": "Best-effort legacy API outside a transaction intentionally cannot promise audit success; throw_after is an explicit driver hook, not physical TCP loss.",
+  "commit_calls": 0,
+  "rollback_calls": 1,
+  "readback": {
+    "anim_full_row": {
+      "id": 1,
+      "on_flag": 1,
+      "scenario": 1,
+      "updated_by": null,
+      "updated_at": null
+    },
+    "greet_full_row": {
+      "id": 1,
+      "data": "{\"on\":true,\"repeat\":true,\"first_s\":12,\"repeat_s\":7,\"every_days\":3,\"no_limit\":3,\"pause_days\":7,\"night\":true,\"games\":true,\"games_s\":7,\"games_every\":1,\"games_who\":\"user\",\"ingame\":true,\"ingame_s\":4,\"ingame_win\":true,\"ingame_limit\":true}",
+      "updated_by": null,
+      "updated_at": null
+    },
+    "settings": {
+      "cache_ver": "prior",
+      "cap": "{\"visit\":1,\"day\":2,\"gap_min\":30,\"delay_s\":3}"
+    },
+    "audit": [],
+    "local": []
+  },
+  "escaped_error": null
+}

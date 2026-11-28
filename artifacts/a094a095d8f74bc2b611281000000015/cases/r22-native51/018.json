@@ -1,0 +1,94 @@
+{
+  "id": "r21_native_lock_order_deadlock",
+  "status": "PASS",
+  "checks": {
+    "real_deadlock_1213_observed": true,
+    "worker_protocol_valid": true,
+    "exactly_one_committed_audit_row": true,
+    "valid_chain": true,
+    "both_transactions_closed": true,
+    "no_automatic_retries": true
+  },
+  "parent_error": null,
+  "parent_sql_errors": [],
+  "worker": {
+    "exit_code": 0,
+    "data": {
+      "name": "B",
+      "mode": "deadlock_B",
+      "error": {
+        "class": "PDOException",
+        "code": "40001",
+        "message": "SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction"
+      },
+      "result": null,
+      "tx_open": false,
+      "commit_calls": 0,
+      "rollback_calls": 1,
+      "observed_sql_errors": [
+        {
+          "stage": "read_cap",
+          "sqlstate": "40001",
+          "driver_code": 1213
+        }
+      ],
+      "trace": [
+        {
+          "stage": "audit_mutex",
+          "sql": "SELECT k FROM vs_dash_settings WHERE k = 'oa_on' FOR UPDATE",
+          "phase": "before",
+          "transaction": true
+        },
+        {
+          "stage": "audit_mutex",
+          "phase": "after",
+          "transaction": true
+        },
+        {
+          "stage": "read_cap",
+          "sql": "SELECT v FROM vs_anim_settings WHERE k = 'cap' FOR UPDATE",
+          "phase": "before",
+          "transaction": true
+        }
+      ]
+    },
+    "stdout": "{\"name\":\"B\",\"mode\":\"deadlock_B\",\"error\":{\"class\":\"PDOException\",\"code\":\"40001\",\"message\":\"SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction\"},\"result\":null,\"tx_open\":false,\"commit_calls\":0,\"rollback_calls\":1,\"observed_sql_errors\":[{\"stage\":\"read_cap\",\"sqlstate\":\"40001\",\"driver_code\":1213}],\"trace\":[{\"stage\":\"audit_mutex\",\"sql\":\"SELECT k FROM vs_dash_settings WHERE k = 'oa_on' FOR UPDATE\",\"phase\":\"before\",\"transaction\":true},{\"stage\":\"audit_mutex\",\"phase\":\"after\",\"transaction\":true},{\"stage\":\"read_cap\",\"sql\":\"SELECT v FROM vs_anim_settings WHERE k = 'cap' FOR UPDATE\",\"phase\":\"before\",\"transaction\":true}]}\n",
+    "stderr": ""
+  },
+  "readback": {
+    "anim_full_row": {
+      "id": 1,
+      "on_flag": 1,
+      "scenario": 1,
+      "updated_by": null,
+      "updated_at": null
+    },
+    "greet_full_row": {
+      "id": 1,
+      "data": "{\"on\":true,\"repeat\":true,\"first_s\":12,\"repeat_s\":7,\"every_days\":3,\"no_limit\":3,\"pause_days\":7,\"night\":true,\"games\":true,\"games_s\":7,\"games_every\":1,\"games_who\":\"user\",\"ingame\":true,\"ingame_s\":4,\"ingame_win\":true,\"ingame_limit\":true}",
+      "updated_by": null,
+      "updated_at": null
+    },
+    "settings": {
+      "cache_ver": "prior",
+      "cap": "{\"visit\":1,\"day\":2,\"gap_min\":30,\"delay_s\":3}"
+    },
+    "audit": [
+      {
+        "id": 1,
+        "admin_id": 42,
+        "role": "owner",
+        "at": "2026-11-28 14:50:08",
+        "section": "review",
+        "action": "change",
+        "target": "deadlock_A",
+        "before_json": null,
+        "after_json": null,
+        "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "hash": "df6b99a52cffd4ae6a9077377be29dc307c6bce629b4c087518dd60d742f2e7c"
+      }
+    ],
+    "local": []
+  },
+  "fault_source": "real lock-order cycle: parent holds cap then requests oa_on; worker holds oa_on then requests cap; victim is chosen by InnoDB"
+}

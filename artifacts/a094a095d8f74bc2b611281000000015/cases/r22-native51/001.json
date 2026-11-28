@@ -1,0 +1,62 @@
+{
+  "id": "r21_mutex_row_unchanged_and_acquired_before_tail",
+  "status": "PASS",
+  "checks": {
+    "mutex_exists_off_value": true,
+    "mutex_not_changed": true,
+    "mutex_precedes_tail": true,
+    "valid_chain": true
+  },
+  "trace": [
+    {
+      "stage": "audit_mutex",
+      "sql": "SELECT k FROM vs_dash_settings WHERE k = 'oa_on' FOR UPDATE",
+      "phase": "before",
+      "transaction": true
+    },
+    {
+      "stage": "audit_mutex",
+      "phase": "after",
+      "transaction": true
+    },
+    {
+      "stage": "read_owner",
+      "sql": "SELECT hash FROM vs_dash_owner_audit ORDER BY id DESC LIMIT 1 FOR UPDATE",
+      "phase": "before",
+      "transaction": true
+    },
+    {
+      "stage": "read_owner",
+      "phase": "after",
+      "transaction": true
+    },
+    {
+      "stage": "",
+      "sql": "SELECT * FROM vs_dash_settings WHERE k='oa_on'",
+      "phase": "before",
+      "transaction": false
+    },
+    {
+      "stage": "",
+      "phase": "after",
+      "transaction": false
+    },
+    {
+      "stage": "",
+      "sql": "SELECT * FROM vs_dash_owner_audit ORDER BY id LIMIT 5000",
+      "phase": "before",
+      "transaction": false
+    },
+    {
+      "stage": "",
+      "phase": "after",
+      "transaction": false
+    }
+  ],
+  "row_before": {
+    "k": "oa_on",
+    "v": "0",
+    "updated_by": null,
+    "updated_at": null
+  }
+}

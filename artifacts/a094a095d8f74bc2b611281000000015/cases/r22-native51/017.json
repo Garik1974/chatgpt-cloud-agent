@@ -1,0 +1,27 @@
+{
+  "id": "r21_native_mutex_lock_timeout_legacy_joined",
+  "status": "PASS",
+  "checks": {
+    "actual_1205_observed": true,
+    "correct_error_contract": true,
+    "caller_transaction_ownership_preserved": true,
+    "all_rows_unchanged": true,
+    "no_automatic_retry": true,
+    "cache_lock_released": true
+  },
+  "error": {
+    "class": "PDOException",
+    "code": "HY000",
+    "message": "SQLSTATE[HY000]: General error: 1205 Lock wait timeout exceeded; try restarting transaction",
+    "driver_code": 1205
+  },
+  "observed_sql_errors": [
+    {
+      "stage": "audit_mutex",
+      "sqlstate": "HY000",
+      "driver_code": 1205
+    }
+  ],
+  "elapsed_s": 1.0158541202545166,
+  "fault_source": "real incompatible InnoDB row lock held by second connection; no fabricated timeout"
+}

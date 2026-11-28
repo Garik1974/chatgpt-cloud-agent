@@ -1,0 +1,70 @@
+{
+  "id": "r22_concurrent_cap_bust_REPEATABLE_READ",
+  "status": "PASS",
+  "checks": {
+    "both_workers_committed": true,
+    "two_unique_advances": true,
+    "cap_saved": true,
+    "single_valid_audit": true,
+    "closed_transactions": true
+  },
+  "prior": "1795881017",
+  "version": "1795881019",
+  "workers": [
+    {
+      "exit_code": 0,
+      "data": {
+        "name": "A",
+        "mode": "cache_cap",
+        "error": null,
+        "result": null,
+        "tx_open": false,
+        "commit_calls": 1,
+        "rollback_calls": 0,
+        "observed_sql_errors": [],
+        "trace": [
+          {
+            "stage": "audit_mutex",
+            "sql": "SELECT k FROM vs_dash_settings WHERE k = 'oa_on' FOR UPDATE",
+            "phase": "before",
+            "transaction": true
+          },
+          {
+            "stage": "audit_mutex",
+            "phase": "after",
+            "transaction": true
+          },
+          {
+            "stage": "read_owner",
+            "sql": "SELECT hash FROM vs_dash_owner_audit ORDER BY id DESC LIMIT 1 FOR UPDATE",
+            "phase": "before",
+            "transaction": true
+          },
+          {
+            "stage": "read_owner",
+            "phase": "after",
+            "transaction": true
+          }
+        ]
+      },
+      "stdout": "{\"name\":\"A\",\"mode\":\"cache_cap\",\"error\":null,\"result\":null,\"tx_open\":false,\"commit_calls\":1,\"rollback_calls\":0,\"observed_sql_errors\":[],\"trace\":[{\"stage\":\"audit_mutex\",\"sql\":\"SELECT k FROM vs_dash_settings WHERE k = 'oa_on' FOR UPDATE\",\"phase\":\"before\",\"transaction\":true},{\"stage\":\"audit_mutex\",\"phase\":\"after\",\"transaction\":true},{\"stage\":\"read_owner\",\"sql\":\"SELECT hash FROM vs_dash_owner_audit ORDER BY id DESC LIMIT 1 FOR UPDATE\",\"phase\":\"before\",\"transaction\":true},{\"stage\":\"read_owner\",\"phase\":\"after\",\"transaction\":true}]}\n",
+      "stderr": ""
+    },
+    {
+      "exit_code": 0,
+      "data": {
+        "name": "B",
+        "mode": "cache_bust",
+        "error": null,
+        "result": null,
+        "tx_open": false,
+        "commit_calls": 1,
+        "rollback_calls": 0,
+        "observed_sql_errors": [],
+        "trace": []
+      },
+      "stdout": "{\"name\":\"B\",\"mode\":\"cache_bust\",\"error\":null,\"result\":null,\"tx_open\":false,\"commit_calls\":1,\"rollback_calls\":0,\"observed_sql_errors\":[],\"trace\":[]}\n",
+      "stderr": ""
+    }
+  ]
+}

@@ -1,0 +1,130 @@
+{
+  "id": "r21_physical_commit_loss_anim_after_ok",
+  "status": "PASS",
+  "checks": {
+    "real_commit_socket_loss_proven": true,
+    "caller_received_error": true,
+    "no_automatic_commit_retry": true,
+    "broken_connection_is_not_silently_reused": true,
+    "readback_uses_new_server_connection": true,
+    "full_readback_resolves_outcome": true,
+    "owner_hash_chain_valid": true,
+    "mascot_cache_after_reconnect_matches_database": true,
+    "mascot_file_lock_released": true,
+    "requested_setting_readback": true,
+    "updated_row_time_in_call_window": true,
+    "complete_anim_row_expected": true,
+    "complete_greet_row_expected": true,
+    "complete_settings_map_expected": true,
+    "owner_row_identity_and_payload": true,
+    "complete_local_rows_expected": true
+  },
+  "kind": "anim",
+  "loss_mode": "after_ok",
+  "expected_outcome": "committed; response physically dropped",
+  "proxy_protocol_proof": {
+    "schema": "private-mysql-commit-loss-proxy/v1",
+    "mode": "after_ok",
+    "target_host": "127.0.0.1",
+    "target_port": 55234,
+    "accepted_connections": 1,
+    "commit_packets_seen": 1,
+    "commit_packets_forwarded": 1,
+    "server_commit_ok_received": 1,
+    "commit_reply_forwarded": 0,
+    "physical_socket_close": true,
+    "payloads_logged": false,
+    "error": null
+  },
+  "proxy_process": {
+    "exit_code": 0,
+    "data": {
+      "finished": true,
+      "physical_socket_close": true,
+      "error": null
+    },
+    "stdout": "{\"finished\":true,\"physical_socket_close\":true,\"error\":null}\n",
+    "stderr": ""
+  },
+  "error": {
+    "class": "PDOException",
+    "code": "HY000",
+    "message": "SQLSTATE[HY000]: General error: 2006 MySQL server has gone away",
+    "driver_code": 2006
+  },
+  "broken_connection_probe_error": {
+    "class": "PDOException",
+    "code": "HY000",
+    "message": "SQLSTATE[HY000]: General error: 2006 MySQL server has gone away",
+    "driver_code": 2006
+  },
+  "connection_ids": {
+    "original": 246,
+    "readback": 247
+  },
+  "requested": {
+    "on": false,
+    "scenario": 2
+  },
+  "readback_before": {
+    "anim_full_row": {
+      "id": 1,
+      "on_flag": 1,
+      "scenario": 1,
+      "updated_by": null,
+      "updated_at": null
+    },
+    "greet_full_row": {
+      "id": 1,
+      "data": "{\"on\":true,\"repeat\":true,\"first_s\":12,\"repeat_s\":7,\"every_days\":3,\"no_limit\":3,\"pause_days\":7,\"night\":true,\"games\":true,\"games_s\":7,\"games_every\":1,\"games_who\":\"user\",\"ingame\":true,\"ingame_s\":4,\"ingame_win\":true,\"ingame_limit\":true}",
+      "updated_by": null,
+      "updated_at": null
+    },
+    "settings": {
+      "cache_ver": "prior",
+      "cap": "{\"visit\":1,\"day\":2,\"gap_min\":30,\"delay_s\":3}"
+    },
+    "audit": [],
+    "local": []
+  },
+  "readback_after": {
+    "anim_full_row": {
+      "id": 1,
+      "on_flag": 0,
+      "scenario": 2,
+      "updated_by": 42,
+      "updated_at": "2026-11-28 14:51:03"
+    },
+    "greet_full_row": {
+      "id": 1,
+      "data": "{\"on\":true,\"repeat\":true,\"first_s\":12,\"repeat_s\":7,\"every_days\":3,\"no_limit\":3,\"pause_days\":7,\"night\":true,\"games\":true,\"games_s\":7,\"games_every\":1,\"games_who\":\"user\",\"ingame\":true,\"ingame_s\":4,\"ingame_win\":true,\"ingame_limit\":true}",
+      "updated_by": null,
+      "updated_at": null
+    },
+    "settings": {
+      "cache_ver": "prior",
+      "cap": "{\"visit\":1,\"day\":2,\"gap_min\":30,\"delay_s\":3}"
+    },
+    "audit": [
+      {
+        "id": 1,
+        "admin_id": 42,
+        "role": "owner",
+        "at": "2026-11-28 14:51:03",
+        "section": "mascot_anim",
+        "action": "change",
+        "target": "Живая анимация помощников",
+        "before_json": "{\"on\": true, \"scenario\": 1}",
+        "after_json": "{\"on\": false, \"scenario\": 2}",
+        "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "hash": "5cd60067c5205899b98f7212ca3bfd2fc843d964698a7f4071688b4498c0fa1d"
+      }
+    ],
+    "local": []
+  },
+  "cache_readback": {
+    "on": false,
+    "scenario": 2
+  },
+  "boundary": "Application is invoked once. Reconciliation is performed by reviewer on a fresh PDO connection; this alone does not prove UI automatic reconnection or recovery."
+}
