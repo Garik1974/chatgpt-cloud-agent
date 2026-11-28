@@ -1,0 +1,111 @@
+{
+  "schema": "ap095-r231-core-ordinary-recovery/v1",
+  "job_id": "a094a095d8f74bc2b611281000000021",
+  "source_pins": [
+    {
+      "name": "candidate.js",
+      "size": 145197,
+      "sha256": "833256dc92fc827780c92da97a22477ecb5f2616ca5cc54a94bce81e090493a4",
+      "blob": "a8547f0cd4b17b0b0fe35a449ae1f8af044bb4e3"
+    },
+    {
+      "name": "core.js",
+      "size": 194145,
+      "sha256": "d3aa5532b564c29492c326e1c317868214cf62ecfab9cfe2fc4952b5a9fc9742",
+      "blob": "96608bce42815edafac578499d1f4a383084b46c"
+    },
+    {
+      "name": "engine.js",
+      "size": 28795,
+      "sha256": "6f01cadf9d49c0b94a9f1f96e03edec07bea7e4787989723dc300a45edc7fd51",
+      "blob": "a5c84187912b046240136a48477d0f2462571b9b"
+    }
+  ],
+  "cases": [
+    {
+      "id": "recovery_button_visible_idle",
+      "pass": true,
+      "details": null
+    },
+    {
+      "id": "ordinary_read_preserves_marker",
+      "pass": true,
+      "details": null
+    },
+    {
+      "id": "explicit_recovery_posts_only_revision",
+      "pass": true,
+      "details": null
+    },
+    {
+      "id": "no_business_mutation_during_recovery",
+      "pass": true,
+      "details": null
+    },
+    {
+      "id": "marker_cleared_after_explicit_confirmation",
+      "pass": true,
+      "details": null
+    },
+    {
+      "id": "subsequent_explicit_save_once",
+      "pass": true,
+      "details": null
+    },
+    {
+      "id": "observed_responses_loopback_only",
+      "pass": true,
+      "details": null
+    }
+  ],
+  "scope": "Exact R2.3.1 animation JS and CORE on ordinary idle fixture; one preseeded synthetic local UI marker; no authentication or session-rotation tests, live site or database.",
+  "production_requests": 0,
+  "real_database_connections": 0,
+  "browser": "158.0.8127.88",
+  "network_guard": "Private loopback fixture; host resolver and CDP block per window; independent all-target network gate not claimed",
+  "candidate_pin": {
+    "bytes": 152194,
+    "sha256": "5a8eabd1df6b589f21ffbcabaf2ea93d3389cdff27f2449465bb895705beef83",
+    "blob": "e5ffef8704fd752e8e2a6b20de80b0214aa8341e"
+  },
+  "recovery_requests": [
+    {
+      "only_revision": true,
+      "revision_match": true
+    }
+  ],
+  "observed_response_origins": [
+    "http://127.0.0.1:59581"
+  ],
+  "status": "PASS",
+  "browser_closed": true,
+  "loopback_closed": true,
+  "workspace_removed": true,
+  "requests": [
+    {
+      "method": "GET",
+      "action": "state"
+    },
+    {
+      "method": "GET",
+      "action": "state"
+    },
+    {
+      "method": "POST",
+      "action": "cap_recover_session"
+    },
+    {
+      "method": "POST",
+      "action": "cap_prepare"
+    },
+    {
+      "method": "POST",
+      "action": "cap_save"
+    }
+  ],
+  "counts": {
+    "PASS": 7,
+    "FAIL": 0
+  },
+  "source_unchanged": true
+}
