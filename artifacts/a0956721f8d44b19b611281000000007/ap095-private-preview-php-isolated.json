@@ -1,0 +1,706 @@
+{
+  "schema": "viksale-ap095-private-preview-isolated/v1",
+  "job_id": "a0956721f8d44b19b611281000000007",
+  "stream_id": "stream_224b355297",
+  "status": "PASS_ISOLATED_PREVIEW_PHP",
+  "started_at_utc": "2026-11-28T09:59:27.802221+00:00",
+  "sources": [
+    {
+      "name": "VsAnim.php",
+      "bytes": 48450,
+      "sha256": "3485ccb1ed785bc05e13f9589fe30f8474b751427ba7256e7c1598eea6ff44b8",
+      "blob": "157221f854f6307da8793e87f173c8f50d12487d",
+      "verified": true
+    },
+    {
+      "name": "admin-anim.php",
+      "bytes": 6691,
+      "sha256": "0d423f81f2cfa9ea223bca0af29e1c266bc2e117fd1818ac0941543d35eb4e6f",
+      "blob": "97ba44fcfab928e79a59ea6338abb184ca72586b",
+      "verified": true
+    },
+    {
+      "name": "lib_layout.php",
+      "bytes": 13402,
+      "sha256": "6262d3df3b726309ba9874e35b1a201a48fb6145706442db60daff30e5ba6468",
+      "blob": "6b337a404cc6cebb23675f89d62d6163959bcb0d",
+      "verified": true
+    },
+    {
+      "name": "vs-anim.min.js",
+      "bytes": 28795,
+      "sha256": "6f01cadf9d49c0b94a9f1f96e03edec07bea7e4787989723dc300a45edc7fd51",
+      "blob": "a5c84187912b046240136a48477d0f2462571b9b",
+      "verified": true
+    },
+    {
+      "name": "vs-anim-preview.js",
+      "bytes": 2619,
+      "sha256": "e32a35ad81d6cf0035e39421c7cb68c315ea6a4ae538361bd0c1b82013e345c9",
+      "blob": "1735f50774ffb163e2c6326b3ad620c5006d028f",
+      "verified": true
+    },
+    {
+      "name": "candidate-manifest.json",
+      "bytes": 9023,
+      "sha256": "380371b0a8e7d4321b925a871b9caef655ced571bd27dfdf73d9a825bf445870",
+      "blob": "955189ce7021ee4a79dbc09615e09e4714dbcd24",
+      "verified": true
+    }
+  ],
+  "cases": [
+    {
+      "case": "valid",
+      "exit_code": 0,
+      "bounded": true,
+      "stderr": "",
+      "result": {
+        "case": "valid",
+        "tests": [
+          {
+            "name": "link_fragment_only",
+            "pass": true
+          },
+          {
+            "name": "expected_http",
+            "pass": true
+          },
+          {
+            "name": "preview_only",
+            "pass": true
+          },
+          {
+            "name": "no_beacon",
+            "pass": true
+          },
+          {
+            "name": "inactive_box_unchanged",
+            "pass": true
+          }
+        ],
+        "passed": 5,
+        "total": 5
+      }
+    },
+    {
+      "case": "wrong_token",
+      "exit_code": 0,
+      "bounded": true,
+      "stderr": "",
+      "result": {
+        "case": "wrong_token",
+        "tests": [
+          {
+            "name": "link_fragment_only",
+            "pass": true
+          },
+          {
+            "name": "expected_http",
+            "pass": true
+          },
+          {
+            "name": "no_private_payload",
+            "pass": true
+          },
+          {
+            "name": "rejected_before_box_query",
+            "pass": true
+          }
+        ],
+        "passed": 4,
+        "total": 4
+      }
+    },
+    {
+      "case": "expired",
+      "exit_code": 0,
+      "bounded": true,
+      "stderr": "",
+      "result": {
+        "case": "expired",
+        "tests": [
+          {
+            "name": "link_fragment_only",
+            "pass": true
+          },
+          {
+            "name": "expected_http",
+            "pass": true
+          },
+          {
+            "name": "no_private_payload",
+            "pass": true
+          },
+          {
+            "name": "rejected_before_box_query",
+            "pass": true
+          }
+        ],
+        "passed": 4,
+        "total": 4
+      }
+    },
+    {
+      "case": "other_actor",
+      "exit_code": 0,
+      "bounded": true,
+      "stderr": "",
+      "result": {
+        "case": "other_actor",
+        "tests": [
+          {
+            "name": "link_fragment_only",
+            "pass": true
+          },
+          {
+            "name": "expected_http",
+            "pass": true
+          },
+          {
+            "name": "no_private_payload",
+            "pass": true
+          },
+          {
+            "name": "rejected_before_box_query",
+            "pass": true
+          }
+        ],
+        "passed": 4,
+        "total": 4
+      }
+    },
+    {
+      "case": "role_changed",
+      "exit_code": 0,
+      "bounded": true,
+      "stderr": "",
+      "result": {
+        "case": "role_changed",
+        "tests": [
+          {
+            "name": "link_fragment_only",
+            "pass": true
+          },
+          {
+            "name": "expected_http",
+            "pass": true
+          },
+          {
+            "name": "no_private_payload",
+            "pass": true
+          },
+          {
+            "name": "rejected_before_box_query",
+            "pass": true
+          }
+        ],
+        "passed": 4,
+        "total": 4
+      }
+    },
+    {
+      "case": "accountant",
+      "exit_code": 0,
+      "bounded": true,
+      "stderr": "",
+      "result": {
+        "case": "accountant",
+        "tests": [
+          {
+            "name": "link_fragment_only",
+            "pass": true
+          },
+          {
+            "name": "expected_http",
+            "pass": true
+          },
+          {
+            "name": "no_private_payload",
+            "pass": true
+          },
+          {
+            "name": "rejected_before_box_query",
+            "pass": true
+          }
+        ],
+        "passed": 4,
+        "total": 4
+      }
+    },
+    {
+      "case": "view_as",
+      "exit_code": 0,
+      "bounded": true,
+      "stderr": "",
+      "result": {
+        "case": "view_as",
+        "tests": [
+          {
+            "name": "link_fragment_only",
+            "pass": true
+          },
+          {
+            "name": "expected_http",
+            "pass": true
+          },
+          {
+            "name": "no_private_payload",
+            "pass": true
+          },
+          {
+            "name": "rejected_before_box_query",
+            "pass": true
+          }
+        ],
+        "passed": 4,
+        "total": 4
+      }
+    },
+    {
+      "case": "sid_changed",
+      "exit_code": 0,
+      "bounded": true,
+      "stderr": "",
+      "result": {
+        "case": "sid_changed",
+        "tests": [
+          {
+            "name": "link_fragment_only",
+            "pass": true
+          },
+          {
+            "name": "expected_http",
+            "pass": true
+          },
+          {
+            "name": "no_private_payload",
+            "pass": true
+          },
+          {
+            "name": "rejected_before_box_query",
+            "pass": true
+          }
+        ],
+        "passed": 4,
+        "total": 4
+      }
+    },
+    {
+      "case": "archived",
+      "exit_code": 0,
+      "bounded": true,
+      "stderr": "",
+      "result": {
+        "case": "archived",
+        "tests": [
+          {
+            "name": "link_fragment_only",
+            "pass": true
+          },
+          {
+            "name": "expected_http",
+            "pass": true
+          },
+          {
+            "name": "no_private_payload",
+            "pass": true
+          }
+        ],
+        "passed": 3,
+        "total": 3
+      }
+    },
+    {
+      "case": "not_authenticated",
+      "exit_code": 0,
+      "bounded": true,
+      "stderr": "",
+      "result": {
+        "case": "not_authenticated",
+        "tests": [
+          {
+            "name": "link_fragment_only",
+            "pass": true
+          },
+          {
+            "name": "expected_http",
+            "pass": true
+          },
+          {
+            "name": "no_private_payload",
+            "pass": true
+          },
+          {
+            "name": "rejected_before_box_query",
+            "pass": true
+          }
+        ],
+        "passed": 4,
+        "total": 4
+      }
+    },
+    {
+      "case": "gate_denied",
+      "exit_code": 0,
+      "bounded": true,
+      "stderr": "",
+      "result": {
+        "case": "gate_denied",
+        "tests": [
+          {
+            "name": "link_fragment_only",
+            "pass": true
+          },
+          {
+            "name": "expected_http",
+            "pass": true
+          },
+          {
+            "name": "no_private_payload",
+            "pass": true
+          },
+          {
+            "name": "rejected_before_box_query",
+            "pass": true
+          }
+        ],
+        "passed": 4,
+        "total": 4
+      }
+    },
+    {
+      "case": "missing_header",
+      "exit_code": 0,
+      "bounded": true,
+      "stderr": "",
+      "result": {
+        "case": "missing_header",
+        "tests": [
+          {
+            "name": "link_fragment_only",
+            "pass": true
+          },
+          {
+            "name": "expected_http",
+            "pass": true
+          },
+          {
+            "name": "no_private_payload",
+            "pass": true
+          },
+          {
+            "name": "rejected_before_box_query",
+            "pass": true
+          }
+        ],
+        "passed": 4,
+        "total": 4
+      }
+    },
+    {
+      "case": "other_session",
+      "exit_code": 0,
+      "bounded": true,
+      "stderr": "",
+      "result": {
+        "case": "other_session",
+        "tests": [
+          {
+            "name": "link_fragment_only",
+            "pass": true
+          },
+          {
+            "name": "expected_http",
+            "pass": true
+          },
+          {
+            "name": "no_private_payload",
+            "pass": true
+          },
+          {
+            "name": "rejected_before_box_query",
+            "pass": true
+          }
+        ],
+        "passed": 4,
+        "total": 4
+      }
+    },
+    {
+      "case": "bad_method",
+      "exit_code": 0,
+      "bounded": true,
+      "stderr": "",
+      "result": {
+        "case": "bad_method",
+        "tests": [
+          {
+            "name": "link_fragment_only",
+            "pass": true
+          },
+          {
+            "name": "expected_http",
+            "pass": true
+          },
+          {
+            "name": "no_private_payload",
+            "pass": true
+          },
+          {
+            "name": "rejected_before_box_query",
+            "pass": true
+          }
+        ],
+        "passed": 4,
+        "total": 4
+      }
+    },
+    {
+      "case": "shop",
+      "exit_code": 0,
+      "bounded": true,
+      "stderr": "",
+      "result": {
+        "case": "shop",
+        "tests": [
+          {
+            "name": "shop_unavailable",
+            "pass": true
+          },
+          {
+            "name": "no_token",
+            "pass": true
+          }
+        ],
+        "passed": 2,
+        "total": 2
+      }
+    },
+    {
+      "case": "csrf",
+      "exit_code": 0,
+      "bounded": true,
+      "stderr": "",
+      "result": {
+        "case": "csrf",
+        "tests": [
+          {
+            "name": "csrf_denied",
+            "pass": true
+          },
+          {
+            "name": "no_token",
+            "pass": true
+          }
+        ],
+        "passed": 2,
+        "total": 2
+      }
+    },
+    {
+      "case": "public_context",
+      "exit_code": 0,
+      "bounded": true,
+      "stderr": "",
+      "result": {
+        "case": "public_context",
+        "tests": [
+          {
+            "name": "link_denied",
+            "pass": true
+          },
+          {
+            "name": "preview_denied",
+            "pass": true
+          },
+          {
+            "name": "no_db_query",
+            "pass": true
+          }
+        ],
+        "passed": 3,
+        "total": 3
+      }
+    },
+    {
+      "case": "inline",
+      "exit_code": 0,
+      "bounded": true,
+      "stderr": "",
+      "result": {
+        "case": "inline",
+        "tests": [
+          {
+            "name": "loader_only",
+            "pass": true
+          },
+          {
+            "name": "old_public_token_ignored",
+            "pass": true
+          },
+          {
+            "name": "normal_empty_unchanged",
+            "pass": true
+          },
+          {
+            "name": "no_db_query",
+            "pass": true
+          }
+        ],
+        "passed": 4,
+        "total": 4
+      }
+    }
+  ],
+  "scope": {
+    "site_requests": 0,
+    "database_operations": 0,
+    "site_writes": 0,
+    "production_bootstrap": false,
+    "real_sessions": false
+  },
+  "reverse_exact": true,
+  "exact_extracts": 12,
+  "runtime_archive": {
+    "url": "https://downloads.php.net/~windows/releases/archives/php-8.3.37-nts-Win32-vs16-x64.zip",
+    "bytes": 34185054,
+    "sha256": "38808a798485e1c0938dfcce7e942131415fc6c7834f83a5a85a4c4edb5539d6",
+    "downloaded_now": true,
+    "installed": false
+  },
+  "runtime_files_before": [
+    {
+      "name": "brotlicommon.dll",
+      "bytes": 187904,
+      "sha256": "87efcb8ea652e661648ab9146850fdcee0310c76853b8f4933492f516a641c39"
+    },
+    {
+      "name": "brotlidec.dll",
+      "bytes": 90624,
+      "sha256": "58bd479f8947c805033efd0b3d59481093a506282b792fe4dcea64d4572494e4"
+    },
+    {
+      "name": "glib-2.dll",
+      "bytes": 1808384,
+      "sha256": "69aa9c27ddaa7ebb9d1b9e3090b5db035093326088ae7fcb3356dc8c04449364"
+    },
+    {
+      "name": "gmodule-2.dll",
+      "bytes": 19968,
+      "sha256": "a680b7d948dbf45841dbd21d30a4305e620355ae65e4d80a789d515855524e0c"
+    },
+    {
+      "name": "gobject-2.dll",
+      "bytes": 321024,
+      "sha256": "282535b201ffc27ba62e0082936d19cc07b134906dd9e61341865ebb6a61efe7"
+    },
+    {
+      "name": "icudt72.dll",
+      "bytes": 31255040,
+      "sha256": "cd7bbed94f0b8d9299bbb221f030ca6aebe2e75da904b9d01fe8264512fe9031"
+    },
+    {
+      "name": "icuin72.dll",
+      "bytes": 3049984,
+      "sha256": "307a877f5c32e787d2f3558a2ce142c895f3a7dbbb7a1b3c79415b2160d60389"
+    },
+    {
+      "name": "icuio72.dll",
+      "bytes": 60928,
+      "sha256": "e389294af5f7e4403429bacc31a345f3b9a8df16a49755a042786969cb65bf05"
+    },
+    {
+      "name": "icuuc72.dll",
+      "bytes": 2270720,
+      "sha256": "c9b9292e7b9a1d3cbcdce51c4dd544829d189cafd5281d9bcddbcf962f4daf97"
+    },
+    {
+      "name": "libcrypto-3-x64.dll",
+      "bytes": 5244928,
+      "sha256": "c3586951c3170967cfd9ca93b86b0e51a289d2c680d0b2556377252374e3c73b"
+    },
+    {
+      "name": "libenchant2.dll",
+      "bytes": 65536,
+      "sha256": "a59050d96faaf3a9820cf3f6c05707460ac23a2e09f877f767e9171834434b2d"
+    },
+    {
+      "name": "libpq.dll",
+      "bytes": 312320,
+      "sha256": "ee7f862843fd60b5f308c426ca9131068b50b7e0fc889af6f5317652374e0753"
+    },
+    {
+      "name": "libsasl.dll",
+      "bytes": 214528,
+      "sha256": "f7de63e4b0fe76d56d535e94197374f14a8839576d7c6d369095b92988bd8133"
+    },
+    {
+      "name": "libsodium.dll",
+      "bytes": 450560,
+      "sha256": "d957e19de0a33730959d21cfae2af0a0195e3ab768b49d14ba3eb77bc30d5b2c"
+    },
+    {
+      "name": "libsqlite3.dll",
+      "bytes": 1876480,
+      "sha256": "b2cb938dfac25a0fde235c1bd315ee3274c59c158795a24036c0788e7797742f"
+    },
+    {
+      "name": "libssh2.dll",
+      "bytes": 415744,
+      "sha256": "b4e06cfa14dea7b40112a8771e2e771da9b210c44037e3a12ecad716815249df"
+    },
+    {
+      "name": "libssl-3-x64.dll",
+      "bytes": 777728,
+      "sha256": "ead4db5a9657864e46f5985762240bf086e69d30647bab6de425b98309153fa7"
+    },
+    {
+      "name": "nghttp2.dll",
+      "bytes": 224768,
+      "sha256": "8cb98299be75bdafda5902093ad1accce103d5149c404c3883fe826af5f88399"
+    },
+    {
+      "name": "php.exe",
+      "bytes": 144384,
+      "sha256": "13fde45cef92f708ec70e31fc33366b83382f6cc02ec4dc308e1198702b43209"
+    },
+    {
+      "name": "php8.dll",
+      "bytes": 9313792,
+      "sha256": "7358488e57a19cfd12ddaeabf0548e08ae62a8ee6d20cbb8870bd88bbf31cbe1"
+    },
+    {
+      "name": "php8phpdbg.dll",
+      "bytes": 247296,
+      "sha256": "ac1ece8985dd5696d5209d0437d48a06821ee26c75e24c6f3d977d0574d8fe36"
+    }
+  ],
+  "lint": [
+    {
+      "name": "fixture.php",
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "name": "extracted.php",
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "name": "admin-anim.php",
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "name": "VsAnim.php",
+      "exit": 0,
+      "stderr": ""
+    }
+  ],
+  "source_bytes_unchanged": true,
+  "task_root_removed": true,
+  "finished_at_utc": "2026-11-28T09:59:33.963769+00:00",
+  "passed": 67,
+  "total": 67,
+  "claim_limit": "Exact candidate API, native preview functions and temporary PHP sessions; auth/rate and SQL provider are synthetic adapters, no production bootstrap, real accounts, HTTP, database, or browser acceptance."
+}
