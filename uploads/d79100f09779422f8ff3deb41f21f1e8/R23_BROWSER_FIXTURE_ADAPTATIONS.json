@@ -1,0 +1,122 @@
+{
+  "schema": "independent-r23-browser-fixture-adaptation/v1",
+  "candidate_bytes_modified": false,
+  "fixtures": [
+    {
+      "input": "r21_original_core_dom_reviewer.py",
+      "output": "r23_core_fixture.py",
+      "changes": [
+        {
+          "reason": "Pin exact R2.3 candidate input",
+          "old": "(145197, '833256dc92fc827780c92da97a22477ecb5f2616ca5cc54a94bce81e090493a4')",
+          "new": "(149784, 'e95d39a0a42a458137c92471b92068681cd310b2eb510d2c8330975b7e077e4f')",
+          "occurrences": 1
+        },
+        {
+          "reason": "State schema includes R2.3 operation protocol",
+          "old": "'master': True, 'ai': True,",
+          "new": "'master': True, 'ai': True,\n        'cap_op': {'protocol': 1, 'revision': '1'*64, 'state': 'NONE', 'busy': False, 'own': False, 'id': None},",
+          "occurrences": 1
+        },
+        {
+          "reason": "Synthetic server-side operation mutex; not product SQL proof",
+          "old": "self.lock = threading.RLock()",
+          "new": "self.lock = threading.RLock()\n        self.operation_lock = threading.RLock()\n        self.operation_intent = None\n        self.operation_counter = 0",
+          "occurrences": 1
+        },
+        {
+          "reason": "Deterministic synthetic operation state transition and readback",
+          "old": "self.confirmed = False\n\n    def add",
+          "new": "self.confirmed = False\n            self.operation_intent = None\n\n    def phase(self, state, op_id):\n        self.operation_counter += 1\n        self.state['cap_op'] = {'protocol': 1, 'revision': digest(str(self.operation_counter).encode()), 'state': state, 'busy': state == 'PREPARED', 'own': op_id is not None, 'id': op_id}\n\n    def add",
+          "occurrences": 1
+        },
+        {
+          "reason": "Preserved R21 R2 proven fixture selector correction",
+          "old": "if u.path == '/admin2/api/anim' and action is None:",
+          "new": "if u.path == '/admin2/api/anim' and action == 'test_preview':",
+          "occurrences": 1
+        },
+        {
+          "reason": "Browser fixture implements prepare/save/reconcile; actual endpoint tested separately",
+          "old": "            if action in ('cap_save', 'master',",
+          "new": "            if action == 'cap_prepare':\n                with fixture.operation_lock:\n                    with fixture.lock:\n                        op = fixture.state['cap_op']\n                        if op['busy']:\n                            return self.json_reply(409, {'error': {'code': 'CAP_BUSY'}})\n                        if payload.get('revision') != op['revision']:\n                            return self.json_reply(409, {'error': {'code': 'CAP_REFRESH_REQUIRED'}})\n                        op_id = os.urandom(16).hex()\n                        fixture.operation_intent = copy.deepcopy(payload.get('cap'))\n                        fixture.phase('PREPARED', op_id)\n                        fixture.event('synthetic_prepare_committed', business_write=False)\n                        return self.json_reply(200, {'cap_result': {'id': op_id, 'outcome': 'PREPARED'}})\n            if action == 'cap_reconcile':\n                fixture.event('synthetic_reconcile_waiting')\n                with fixture.operation_lock:\n                    with fixture.lock:\n                        op_id = payload.get('op_id'); op = fixture.state['cap_op']\n                        outcome = 'SUPERSEDED'\n                        if op_id == op['id']:\n                            if op['busy']: fixture.phase('CANCELLED', op_id)\n                            outcome = fixture.state['cap_op']['state']\n                        result = copy.deepcopy(fixture.state)\n                        result['cap_result'] = {'id': op_id, 'outcome': outcome}\n                        fixture.event('synthetic_reconcile_terminal', outcome=outcome, business_write=False)\n                        return self.json_reply(200, result)\n            if action == 'cap_save':\n                with fixture.operation_lock:\n                    with fixture.lock:\n                        op = fixture.state['cap_op']\n                        if payload.get('op_id') != op['id'] or not op['busy'] or payload.get('cap') != fixture.operation_intent:\n                            return self.json_reply(409, {'error': {'code': 'CAP_OP_INACTIVE'}})\n                    return self.execute_plan(action, payload, row)\n            if action in ('master',",
+          "occurrences": 1
+        },
+        {
+          "reason": "Committed synthetic cap response transitions same operation",
+          "old": "fixture.state['cap'] = copy.deepcopy(payload['cap'])",
+          "new": "fixture.state['cap'] = copy.deepcopy(payload['cap'])\n                        fixture.phase('COMMITTED', payload['op_id'])",
+          "occurrences": 1
+        },
+        {
+          "reason": "Synthetic valid save result includes terminal operation proof",
+          "old": "response = copy.deepcopy(p.old_state if p.snapshot else fixture.state)",
+          "new": "response = copy.deepcopy(p.old_state if p.snapshot else fixture.state)\n                if action == 'cap_save': response['cap_result'] = {'id': payload.get('op_id'), 'outcome': 'COMMITTED'}",
+          "occurrences": 1
+        },
+        {
+          "reason": "Explicit allowlist adds only new reviewed protocol fixture actions",
+          "old": "('cap_save', 'master', 'box_toggle', 'box_save', 'box_delete', 'promo_save', 'media_upload', 'media_delete', 'event_save', 'slot_save', 'compose', 'test_link', 'code_check', 'code_send')",
+          "new": "('cap_prepare', 'cap_save', 'cap_reconcile', 'master', 'box_toggle', 'box_save', 'box_delete', 'promo_save', 'media_upload', 'media_delete', 'event_save', 'slot_save', 'compose', 'test_link', 'code_check', 'code_send')",
+          "occurrences": 1
+        },
+        {
+          "reason": "Reset per-case test state; within-case reload/storage recovery unchanged",
+          "old": "self.f.reset(case_id, role)\n        self.driver.get",
+          "new": "self.f.reset(case_id, role)\n        # Each independent case gets clean per-tab operation state, without changing product code.\n        if self.driver.current_url.startswith(self.base): self.js(\"sessionStorage.removeItem('vs.anim.cap.operation.v1')\")\n        self.driver.get",
+          "occurrences": 1
+        },
+        {
+          "reason": "Existing helper recovery now requires explicit terminal reconcile; never treats GET as outcome",
+          "old": "self.click('Обновить состояние')\n        self.wait(self.cap_ready)",
+          "new": "self.click('Обновить состояние')\n        self.wait(lambda: self.cap_ready() or bool(self.buttons('Уточнить / отменить сохранение')))\n        if not self.cap_ready():\n            self.click('Уточнить / отменить сохранение')\n            self.wait(self.cap_ready)",
+          "occurrences": 1
+        },
+        {
+          "reason": "Own temporary directory namespace",
+          "old": "'independent-r21-core-'",
+          "new": "'independent-r23-core-'",
+          "occurrences": 2
+        },
+        {
+          "reason": "New output does not replace historical result",
+          "old": "'independent-r21-core-dom.json'",
+          "new": "'independent-r23-core-dom.json'",
+          "occurrences": 1
+        },
+        {
+          "reason": "Separate evidence schema",
+          "old": "'independent-r21-actual-core-dom/v1'",
+          "new": "'independent-r23-actual-core-dom/v1'",
+          "occurrences": 1
+        }
+      ],
+      "input_sha256": "dd9d065df099f8e1c1f99c509c82cc29f635df4bb93ccc6e3d17b586f0d1c46a",
+      "input_bytes": 48171,
+      "output_sha256": "17590d5b84a0b58d7c9e1bbe3963b3e66a38982857cb4a8f41988e87c7f820a0",
+      "output_bytes": 51549
+    },
+    {
+      "input": "r21_original_core_dom_extras.py",
+      "output": "r23_core_extras.py",
+      "changes": [
+        {
+          "reason": "Preserved R21 R2 proven preview request ledger selector correction",
+          "old": "x['action'] is None",
+          "new": "x['action'] == 'test_preview'",
+          "occurrences": 1
+        },
+        {
+          "reason": "R2.3 removes all forms during prepare/save; absence is stronger than clicking disabled old control",
+          "old": "r.click('Показать мне'); r.pause(.25)\n        r.check('test_link_blocked_by_cap_pending'",
+          "new": "r.check('mutating_preview_controls_removed_during_cap', not r.buttons('Показать мне'))\n        r.pause(.25)\n        r.check('test_link_blocked_by_cap_pending'",
+          "occurrences": 1
+        }
+      ],
+      "input_sha256": "c1febabd58ba2e78a18377b6432b45132934962ea20262c6c6f473b0e131b223",
+      "input_bytes": 18252,
+      "output_sha256": "ee28416fde4f8ee411ef2bb7e9f6d4d36e4ca866cdf65c4785119b60cb78f472",
+      "output_bytes": 18332
+    }
+  ]
+}
