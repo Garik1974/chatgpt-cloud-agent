@@ -1,0 +1,370 @@
+{
+  "schema": "independent-preview-atomic-runtime/v1",
+  "started_utc": "2026-11-28T11:11:09.795067+00:00",
+  "status": "COMPLETED_WITH_BLOCKERS",
+  "scope": {
+    "site_requests": 0,
+    "hosting_requests": 0,
+    "production_db_connections": 0,
+    "existing_mysql_connections": 0,
+    "working_profiles_used": 0,
+    "service_installs": 0,
+    "global_config_changes": 0,
+    "secret_environment_exported": false
+  },
+  "runtimes": {
+    "php": {
+      "path": "php_runtime.json",
+      "bytes": 11014,
+      "sha256": "15ad9149f17606e6892a4c478c502a0afca28f0fa8f1fb0ddf8b207deaf8d413"
+    },
+    "mysql_download": {
+      "path": "mysql_download.json",
+      "bytes": 1140,
+      "sha256": "f302a23f6dab7c196e3d58642685e930dc7744d918a23178c17b11e6b71fb4db"
+    },
+    "mysql_distribution": {
+      "path": "mysql_distribution.json",
+      "bytes": 19968,
+      "sha256": "1cbc2ee0c61218c67c889ca42a8c95e861b1c67f49208583abde46da9cd4e248"
+    },
+    "mysql_initialization": {
+      "path": "mysql_initialization.json",
+      "bytes": 1692,
+      "sha256": "3aa0b2b75f2fd78fcb4b79006c3b20b128b0bfe57cefa0c0a0365fb77532cb39"
+    },
+    "mysql_startup_bootstrap": {
+      "path": "mysql_startup_bootstrap.json",
+      "bytes": 545,
+      "sha256": "26e282a7aba12e7d756b9047b568adfdf68c7985d986a9c876cd0a658f587c55"
+    },
+    "mysql_start": {
+      "path": "mysql_start.json",
+      "bytes": 831,
+      "sha256": "1870e96ff1d81ad472e27d6bc33599ef130c1345c22b854270aea2a5ec79e0dd"
+    },
+    "mysql_startup_ready": {
+      "path": "mysql_startup_ready.json",
+      "bytes": 502,
+      "sha256": "5e6cda3983ffcf112dc2e2f5af5227cf6afe1883562a06c17f3fc1313ed822a0"
+    },
+    "mysql_ownership": {
+      "path": "mysql_ownership.json",
+      "bytes": 732,
+      "sha256": "440f54bcba81ff6d5c3555f5b1421fc34b14acbd3b0e4e5f1687b660b1ce3f3d"
+    },
+    "mysql_identity": {
+      "path": "mysql_identity.json",
+      "bytes": 491,
+      "sha256": "3c0ac23891bee066bef959fa4ef7e9a158eb96b28e58c4b4dbe41199621cdeca"
+    },
+    "mysql": {
+      "path": "mysql_runtime.json",
+      "bytes": 33933,
+      "sha256": "3d71c01b65ec734e4007203132aacddab9c98cd09c3499c468079724fb330655"
+    }
+  },
+  "suites": [
+    {
+      "id": "atomic-real-individual",
+      "command": {
+        "started_utc": "2026-11-28T11:11:43.069955+00:00",
+        "finished_utc": "2026-11-28T11:11:49.189673+00:00",
+        "seconds": 6.12,
+        "exit_code": 255,
+        "termination_reason": null,
+        "pipes_closed": true,
+        "id": "atomic-real-individual",
+        "argv": [
+          "<TASK_ROOT>\\php\\php.exe",
+          "-n",
+          "-d",
+          "extension_dir=<TASK_ROOT>\\php\\ext",
+          "-d",
+          "extension=php_mbstring.dll",
+          "-d",
+          "open_basedir=<TASK_ROOT>",
+          "-d",
+          "allow_url_fopen=0",
+          "-d",
+          "allow_url_include=0",
+          "-d",
+          "disable_functions=exec,shell_exec,system,passthru,popen,pcntl_exec,dl,mail,fsockopen,pfsockopen,stream_socket_client,stream_socket_server,socket_create,curl_exec,curl_multi_exec,ftp_connect",
+          "-d",
+          "sys_temp_dir=<TASK_ROOT>\\tmp",
+          "-d",
+          "upload_tmp_dir=<TASK_ROOT>\\tmp",
+          "-d",
+          "session.save_path=<TASK_ROOT>\\sessions",
+          "-d",
+          "session.use_cookies=0",
+          "-d",
+          "session.use_only_cookies=0",
+          "-d",
+          "session.auto_start=0",
+          "-d",
+          "session.cache_limiter=",
+          "-d",
+          "date.timezone=UTC",
+          "-d",
+          "display_errors=stderr",
+          "-d",
+          "display_startup_errors=1",
+          "-d",
+          "log_errors=0",
+          "-d",
+          "html_errors=0",
+          "-d",
+          "error_reporting=32767",
+          "-d",
+          "memory_limit=256M",
+          "-d",
+          "max_execution_time=0",
+          "-d",
+          "zend.assertions=1",
+          "-d",
+          "assert.exception=1",
+          "-d",
+          "extension=php_pdo_mysql.dll",
+          "<TASK_ROOT>\\bundle\\agent_atomic\\real_atomic_suite_r2.php",
+          "<TASK_ROOT>\\bundle\\runtime_sources\\atomic"
+        ],
+        "stdout_bytes": 0,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_bytes": 947,
+        "stderr_sha256": "5e21d30f882838625dcb71bfc685d4d4f25137890f19f614cd9dc64f9e0a32d0",
+        "stderr": "Fatal error: Uncaught PDOException: SQLSTATE[08004] [1040] Too many connections in <TASK_ROOT>\\bundle\\agent_atomic\\real_atomic_suite_r2.php:103\nStack trace:\n#0 <TASK_ROOT>\\bundle\\agent_atomic\\real_atomic_suite_r2.php(103): PDO->__construct('mysql:host=127....', 'root', Object(SensitiveParameterValue), Array)\n#1 <TASK_ROOT>\\bundle\\agent_atomic\\real_atomic_suite_r2.php(136): connectReview('reviewer_43fd3e...')\n#2 <TASK_ROOT>\\bundle\\agent_atomic\\real_atomic_suite_r2.php(182): newFixture()\n#3 <TASK_ROOT>\\bundle\\agent_atomic\\real_atomic_suite_r2.php(212): runReviewCase('rollback_cap_ow...', Object(Closure))\n#4 {main}\n  thrown in <TASK_ROOT>\\bundle\\agent_atomic\\real_atomic_suite_r2.php on line 103\n"
+      },
+      "runner_status": "HARNESS_ERROR",
+      "error": "TEST_PROCESS_FAILED",
+      "diagnostic": {
+        "path": "diagnostics/atomic-real-individual.json",
+        "bytes": 3423,
+        "sha256": "f794be35fd22173ec23f7dd9a5a0299152cad2019ccf0d43597e5e747bc16ffa"
+      }
+    },
+    {
+      "id": "atomic-real-combined",
+      "command": {
+        "started_utc": "2026-11-28T11:11:49.205234+00:00",
+        "finished_utc": "2026-11-28T11:11:54.537976+00:00",
+        "seconds": 5.333,
+        "exit_code": 255,
+        "termination_reason": null,
+        "pipes_closed": true,
+        "id": "atomic-real-combined",
+        "argv": [
+          "<TASK_ROOT>\\php\\php.exe",
+          "-n",
+          "-d",
+          "extension_dir=<TASK_ROOT>\\php\\ext",
+          "-d",
+          "extension=php_mbstring.dll",
+          "-d",
+          "open_basedir=<TASK_ROOT>",
+          "-d",
+          "allow_url_fopen=0",
+          "-d",
+          "allow_url_include=0",
+          "-d",
+          "disable_functions=exec,shell_exec,system,passthru,popen,pcntl_exec,dl,mail,fsockopen,pfsockopen,stream_socket_client,stream_socket_server,socket_create,curl_exec,curl_multi_exec,ftp_connect",
+          "-d",
+          "sys_temp_dir=<TASK_ROOT>\\tmp",
+          "-d",
+          "upload_tmp_dir=<TASK_ROOT>\\tmp",
+          "-d",
+          "session.save_path=<TASK_ROOT>\\sessions",
+          "-d",
+          "session.use_cookies=0",
+          "-d",
+          "session.use_only_cookies=0",
+          "-d",
+          "session.auto_start=0",
+          "-d",
+          "session.cache_limiter=",
+          "-d",
+          "date.timezone=UTC",
+          "-d",
+          "display_errors=stderr",
+          "-d",
+          "display_startup_errors=1",
+          "-d",
+          "log_errors=0",
+          "-d",
+          "html_errors=0",
+          "-d",
+          "error_reporting=32767",
+          "-d",
+          "memory_limit=256M",
+          "-d",
+          "max_execution_time=0",
+          "-d",
+          "zend.assertions=1",
+          "-d",
+          "assert.exception=1",
+          "-d",
+          "extension=php_pdo_mysql.dll",
+          "<TASK_ROOT>\\bundle\\agent_atomic\\real_atomic_suite_r2.php",
+          "<TASK_ROOT>\\bundle\\runtime_sources\\combined"
+        ],
+        "stdout_bytes": 0,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_bytes": 947,
+        "stderr_sha256": "7b428d514c92fb805882a5d7333ee21f850cf65e49cc9a601679ee7a3559074b",
+        "stderr": "Fatal error: Uncaught PDOException: SQLSTATE[08004] [1040] Too many connections in <TASK_ROOT>\\bundle\\agent_atomic\\real_atomic_suite_r2.php:103\nStack trace:\n#0 <TASK_ROOT>\\bundle\\agent_atomic\\real_atomic_suite_r2.php(103): PDO->__construct('mysql:host=127....', 'root', Object(SensitiveParameterValue), Array)\n#1 <TASK_ROOT>\\bundle\\agent_atomic\\real_atomic_suite_r2.php(136): connectReview('reviewer_f414de...')\n#2 <TASK_ROOT>\\bundle\\agent_atomic\\real_atomic_suite_r2.php(182): newFixture()\n#3 <TASK_ROOT>\\bundle\\agent_atomic\\real_atomic_suite_r2.php(212): runReviewCase('rollback_cap_ow...', Object(Closure))\n#4 {main}\n  thrown in <TASK_ROOT>\\bundle\\agent_atomic\\real_atomic_suite_r2.php on line 103\n"
+      },
+      "runner_status": "HARNESS_ERROR",
+      "error": "TEST_PROCESS_FAILED",
+      "diagnostic": {
+        "path": "diagnostics/atomic-real-combined.json",
+        "bytes": 3424,
+        "sha256": "c77480544c34abbe94e890e585b271951654c2b8465d1ae0e81084692bb93e26"
+      }
+    }
+  ],
+  "blockers": [],
+  "cleanup": {
+    "mysql_graceful_shutdown": true,
+    "mysql_supervisor_stopped": true,
+    "mysql_owned_server_handle_signaled": true,
+    "mysql_log": {
+      "path": "mysql_server_log.json",
+      "bytes": 1711,
+      "sha256": "14b9f9b513573a08199634db7ae75e6fe0639a1d4aa43e48a1d96f552f92ffe5"
+    },
+    "private_task_root_removed": true
+  },
+  "job_id": "ff6636ee38bb4b38a9811e0f9b2db39c",
+  "stream_id": "stream_224b355297",
+  "python_version": "3.13.17",
+  "input": {
+    "path": "bundle_verification.json",
+    "bytes": 8615,
+    "sha256": "a08b158f119c5b1afe19685bd5917fb964a0153f5a6ef3d5eddf207ebc184bef"
+  },
+  "lint_reused": {
+    "reused": true,
+    "reason": "All31 PHP inputs exactly equal the completed R4 inputs; no repeated lint needed",
+    "job_id": "6fc2af7735da40c2abf5d196de637712",
+    "passed": 31,
+    "total": 31,
+    "artifact": "artifacts/6fc2af7735da40c2abf5d196de637712/php_lint.json",
+    "sha256": "ae32d3f3c9dd8121dfe611ec35e8d56e56811b63dea977cd2f31555bafcdf413"
+  },
+  "mysql_listener": {
+    "phase": "before_mysql_client",
+    "checked_utc": "2026-11-28T11:11:54.726039+00:00",
+    "status": "VERIFIED",
+    "supervisor_pid": 45252,
+    "supervisor_alive": true,
+    "pidfile_absent_before_spawn": true,
+    "pidfile_pid": 76568,
+    "pidfile_sha256": "cee1c085af7c952eb398f49680c559a1e1d0e1d4e7bb79392ea18f55e742a048",
+    "owned_job_member_pids": [
+      45252,
+      60596,
+      76568
+    ],
+    "retained_process_handle_in_same_job": true,
+    "pid_matches_direct_parent": false,
+    "owned_descendant_verified": true,
+    "address": "127.0.0.1",
+    "port": 49950,
+    "tcp_listener_owner_equals_owned_pid": true,
+    "windows_listener_owner_verified_before_client_connection": true,
+    "mysqlx_disabled": true
+  },
+  "source_unchanged": {
+    "path": "source_invariance.json",
+    "bytes": 4076,
+    "sha256": "00a2cd82029dcee469abb3179966765e1b54b026230bc364012b31a85ea60b0c"
+  },
+  "finished_utc": "2026-11-28T11:11:55.947691+00:00",
+  "commands": {
+    "path": "commands.json",
+    "bytes": 11662,
+    "sha256": "9d403eb1778aeec45dfe05027d8b91eaee84f07379f2263311bc20437568d92d"
+  },
+  "output_files_before_final_report": [
+    {
+      "path": "bundle_verification.json",
+      "bytes": 8615,
+      "sha256": "a08b158f119c5b1afe19685bd5917fb964a0153f5a6ef3d5eddf207ebc184bef"
+    },
+    {
+      "path": "php_runtime.json",
+      "bytes": 11014,
+      "sha256": "15ad9149f17606e6892a4c478c502a0afca28f0fa8f1fb0ddf8b207deaf8d413"
+    },
+    {
+      "path": "mysql_download.json",
+      "bytes": 1140,
+      "sha256": "f302a23f6dab7c196e3d58642685e930dc7744d918a23178c17b11e6b71fb4db"
+    },
+    {
+      "path": "mysql_distribution.json",
+      "bytes": 19968,
+      "sha256": "1cbc2ee0c61218c67c889ca42a8c95e861b1c67f49208583abde46da9cd4e248"
+    },
+    {
+      "path": "mysql_initialization.json",
+      "bytes": 1692,
+      "sha256": "3aa0b2b75f2fd78fcb4b79006c3b20b128b0bfe57cefa0c0a0365fb77532cb39"
+    },
+    {
+      "path": "mysql_startup_bootstrap.json",
+      "bytes": 545,
+      "sha256": "26e282a7aba12e7d756b9047b568adfdf68c7985d986a9c876cd0a658f587c55"
+    },
+    {
+      "path": "mysql_start.json",
+      "bytes": 831,
+      "sha256": "1870e96ff1d81ad472e27d6bc33599ef130c1345c22b854270aea2a5ec79e0dd"
+    },
+    {
+      "path": "mysql_startup_ready.json",
+      "bytes": 502,
+      "sha256": "5e6cda3983ffcf112dc2e2f5af5227cf6afe1883562a06c17f3fc1313ed822a0"
+    },
+    {
+      "path": "mysql_ownership.json",
+      "bytes": 732,
+      "sha256": "440f54bcba81ff6d5c3555f5b1421fc34b14acbd3b0e4e5f1687b660b1ce3f3d"
+    },
+    {
+      "path": "mysql_identity.json",
+      "bytes": 491,
+      "sha256": "3c0ac23891bee066bef959fa4ef7e9a158eb96b28e58c4b4dbe41199621cdeca"
+    },
+    {
+      "path": "diagnostics/atomic-real-individual.json",
+      "bytes": 3423,
+      "sha256": "f794be35fd22173ec23f7dd9a5a0299152cad2019ccf0d43597e5e747bc16ffa"
+    },
+    {
+      "path": "diagnostics/atomic-real-combined.json",
+      "bytes": 3424,
+      "sha256": "c77480544c34abbe94e890e585b271951654c2b8465d1ae0e81084692bb93e26"
+    },
+    {
+      "path": "source_invariance.json",
+      "bytes": 4076,
+      "sha256": "00a2cd82029dcee469abb3179966765e1b54b026230bc364012b31a85ea60b0c"
+    },
+    {
+      "path": "mysql_server_log.json",
+      "bytes": 1711,
+      "sha256": "14b9f9b513573a08199634db7ae75e6fe0639a1d4aa43e48a1d96f552f92ffe5"
+    },
+    {
+      "path": "mysql_runtime.json",
+      "bytes": 33933,
+      "sha256": "3d71c01b65ec734e4007203132aacddab9c98cd09c3499c468079724fb330655"
+    },
+    {
+      "path": "commands.json",
+      "bytes": 11662,
+      "sha256": "9d403eb1778aeec45dfe05027d8b91eaee84f07379f2263311bc20437568d92d"
+    }
+  ]
+}
