@@ -1,0 +1,114 @@
+{
+  "schema": "ap095-r2-core-dom-recheck/v1",
+  "job_id": "a094a095d8f74bc2b611281000000013",
+  "source_pins": [
+    {
+      "name": "candidate.js",
+      "size": 144496,
+      "sha256": "a56c363d0b94ce12dc71234970752fab1bfb188a29f04f4e309fd96d005ecd68",
+      "blob": "11ba389b8c0473ac28dcd365a1b29f8063569e31"
+    },
+    {
+      "name": "core.js",
+      "size": 194145,
+      "sha256": "d3aa5532b564c29492c326e1c317868214cf62ecfab9cfe2fc4952b5a9fc9742",
+      "blob": "96608bce42815edafac578499d1f4a383084b46c"
+    },
+    {
+      "name": "engine.js",
+      "size": 28795,
+      "sha256": "6f01cadf9d49c0b94a9f1f96e03edec07bea7e4787989723dc300a45edc7fd51",
+      "blob": "a5c84187912b046240136a48477d0f2462571b9b"
+    }
+  ],
+  "cases": [
+    {
+      "id": "CORE_DOM_ready",
+      "pass": true,
+      "details": null
+    },
+    {
+      "id": "normal_save",
+      "pass": true,
+      "details": 1
+    },
+    {
+      "id": "malformed_response_locks",
+      "pass": true,
+      "details": null
+    },
+    {
+      "id": "invalid_readback_remains_locked",
+      "pass": true,
+      "details": null
+    },
+    {
+      "id": "valid_readback_unlocks",
+      "pass": true,
+      "details": null
+    },
+    {
+      "id": "return_while_prior_write_inflight_blocks_save",
+      "pass": false,
+      "details": {
+        "button_available": true,
+        "prior_request_pending": true
+      }
+    },
+    {
+      "id": "no_second_post_until_previous_finishes",
+      "pass": false,
+      "details": {
+        "cap_save_posts": 4
+      }
+    }
+  ],
+  "scope": "Exact R2 animation JS + pinned actual CORE and engine; synthetic loopback HTTP; no production site, accounts, or database.",
+  "production_requests": 0,
+  "real_database_connections": 0,
+  "browser": "158.0.8127.88",
+  "network_guard": "exact private loopback origin; external HTTP(S)/WS(S) blocked",
+  "status": "FAIL",
+  "browser_closed": true,
+  "loopback_closed": true,
+  "workspace_removed": true,
+  "requests": [
+    {
+      "method": "GET",
+      "action": "state"
+    },
+    {
+      "method": "POST",
+      "action": "cap_save"
+    },
+    {
+      "method": "POST",
+      "action": "cap_save"
+    },
+    {
+      "method": "GET",
+      "action": "state"
+    },
+    {
+      "method": "GET",
+      "action": "state"
+    },
+    {
+      "method": "POST",
+      "action": "cap_save"
+    },
+    {
+      "method": "GET",
+      "action": "state"
+    },
+    {
+      "method": "POST",
+      "action": "cap_save"
+    }
+  ],
+  "counts": {
+    "PASS": 5,
+    "FAIL": 2
+  },
+  "source_unchanged": true
+}
