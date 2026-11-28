@@ -1,0 +1,10 @@
+{
+  "schema": "chat-cloud-job/v2",
+  "job_id": "224b5a072bd747a486ae0b24950b2c54",
+  "stream_id": "stream_224b355297",
+  "operation": "python",
+  "filename": "independent_runtime_preflight.py",
+  "timeout_seconds": 90,
+  "input_files": [],
+  "python_code": "import os,sys,json,pathlib,shutil,hashlib,datetime,importlib.util,platform,urllib.request\nout=pathlib.Path(os.environ['CLOUD_AGENT_OUTPUT_DIR']);out.mkdir(exist_ok=True,parents=True)\nassert os.environ['CLOUD_AGENT_STREAM_ID']=='stream_224b355297'\nassert os.environ['CLOUD_AGENT_REPOSITORY']=='Garik1974/chatgpt-cloud-agent'\nroot=pathlib.Path(sys.executable).resolve().parent.parent\nr={'schema':'independent-preview-atomic-runtime-preflight/v1','job_id':os.environ['CLOUD_AGENT_JOB_ID'],'stream_id':os.environ['CLOUD_AGENT_STREAM_ID'],'utc':datetime.datetime.now(datetime.timezone.utc).isoformat(),'python':platform.python_version(),'platform':platform.system(),'site_requests':0,'database_connections':0,'persistent_browser_profile_used':False,'programs':{},'libraries':{}}\nfor n in ['php','mysqld','mysql','mariadbd','docker','gpg']:\n p=shutil.which(n);r['programs'][n]={'found':bool(p),'name':pathlib.Path(p).name if p else None}\nfor n in ['selenium','requests','pymysql','cryptography']:\n r['libraries'][n]=bool(importlib.util.find_spec(n))\nr['sandbox_binaries']=[]\nfor rel in ['browser/chrome/chrome.exe','browser/chromedriver.exe','mysql/bin/mysqld.exe','mysql/bin/mysql.exe','php/php.exe']:\n p=root/rel\n if p.is_file():\n  h=hashlib.sha256()\n  with p.open('rb') as f:\n   for c in iter(lambda:f.read(1024*1024),b''):h.update(c)\n  r['sandbox_binaries'].append({'relative_path':rel,'bytes':p.stat().st_size,'sha256':h.hexdigest()})\nr['temporary_disk_free_bytes']=shutil.disk_usage(os.environ.get('TEMP',str(out))).free\ndest=out/'runtime-preflight.json';dest.write_text(json.dumps(r,ensure_ascii=False,indent=2)+'\\n',encoding='utf-8');print(json.dumps(r,ensure_ascii=False))\n"
+}
