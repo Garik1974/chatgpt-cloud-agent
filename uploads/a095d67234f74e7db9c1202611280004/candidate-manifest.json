@@ -1,0 +1,157 @@
+{
+  "schema": "viksale-ap095-public-integration-candidate/v1",
+  "job_id": "a0956721c8b74e6e9a1f2c2026112801",
+  "source_repository": "Garik1974/COPY-VikSale",
+  "source_ref": "5b71f4de269951506c605ed9f466dd632c24b2ac",
+  "scope": "isolated candidate only; five existing page types; no site/db deployment; original package 67 step 3.8(a-c), no new routes",
+  "files": [
+    {
+      "path": "index.php",
+      "name": "index.php",
+      "kind": "candidate",
+      "bytes": 57639,
+      "sha256": "660d351e7bb78318631739c2be528651bc384bff827f1ddbb0f24ab3f36ff4f9",
+      "git_blob_sha": "dc4544e13f82d8e545764a9f029cffd0f22c3eb7",
+      "original": {
+        "bytes": 57382,
+        "sha256": "d8e45b84e7461ce0c77f03f505082ee2aec0a28cb59d9c49ef9239cadc83a0f1",
+        "git_blob_sha": "9c71665f2495eaf805f3413078e221118891199a"
+      }
+    },
+    {
+      "path": "lib_layout.php",
+      "name": "lib_layout.php",
+      "kind": "candidate",
+      "bytes": 13402,
+      "sha256": "6262d3df3b726309ba9874e35b1a201a48fb6145706442db60daff30e5ba6468",
+      "git_blob_sha": "6b337a404cc6cebb23675f89d62d6163959bcb0d",
+      "original": {
+        "bytes": 10681,
+        "sha256": "8847e635806f32c5864bb4a08c836735702126e9c377c5f7b47526d78c9307c1",
+        "git_blob_sha": "d0d3099ee1a0c245822ebfa08a5ee3524f2addda"
+      }
+    },
+    {
+      "path": "lib/anim/VsAnim.php",
+      "name": "VsAnim.php",
+      "kind": "reference_fixture",
+      "bytes": 46796,
+      "sha256": "1b565d678bffdcab981c217a39e8aef5fd0e5d6c7338fd87ec1509423c4c1c2c",
+      "git_blob_sha": "088bba73d788569cf1d4483dbbce05c435afbfad",
+      "original": {
+        "bytes": 46796,
+        "sha256": "1b565d678bffdcab981c217a39e8aef5fd0e5d6c7338fd87ec1509423c4c1c2c",
+        "git_blob_sha": "088bba73d788569cf1d4483dbbce05c435afbfad"
+      }
+    },
+    {
+      "path": "templates/home.html",
+      "name": "home.html",
+      "kind": "reference_fixture",
+      "bytes": 80213,
+      "sha256": "be1f9c947ea0dc1ad6032007e04b1467efbddc864e2dcda3a5ce5ad8d638c0a3",
+      "git_blob_sha": "0aca9e9f04f96b708d44d61b18c00b7466424765",
+      "original": {
+        "bytes": 80213,
+        "sha256": "be1f9c947ea0dc1ad6032007e04b1467efbddc864e2dcda3a5ce5ad8d638c0a3",
+        "git_blob_sha": "0aca9e9f04f96b708d44d61b18c00b7466424765"
+      }
+    },
+    {
+      "path": "templates/_header.html",
+      "name": "_header.html",
+      "kind": "reference_fixture",
+      "bytes": 1799,
+      "sha256": "e4fb5b94446753fe5b1323085c24fd986c65a807ec3540c0eda438d191803de2",
+      "git_blob_sha": "2e435cbb16b96c7850d2f8923c24c207a53ba103",
+      "original": {
+        "bytes": 1799,
+        "sha256": "e4fb5b94446753fe5b1323085c24fd986c65a807ec3540c0eda438d191803de2",
+        "git_blob_sha": "2e435cbb16b96c7850d2f8923c24c207a53ba103"
+      }
+    },
+    {
+      "path": "js/vs-anim.min.js",
+      "name": "vs-anim.min.js",
+      "kind": "reference_fixture",
+      "bytes": 28795,
+      "sha256": "6f01cadf9d49c0b94a9f1f96e03edec07bea7e4787989723dc300a45edc7fd51",
+      "git_blob_sha": "a5c84187912b046240136a48477d0f2462571b9b",
+      "original": {
+        "bytes": 28795,
+        "sha256": "6f01cadf9d49c0b94a9f1f96e03edec07bea7e4787989723dc300a45edc7fd51",
+        "git_blob_sha": "a5c84187912b046240136a48477d0f2462571b9b"
+      }
+    }
+  ],
+  "edits": [
+    {
+      "path": "index.php",
+      "before": "    echo $html;\n    exit;\n}\n\n$innerCss",
+      "after": "    echo vsPageWithHolidayLayer($html, 'home');\n    exit;\n}\n\n$innerCss"
+    },
+    {
+      "path": "index.php",
+      "before": "vsPage(['title'=>($isEdit?'Изменение объявления':'Разместить объявление')",
+      "after": "vsPage(['anim_page'=>'lk','title'=>($isEdit?'Изменение объявления':'Разместить объявление')"
+    },
+    {
+      "path": "index.php",
+      "before": "vsPage(['title'=>'Мои объявления — ВикСейл'",
+      "after": "vsPage(['anim_page'=>'lk','title'=>'Мои объявления — ВикСейл'"
+    },
+    {
+      "path": "index.php",
+      "before": "vsPage(['title'=>'Поиск — ВикСейл'",
+      "after": "vsPage(['anim_page'=>'search','title'=>'Поиск — ВикСейл'"
+    },
+    {
+      "path": "index.php",
+      "before": "vsPage(['title'=>$c['name'].' — ВикСейл'",
+      "after": "vsPage(['anim_page'=>'search','title'=>$c['name'].' — ВикСейл'"
+    },
+    {
+      "path": "index.php",
+      "before": "vsPage(['title'=>$a['title'].' — ВикСейл'",
+      "after": "vsPage(['anim_page'=>'ad','title'=>$a['title'].' — ВикСейл'"
+    },
+    {
+      "path": "index.php",
+      "before": "vsPage(['title'=>$cat['name'].' — ВикСейл'",
+      "after": "vsPage(['anim_page'=>'search','title'=>$cat['name'].' — ВикСейл'"
+    },
+    {
+      "path": "index.php",
+      "before": "vsPage(['title' => $title . ' — ВикСейл', 'body' => '<main class=\"lk-main\">' . $inner . '</main>', 'body_class' => 'lk-main-page']);",
+      "after": "vsPage(['anim_page' => $tplName === 'account-messages' ? 'chat' : 'lk', 'title' => $title . ' — ВикСейл', 'body' => '<main class=\"lk-main\">' . $inner . '</main>', 'body_class' => 'lk-main-page']);"
+    },
+    {
+      "path": "index.php",
+      "before": "vsPage(['title' => 'Сообщения — ВикСейл'",
+      "after": "vsPage(['anim_page' => 'chat', 'title' => 'Сообщения — ВикСейл'"
+    },
+    {
+      "path": "index.php",
+      "before": "vsPage(['title'=>'Личный кабинет — ВикСейл'",
+      "after": "vsPage(['anim_page'=>'lk','title'=>'Личный кабинет — ВикСейл'"
+    },
+    {
+      "path": "lib_layout.php",
+      "before": "<?php\nfunction vsPage(array $opts): void {",
+      "after": "<?php\n/* Пакет 67: подключение существующего праздничного слоя к подтверждённым страницам. */\nfunction vsPageWithHolidayLayer(string $html, string $page): string {\n    if (!in_array($page, ['home', 'search', 'ad', 'lk', 'chat'], true)\n        || ($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') return $html;\n    $status = http_response_code();\n    if ($status !== false && $status !== 200) return $html;\n    // Только текущая известная структура HTML. Не трогаем чужие шаблоны, ошибки и уже подключённый слой.\n    if (!preg_match('~</body>\\s*</html>\\s*\\z~i', $html, $tail, PREG_OFFSET_CAPTURE)\n        || str_contains($html, 'window.VS_ANIM=') || str_contains($html, '/js/vs-anim.min.js')\n        || str_contains($html, 'class=\"vsa-t-slot\"')) return $html;\n    $end = $tail[0][1];\n    $headTag = '<header class=\"top\">';\n    $logoTag = '<a class=\"logo\"';\n    $start = strpos($html, $headTag);\n    if ($start === false || substr_count($html, $headTag) !== 1) return $html;\n    $close = strpos($html, '</header>', $start);\n    if ($close === false || $close + strlen('</header>') > $end) return $html;\n    $length = $close + strlen('</header>') - $start;\n    $header = substr($html, $start, $length);\n    if (substr_count($header, $logoTag) !== 1) return $html;\n    try {\n        if (!function_exists('feature') || !feature('anim.enabled')) return $html;\n        require_once __DIR__ . '/lib/anim/VsAnim.php';\n        // Как в публичном API: без подтверждённого адаптера — только боксы «Все».\n        $ctx = ['page' => $page, 'aud' => [], 'city' => ''];\n        if (function_exists('vsanAudOf')) $ctx = vsanAudOf($ctx);\n        $inline = vsanInline($page, $ctx);\n        if ($inline === '') return $html;\n        $marked = str_replace($headTag, '<header class=\"top\" data-vs-header>', $header);\n        $marked = str_replace($logoTag, '<a class=\"logo\" data-vs-logo', $marked);\n        // Пустой/выключенный слой оставляет HTML байт-в-байт; слот нужен лишь для активного topbar.\n        if (str_contains($inline, '<style>.vsa-t-slot{min-height:34px}</style>')) {\n            $marked .= \"\\n<div class=\\\"vsa-t-slot\\\"></div>\";\n        }\n        $result = substr_replace($html, $marked, $start, $length);\n        return substr_replace($result, $inline . \"\\n\", $end + strlen($marked) - $length, 0);\n    } catch (Throwable $e) {\n        error_log('anim page integration: ' . get_class($e));\n        return $html;\n    }\n}\n\nfunction vsPage(array $opts): void {"
+    },
+    {
+      "path": "lib_layout.php",
+      "before": "    echo $html;\n}",
+      "after": "    echo vsPageWithHolidayLayer($html, $opts['anim_page'] ?? '');\n}"
+    }
+  ],
+  "reverse_exact": true,
+  "excluded": [
+    "shop route missing: market redirects to home",
+    "event hooks and email",
+    "audience adapter not present",
+    "cron",
+    "real production browser and cache writes"
+  ]
+}
