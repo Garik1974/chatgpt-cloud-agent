@@ -1,0 +1,73 @@
+{
+  "schema": "viksale-r231-historical-audit-representation/v1",
+  "job_id": "a094a095d8f74bc2b611281000000023",
+  "project_ref": "75da416eccc96773758e79c594631d59cab09d3b",
+  "status": "COMPLETED_REVIEW_REQUIRED",
+  "scope": {
+    "site_file_writes": 0,
+    "database_writes": 0,
+    "sql_locks": 0,
+    "direct_db_connections": 0,
+    "real_browser_sessions": 0,
+    "raw_audit_rows_exported": 0,
+    "changes_to_hashes": 0
+  },
+  "steps": [
+    {
+      "id": "synthetic_json_representation",
+      "status": "PASS",
+      "rows": [
+        {
+          "compact_json": "{\"v\":[\"a b, c: d\",\"quoted \\\" x\",\"/alpha/beta\",\"back\\\\slash\",\"Привет мир\",{\"z\":true}]}"
+        }
+      ]
+    },
+    {
+      "id": "audit_size_only",
+      "status": "PASS",
+      "rows": [
+        {
+          "n": 345,
+          "max_json_bytes": 54
+        }
+      ]
+    },
+    {
+      "id": "historical_representation_aggregate",
+      "status": "OBSERVATION_REQUIRES_REVIEW",
+      "rows": [
+        {
+          "checked": 345,
+          "link_mismatches": "0",
+          "stored_text_mismatches": "1",
+          "recovered_by_json_spacing": "0",
+          "recovered_by_php_slash": "0",
+          "unexplained": "1",
+          "mismatches_with_json": "1"
+        }
+      ]
+    }
+  ],
+  "historical_baseline": {
+    "previous_checked": 345,
+    "previous_stored_mismatches": 1,
+    "previous_link_mismatches": 0,
+    "current": {
+      "checked": 345,
+      "link_mismatches": "0",
+      "stored_text_mismatches": "1",
+      "recovered_by_json_spacing": "0",
+      "recovered_by_php_slash": "0",
+      "unexplained": "1",
+      "mismatches_with_json": "1"
+    },
+    "interpretation": "A digest recovered by the known representation transform is consistent with the legacy writer hashing before MySQL JSON normalization. It is not proof of the complete original input or chain authenticity. No hash or data changes."
+  },
+  "limits": [
+    "No historical row text, identifiers, per-row hashes, actor data or configuration exported.",
+    "No attempt to access outside document root, create lock files, change permissions, or control workers/OPcache.",
+    "No real production PHP execution or actual writer acceptance.",
+    "No rewrite, repair, deletion, or change in the audit verification policy. An unresolved row remains unresolved."
+  ],
+  "finished_utc": "2026-11-28T19:04:25.080200+00:00"
+}
