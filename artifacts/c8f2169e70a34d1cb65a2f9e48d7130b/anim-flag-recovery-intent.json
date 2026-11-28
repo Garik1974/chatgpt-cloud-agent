@@ -1,0 +1,14 @@
+{
+  "job_id": "c8f2169e70a34d1cb65a2f9e48d7130b",
+  "flag": "feature.anim.enabled",
+  "expected_before": "ABSENT",
+  "intended_value": 1,
+  "other_settings_before_sha256": "44f4f606b8135bf4790ac71d47ce8f7268f71bde175364b49540045c9406260e",
+  "rollback_plan": {
+    "preimage": "row absent",
+    "scope": "Delete only this exact newly inserted row if its value and timestamp still match the recorded postimage; first re-check current state and create a fresh protected transaction backup. Do not restore the full vs_settings table over later changes. Never undo unrelated settings. Public/cron side effects, if any, need separate review.",
+    "sql_template": "DELETE FROM vs_settings WHERE k = ? AND CAST(v AS CHAR) = ? AND updated_by IS NULL AND updated_at = ?",
+    "requires_postimage_timestamp": true
+  },
+  "recorded_at_utc": "2026-11-28T08:03:15.631199+00:00"
+}
