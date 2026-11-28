@@ -1,0 +1,201 @@
+{
+  "id": "r23_physical_prepare_before_forward",
+  "status": "PASS",
+  "checks": {
+    "physical_socket_loss": true,
+    "no_false_success": true,
+    "one_commit_attempt": true,
+    "connection_cannot_be_reused": true,
+    "fresh_connection_proven": true,
+    "service_state_readback": true,
+    "journals_exact": true,
+    "owner_hash_chain": true,
+    "business_unchanged": true,
+    "exact_precommit_rollback": true,
+    "lost_uncommitted_prepare_has_no_id": true,
+    "no_journals_after_lost_prepare": true
+  },
+  "phase": "prepare",
+  "loss_mode": "before_forward",
+  "expected_before_reconcile": "NONE",
+  "error": {
+    "class": "PDOException",
+    "code": "HY000",
+    "driver_code": 2006,
+    "message": "SQLSTATE[HY000]: General error: 2006 MySQL server has gone away"
+  },
+  "probe_error": {
+    "class": "PDOException",
+    "code": "HY000",
+    "driver_code": 2006,
+    "message": "SQLSTATE[HY000]: General error: 2006 MySQL server has gone away"
+  },
+  "proxy": {
+    "schema": "private-mysql-commit-loss-proxy/v1",
+    "mode": "before_forward",
+    "target_host": "127.0.0.1",
+    "target_port": 63362,
+    "accepted_connections": 1,
+    "commit_packets_seen": 1,
+    "commit_packets_forwarded": 0,
+    "server_commit_ok_received": 0,
+    "commit_reply_forwarded": 0,
+    "physical_socket_close": true,
+    "payloads_logged": false,
+    "error": null
+  },
+  "proxy_process": {
+    "exit_code": 0,
+    "data": {
+      "finished": true,
+      "physical_socket_close": true,
+      "error": null
+    },
+    "stdout": "{\"finished\":true,\"physical_socket_close\":true,\"error\":null}\n",
+    "stderr": ""
+  },
+  "connections": {
+    "original": 65,
+    "fresh": 66
+  },
+  "readback_before": {
+    "anim": {
+      "on_flag": 1,
+      "scenario": 1
+    },
+    "greet": {
+      "on": true,
+      "repeat": true,
+      "first_s": 12,
+      "repeat_s": 7,
+      "every_days": 3,
+      "no_limit": 3,
+      "pause_days": 7,
+      "night": true,
+      "games": true,
+      "games_s": 7,
+      "games_every": 1,
+      "games_who": "user",
+      "ingame": true,
+      "ingame_s": 4,
+      "ingame_win": true,
+      "ingame_limit": true
+    },
+    "anim_full_row": {
+      "id": 1,
+      "on_flag": 1,
+      "scenario": 1,
+      "updated_by": null,
+      "updated_at": null
+    },
+    "greet_full_row": {
+      "id": 1,
+      "data": "{\"on\":true,\"repeat\":true,\"first_s\":12,\"repeat_s\":7,\"every_days\":3,\"no_limit\":3,\"pause_days\":7,\"night\":true,\"games\":true,\"games_s\":7,\"games_every\":1,\"games_who\":\"user\",\"ingame\":true,\"ingame_s\":4,\"ingame_win\":true,\"ingame_limit\":true}",
+      "updated_by": null,
+      "updated_at": null
+    },
+    "settings": {
+      "cache_ver": "prior",
+      "cap": "{\"visit\":1,\"day\":2,\"gap_min\":30,\"delay_s\":3}"
+    },
+    "audit": [],
+    "local": []
+  },
+  "readback_after_loss": {
+    "anim": {
+      "on_flag": 1,
+      "scenario": 1
+    },
+    "greet": {
+      "on": true,
+      "repeat": true,
+      "first_s": 12,
+      "repeat_s": 7,
+      "every_days": 3,
+      "no_limit": 3,
+      "pause_days": 7,
+      "night": true,
+      "games": true,
+      "games_s": 7,
+      "games_every": 1,
+      "games_who": "user",
+      "ingame": true,
+      "ingame_s": 4,
+      "ingame_win": true,
+      "ingame_limit": true
+    },
+    "anim_full_row": {
+      "id": 1,
+      "on_flag": 1,
+      "scenario": 1,
+      "updated_by": null,
+      "updated_at": null
+    },
+    "greet_full_row": {
+      "id": 1,
+      "data": "{\"on\":true,\"repeat\":true,\"first_s\":12,\"repeat_s\":7,\"every_days\":3,\"no_limit\":3,\"pause_days\":7,\"night\":true,\"games\":true,\"games_s\":7,\"games_every\":1,\"games_who\":\"user\",\"ingame\":true,\"ingame_s\":4,\"ingame_win\":true,\"ingame_limit\":true}",
+      "updated_by": null,
+      "updated_at": null
+    },
+    "settings": {
+      "cache_ver": "prior",
+      "cap": "{\"visit\":1,\"day\":2,\"gap_min\":30,\"delay_s\":3}"
+    },
+    "audit": [],
+    "local": []
+  },
+  "state": {
+    "protocol": 1,
+    "revision": "677f4923c09879702192a811c4b795f1493f05da9602c3f77e371ddd27f37628",
+    "state": "NONE",
+    "busy": false,
+    "own": false,
+    "id": null
+  },
+  "explicit_reconcile": null,
+  "late_original_request": null,
+  "after_reconciliation": {
+    "anim": {
+      "on_flag": 1,
+      "scenario": 1
+    },
+    "greet": {
+      "on": true,
+      "repeat": true,
+      "first_s": 12,
+      "repeat_s": 7,
+      "every_days": 3,
+      "no_limit": 3,
+      "pause_days": 7,
+      "night": true,
+      "games": true,
+      "games_s": 7,
+      "games_every": 1,
+      "games_who": "user",
+      "ingame": true,
+      "ingame_s": 4,
+      "ingame_win": true,
+      "ingame_limit": true
+    },
+    "anim_full_row": {
+      "id": 1,
+      "on_flag": 1,
+      "scenario": 1,
+      "updated_by": null,
+      "updated_at": null
+    },
+    "greet_full_row": {
+      "id": 1,
+      "data": "{\"on\":true,\"repeat\":true,\"first_s\":12,\"repeat_s\":7,\"every_days\":3,\"no_limit\":3,\"pause_days\":7,\"night\":true,\"games\":true,\"games_s\":7,\"games_every\":1,\"games_who\":\"user\",\"ingame\":true,\"ingame_s\":4,\"ingame_win\":true,\"ingame_limit\":true}",
+      "updated_by": null,
+      "updated_at": null
+    },
+    "settings": {
+      "cache_ver": "prior",
+      "cap": "{\"visit\":1,\"day\":2,\"gap_min\":30,\"delay_s\":3}"
+    },
+    "audit": [],
+    "local": []
+  },
+  "boundary": "Exactly one initial operation invocation; new-connection GET snapshot and explicit reconcile are reviewer actions. UI no automatic POST retry is verified by separate browser evidence. prepare after server OK recovers ID only from own authenticated state."
+}

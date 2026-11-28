@@ -1,0 +1,342 @@
+{
+  "id": "r22_concurrent_cap_bust_READ_COMMITTED",
+  "status": "PASS",
+  "protocol_adapter_events": [],
+  "service_row_final": "{\"v\":1,\"id\":\"1577b62526f98398ac61ed387c4d4e4f\",\"state\":\"COMMITTED\",\"actor\":42,\"role\":\"owner\",\"session\":\"5592fab58014c22acccec8ed995c68d68ccf5d951048c7eadd2b4965a9a3931b\",\"base\":\"5a0fc29db35aba8fc9dac5f14fa8420ecd5385627afade6aaaf3b1e358344056\",\"intent\":\"9a48f0a078a8722dd2f04560d9cb1e6a3649ee627222da28ea77716ba81fbfd9\",\"until\":1795881286}",
+  "legacy_snapshot_scope": "all original tables and settings except the new cap_save_op service row, recorded separately",
+  "checks": {
+    "both_workers_committed": true,
+    "two_unique_advances": true,
+    "cap_saved": true,
+    "single_valid_audit": true,
+    "closed_transactions": true,
+    "one_worker_prepare_evidence": true,
+    "separate_prepare_sql_only_service_row": true,
+    "separate_prepare_commits_once_and_closes": true
+  },
+  "prior": "1795884706",
+  "version": "1795884708",
+  "workers": [
+    {
+      "exit_code": 0,
+      "data": {
+        "name": "A",
+        "mode": "cache_cap",
+        "error": null,
+        "result": null,
+        "tx_open": false,
+        "commit_calls": 1,
+        "rollback_calls": 0,
+        "observed_sql_errors": [],
+        "trace": [
+          {
+            "stage": "",
+            "sql": "SELECT DATABASE()",
+            "phase": "before",
+            "transaction": false
+          },
+          {
+            "stage": "",
+            "phase": "after",
+            "transaction": false
+          },
+          {
+            "stage": "",
+            "sql": "SELECT DATABASE()",
+            "phase": "before",
+            "transaction": false
+          },
+          {
+            "stage": "",
+            "phase": "after",
+            "transaction": false
+          },
+          {
+            "stage": "audit_mutex",
+            "sql": "SELECT k FROM vs_dash_settings WHERE k = 'oa_on' FOR UPDATE",
+            "phase": "before",
+            "transaction": true
+          },
+          {
+            "stage": "audit_mutex",
+            "phase": "after",
+            "transaction": true
+          },
+          {
+            "stage": "read_owner",
+            "sql": "SELECT hash FROM vs_dash_owner_audit ORDER BY id DESC LIMIT 1 FOR UPDATE",
+            "phase": "before",
+            "transaction": true
+          },
+          {
+            "stage": "read_owner",
+            "phase": "after",
+            "transaction": true
+          }
+        ],
+        "protocol_adapter_events": [
+          {
+            "prepare_sql_trace": [
+              {
+                "method": "execute",
+                "sql": "SELECT k,v FROM vs_anim_settings WHERE k IN (?,?)",
+                "params": [
+                  "cap",
+                  "cap_save_op"
+                ],
+                "phase": "before",
+                "ok": null,
+                "transaction": false
+              },
+              {
+                "method": "execute",
+                "sql": "SELECT k,v FROM vs_anim_settings WHERE k IN (?,?)",
+                "params": [
+                  "cap",
+                  "cap_save_op"
+                ],
+                "phase": "after",
+                "ok": true,
+                "transaction": false
+              },
+              {
+                "method": "execute",
+                "sql": "SELECT v FROM vs_anim_settings WHERE k = ? FOR UPDATE",
+                "params": [
+                  "cap"
+                ],
+                "phase": "before",
+                "ok": null,
+                "transaction": true
+              },
+              {
+                "method": "execute",
+                "sql": "SELECT v FROM vs_anim_settings WHERE k = ? FOR UPDATE",
+                "params": [
+                  "cap"
+                ],
+                "phase": "after",
+                "ok": true,
+                "transaction": true
+              },
+              {
+                "method": "execute",
+                "sql": "SELECT v FROM vs_anim_settings WHERE k = ? FOR UPDATE",
+                "params": [
+                  "cap_save_op"
+                ],
+                "phase": "before",
+                "ok": null,
+                "transaction": true
+              },
+              {
+                "method": "execute",
+                "sql": "SELECT v FROM vs_anim_settings WHERE k = ? FOR UPDATE",
+                "params": [
+                  "cap_save_op"
+                ],
+                "phase": "after",
+                "ok": true,
+                "transaction": true
+              },
+              {
+                "method": "execute",
+                "sql": "INSERT INTO vs_anim_settings (k, v) VALUES (?, ?) ON DUPLICATE KEY UPDATE v = VALUES(v)",
+                "params": [
+                  "cap_save_op",
+                  "{\"v\":1,\"id\":\"1577b62526f98398ac61ed387c4d4e4f\",\"state\":\"PREPARED\",\"actor\":42,\"role\":\"owner\",\"session\":\"5592fab58014c22acccec8ed995c68d68ccf5d951048c7eadd2b4965a9a3931b\",\"base\":\"5a0fc29db35aba8fc9dac5f14fa8420ecd5385627afade6aaaf3b1e358344056\",\"intent\":\"9a48f0a078a8722dd2f04560d9cb1e6a3649ee627222da28ea77716ba81fbfd9\",\"until\":1795881286}"
+                ],
+                "phase": "before",
+                "ok": null,
+                "transaction": true
+              },
+              {
+                "method": "execute",
+                "sql": "INSERT INTO vs_anim_settings (k, v) VALUES (?, ?) ON DUPLICATE KEY UPDATE v = VALUES(v)",
+                "params": [
+                  "cap_save_op",
+                  "{\"v\":1,\"id\":\"1577b62526f98398ac61ed387c4d4e4f\",\"state\":\"PREPARED\",\"actor\":42,\"role\":\"owner\",\"session\":\"5592fab58014c22acccec8ed995c68d68ccf5d951048c7eadd2b4965a9a3931b\",\"base\":\"5a0fc29db35aba8fc9dac5f14fa8420ecd5385627afade6aaaf3b1e358344056\",\"intent\":\"9a48f0a078a8722dd2f04560d9cb1e6a3649ee627222da28ea77716ba81fbfd9\",\"until\":1795881286}"
+                ],
+                "phase": "after",
+                "ok": true,
+                "transaction": true
+              },
+              {
+                "method": "execute",
+                "sql": "SELECT v FROM vs_anim_settings WHERE k = ? FOR UPDATE",
+                "params": [
+                  "cap_save_op"
+                ],
+                "phase": "before",
+                "ok": null,
+                "transaction": true
+              },
+              {
+                "method": "execute",
+                "sql": "SELECT v FROM vs_anim_settings WHERE k = ? FOR UPDATE",
+                "params": [
+                  "cap_save_op"
+                ],
+                "phase": "after",
+                "ok": true,
+                "transaction": true
+              }
+            ],
+            "prepare_sql_contract": {
+              "valid": true,
+              "expected_sequence": [
+                "revision_read",
+                "cap_lock",
+                "operation_read",
+                "service_write",
+                "operation_read"
+              ],
+              "observed_sequence": [
+                "revision_read",
+                "cap_lock",
+                "operation_read",
+                "service_write",
+                "operation_read"
+              ],
+              "successful_sql_statements": 5,
+              "service_writes": [
+                {
+                  "key": "cap_save_op",
+                  "json": "{\"v\":1,\"id\":\"1577b62526f98398ac61ed387c4d4e4f\",\"state\":\"PREPARED\",\"actor\":42,\"role\":\"owner\",\"session\":\"5592fab58014c22acccec8ed995c68d68ccf5d951048c7eadd2b4965a9a3931b\",\"base\":\"5a0fc29db35aba8fc9dac5f14fa8420ecd5385627afade6aaaf3b1e358344056\",\"intent\":\"9a48f0a078a8722dd2f04560d9cb1e6a3649ee627222da28ea77716ba81fbfd9\",\"until\":1795881286}",
+                  "transaction": true
+                }
+              ],
+              "business_writes": []
+            },
+            "business_snapshot_before": {
+              "anim": {
+                "on_flag": 1,
+                "scenario": 1
+              },
+              "greet": {
+                "on": true,
+                "repeat": true,
+                "first_s": 12,
+                "repeat_s": 7,
+                "every_days": 3,
+                "no_limit": 3,
+                "pause_days": 7,
+                "night": true,
+                "games": true,
+                "games_s": 7,
+                "games_every": 1,
+                "games_who": "user",
+                "ingame": true,
+                "ingame_s": 4,
+                "ingame_win": true,
+                "ingame_limit": true
+              },
+              "anim_full_row": {
+                "id": 1,
+                "on_flag": 1,
+                "scenario": 1,
+                "updated_by": null,
+                "updated_at": null
+              },
+              "greet_full_row": {
+                "id": 1,
+                "data": "{\"on\":true,\"repeat\":true,\"first_s\":12,\"repeat_s\":7,\"every_days\":3,\"no_limit\":3,\"pause_days\":7,\"night\":true,\"games\":true,\"games_s\":7,\"games_every\":1,\"games_who\":\"user\",\"ingame\":true,\"ingame_s\":4,\"ingame_win\":true,\"ingame_limit\":true}",
+                "updated_by": null,
+                "updated_at": null
+              },
+              "settings": {
+                "cache_ver": "1795884707",
+                "cap": "{\"visit\":1,\"day\":2,\"gap_min\":30,\"delay_s\":3}"
+              },
+              "audit": [],
+              "local": []
+            },
+            "business_snapshot_after": {
+              "anim": {
+                "on_flag": 1,
+                "scenario": 1
+              },
+              "greet": {
+                "on": true,
+                "repeat": true,
+                "first_s": 12,
+                "repeat_s": 7,
+                "every_days": 3,
+                "no_limit": 3,
+                "pause_days": 7,
+                "night": true,
+                "games": true,
+                "games_s": 7,
+                "games_every": 1,
+                "games_who": "user",
+                "ingame": true,
+                "ingame_s": 4,
+                "ingame_win": true,
+                "ingame_limit": true
+              },
+              "anim_full_row": {
+                "id": 1,
+                "on_flag": 1,
+                "scenario": 1,
+                "updated_by": null,
+                "updated_at": null
+              },
+              "greet_full_row": {
+                "id": 1,
+                "data": "{\"on\":true,\"repeat\":true,\"first_s\":12,\"repeat_s\":7,\"every_days\":3,\"no_limit\":3,\"pause_days\":7,\"night\":true,\"games\":true,\"games_s\":7,\"games_every\":1,\"games_who\":\"user\",\"ingame\":true,\"ingame_s\":4,\"ingame_win\":true,\"ingame_limit\":true}",
+                "updated_by": null,
+                "updated_at": null
+              },
+              "settings": {
+                "cache_ver": "1795884707",
+                "cap": "{\"visit\":1,\"day\":2,\"gap_min\":30,\"delay_s\":3}"
+              },
+              "audit": [],
+              "local": []
+            },
+            "snapshot_attribution": "Global committed snapshots may include the concurrent cache_bust writer; own prepare SQL is checked separately.",
+            "phase": "prepare",
+            "schema": "reviewer_7a3dccbc9d844159a450_002",
+            "result": {
+              "id": "1577b62526f98398ac61ed387c4d4e4f",
+              "outcome": "PREPARED"
+            },
+            "service_before": null,
+            "service_after": "{\"v\":1,\"id\":\"1577b62526f98398ac61ed387c4d4e4f\",\"state\":\"PREPARED\",\"actor\":42,\"role\":\"owner\",\"session\":\"5592fab58014c22acccec8ed995c68d68ccf5d951048c7eadd2b4965a9a3931b\",\"base\":\"5a0fc29db35aba8fc9dac5f14fa8420ecd5385627afade6aaaf3b1e358344056\",\"intent\":\"9a48f0a078a8722dd2f04560d9cb1e6a3649ee627222da28ea77716ba81fbfd9\",\"until\":1795881286}",
+            "prepare_commit_calls": 1,
+            "prepare_rollback_calls": 0,
+            "business_snapshot_unchanged": true,
+            "transaction_closed": true,
+            "session_hash_only": "5592fab58014c22acccec8ed995c68d68ccf5d951048c7eadd2b4965a9a3931b"
+          },
+          {
+            "phase": "save_observation",
+            "id": "1577b62526f98398ac61ed387c4d4e4f",
+            "service_after": "{\"v\":1,\"id\":\"1577b62526f98398ac61ed387c4d4e4f\",\"state\":\"COMMITTED\",\"actor\":42,\"role\":\"owner\",\"session\":\"5592fab58014c22acccec8ed995c68d68ccf5d951048c7eadd2b4965a9a3931b\",\"base\":\"5a0fc29db35aba8fc9dac5f14fa8420ecd5385627afade6aaaf3b1e358344056\",\"intent\":\"9a48f0a078a8722dd2f04560d9cb1e6a3649ee627222da28ea77716ba81fbfd9\",\"until\":1795881286}",
+            "caller_error": null,
+            "observer_connection_id": 93
+          }
+        ]
+      },
+      "stdout": "{\"name\":\"A\",\"mode\":\"cache_cap\",\"error\":null,\"result\":null,\"tx_open\":false,\"commit_calls\":1,\"rollback_calls\":0,\"observed_sql_errors\":[],\"trace\":[{\"stage\":\"\",\"sql\":\"SELECT DATABASE()\",\"phase\":\"before\",\"transaction\":false},{\"stage\":\"\",\"phase\":\"after\",\"transaction\":false},{\"stage\":\"\",\"sql\":\"SELECT DATABASE()\",\"phase\":\"before\",\"transaction\":false},{\"stage\":\"\",\"phase\":\"after\",\"transaction\":false},{\"stage\":\"audit_mutex\",\"sql\":\"SELECT k FROM vs_dash_settings WHERE k = 'oa_on' FOR UPDATE\",\"phase\":\"before\",\"transaction\":true},{\"stage\":\"audit_mutex\",\"phase\":\"after\",\"transaction\":true},{\"stage\":\"read_owner\",\"sql\":\"SELECT hash FROM vs_dash_owner_audit ORDER BY id DESC LIMIT 1 FOR UPDATE\",\"phase\":\"before\",\"transaction\":true},{\"stage\":\"read_owner\",\"phase\":\"after\",\"transaction\":true}],\"protocol_adapter_events\":[{\"prepare_sql_trace\":[{\"method\":\"execute\",\"sql\":\"SELECT k,v FROM vs_anim_settings WHERE k IN (?,?)\",\"params\":[\"cap\",\"cap_save_op\"],\"phase\":\"before\",\"ok\":null,\"transaction\":false},{\"method\":\"execute\",\"sql\":\"SELECT k,v FROM vs_anim_settings WHERE k IN (?,?)\",\"params\":[\"cap\",\"cap_save_op\"],\"phase\":\"after\",\"ok\":true,\"transaction\":false},{\"method\":\"execute\",\"sql\":\"SELECT v FROM vs_anim_settings WHERE k = ? FOR UPDATE\",\"params\":[\"cap\"],\"phase\":\"before\",\"ok\":null,\"transaction\":true},{\"method\":\"execute\",\"sql\":\"SELECT v FROM vs_anim_settings WHERE k = ? FOR UPDATE\",\"params\":[\"cap\"],\"phase\":\"after\",\"ok\":true,\"transaction\":true},{\"method\":\"execute\",\"sql\":\"SELECT v FROM vs_anim_settings WHERE k = ? FOR UPDATE\",\"params\":[\"cap_save_op\"],\"phase\":\"before\",\"ok\":null,\"transaction\":true},{\"method\":\"execute\",\"sql\":\"SELECT v FROM vs_anim_settings WHERE k = ? FOR UPDATE\",\"params\":[\"cap_save_op\"],\"phase\":\"after\",\"ok\":true,\"transaction\":true},{\"method\":\"execute\",\"sql\":\"INSERT INTO vs_anim_settings (k, v) VALUES (?, ?) ON DUPLICATE KEY UPDATE v = VALUES(v)\",\"params\":[\"cap_save_op\",\"{\\\"v\\\":1,\\\"id\\\":\\\"1577b62526f98398ac61ed387c4d4e4f\\\",\\\"state\\\":\\\"PREPARED\\\",\\\"actor\\\":42,\\\"role\\\":\\\"owner\\\",\\\"session\\\":\\\"5592fab58014c22acccec8ed995c68d68ccf5d951048c7eadd2b4965a9a3931b\\\",\\\"base\\\":\\\"5a0fc29db35aba8fc9dac5f14fa8420ecd5385627afade6aaaf3b1e358344056\\\",\\\"intent\\\":\\\"9a48f0a078a8722dd2f04560d9cb1e6a3649ee627222da28ea77716ba81fbfd9\\\",\\\"until\\\":1795881286}\"],\"phase\":\"before\",\"ok\":null,\"transaction\":true},{\"method\":\"execute\",\"sql\":\"INSERT INTO vs_anim_settings (k, v) VALUES (?, ?) ON DUPLICATE KEY UPDATE v = VALUES(v)\",\"params\":[\"cap_save_op\",\"{\\\"v\\\":1,\\\"id\\\":\\\"1577b62526f98398ac61ed387c4d4e4f\\\",\\\"state\\\":\\\"PREPARED\\\",\\\"actor\\\":42,\\\"role\\\":\\\"owner\\\",\\\"session\\\":\\\"5592fab58014c22acccec8ed995c68d68ccf5d951048c7eadd2b4965a9a3931b\\\",\\\"base\\\":\\\"5a0fc29db35aba8fc9dac5f14fa8420ecd5385627afade6aaaf3b1e358344056\\\",\\\"intent\\\":\\\"9a48f0a078a8722dd2f04560d9cb1e6a3649ee627222da28ea77716ba81fbfd9\\\",\\\"until\\\":1795881286}\"],\"phase\":\"after\",\"ok\":true,\"transaction\":true},{\"method\":\"execute\",\"sql\":\"SELECT v FROM vs_anim_settings WHERE k = ? FOR UPDATE\",\"params\":[\"cap_save_op\"],\"phase\":\"before\",\"ok\":null,\"transaction\":true},{\"method\":\"execute\",\"sql\":\"SELECT v FROM vs_anim_settings WHERE k = ? FOR UPDATE\",\"params\":[\"cap_save_op\"],\"phase\":\"after\",\"ok\":true,\"transaction\":true}],\"prepare_sql_contract\":{\"valid\":true,\"expected_sequence\":[\"revision_read\",\"cap_lock\",\"operation_read\",\"service_write\",\"operation_read\"],\"observed_sequence\":[\"revision_read\",\"cap_lock\",\"operation_read\",\"service_write\",\"operation_read\"],\"successful_sql_statements\":5,\"service_writes\":[{\"key\":\"cap_save_op\",\"json\":\"{\\\"v\\\":1,\\\"id\\\":\\\"1577b62526f98398ac61ed387c4d4e4f\\\",\\\"state\\\":\\\"PREPARED\\\",\\\"actor\\\":42,\\\"role\\\":\\\"owner\\\",\\\"session\\\":\\\"5592fab58014c22acccec8ed995c68d68ccf5d951048c7eadd2b4965a9a3931b\\\",\\\"base\\\":\\\"5a0fc29db35aba8fc9dac5f14fa8420ecd5385627afade6aaaf3b1e358344056\\\",\\\"intent\\\":\\\"9a48f0a078a8722dd2f04560d9cb1e6a3649ee627222da28ea77716ba81fbfd9\\\",\\\"until\\\":1795881286}\",\"transaction\":true}],\"business_writes\":[]},\"business_snapshot_before\":{\"anim\":{\"on_flag\":1,\"scenario\":1},\"greet\":{\"on\":true,\"repeat\":true,\"first_s\":12,\"repeat_s\":7,\"every_days\":3,\"no_limit\":3,\"pause_days\":7,\"night\":true,\"games\":true,\"games_s\":7,\"games_every\":1,\"games_who\":\"user\",\"ingame\":true,\"ingame_s\":4,\"ingame_win\":true,\"ingame_limit\":true},\"anim_full_row\":{\"id\":1,\"on_flag\":1,\"scenario\":1,\"updated_by\":null,\"updated_at\":null},\"greet_full_row\":{\"id\":1,\"data\":\"{\\\"on\\\":true,\\\"repeat\\\":true,\\\"first_s\\\":12,\\\"repeat_s\\\":7,\\\"every_days\\\":3,\\\"no_limit\\\":3,\\\"pause_days\\\":7,\\\"night\\\":true,\\\"games\\\":true,\\\"games_s\\\":7,\\\"games_every\\\":1,\\\"games_who\\\":\\\"user\\\",\\\"ingame\\\":true,\\\"ingame_s\\\":4,\\\"ingame_win\\\":true,\\\"ingame_limit\\\":true}\",\"updated_by\":null,\"updated_at\":null},\"settings\":{\"cache_ver\":\"1795884707\",\"cap\":\"{\\\"visit\\\":1,\\\"day\\\":2,\\\"gap_min\\\":30,\\\"delay_s\\\":3}\"},\"audit\":[],\"local\":[]},\"business_snapshot_after\":{\"anim\":{\"on_flag\":1,\"scenario\":1},\"greet\":{\"on\":true,\"repeat\":true,\"first_s\":12,\"repeat_s\":7,\"every_days\":3,\"no_limit\":3,\"pause_days\":7,\"night\":true,\"games\":true,\"games_s\":7,\"games_every\":1,\"games_who\":\"user\",\"ingame\":true,\"ingame_s\":4,\"ingame_win\":true,\"ingame_limit\":true},\"anim_full_row\":{\"id\":1,\"on_flag\":1,\"scenario\":1,\"updated_by\":null,\"updated_at\":null},\"greet_full_row\":{\"id\":1,\"data\":\"{\\\"on\\\":true,\\\"repeat\\\":true,\\\"first_s\\\":12,\\\"repeat_s\\\":7,\\\"every_days\\\":3,\\\"no_limit\\\":3,\\\"pause_days\\\":7,\\\"night\\\":true,\\\"games\\\":true,\\\"games_s\\\":7,\\\"games_every\\\":1,\\\"games_who\\\":\\\"user\\\",\\\"ingame\\\":true,\\\"ingame_s\\\":4,\\\"ingame_win\\\":true,\\\"ingame_limit\\\":true}\",\"updated_by\":null,\"updated_at\":null},\"settings\":{\"cache_ver\":\"1795884707\",\"cap\":\"{\\\"visit\\\":1,\\\"day\\\":2,\\\"gap_min\\\":30,\\\"delay_s\\\":3}\"},\"audit\":[],\"local\":[]},\"snapshot_attribution\":\"Global committed snapshots may include the concurrent cache_bust writer; own prepare SQL is checked separately.\",\"phase\":\"prepare\",\"schema\":\"reviewer_7a3dccbc9d844159a450_002\",\"result\":{\"id\":\"1577b62526f98398ac61ed387c4d4e4f\",\"outcome\":\"PREPARED\"},\"service_before\":null,\"service_after\":\"{\\\"v\\\":1,\\\"id\\\":\\\"1577b62526f98398ac61ed387c4d4e4f\\\",\\\"state\\\":\\\"PREPARED\\\",\\\"actor\\\":42,\\\"role\\\":\\\"owner\\\",\\\"session\\\":\\\"5592fab58014c22acccec8ed995c68d68ccf5d951048c7eadd2b4965a9a3931b\\\",\\\"base\\\":\\\"5a0fc29db35aba8fc9dac5f14fa8420ecd5385627afade6aaaf3b1e358344056\\\",\\\"intent\\\":\\\"9a48f0a078a8722dd2f04560d9cb1e6a3649ee627222da28ea77716ba81fbfd9\\\",\\\"until\\\":1795881286}\",\"prepare_commit_calls\":1,\"prepare_rollback_calls\":0,\"business_snapshot_unchanged\":true,\"transaction_closed\":true,\"session_hash_only\":\"5592fab58014c22acccec8ed995c68d68ccf5d951048c7eadd2b4965a9a3931b\"},{\"phase\":\"save_observation\",\"id\":\"1577b62526f98398ac61ed387c4d4e4f\",\"service_after\":\"{\\\"v\\\":1,\\\"id\\\":\\\"1577b62526f98398ac61ed387c4d4e4f\\\",\\\"state\\\":\\\"COMMITTED\\\",\\\"actor\\\":42,\\\"role\\\":\\\"owner\\\",\\\"session\\\":\\\"5592fab58014c22acccec8ed995c68d68ccf5d951048c7eadd2b4965a9a3931b\\\",\\\"base\\\":\\\"5a0fc29db35aba8fc9dac5f14fa8420ecd5385627afade6aaaf3b1e358344056\\\",\\\"intent\\\":\\\"9a48f0a078a8722dd2f04560d9cb1e6a3649ee627222da28ea77716ba81fbfd9\\\",\\\"until\\\":1795881286}\",\"caller_error\":null,\"observer_connection_id\":93}]}\n",
+      "stderr": ""
+    },
+    {
+      "exit_code": 0,
+      "data": {
+        "name": "B",
+        "mode": "cache_bust",
+        "error": null,
+        "result": null,
+        "tx_open": false,
+        "commit_calls": 1,
+        "rollback_calls": 0,
+        "observed_sql_errors": [],
+        "trace": [],
+        "protocol_adapter_events": []
+      },
+      "stdout": "{\"name\":\"B\",\"mode\":\"cache_bust\",\"error\":null,\"result\":null,\"tx_open\":false,\"commit_calls\":1,\"rollback_calls\":0,\"observed_sql_errors\":[],\"trace\":[],\"protocol_adapter_events\":[]}\n",
+      "stderr": ""
+    }
+  ]
+}

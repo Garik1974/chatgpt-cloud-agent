@@ -1,0 +1,277 @@
+{
+  "id": "r23_physical_save_after_ok",
+  "status": "PASS",
+  "checks": {
+    "physical_socket_loss": true,
+    "no_false_success": true,
+    "one_commit_attempt": true,
+    "connection_cannot_be_reused": true,
+    "fresh_connection_proven": true,
+    "service_state_readback": true,
+    "journals_exact": true,
+    "owner_hash_chain": true,
+    "exact_cap": true,
+    "cache_version_changed": true,
+    "unchanged_mascot_anim": true,
+    "unchanged_mascot_greet": true,
+    "owner_actor": true,
+    "explicit_reconcile_terminal": true,
+    "late_request_fenced_or_idempotent": true,
+    "late_no_duplicate_business": true
+  },
+  "phase": "save",
+  "loss_mode": "after_ok",
+  "expected_before_reconcile": "COMMITTED",
+  "error": {
+    "class": "PDOException",
+    "code": "HY000",
+    "driver_code": 2006,
+    "message": "SQLSTATE[HY000]: General error: 2006 MySQL server has gone away"
+  },
+  "probe_error": {
+    "class": "PDOException",
+    "code": "HY000",
+    "driver_code": 2006,
+    "message": "SQLSTATE[HY000]: General error: 2006 MySQL server has gone away"
+  },
+  "proxy": {
+    "schema": "private-mysql-commit-loss-proxy/v1",
+    "mode": "after_ok",
+    "target_host": "127.0.0.1",
+    "target_port": 63362,
+    "accepted_connections": 1,
+    "commit_packets_seen": 1,
+    "commit_packets_forwarded": 1,
+    "server_commit_ok_received": 1,
+    "commit_reply_forwarded": 0,
+    "physical_socket_close": true,
+    "payloads_logged": false,
+    "error": null
+  },
+  "proxy_process": {
+    "exit_code": 0,
+    "data": {
+      "finished": true,
+      "physical_socket_close": true,
+      "error": null
+    },
+    "stdout": "{\"finished\":true,\"physical_socket_close\":true,\"error\":null}\n",
+    "stderr": ""
+  },
+  "connections": {
+    "original": 74,
+    "fresh": 75
+  },
+  "readback_before": {
+    "anim": {
+      "on_flag": 1,
+      "scenario": 1
+    },
+    "greet": {
+      "on": true,
+      "repeat": true,
+      "first_s": 12,
+      "repeat_s": 7,
+      "every_days": 3,
+      "no_limit": 3,
+      "pause_days": 7,
+      "night": true,
+      "games": true,
+      "games_s": 7,
+      "games_every": 1,
+      "games_who": "user",
+      "ingame": true,
+      "ingame_s": 4,
+      "ingame_win": true,
+      "ingame_limit": true
+    },
+    "anim_full_row": {
+      "id": 1,
+      "on_flag": 1,
+      "scenario": 1,
+      "updated_by": null,
+      "updated_at": null
+    },
+    "greet_full_row": {
+      "id": 1,
+      "data": "{\"on\":true,\"repeat\":true,\"first_s\":12,\"repeat_s\":7,\"every_days\":3,\"no_limit\":3,\"pause_days\":7,\"night\":true,\"games\":true,\"games_s\":7,\"games_every\":1,\"games_who\":\"user\",\"ingame\":true,\"ingame_s\":4,\"ingame_win\":true,\"ingame_limit\":true}",
+      "updated_by": null,
+      "updated_at": null
+    },
+    "settings": {
+      "cache_ver": "prior",
+      "cap": "{\"visit\":1,\"day\":2,\"gap_min\":30,\"delay_s\":3}",
+      "cap_save_op": "{\"v\":1,\"id\":\"6c3f40cc81c6eeb51250132abe8fd135\",\"state\":\"PREPARED\",\"actor\":42,\"role\":\"owner\",\"session\":\"5592fab58014c22acccec8ed995c68d68ccf5d951048c7eadd2b4965a9a3931b\",\"base\":\"5a0fc29db35aba8fc9dac5f14fa8420ecd5385627afade6aaaf3b1e358344056\",\"intent\":\"a084f6a05e5737c11f880d950c25b44881913d5ed326f40704c9188a268f5a6b\",\"until\":1795881282}"
+    },
+    "audit": [],
+    "local": []
+  },
+  "readback_after_loss": {
+    "anim": {
+      "on_flag": 1,
+      "scenario": 1
+    },
+    "greet": {
+      "on": true,
+      "repeat": true,
+      "first_s": 12,
+      "repeat_s": 7,
+      "every_days": 3,
+      "no_limit": 3,
+      "pause_days": 7,
+      "night": true,
+      "games": true,
+      "games_s": 7,
+      "games_every": 1,
+      "games_who": "user",
+      "ingame": true,
+      "ingame_s": 4,
+      "ingame_win": true,
+      "ingame_limit": true
+    },
+    "anim_full_row": {
+      "id": 1,
+      "on_flag": 1,
+      "scenario": 1,
+      "updated_by": null,
+      "updated_at": null
+    },
+    "greet_full_row": {
+      "id": 1,
+      "data": "{\"on\":true,\"repeat\":true,\"first_s\":12,\"repeat_s\":7,\"every_days\":3,\"no_limit\":3,\"pause_days\":7,\"night\":true,\"games\":true,\"games_s\":7,\"games_every\":1,\"games_who\":\"user\",\"ingame\":true,\"ingame_s\":4,\"ingame_win\":true,\"ingame_limit\":true}",
+      "updated_by": null,
+      "updated_at": null
+    },
+    "settings": {
+      "cache_ver": "1795881102",
+      "cap": "{\"visit\":2,\"day\":3,\"gap_min\":25,\"delay_s\":2}",
+      "cap_save_op": "{\"v\":1,\"id\":\"6c3f40cc81c6eeb51250132abe8fd135\",\"state\":\"COMMITTED\",\"actor\":42,\"role\":\"owner\",\"session\":\"5592fab58014c22acccec8ed995c68d68ccf5d951048c7eadd2b4965a9a3931b\",\"base\":\"5a0fc29db35aba8fc9dac5f14fa8420ecd5385627afade6aaaf3b1e358344056\",\"intent\":\"a084f6a05e5737c11f880d950c25b44881913d5ed326f40704c9188a268f5a6b\",\"until\":1795881282}"
+    },
+    "audit": [
+      {
+        "id": 1,
+        "admin_id": 42,
+        "role": "owner",
+        "at": "2026-11-28 15:51:42",
+        "ip_mask": "192.0.2.***",
+        "device": "Independent isolated test",
+        "section": "anim",
+        "action": "change",
+        "target": "Общие правила показа",
+        "before_json": "{\"v\": \"{\\\"visit\\\":1,\\\"day\\\":2,\\\"gap_min\\\":30,\\\"delay_s\\\":3}\"}",
+        "after_json": "{\"v\": \"{\\\"visit\\\":2,\\\"day\\\":3,\\\"gap_min\\\":25,\\\"delay_s\\\":2}\"}",
+        "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "hash": "fe2b700d5023eae371b742ed6a7068734660ead7dd243bc1ff191003e7d2532f"
+      }
+    ],
+    "local": [
+      {
+        "id": 1,
+        "at": "2026-11-28 15:51:42",
+        "admin_id": 42,
+        "role": "owner",
+        "what": "Общие правила показа",
+        "box": "",
+        "before_v": "{\"visit\":1,\"day\":2,\"gap_min\":30,\"delay_s\":3}",
+        "after_v": "{\"visit\":2,\"day\":3,\"gap_min\":25,\"delay_s\":2}",
+        "reason_v": "",
+        "goal_v": "",
+        "prompt_v": ""
+      }
+    ]
+  },
+  "state": {
+    "protocol": 1,
+    "revision": "5497c93223d9187986db6053af26b02803cd7f9745ef602837ec387872950aee",
+    "state": "COMMITTED",
+    "busy": false,
+    "own": true,
+    "id": "6c3f40cc81c6eeb51250132abe8fd135"
+  },
+  "explicit_reconcile": {
+    "id": "6c3f40cc81c6eeb51250132abe8fd135",
+    "outcome": "COMMITTED"
+  },
+  "late_original_request": {
+    "result": {
+      "id": "6c3f40cc81c6eeb51250132abe8fd135",
+      "outcome": "COMMITTED"
+    },
+    "error": null
+  },
+  "after_reconciliation": {
+    "anim": {
+      "on_flag": 1,
+      "scenario": 1
+    },
+    "greet": {
+      "on": true,
+      "repeat": true,
+      "first_s": 12,
+      "repeat_s": 7,
+      "every_days": 3,
+      "no_limit": 3,
+      "pause_days": 7,
+      "night": true,
+      "games": true,
+      "games_s": 7,
+      "games_every": 1,
+      "games_who": "user",
+      "ingame": true,
+      "ingame_s": 4,
+      "ingame_win": true,
+      "ingame_limit": true
+    },
+    "anim_full_row": {
+      "id": 1,
+      "on_flag": 1,
+      "scenario": 1,
+      "updated_by": null,
+      "updated_at": null
+    },
+    "greet_full_row": {
+      "id": 1,
+      "data": "{\"on\":true,\"repeat\":true,\"first_s\":12,\"repeat_s\":7,\"every_days\":3,\"no_limit\":3,\"pause_days\":7,\"night\":true,\"games\":true,\"games_s\":7,\"games_every\":1,\"games_who\":\"user\",\"ingame\":true,\"ingame_s\":4,\"ingame_win\":true,\"ingame_limit\":true}",
+      "updated_by": null,
+      "updated_at": null
+    },
+    "settings": {
+      "cache_ver": "1795881102",
+      "cap": "{\"visit\":2,\"day\":3,\"gap_min\":25,\"delay_s\":2}",
+      "cap_save_op": "{\"v\":1,\"id\":\"6c3f40cc81c6eeb51250132abe8fd135\",\"state\":\"COMMITTED\",\"actor\":42,\"role\":\"owner\",\"session\":\"5592fab58014c22acccec8ed995c68d68ccf5d951048c7eadd2b4965a9a3931b\",\"base\":\"5a0fc29db35aba8fc9dac5f14fa8420ecd5385627afade6aaaf3b1e358344056\",\"intent\":\"a084f6a05e5737c11f880d950c25b44881913d5ed326f40704c9188a268f5a6b\",\"until\":1795881282}"
+    },
+    "audit": [
+      {
+        "id": 1,
+        "admin_id": 42,
+        "role": "owner",
+        "at": "2026-11-28 15:51:42",
+        "ip_mask": "192.0.2.***",
+        "device": "Independent isolated test",
+        "section": "anim",
+        "action": "change",
+        "target": "Общие правила показа",
+        "before_json": "{\"v\": \"{\\\"visit\\\":1,\\\"day\\\":2,\\\"gap_min\\\":30,\\\"delay_s\\\":3}\"}",
+        "after_json": "{\"v\": \"{\\\"visit\\\":2,\\\"day\\\":3,\\\"gap_min\\\":25,\\\"delay_s\\\":2}\"}",
+        "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "hash": "fe2b700d5023eae371b742ed6a7068734660ead7dd243bc1ff191003e7d2532f"
+      }
+    ],
+    "local": [
+      {
+        "id": 1,
+        "at": "2026-11-28 15:51:42",
+        "admin_id": 42,
+        "role": "owner",
+        "what": "Общие правила показа",
+        "box": "",
+        "before_v": "{\"visit\":1,\"day\":2,\"gap_min\":30,\"delay_s\":3}",
+        "after_v": "{\"visit\":2,\"day\":3,\"gap_min\":25,\"delay_s\":2}",
+        "reason_v": "",
+        "goal_v": "",
+        "prompt_v": ""
+      }
+    ]
+  },
+  "boundary": "Exactly one initial operation invocation; new-connection GET snapshot and explicit reconcile are reviewer actions. UI no automatic POST retry is verified by separate browser evidence. prepare after server OK recovers ID only from own authenticated state."
+}

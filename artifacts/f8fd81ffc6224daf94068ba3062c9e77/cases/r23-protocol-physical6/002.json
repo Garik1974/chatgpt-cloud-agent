@@ -1,0 +1,214 @@
+{
+  "id": "r23_physical_prepare_after_ok",
+  "status": "PASS",
+  "checks": {
+    "physical_socket_loss": true,
+    "no_false_success": true,
+    "one_commit_attempt": true,
+    "connection_cannot_be_reused": true,
+    "fresh_connection_proven": true,
+    "service_state_readback": true,
+    "journals_exact": true,
+    "owner_hash_chain": true,
+    "business_unchanged": true,
+    "explicit_reconcile_terminal": true,
+    "late_request_fenced_or_idempotent": true,
+    "late_no_duplicate_business": true
+  },
+  "phase": "prepare",
+  "loss_mode": "after_ok",
+  "expected_before_reconcile": "PREPARED",
+  "error": {
+    "class": "PDOException",
+    "code": "HY000",
+    "driver_code": 2006,
+    "message": "SQLSTATE[HY000]: General error: 2006 MySQL server has gone away"
+  },
+  "probe_error": {
+    "class": "PDOException",
+    "code": "HY000",
+    "driver_code": 2006,
+    "message": "SQLSTATE[HY000]: General error: 2006 MySQL server has gone away"
+  },
+  "proxy": {
+    "schema": "private-mysql-commit-loss-proxy/v1",
+    "mode": "after_ok",
+    "target_host": "127.0.0.1",
+    "target_port": 63362,
+    "accepted_connections": 1,
+    "commit_packets_seen": 1,
+    "commit_packets_forwarded": 1,
+    "server_commit_ok_received": 1,
+    "commit_reply_forwarded": 0,
+    "physical_socket_close": true,
+    "payloads_logged": false,
+    "error": null
+  },
+  "proxy_process": {
+    "exit_code": 0,
+    "data": {
+      "finished": true,
+      "physical_socket_close": true,
+      "error": null
+    },
+    "stdout": "{\"finished\":true,\"physical_socket_close\":true,\"error\":null}\n",
+    "stderr": ""
+  },
+  "connections": {
+    "original": 68,
+    "fresh": 69
+  },
+  "readback_before": {
+    "anim": {
+      "on_flag": 1,
+      "scenario": 1
+    },
+    "greet": {
+      "on": true,
+      "repeat": true,
+      "first_s": 12,
+      "repeat_s": 7,
+      "every_days": 3,
+      "no_limit": 3,
+      "pause_days": 7,
+      "night": true,
+      "games": true,
+      "games_s": 7,
+      "games_every": 1,
+      "games_who": "user",
+      "ingame": true,
+      "ingame_s": 4,
+      "ingame_win": true,
+      "ingame_limit": true
+    },
+    "anim_full_row": {
+      "id": 1,
+      "on_flag": 1,
+      "scenario": 1,
+      "updated_by": null,
+      "updated_at": null
+    },
+    "greet_full_row": {
+      "id": 1,
+      "data": "{\"on\":true,\"repeat\":true,\"first_s\":12,\"repeat_s\":7,\"every_days\":3,\"no_limit\":3,\"pause_days\":7,\"night\":true,\"games\":true,\"games_s\":7,\"games_every\":1,\"games_who\":\"user\",\"ingame\":true,\"ingame_s\":4,\"ingame_win\":true,\"ingame_limit\":true}",
+      "updated_by": null,
+      "updated_at": null
+    },
+    "settings": {
+      "cache_ver": "prior",
+      "cap": "{\"visit\":1,\"day\":2,\"gap_min\":30,\"delay_s\":3}"
+    },
+    "audit": [],
+    "local": []
+  },
+  "readback_after_loss": {
+    "anim": {
+      "on_flag": 1,
+      "scenario": 1
+    },
+    "greet": {
+      "on": true,
+      "repeat": true,
+      "first_s": 12,
+      "repeat_s": 7,
+      "every_days": 3,
+      "no_limit": 3,
+      "pause_days": 7,
+      "night": true,
+      "games": true,
+      "games_s": 7,
+      "games_every": 1,
+      "games_who": "user",
+      "ingame": true,
+      "ingame_s": 4,
+      "ingame_win": true,
+      "ingame_limit": true
+    },
+    "anim_full_row": {
+      "id": 1,
+      "on_flag": 1,
+      "scenario": 1,
+      "updated_by": null,
+      "updated_at": null
+    },
+    "greet_full_row": {
+      "id": 1,
+      "data": "{\"on\":true,\"repeat\":true,\"first_s\":12,\"repeat_s\":7,\"every_days\":3,\"no_limit\":3,\"pause_days\":7,\"night\":true,\"games\":true,\"games_s\":7,\"games_every\":1,\"games_who\":\"user\",\"ingame\":true,\"ingame_s\":4,\"ingame_win\":true,\"ingame_limit\":true}",
+      "updated_by": null,
+      "updated_at": null
+    },
+    "settings": {
+      "cache_ver": "prior",
+      "cap": "{\"visit\":1,\"day\":2,\"gap_min\":30,\"delay_s\":3}",
+      "cap_save_op": "{\"v\":1,\"id\":\"77a7558d9c946c06e70c1e8ede369c6b\",\"state\":\"PREPARED\",\"actor\":42,\"role\":\"owner\",\"session\":\"5592fab58014c22acccec8ed995c68d68ccf5d951048c7eadd2b4965a9a3931b\",\"base\":\"5a0fc29db35aba8fc9dac5f14fa8420ecd5385627afade6aaaf3b1e358344056\",\"intent\":\"a084f6a05e5737c11f880d950c25b44881913d5ed326f40704c9188a268f5a6b\",\"until\":1795881280}"
+    },
+    "audit": [],
+    "local": []
+  },
+  "state": {
+    "protocol": 1,
+    "revision": "0b66ad8167620988ac0dd2aec712872dcb9cee66edfb1f90ec428cc002368215",
+    "state": "PREPARED",
+    "busy": true,
+    "own": true,
+    "id": "77a7558d9c946c06e70c1e8ede369c6b"
+  },
+  "explicit_reconcile": {
+    "id": "77a7558d9c946c06e70c1e8ede369c6b",
+    "outcome": "CANCELLED"
+  },
+  "late_original_request": {
+    "result": null,
+    "error": {
+      "class": "VslFail",
+      "code": 0,
+      "driver_code": null,
+      "message": "CAP_OP_INACTIVE"
+    }
+  },
+  "after_reconciliation": {
+    "anim": {
+      "on_flag": 1,
+      "scenario": 1
+    },
+    "greet": {
+      "on": true,
+      "repeat": true,
+      "first_s": 12,
+      "repeat_s": 7,
+      "every_days": 3,
+      "no_limit": 3,
+      "pause_days": 7,
+      "night": true,
+      "games": true,
+      "games_s": 7,
+      "games_every": 1,
+      "games_who": "user",
+      "ingame": true,
+      "ingame_s": 4,
+      "ingame_win": true,
+      "ingame_limit": true
+    },
+    "anim_full_row": {
+      "id": 1,
+      "on_flag": 1,
+      "scenario": 1,
+      "updated_by": null,
+      "updated_at": null
+    },
+    "greet_full_row": {
+      "id": 1,
+      "data": "{\"on\":true,\"repeat\":true,\"first_s\":12,\"repeat_s\":7,\"every_days\":3,\"no_limit\":3,\"pause_days\":7,\"night\":true,\"games\":true,\"games_s\":7,\"games_every\":1,\"games_who\":\"user\",\"ingame\":true,\"ingame_s\":4,\"ingame_win\":true,\"ingame_limit\":true}",
+      "updated_by": null,
+      "updated_at": null
+    },
+    "settings": {
+      "cache_ver": "prior",
+      "cap": "{\"visit\":1,\"day\":2,\"gap_min\":30,\"delay_s\":3}",
+      "cap_save_op": "{\"v\":1,\"id\":\"77a7558d9c946c06e70c1e8ede369c6b\",\"state\":\"CANCELLED\",\"actor\":42,\"role\":\"owner\",\"session\":\"5592fab58014c22acccec8ed995c68d68ccf5d951048c7eadd2b4965a9a3931b\",\"base\":\"5a0fc29db35aba8fc9dac5f14fa8420ecd5385627afade6aaaf3b1e358344056\",\"intent\":\"a084f6a05e5737c11f880d950c25b44881913d5ed326f40704c9188a268f5a6b\",\"until\":1795881280}"
+    },
+    "audit": [],
+    "local": []
+  },
+  "boundary": "Exactly one initial operation invocation; new-connection GET snapshot and explicit reconcile are reviewer actions. UI no automatic POST retry is verified by separate browser evidence. prepare after server OK recovers ID only from own authenticated state."
+}
