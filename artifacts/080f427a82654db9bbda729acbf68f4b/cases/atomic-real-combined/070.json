@@ -1,0 +1,60 @@
+{
+  "id": "cache_lock_contention_greet_reader_and_writer",
+  "status": "PASS",
+  "checks": {
+    "reader_uses_db_not_stale_cache": true,
+    "writer_refuses_before_transaction": true,
+    "database_not_written": true
+  },
+  "reader": {
+    "exit_code": 0,
+    "data": {
+      "name": "A",
+      "mode": "reader_greet",
+      "error": null,
+      "result": {
+        "on": true,
+        "repeat": true,
+        "first_s": 12,
+        "repeat_s": 7,
+        "every_days": 3,
+        "no_limit": 3,
+        "pause_days": 7,
+        "night": true,
+        "games": true,
+        "games_s": 7,
+        "games_every": 1,
+        "games_who": "user",
+        "ingame": true,
+        "ingame_s": 4,
+        "ingame_win": true,
+        "ingame_limit": true
+      },
+      "tx_open": false,
+      "commit_calls": 0,
+      "rollback_calls": 0,
+      "observed_sql_errors": []
+    },
+    "stdout": "{\"name\":\"A\",\"mode\":\"reader_greet\",\"error\":null,\"result\":{\"on\":true,\"repeat\":true,\"first_s\":12,\"repeat_s\":7,\"every_days\":3,\"no_limit\":3,\"pause_days\":7,\"night\":true,\"games\":true,\"games_s\":7,\"games_every\":1,\"games_who\":\"user\",\"ingame\":true,\"ingame_s\":4,\"ingame_win\":true,\"ingame_limit\":true},\"tx_open\":false,\"commit_calls\":0,\"rollback_calls\":0,\"observed_sql_errors\":[]}\n",
+    "stderr": ""
+  },
+  "writer": {
+    "exit_code": 0,
+    "data": {
+      "name": "B",
+      "mode": "writer_greet",
+      "error": {
+        "class": "RuntimeException",
+        "code": 0,
+        "message": "MASCOT_CACHE_LOCK_UNAVAILABLE"
+      },
+      "result": null,
+      "tx_open": false,
+      "commit_calls": 0,
+      "rollback_calls": 0,
+      "observed_sql_errors": []
+    },
+    "stdout": "{\"name\":\"B\",\"mode\":\"writer_greet\",\"error\":{\"class\":\"RuntimeException\",\"code\":0,\"message\":\"MASCOT_CACHE_LOCK_UNAVAILABLE\"},\"result\":null,\"tx_open\":false,\"commit_calls\":0,\"rollback_calls\":0,\"observed_sql_errors\":[]}\n",
+    "stderr": ""
+  }
+}

@@ -1,0 +1,104 @@
+{
+  "id": "commit_greet_throw_after",
+  "status": "PASS",
+  "checks": {
+    "caller_received_unconfirmed_error": true,
+    "no_automatic_commit_retry": true,
+    "transaction_closed": true,
+    "readback_resolves_outcome": true,
+    "requested_setting_readback": true,
+    "updated_row_time_in_call_window": true,
+    "complete_anim_row_expected": true,
+    "complete_greet_row_expected": true,
+    "complete_settings_map_expected": true,
+    "owner_row_identity_and_payload": true,
+    "complete_local_rows_expected": true
+  },
+  "fault_source": "explicit driver exception before/after actual MySQL commit",
+  "expected_outcome": "committed",
+  "outcome": "committed confirmed by full readback",
+  "requested": {
+    "on": true,
+    "repeat": true,
+    "first_s": 15,
+    "repeat_s": 7,
+    "every_days": 3,
+    "no_limit": 3,
+    "pause_days": 7,
+    "night": true,
+    "games": true,
+    "games_s": 7,
+    "games_every": 1,
+    "games_who": "user",
+    "ingame": true,
+    "ingame_s": 4,
+    "ingame_win": true,
+    "ingame_limit": true
+  },
+  "readback_before": {
+    "anim_full_row": {
+      "id": 1,
+      "on_flag": 1,
+      "scenario": 1,
+      "updated_by": null,
+      "updated_at": null
+    },
+    "greet_full_row": {
+      "id": 1,
+      "data": "{\"on\":true,\"repeat\":true,\"first_s\":12,\"repeat_s\":7,\"every_days\":3,\"no_limit\":3,\"pause_days\":7,\"night\":true,\"games\":true,\"games_s\":7,\"games_every\":1,\"games_who\":\"user\",\"ingame\":true,\"ingame_s\":4,\"ingame_win\":true,\"ingame_limit\":true}",
+      "updated_by": null,
+      "updated_at": null
+    },
+    "settings": {
+      "cache_ver": "prior",
+      "cap": "{\"visit\":1,\"day\":2,\"gap_min\":30,\"delay_s\":3}"
+    },
+    "audit": [],
+    "local": []
+  },
+  "readback_after": {
+    "anim_full_row": {
+      "id": 1,
+      "on_flag": 1,
+      "scenario": 1,
+      "updated_by": null,
+      "updated_at": null
+    },
+    "greet_full_row": {
+      "id": 1,
+      "data": "{\"on\":true,\"repeat\":true,\"first_s\":15,\"repeat_s\":7,\"every_days\":3,\"no_limit\":3,\"pause_days\":7,\"night\":true,\"games\":true,\"games_s\":7,\"games_every\":1,\"games_who\":\"user\",\"ingame\":true,\"ingame_s\":4,\"ingame_win\":true,\"ingame_limit\":true}",
+      "updated_by": 42,
+      "updated_at": "2026-11-28 11:22:27"
+    },
+    "settings": {
+      "cache_ver": "prior",
+      "cap": "{\"visit\":1,\"day\":2,\"gap_min\":30,\"delay_s\":3}"
+    },
+    "audit": [
+      {
+        "id": 1,
+        "admin_id": 42,
+        "role": "owner",
+        "at": "2026-11-28 11:22:27",
+        "section": "mascot_greet",
+        "action": "change",
+        "target": "Приветствие помощника в кабинете",
+        "before_json": "{\"on\": true, \"games\": true, \"night\": true, \"ingame\": true, \"repeat\": true, \"first_s\": 12, \"games_s\": 7, \"ingame_s\": 4, \"no_limit\": 3, \"repeat_s\": 7, \"games_who\": \"user\", \"every_days\": 3, \"ingame_win\": true, \"pause_days\": 7, \"games_every\": 1, \"ingame_limit\": true}",
+        "after_json": "{\"on\": true, \"games\": true, \"night\": true, \"ingame\": true, \"repeat\": true, \"first_s\": 15, \"games_s\": 7, \"ingame_s\": 4, \"no_limit\": 3, \"repeat_s\": 7, \"games_who\": \"user\", \"every_days\": 3, \"ingame_win\": true, \"pause_days\": 7, \"games_every\": 1, \"ingame_limit\": true}",
+        "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "hash": "2fedc6404f0f50bb391a29cdc5d65e7179072eea4c4e7c8ccc2e5c55d9f226b6"
+      }
+    ],
+    "local": []
+  },
+  "readback_window": {
+    "database_utc_before": "2026-11-28 11:22:27",
+    "database_utc_after": "2026-11-28 11:22:27",
+    "php_epoch_before": 1795864947,
+    "php_epoch_after": 1795864947
+  },
+  "error": {
+    "class": "RuntimeException",
+    "message": "INJECTED_AMBIGUOUS_AFTER_COMMIT"
+  }
+}

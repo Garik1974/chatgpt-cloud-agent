@@ -1,0 +1,84 @@
+{
+  "id": "commit_greet_throw_before",
+  "status": "PASS",
+  "checks": {
+    "caller_received_unconfirmed_error": true,
+    "no_automatic_commit_retry": true,
+    "transaction_closed": true,
+    "readback_resolves_outcome": true,
+    "all_rows_unchanged_after_rollback": true
+  },
+  "fault_source": "explicit driver exception before/after actual MySQL commit",
+  "expected_outcome": "rolled back",
+  "outcome": "rolled back confirmed by full readback",
+  "requested": {
+    "on": true,
+    "repeat": true,
+    "first_s": 15,
+    "repeat_s": 7,
+    "every_days": 3,
+    "no_limit": 3,
+    "pause_days": 7,
+    "night": true,
+    "games": true,
+    "games_s": 7,
+    "games_every": 1,
+    "games_who": "user",
+    "ingame": true,
+    "ingame_s": 4,
+    "ingame_win": true,
+    "ingame_limit": true
+  },
+  "readback_before": {
+    "anim_full_row": {
+      "id": 1,
+      "on_flag": 1,
+      "scenario": 1,
+      "updated_by": null,
+      "updated_at": null
+    },
+    "greet_full_row": {
+      "id": 1,
+      "data": "{\"on\":true,\"repeat\":true,\"first_s\":12,\"repeat_s\":7,\"every_days\":3,\"no_limit\":3,\"pause_days\":7,\"night\":true,\"games\":true,\"games_s\":7,\"games_every\":1,\"games_who\":\"user\",\"ingame\":true,\"ingame_s\":4,\"ingame_win\":true,\"ingame_limit\":true}",
+      "updated_by": null,
+      "updated_at": null
+    },
+    "settings": {
+      "cache_ver": "prior",
+      "cap": "{\"visit\":1,\"day\":2,\"gap_min\":30,\"delay_s\":3}"
+    },
+    "audit": [],
+    "local": []
+  },
+  "readback_after": {
+    "anim_full_row": {
+      "id": 1,
+      "on_flag": 1,
+      "scenario": 1,
+      "updated_by": null,
+      "updated_at": null
+    },
+    "greet_full_row": {
+      "id": 1,
+      "data": "{\"on\":true,\"repeat\":true,\"first_s\":12,\"repeat_s\":7,\"every_days\":3,\"no_limit\":3,\"pause_days\":7,\"night\":true,\"games\":true,\"games_s\":7,\"games_every\":1,\"games_who\":\"user\",\"ingame\":true,\"ingame_s\":4,\"ingame_win\":true,\"ingame_limit\":true}",
+      "updated_by": null,
+      "updated_at": null
+    },
+    "settings": {
+      "cache_ver": "prior",
+      "cap": "{\"visit\":1,\"day\":2,\"gap_min\":30,\"delay_s\":3}"
+    },
+    "audit": [],
+    "local": []
+  },
+  "readback_window": {
+    "database_utc_before": "2026-11-28 11:22:26",
+    "database_utc_after": "2026-11-28 11:22:26",
+    "php_epoch_before": 1795864946,
+    "php_epoch_after": 1795864946
+  },
+  "error": {
+    "class": "RuntimeException",
+    "message": "INJECTED_BEFORE_COMMIT"
+  }
+}
