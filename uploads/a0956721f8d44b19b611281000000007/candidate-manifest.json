@@ -1,0 +1,109 @@
+{
+  "schema": "viksale-ap095-private-preview-candidate/v1",
+  "job_id": "a0956721f8d44b19b611281000000007",
+  "source_repository": "Garik1974/COPY-VikSale",
+  "source_ref": "b42090a335fcd9532b12875c3af8b6be818fdc47",
+  "files": [
+    {
+      "path": "lib/anim/VsAnim.php",
+      "name": "VsAnim.php",
+      "kind": "candidate",
+      "git_blob_sha": "157221f854f6307da8793e87f173c8f50d12487d",
+      "bytes": 48450,
+      "sha256": "3485ccb1ed785bc05e13f9589fe30f8474b751427ba7256e7c1598eea6ff44b8",
+      "original": {
+        "bytes": 46796,
+        "sha256": "1b565d678bffdcab981c217a39e8aef5fd0e5d6c7338fd87ec1509423c4c1c2c",
+        "git_blob_sha": "088bba73d788569cf1d4483dbbce05c435afbfad"
+      }
+    },
+    {
+      "path": "api/v7/admin-anim.php",
+      "name": "admin-anim.php",
+      "kind": "candidate",
+      "git_blob_sha": "97ba44fcfab928e79a59ea6338abb184ca72586b",
+      "bytes": 6691,
+      "sha256": "0d423f81f2cfa9ea223bca0af29e1c266bc2e117fd1818ac0941543d35eb4e6f",
+      "original": {
+        "bytes": 6113,
+        "sha256": "9d0a94f1a18272fd922e53b9432ff6359ddaf2a228e91145ae50f71f57213703",
+        "git_blob_sha": "8a6997d78ac15612cba3f972768605c4a5094ed7"
+      }
+    },
+    {
+      "path": "lib_layout.php",
+      "name": "lib_layout.php",
+      "kind": "reference_fixture",
+      "git_blob_sha": "6b337a404cc6cebb23675f89d62d6163959bcb0d",
+      "bytes": 13402,
+      "sha256": "6262d3df3b726309ba9874e35b1a201a48fb6145706442db60daff30e5ba6468",
+      "original": {
+        "bytes": 13402,
+        "sha256": "6262d3df3b726309ba9874e35b1a201a48fb6145706442db60daff30e5ba6468",
+        "git_blob_sha": "6b337a404cc6cebb23675f89d62d6163959bcb0d"
+      }
+    },
+    {
+      "path": "js/vs-anim.min.js",
+      "name": "vs-anim.min.js",
+      "kind": "reference_fixture",
+      "git_blob_sha": "a5c84187912b046240136a48477d0f2462571b9b",
+      "bytes": 28795,
+      "sha256": "6f01cadf9d49c0b94a9f1f96e03edec07bea7e4787989723dc300a45edc7fd51",
+      "original": {
+        "bytes": 28795,
+        "sha256": "6f01cadf9d49c0b94a9f1f96e03edec07bea7e4787989723dc300a45edc7fd51",
+        "git_blob_sha": "a5c84187912b046240136a48477d0f2462571b9b"
+      }
+    },
+    {
+      "path": "js/vs-anim-preview.js",
+      "name": "vs-anim-preview.js",
+      "kind": "new_candidate",
+      "git_blob_sha": "1735f50774ffb163e2c6326b3ad620c5006d028f",
+      "bytes": 2619,
+      "sha256": "e32a35ad81d6cf0035e39421c7cb68c315ea6a4ae538361bd0c1b82013e345c9",
+      "original": null
+    }
+  ],
+  "edits": [
+    {
+      "path": "lib/anim/VsAnim.php",
+      "before": "function vsanTestLink(array $A, string $code): string {\n    $r = vsanBoxOne($code); $t = bin2hex(random_bytes(12));\n    $_SESSION['vsan_test'] = ['t' => $t, 'box' => (int)$r['id'], 'by' => (int)$A['id'], 'until' => time() + 900];\n    $page = explode(',', (string)$r['pages'])[0] ?: 'home';\n    $url = ['home' => '/', 'search' => '/search', 'ad' => '/', 'lk' => '/account/', 'chat' => '/account/messages', 'shop' => '/shop/'][$page] ?? '/';   // АДАПТЕР: адреса страниц\n    return $url . (str_contains($url, '?') ? '&' : '?') . 'vs_anim_test=' . $t;\n}",
+      "after": "/* Предпросмотр остаётся в отдельном сеансе сотрудника. Публичный сеанс не получает права админки. */\nfunction vsanPreviewAllowed(array $A): bool {\n    return defined('VSAG_CTX') && defined('VSAG_COOKIE') && session_status() === PHP_SESSION_ACTIVE\n        && session_name() === VSAG_COOKIE && (int)($A['id'] ?? 0) > 0\n        && empty($A['view_as']) && vsanCanEdit($A);\n}\nfunction vsanTestLink(array $A, string $code): string {\n    if (!vsanPreviewAllowed($A)) vslErr(403, 'FORBIDDEN');\n    $r = vsanBoxOne($code);\n    $page = explode(',', (string)$r['pages'])[0] ?: 'home';\n    // Не выдаём ссылку на заведомо отсутствующий маршрут магазина.\n    if ($page === 'shop') vslErr(422, 'BAD_VALUE', 'Предпросмотр магазина пока недоступен');\n    $url = ['home' => '/', 'search' => '/search/', 'ad' => '/', 'lk' => '/account/', 'chat' => '/account/messages/'][$page] ?? '/';\n    $t = bin2hex(random_bytes(12));\n    $_SESSION['vsan_test'] = ['t' => $t, 'box' => (int)$r['id'], 'by' => (int)$A['id'],\n        'role' => $A['role'], 'sid' => hash('sha256', session_id()), 'until' => time() + 900];\n    // Маркер без секрета — в query; временный ключ — во fragment, не в HTTP URL.\n    return $url . '?vs_anim_preview=1#vs_anim_test=' . $t;\n}"
+    },
+    {
+      "path": "lib/anim/VsAnim.php",
+      "before": "function vsanPublicTest(string $t): ?array {\n    $s = $_SESSION['vsan_test'] ?? null;\n    if (!is_array($s) || !hash_equals((string)$s['t'], $t) || time() > (int)$s['until']) return null;\n    $r = vsanQ('SELECT b.*, m.file img_file, c1.file c1_file, 1 c1_ok, c2.file c2_file, 1 c2_ok FROM vs_anim_boxes b LEFT JOIN vs_anim_media m ON m.code = b.img LEFT JOIN vs_anim_media c1 ON c1.code = b.char1 LEFT JOIN vs_anim_media c2 ON c2.code = b.char2 WHERE b.id = ?', [(int)$s['box']])->fetch(PDO::FETCH_ASSOC);\n    if (!$r) return null;\n    $b = vsanSiteBox($r); $b['preview'] = true; $b['trigger'] = 'visit'; $b['freq'] = 'always';\n    return ['cap' => ['visit' => 1, 'day' => 9, 'gap_min' => 0, 'delay_s' => 1], 'boxes' => [$b]];\n}",
+      "after": "function vsanPublicTest(string $t, array $A): ?array {\n    if (!vsanPreviewAllowed($A) || !preg_match('/\\A[a-f0-9]{24}\\z/D', $t)) return null;\n    $s = $_SESSION['vsan_test'] ?? null;\n    if (!is_array($s) || !hash_equals((string)($s['t'] ?? ''), $t)\n        || (int)($s['by'] ?? 0) !== (int)$A['id'] || ($s['role'] ?? '') !== $A['role']\n        || !hash_equals((string)($s['sid'] ?? ''), hash('sha256', session_id()))\n        || time() >= (int)($s['until'] ?? 0) || (int)($s['box'] ?? 0) < 1) return null;\n    $r = vsanQ('SELECT b.*, m.file img_file, c1.file c1_file, 1 c1_ok, c2.file c2_file, 1 c2_ok FROM vs_anim_boxes b LEFT JOIN vs_anim_media m ON m.code = b.img AND m.deleted_at IS NULL LEFT JOIN vs_anim_media c1 ON c1.code = b.char1 AND c1.deleted_at IS NULL LEFT JOIN vs_anim_media c2 ON c2.code = b.char2 AND c2.deleted_at IS NULL WHERE b.id = ? AND b.archived = 0', [(int)$s['box']])->fetch(PDO::FETCH_ASSOC);\n    if (!$r) return null;\n    $b = vsanSiteBox($r); $b['preview'] = true; $b['trigger'] = 'visit'; $b['freq'] = 'always';\n    return ['cap' => ['visit' => 1, 'day' => 9, 'gap_min' => 0, 'delay_s' => 1], 'boxes' => [$b]];\n}"
+    },
+    {
+      "path": "lib/anim/VsAnim.php",
+      "before": "        $test = isset($_GET['vs_anim_test']) && is_string($_GET['vs_anim_test']) && preg_match('/^[a-f0-9]{24}$/', $_GET['vs_anim_test']) ? vsanPublicTest($_GET['vs_anim_test']) : null;\n        $cfg = $test ?? vsanPublic(['page' => $page] + $ctx);",
+      "after": "        if (($_GET['vs_anim_preview'] ?? null) === '1') {\n            // Никаких данных сотрудника или токена в HTML. Получение бокса — только через защищённый API.\n            if (!headers_sent()) {\n                header('Cache-Control: no-store, private');\n                header('Referrer-Policy: no-referrer');\n            }\n            return '<script src=\"/js/vs-anim.min.js?v=1.0\" defer></script>'\n                 . '<script src=\"/js/vs-anim-preview.js?v=67.1\" defer></script>';\n        }\n        $cfg = vsanPublic(['page' => $page] + $ctx);"
+    },
+    {
+      "path": "api/v7/admin-anim.php",
+      "before": "'promo_save', 'compose', 'test_link'], '');",
+      "after": "'promo_save', 'compose', 'test_link', 'test_preview'], '');"
+    },
+    {
+      "path": "api/v7/admin-anim.php",
+      "before": "$isGet = $action === 'state';",
+      "after": "$isGet = in_array($action, ['state', 'test_preview'], true);"
+    },
+    {
+      "path": "api/v7/admin-anim.php",
+      "before": "    if ($isGet) vslOk(vsanState($A));",
+      "after": "    if ($action === 'test_preview') {\n        // Те же проверенные vsdAdmin/vsdGate и права редактирования, что при выдаче ссылки.\n        header('Cache-Control: no-store, private'); header('Referrer-Policy: no-referrer');\n        $t = $_SERVER['HTTP_X_VS_ANIM_PREVIEW'] ?? '';\n        if (!is_string($t) || !vsanPreviewAllowed($A)) vslErr(403, 'FORBIDDEN');\n        $cfg = vsanPublicTest($t, $A);\n        if ($cfg === null) vslErr(404, 'NOT_FOUND');\n        vslOk($cfg);\n    }\n    if ($isGet) vslOk(vsanState($A));"
+    }
+  ],
+  "reverse_exact": true,
+  "scope": "isolated candidate only; existing admin auth, no session mixing, GET preview, no POST stats",
+  "limits": [
+    "ad uses original home fallback; real ad context pending",
+    "shop-only preview rejected until shop routing restored",
+    "LK/chat need ordinary user login",
+    "production CSP/session end-to-end not accepted"
+  ]
+}
