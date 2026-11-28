@@ -1,0 +1,153 @@
+{
+  "schema": "viksale-anim-flag-impact-preflight/v1",
+  "job_id": "62b79ea4c3a74d9fa68c410d5ef239b1",
+  "project_ref": "e84dcff43ecb43e540185c5a1ea878de92a9c4af",
+  "status": "READONLY_PREFLIGHT_COMPLETE",
+  "source_pins": [
+    {
+      "path": "cron/anim67-cron.php",
+      "bytes": 9674,
+      "sha256": "58e595e19c0cfaa82e6a4a156bd0630bea54a865b477e5a4d6c7c66276c79a15",
+      "git_blob_sha": "13f8fab5b1b5478bcae01ae1fac0f01bfa0a6aef",
+      "match": true
+    },
+    {
+      "path": "api/v7/anim-public.php",
+      "bytes": 2475,
+      "sha256": "2bb52a0714d3de13097997dd199c18b73cf29cfd7b46849787e1f9cd8b40c340",
+      "git_blob_sha": "cf094d19a2f671715b4fe23050b6c0d0efed86af",
+      "match": true
+    },
+    {
+      "path": "lib/anim/VsAnim.php",
+      "bytes": 46796,
+      "sha256": "1b565d678bffdcab981c217a39e8aef5fd0e5d6c7338fd87ec1509423c4c1c2c",
+      "git_blob_sha": "088bba73d788569cf1d4483dbbce05c435afbfad",
+      "match": true
+    },
+    {
+      "path": "lib/bots/VsBotReport.php",
+      "bytes": 22379,
+      "sha256": "97cda39edbb0a98113ff6450d110b7e0a61fcf273a0df1ca43229bdd3d58268a",
+      "git_blob_sha": "eef93fcff0426e49f7fdb5b4d20165a684962906",
+      "match": true
+    },
+    {
+      "path": "lib/bots/VsBots.php",
+      "bytes": 46752,
+      "sha256": "ca1db81a0c986e24fcea16ef144380c72c4835409206f2aa45aa651750fe8bd7",
+      "git_blob_sha": "f896f0f998d415f4e885ef34d3bb68bae0219f9f",
+      "match": true
+    },
+    {
+      "path": "api/v7/admin-anim.php",
+      "bytes": 6113,
+      "sha256": "9d0a94f1a18272fd922e53b9432ff6359ddaf2a228e91145ae50f71f57213703",
+      "git_blob_sha": "8a6997d78ac15612cba3f972768605c4a5094ed7",
+      "match": true
+    },
+    {
+      "path": "bootstrap.php",
+      "bytes": 8737,
+      "sha256": "b41f24a6737392a24e783ea776b6735e2329cf08358563ce3578cefceb574413",
+      "git_blob_sha": "678aa351601b26796de0910c856e68a0639b6878",
+      "match": true
+    }
+  ],
+  "capabilities": {
+    "database": true,
+    "database_write": true,
+    "database_table_backups": true,
+    "database_idempotency": false,
+    "database_group_restore": true
+  },
+  "schema_pages": 7,
+  "schema_complete": true,
+  "counts": {
+    "settings_rows": 40,
+    "active_boxes": 9,
+    "potential_public_boxes_today": 0,
+    "active_promos": 0,
+    "active_coin_promos": 0,
+    "expired_promos_to_disable": 0,
+    "yearly_events_to_roll": 0,
+    "yearly_boxes_to_roll": 0,
+    "stats_rows_to_purge": 0,
+    "media_rows_to_purge": 0,
+    "events_due_readiness_alert": 0
+  },
+  "database_writes": 0,
+  "site_file_writes": 0,
+  "started_at_utc": "2026-11-28T08:01:25.877464+00:00",
+  "db_ping_ok": true,
+  "schema_shape": [
+    {
+      "keys": [
+        "count",
+        "cursor",
+        "driver",
+        "has_more",
+        "limit",
+        "next_cursor",
+        "tables",
+        "total"
+      ],
+      "lists": {
+        "tables": 100
+      }
+    }
+  ],
+  "schema_table_count": 657,
+  "schema_incoming_references": [],
+  "settings_schema_keys": [
+    "create_sql",
+    "name",
+    "type"
+  ],
+  "settings_schema": {
+    "name": "vs_settings",
+    "create_sql": "CREATE TABLE `vs_settings` (\n  `k` varchar(190) NOT NULL,\n  `v` json NOT NULL,\n  `updated_by` bigint unsigned DEFAULT NULL,\n  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,\n  PRIMARY KEY (`k`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+  },
+  "settings_create_sql": "CREATE TABLE `vs_settings` (\n  `k` varchar(190) NOT NULL,\n  `v` json NOT NULL,\n  `updated_by` bigint unsigned DEFAULT NULL,\n  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,\n  PRIMARY KEY (`k`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci",
+  "settings_indexes": [
+    {
+      "Key_name": "PRIMARY",
+      "Non_unique": 0,
+      "Seq_in_index": 1,
+      "Column_name": "k",
+      "Sub_part": null
+    }
+  ],
+  "settings_trigger_count": 0,
+  "incoming_fk_count": 0,
+  "flags": [
+    {
+      "k": "feature.bots.enabled",
+      "enabled": 1
+    },
+    {
+      "k": "feature.dash.enabled",
+      "enabled": 1
+    },
+    {
+      "k": "feature.dash.iso",
+      "enabled": 1
+    }
+  ],
+  "master": [
+    {
+      "k": "master",
+      "enabled": 1
+    }
+  ],
+  "bot": [
+    {
+      "code": "anim_calendar",
+      "enabled": 1,
+      "schedule": "30 3 * * *",
+      "next_run_at": null,
+      "missing_file_override": 0
+    }
+  ],
+  "finished_at_utc": "2026-11-28T08:01:33.358632+00:00"
+}
