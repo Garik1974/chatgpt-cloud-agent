@@ -1,0 +1,587 @@
+{
+  "schema": "viksale-ap095-router-sdk-transaction-report/v1",
+  "job_id": "8d99a2e66f9b4cb0bce21128a950bf71",
+  "action": "install",
+  "stream_id": "stream_224b355297",
+  "started_at_utc": "2026-11-28T09:12:34.273081+00:00",
+  "status": "INSTALLED_PUBLIC_GET_ACCEPTED",
+  "site_paths": [
+    "index.php"
+  ],
+  "database_operations": 0,
+  "browser_actions": 0,
+  "business_mutations": 0,
+  "global_backup_listings": 0,
+  "config_db_file_operations": 0,
+  "caller_expected_hash_supported": false,
+  "multifile_atomic": false,
+  "ui_acceptance": "NOT_RUN_ADMIN_UI",
+  "explicit_database_operations": 0,
+  "authorized_automatic_cache_table": "vs_dash_cache",
+  "public_post_requests": 0,
+  "credentials_in_public_gets": false,
+  "runtime_sandbox_job_id": "8d99a2e66f9b4cb0bce21128a950bf71",
+  "sdk_structural_contract_verified": true,
+  "sdk_source_verification_limit": "Known method signatures and redacted AST shapes; non-structural literal values are not a full SDK byte fingerprint. Metadata/backup suffixes derived from exact known AST shapes at runtime.",
+  "group_prewrite": [
+    {
+      "path": "index.php",
+      "actual": {
+        "bytes": 57299,
+        "sha256": "a0b6d9565a605f01fec2105607627c88e8a5266f80723ebdfe830ffa9c7e1e41"
+      }
+    }
+  ],
+  "dependency_pins_before": [
+    {
+      "path": ".htaccess",
+      "actual": {
+        "bytes": 1188,
+        "sha256": "3671c3b382e34f008f878431b7aa3289b8177da7e521759c42c50b0e12bd2ed8"
+      },
+      "match": true
+    },
+    {
+      "path": "api/v7/anim-public.php",
+      "actual": {
+        "bytes": 2475,
+        "sha256": "2bb52a0714d3de13097997dd199c18b73cf29cfd7b46849787e1f9cd8b40c340"
+      },
+      "match": true
+    },
+    {
+      "path": "lib/anim/VsAnim.php",
+      "actual": {
+        "bytes": 46796,
+        "sha256": "1b565d678bffdcab981c217a39e8aef5fd0e5d6c7338fd87ec1509423c4c1c2c"
+      },
+      "match": true
+    },
+    {
+      "path": "lib/dash/VsDash.php",
+      "actual": {
+        "bytes": 57918,
+        "sha256": "e1faa8395a23333cb2bfe278c7756737d50de71f95c9bea47a7e4bde547ed1e2"
+      },
+      "match": true
+    },
+    {
+      "path": "bootstrap.php",
+      "actual": {
+        "bytes": 8737,
+        "sha256": "b41f24a6737392a24e783ea776b6735e2329cf08358563ce3578cefceb574413"
+      },
+      "match": true
+    },
+    {
+      "path": "lib_layout.php",
+      "actual": {
+        "bytes": 10681,
+        "sha256": "8847e635806f32c5864bb4a08c836735702126e9c377c5f7b47526d78c9307c1"
+      },
+      "match": true
+    },
+    {
+      "path": "api/v7/_lk_common.php",
+      "actual": {
+        "bytes": 27998,
+        "sha256": "91a998cc064f2a5e99e075f64a0d060795d648fc37fcaa23324ecc91c7724bf4"
+      },
+      "match": true
+    },
+    {
+      "path": "api/v7/veh.php",
+      "actual": {
+        "bytes": 3299,
+        "sha256": "1467d8686dbf4e8844c5d696cad04bad48e20812be19cca746175f2118675ac4"
+      },
+      "match": true
+    },
+    {
+      "path": "api/v7/dict.php",
+      "actual": {
+        "bytes": 2219,
+        "sha256": "6f04a4df90c23f0e78e8036d54b001f6615f4c4998a670060db702001eedb3ec"
+      },
+      "match": true
+    },
+    {
+      "path": "lib/VsVeh.php",
+      "actual": {
+        "bytes": 26619,
+        "sha256": "dcee4bd241437fcd7b408a48a1ac63279f262cf4e4e2cc2137418f79c0cbd4b6"
+      },
+      "match": true
+    }
+  ],
+  "http_checks": [
+    {
+      "path": "/api/v7/anim",
+      "params": {
+        "page": "home"
+      },
+      "phase": "before",
+      "method": "GET",
+      "http_status": 404,
+      "json_content_type": true,
+      "bytes": 31,
+      "json_object": true,
+      "known_error": "API route not found",
+      "pass": true
+    },
+    {
+      "path": "/api/v7/veh/makes",
+      "params": {},
+      "phase": "before",
+      "method": "GET",
+      "http_status": 400,
+      "json_content_type": true,
+      "bytes": 18,
+      "json_object": true,
+      "known_error": "BAD_TR",
+      "pass": true
+    },
+    {
+      "path": "/api/v7/dict",
+      "params": {},
+      "phase": "before",
+      "method": "GET",
+      "http_status": 400,
+      "json_content_type": true,
+      "bytes": 20,
+      "json_object": true,
+      "known_error": "BAD_NAME",
+      "pass": true
+    },
+    {
+      "path": "/api/v7/anim/extra",
+      "params": {},
+      "phase": "before",
+      "method": "GET",
+      "http_status": 404,
+      "json_content_type": true,
+      "bytes": 31,
+      "json_object": true,
+      "known_error": "API route not found",
+      "pass": true
+    },
+    {
+      "path": "/api/v7/animation",
+      "params": {},
+      "phase": "before",
+      "method": "GET",
+      "http_status": 404,
+      "json_content_type": true,
+      "bytes": 31,
+      "json_object": true,
+      "known_error": "API route not found",
+      "pass": true
+    },
+    {
+      "path": "/api/v7/anim",
+      "params": {
+        "page": "home"
+      },
+      "phase": "after",
+      "method": "GET",
+      "http_status": 200,
+      "json_content_type": true,
+      "bytes": 100,
+      "json_object": true,
+      "known_error": null,
+      "boxes_count": 0,
+      "cap_present": true,
+      "beacon_expected": true,
+      "off": null,
+      "pass": true
+    },
+    {
+      "path": "/api/v7/anim",
+      "params": {
+        "page": "search"
+      },
+      "phase": "after",
+      "method": "GET",
+      "http_status": 200,
+      "json_content_type": true,
+      "bytes": 100,
+      "json_object": true,
+      "known_error": null,
+      "boxes_count": 0,
+      "cap_present": true,
+      "beacon_expected": true,
+      "off": null,
+      "pass": true
+    },
+    {
+      "path": "/api/v7/anim",
+      "params": {
+        "page": "ad"
+      },
+      "phase": "after",
+      "method": "GET",
+      "http_status": 200,
+      "json_content_type": true,
+      "bytes": 100,
+      "json_object": true,
+      "known_error": null,
+      "boxes_count": 0,
+      "cap_present": true,
+      "beacon_expected": true,
+      "off": null,
+      "pass": true
+    },
+    {
+      "path": "/api/v7/anim",
+      "params": {
+        "page": "lk"
+      },
+      "phase": "after",
+      "method": "GET",
+      "http_status": 200,
+      "json_content_type": true,
+      "bytes": 100,
+      "json_object": true,
+      "known_error": null,
+      "boxes_count": 0,
+      "cap_present": true,
+      "beacon_expected": true,
+      "off": null,
+      "pass": true
+    },
+    {
+      "path": "/api/v7/anim",
+      "params": {
+        "page": "chat"
+      },
+      "phase": "after",
+      "method": "GET",
+      "http_status": 200,
+      "json_content_type": true,
+      "bytes": 100,
+      "json_object": true,
+      "known_error": null,
+      "boxes_count": 0,
+      "cap_present": true,
+      "beacon_expected": true,
+      "off": null,
+      "pass": true
+    },
+    {
+      "path": "/api/v7/anim",
+      "params": {
+        "page": "shop"
+      },
+      "phase": "after",
+      "method": "GET",
+      "http_status": 200,
+      "json_content_type": true,
+      "bytes": 100,
+      "json_object": true,
+      "known_error": null,
+      "boxes_count": 0,
+      "cap_present": true,
+      "beacon_expected": true,
+      "off": null,
+      "pass": true
+    },
+    {
+      "path": "/api/v7/veh/makes",
+      "params": {},
+      "phase": "after",
+      "method": "GET",
+      "http_status": 400,
+      "json_content_type": true,
+      "bytes": 18,
+      "json_object": true,
+      "known_error": "BAD_TR",
+      "pass": true
+    },
+    {
+      "path": "/api/v7/dict",
+      "params": {},
+      "phase": "after",
+      "method": "GET",
+      "http_status": 400,
+      "json_content_type": true,
+      "bytes": 20,
+      "json_object": true,
+      "known_error": "BAD_NAME",
+      "pass": true
+    },
+    {
+      "path": "/api/v7/anim/extra",
+      "params": {},
+      "phase": "after",
+      "method": "GET",
+      "http_status": 404,
+      "json_content_type": true,
+      "bytes": 31,
+      "json_object": true,
+      "known_error": "API route not found",
+      "pass": true
+    },
+    {
+      "path": "/api/v7/animation",
+      "params": {},
+      "phase": "after",
+      "method": "GET",
+      "http_status": 404,
+      "json_content_type": true,
+      "bytes": 31,
+      "json_object": true,
+      "known_error": "API route not found",
+      "pass": true
+    },
+    {
+      "path": "/api/v7/anim",
+      "params": {
+        "action": "ev"
+      },
+      "phase": "after",
+      "method": "GET",
+      "http_status": 405,
+      "json_content_type": true,
+      "bytes": 53,
+      "json_object": true,
+      "known_error": "METHOD",
+      "pass": true
+    }
+  ],
+  "final_observations": [
+    {
+      "path": "index.php",
+      "actual": {
+        "bytes": 57382,
+        "sha256": "d8e45b84e7461ce0c77f03f505082ee2aec0a28cb59d9c49ef9239cadc83a0f1"
+      }
+    }
+  ],
+  "dependency_pins_after_install": [
+    {
+      "path": ".htaccess",
+      "actual": {
+        "bytes": 1188,
+        "sha256": "3671c3b382e34f008f878431b7aa3289b8177da7e521759c42c50b0e12bd2ed8"
+      },
+      "match": true
+    },
+    {
+      "path": "api/v7/anim-public.php",
+      "actual": {
+        "bytes": 2475,
+        "sha256": "2bb52a0714d3de13097997dd199c18b73cf29cfd7b46849787e1f9cd8b40c340"
+      },
+      "match": true
+    },
+    {
+      "path": "lib/anim/VsAnim.php",
+      "actual": {
+        "bytes": 46796,
+        "sha256": "1b565d678bffdcab981c217a39e8aef5fd0e5d6c7338fd87ec1509423c4c1c2c"
+      },
+      "match": true
+    },
+    {
+      "path": "lib/dash/VsDash.php",
+      "actual": {
+        "bytes": 57918,
+        "sha256": "e1faa8395a23333cb2bfe278c7756737d50de71f95c9bea47a7e4bde547ed1e2"
+      },
+      "match": true
+    },
+    {
+      "path": "bootstrap.php",
+      "actual": {
+        "bytes": 8737,
+        "sha256": "b41f24a6737392a24e783ea776b6735e2329cf08358563ce3578cefceb574413"
+      },
+      "match": true
+    },
+    {
+      "path": "lib_layout.php",
+      "actual": {
+        "bytes": 10681,
+        "sha256": "8847e635806f32c5864bb4a08c836735702126e9c377c5f7b47526d78c9307c1"
+      },
+      "match": true
+    },
+    {
+      "path": "api/v7/_lk_common.php",
+      "actual": {
+        "bytes": 27998,
+        "sha256": "91a998cc064f2a5e99e075f64a0d060795d648fc37fcaa23324ecc91c7724bf4"
+      },
+      "match": true
+    },
+    {
+      "path": "api/v7/veh.php",
+      "actual": {
+        "bytes": 3299,
+        "sha256": "1467d8686dbf4e8844c5d696cad04bad48e20812be19cca746175f2118675ac4"
+      },
+      "match": true
+    },
+    {
+      "path": "api/v7/dict.php",
+      "actual": {
+        "bytes": 2219,
+        "sha256": "6f04a4df90c23f0e78e8036d54b001f6615f4c4998a670060db702001eedb3ec"
+      },
+      "match": true
+    },
+    {
+      "path": "lib/VsVeh.php",
+      "actual": {
+        "bytes": 26619,
+        "sha256": "dcee4bd241437fcd7b408a48a1ac63279f262cf4e4e2cc2137418f79c0cbd4b6"
+      },
+      "match": true
+    }
+  ],
+  "dependency_pins_after_http": [
+    {
+      "path": ".htaccess",
+      "actual": {
+        "bytes": 1188,
+        "sha256": "3671c3b382e34f008f878431b7aa3289b8177da7e521759c42c50b0e12bd2ed8"
+      },
+      "match": true
+    },
+    {
+      "path": "api/v7/anim-public.php",
+      "actual": {
+        "bytes": 2475,
+        "sha256": "2bb52a0714d3de13097997dd199c18b73cf29cfd7b46849787e1f9cd8b40c340"
+      },
+      "match": true
+    },
+    {
+      "path": "lib/anim/VsAnim.php",
+      "actual": {
+        "bytes": 46796,
+        "sha256": "1b565d678bffdcab981c217a39e8aef5fd0e5d6c7338fd87ec1509423c4c1c2c"
+      },
+      "match": true
+    },
+    {
+      "path": "lib/dash/VsDash.php",
+      "actual": {
+        "bytes": 57918,
+        "sha256": "e1faa8395a23333cb2bfe278c7756737d50de71f95c9bea47a7e4bde547ed1e2"
+      },
+      "match": true
+    },
+    {
+      "path": "bootstrap.php",
+      "actual": {
+        "bytes": 8737,
+        "sha256": "b41f24a6737392a24e783ea776b6735e2329cf08358563ce3578cefceb574413"
+      },
+      "match": true
+    },
+    {
+      "path": "lib_layout.php",
+      "actual": {
+        "bytes": 10681,
+        "sha256": "8847e635806f32c5864bb4a08c836735702126e9c377c5f7b47526d78c9307c1"
+      },
+      "match": true
+    },
+    {
+      "path": "api/v7/_lk_common.php",
+      "actual": {
+        "bytes": 27998,
+        "sha256": "91a998cc064f2a5e99e075f64a0d060795d648fc37fcaa23324ecc91c7724bf4"
+      },
+      "match": true
+    },
+    {
+      "path": "api/v7/veh.php",
+      "actual": {
+        "bytes": 3299,
+        "sha256": "1467d8686dbf4e8844c5d696cad04bad48e20812be19cca746175f2118675ac4"
+      },
+      "match": true
+    },
+    {
+      "path": "api/v7/dict.php",
+      "actual": {
+        "bytes": 2219,
+        "sha256": "6f04a4df90c23f0e78e8036d54b001f6615f4c4998a670060db702001eedb3ec"
+      },
+      "match": true
+    },
+    {
+      "path": "lib/VsVeh.php",
+      "actual": {
+        "bytes": 26619,
+        "sha256": "dcee4bd241437fcd7b408a48a1ac63279f262cf4e4e2cc2137418f79c0cbd4b6"
+      },
+      "match": true
+    }
+  ],
+  "public_acceptance": "PASS_6_ANIM_AND_5_GUARDS",
+  "after_public_observations": [
+    {
+      "path": "index.php",
+      "actual": {
+        "bytes": 57382,
+        "sha256": "d8e45b84e7461ce0c77f03f505082ee2aec0a28cb59d9c49ef9239cadc83a0f1"
+      }
+    }
+  ],
+  "entries": [
+    {
+      "path": "index.php",
+      "approved_before": {
+        "bytes": 57299,
+        "sha256": "a0b6d9565a605f01fec2105607627c88e8a5266f80723ebdfe830ffa9c7e1e41"
+      },
+      "candidate": {
+        "bytes": 57382,
+        "sha256": "d8e45b84e7461ce0c77f03f505082ee2aec0a28cb59d9c49ef9239cadc83a0f1"
+      },
+      "write_attempted": true,
+      "backup": {
+        "remote_path": "index.php",
+        "backup_path": "C:\\Users\\igor_\\Desktop\\CloudAgent_Windows_x64_v1.19.2\\backups\\site_files\\20261128T091238785238Z-d6e1f6\\index.php.bak",
+        "created_at": "2026-11-28T09:12:38.979846+00:00",
+        "size_bytes": 57299,
+        "sha256": "a0b6d9565a605f01fec2105607627c88e8a5266f80723ebdfe830ffa9c7e1e41"
+      },
+      "backup_verified": true,
+      "restore_attempted": false,
+      "restore_verified": false,
+      "write_started_at": "2026-11-28T09:12:38.782434+00:00",
+      "backup_call_started_at": "2026-11-28T09:12:38.782434+00:00",
+      "backup_call_finished_at": "2026-11-28T09:12:39.675055+00:00",
+      "backup_matches_approved_before": true,
+      "after_write_observation": {
+        "bytes": 57382,
+        "sha256": "d8e45b84e7461ce0c77f03f505082ee2aec0a28cb59d9c49ef9239cadc83a0f1"
+      },
+      "write_verified": true
+    }
+  ],
+  "sdk_method_call_counts": {
+    "capabilities": 1,
+    "stat": 12,
+    "hash": 11,
+    "read_to_file": 5,
+    "write_file": 1,
+    "restore_site_file_backup": 0
+  },
+  "unresolved": false,
+  "race_detected": false,
+  "journal_pin": {
+    "bytes": 9921,
+    "sha256": "5d8134782557b96ca0265b16166270586b85f10359947745867a77e8e4d6d278"
+  },
+  "recovery_capsule_pin": {
+    "bytes": 1896,
+    "sha256": "0292b4a045d48a20628154215986b8a9f5666a3ff32050cd768f8e868422210f"
+  },
+  "own_temporary_files_removed": true,
+  "finished_at_utc": "2026-11-28T09:12:46.824108+00:00"
+}
