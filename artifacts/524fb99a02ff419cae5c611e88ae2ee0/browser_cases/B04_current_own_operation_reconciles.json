@@ -1,0 +1,186 @@
+{
+  "id": "B04_current_own_operation_reconciles",
+  "checks": [
+    {
+      "id": "regular_reconcile_visible",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "id": "uses_existing_reconcile_only",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "id": "own_fixture_cancelled_once",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "id": "local_marker_cleared",
+      "pass": true,
+      "detail": null
+    }
+  ],
+  "status": "PASS",
+  "fixture_scope": "synthetic authorized loopback API; no real DB/auth",
+  "before": {
+    "master": true,
+    "ai": false,
+    "cap": {
+      "visit": 1,
+      "day": 2,
+      "gap_min": 30,
+      "delay_s": 3
+    },
+    "mascot_slots": {},
+    "can": {
+      "edit": true,
+      "coins": true,
+      "approve": true
+    },
+    "boxes": [],
+    "events": [],
+    "media": [],
+    "promos": [],
+    "log": [],
+    "cap_op": {
+      "protocol": 1,
+      "revision": "1111111111111111111111111111111111111111111111111111111111111111",
+      "state": "PREPARED",
+      "busy": true,
+      "own": true,
+      "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  "requests": [
+    {
+      "case_id": "B04_current_own_operation_reconciles",
+      "method": "GET",
+      "path": "/admin2/api/anim",
+      "action": "state",
+      "request_index": 34,
+      "body": null,
+      "response": {
+        "status": 200,
+        "bytes": 426,
+        "sha256": "914542f9c825112f406b336db32b7a695b03f1e130b7c3ccebf6a772b68bf72b",
+        "body": {
+          "master": true,
+          "ai": false,
+          "cap": {
+            "visit": 1,
+            "day": 2,
+            "gap_min": 30,
+            "delay_s": 3
+          },
+          "mascot_slots": {},
+          "can": {
+            "edit": true,
+            "coins": true,
+            "approve": true
+          },
+          "boxes": [],
+          "events": [],
+          "media": [],
+          "promos": [],
+          "log": [],
+          "cap_op": {
+            "protocol": 1,
+            "revision": "1111111111111111111111111111111111111111111111111111111111111111",
+            "state": "PREPARED",
+            "busy": true,
+            "own": true,
+            "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        }
+      },
+      "json_content_type": false,
+      "synthetic_csrf_header": false
+    },
+    {
+      "case_id": "B04_current_own_operation_reconciles",
+      "method": "POST",
+      "path": "/admin2/api/anim",
+      "action": "cap_reconcile",
+      "request_index": 38,
+      "body": {
+        "op_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "response": {
+        "status": 200,
+        "bytes": 510,
+        "sha256": "3ed03d921719d546f17982a1d4ea0b115874f729f7ca84746d05fb3436190d12",
+        "body": {
+          "master": true,
+          "ai": false,
+          "cap": {
+            "visit": 1,
+            "day": 2,
+            "gap_min": 30,
+            "delay_s": 3
+          },
+          "mascot_slots": {},
+          "can": {
+            "edit": true,
+            "coins": true,
+            "approve": true
+          },
+          "boxes": [],
+          "events": [],
+          "media": [],
+          "promos": [],
+          "log": [],
+          "cap_op": {
+            "protocol": 1,
+            "revision": "1111111111111111111111111111111111111111111111111111111111111111",
+            "state": "CANCELLED",
+            "busy": false,
+            "own": true,
+            "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "cap_result": {
+            "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "outcome": "CANCELLED"
+          }
+        }
+      },
+      "json_content_type": true,
+      "synthetic_csrf_header": true
+    }
+  ],
+  "after": {
+    "master": true,
+    "ai": false,
+    "cap": {
+      "visit": 1,
+      "day": 2,
+      "gap_min": 30,
+      "delay_s": 3
+    },
+    "mascot_slots": {},
+    "can": {
+      "edit": true,
+      "coins": true,
+      "approve": true
+    },
+    "boxes": [],
+    "events": [],
+    "media": [],
+    "promos": [],
+    "log": [],
+    "cap_op": {
+      "protocol": 1,
+      "revision": "1111111111111111111111111111111111111111111111111111111111111111",
+      "state": "CANCELLED",
+      "busy": false,
+      "own": true,
+      "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  "automatic_business_posts": {
+    "prepare": 0,
+    "save": 0
+  },
+  "terminal_drain_complete": true
+}

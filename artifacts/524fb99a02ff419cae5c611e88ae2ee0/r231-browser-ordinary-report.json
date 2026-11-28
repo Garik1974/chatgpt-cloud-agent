@@ -1,0 +1,286 @@
+{
+  "schema": "independent-r231-browser-ordinary-recovery/v1",
+  "job_id": "524fb99a02ff419cae5c611e88ae2ee0",
+  "scope": "Exact CORE/engine/R231 UI; one own fresh browser profile and authorized synthetic loopback API states. No live site, actual authentication or session rotation, real accounts or database.",
+  "source_pins": {
+    "schema": "independent-r231-browser-input-pins/v1",
+    "files": [
+      {
+        "name": "candidate.js",
+        "bytes": 152194,
+        "sha256": "5a8eabd1df6b589f21ffbcabaf2ea93d3389cdff27f2449465bb895705beef83",
+        "git_blob": "e5ffef8704fd752e8e2a6b20de80b0214aa8341e"
+      },
+      {
+        "name": "core.js",
+        "bytes": 194145,
+        "sha256": "d3aa5532b564c29492c326e1c317868214cf62ecfab9cfe2fc4952b5a9fc9742",
+        "git_blob": "96608bce42815edafac578499d1f4a383084b46c"
+      },
+      {
+        "name": "engine.js",
+        "bytes": 28795,
+        "sha256": "6f01cadf9d49c0b94a9f1f96e03edec07bea7e4787989723dc300a45edc7fd51",
+        "git_blob": "a5c84187912b046240136a48477d0f2462571b9b"
+      },
+      {
+        "name": "r21_original_core_all_target_gate_r8.py",
+        "bytes": 55297,
+        "sha256": "e77bdef223f8d18fe28775c038511bdae1bbfe1720afd9a1553c981f986b8018",
+        "git_blob": "a30a486e17cf0c4485c5a191cc3bdca846aef00d"
+      },
+      {
+        "name": "r231_browser_ordinary.py",
+        "bytes": 33519,
+        "sha256": "9d853598459802415c24424def8622bc301b0dd6e7a997d3934970de7f12db7b",
+        "git_blob": "c270f6f677d07b91a60c33c2450f7a30dec8126d"
+      }
+    ],
+    "gate_unchanged_from_r23_review": true,
+    "candidate_runtime_patch": false,
+    "old_stopped_suite_used": false,
+    "browser_cases": 14
+  },
+  "cases": [
+    {
+      "id": "B01_idle_explicit_recovery",
+      "status": "PASS",
+      "checks": 9,
+      "checks_passed": 9,
+      "artifact": {
+        "path": "browser_cases/B01_idle_explicit_recovery.json",
+        "bytes": 5964,
+        "sha256": "615ebe21e11c223e0b6dd236a58b457cd4d34b639e2711b8fc345867be2a6860"
+      }
+    },
+    {
+      "id": "B02_idle_with_terminal_fixture_state",
+      "status": "PASS",
+      "checks": 3,
+      "checks_passed": 3,
+      "artifact": {
+        "path": "browser_cases/B02_idle_with_terminal_fixture_state.json",
+        "bytes": 4266,
+        "sha256": "c0e37f8bdd94028415b4f1b0c3ac0604408b1e495de38f94c68da654c3c04490"
+      }
+    },
+    {
+      "id": "B03_wait_ordinary_busy_state",
+      "status": "PASS",
+      "checks": 4,
+      "checks_passed": 4,
+      "artifact": {
+        "path": "browser_cases/B03_wait_ordinary_busy_state.json",
+        "bytes": 4052,
+        "sha256": "996a422b15051e68cfab7191621c1cad4d0013e7b4f9a25432f65086c62df267"
+      }
+    },
+    {
+      "id": "B04_current_own_operation_reconciles",
+      "status": "PASS",
+      "checks": 4,
+      "checks_passed": 4,
+      "artifact": {
+        "path": "browser_cases/B04_current_own_operation_reconciles.json",
+        "bytes": 4398,
+        "sha256": "29e36817d9fc513b8c1d4fd02a3f584dfda5715061f670cead350945047cd988"
+      }
+    },
+    {
+      "id": "B05_revision_changes_before_confirmation",
+      "status": "PASS",
+      "checks": 5,
+      "checks_passed": 5,
+      "artifact": {
+        "path": "browser_cases/B05_revision_changes_before_confirmation.json",
+        "bytes": 6278,
+        "sha256": "91b492439797efa0f2906b225b8ec2b2d92a4e1ed0ba51961287ef97e07174fd"
+      }
+    },
+    {
+      "id": "B06_lost_recovery_response",
+      "status": "PASS",
+      "checks": 4,
+      "checks_passed": 4,
+      "artifact": {
+        "path": "browser_cases/B06_lost_recovery_response.json",
+        "bytes": 3353,
+        "sha256": "dae1f092b1dcfea7afd1436a5ac04c38b0f9b57c4eafabe59140a749772e71f9"
+      }
+    },
+    {
+      "id": "B07_incomplete_recovery_response",
+      "status": "PASS",
+      "checks": 4,
+      "checks_passed": 4,
+      "artifact": {
+        "path": "browser_cases/B07_incomplete_recovery_response.json",
+        "bytes": 4185,
+        "sha256": "28f744a952fc447378f4ba37549bb45c643dd742bf930a76b0eed87032894a4a"
+      }
+    },
+    {
+      "id": "B08_changed_revision_in_response",
+      "status": "PASS",
+      "checks": 4,
+      "checks_passed": 4,
+      "artifact": {
+        "path": "browser_cases/B08_changed_revision_in_response.json",
+        "bytes": 4352,
+        "sha256": "407b4c2fa2b79ce0e4c8e7c7d28e5f335f046f514523bbcddfa36d7a39acae9f"
+      }
+    },
+    {
+      "id": "B09_storage_remove_throws",
+      "status": "PASS",
+      "checks": 4,
+      "checks_passed": 4,
+      "artifact": {
+        "path": "browser_cases/B09_storage_remove_throws.json",
+        "bytes": 4299,
+        "sha256": "80ff3480750d1f4026e7238a298ca6e9618a72403fc2015a63cf7fe766f83d52"
+      }
+    },
+    {
+      "id": "B10_storage_remove_noop_readback",
+      "status": "PASS",
+      "checks": 4,
+      "checks_passed": 4,
+      "artifact": {
+        "path": "browser_cases/B10_storage_remove_noop_readback.json",
+        "bytes": 4320,
+        "sha256": "c194e5d8d3a4c419cc6ef5df0155f32d710929ba7eb43cd2ebe49ad105fe7883"
+      }
+    },
+    {
+      "id": "B11_single_recovery_inflight",
+      "status": "PASS",
+      "checks": 4,
+      "checks_passed": 4,
+      "artifact": {
+        "path": "browser_cases/B11_single_recovery_inflight.json",
+        "bytes": 4336,
+        "sha256": "740a1a53807d4f26990649dd18050d5e65eaf388cef0a8e4f02fa93f4a188e5c"
+      }
+    },
+    {
+      "id": "B12_navigation_during_recovery",
+      "status": "PASS",
+      "checks": 5,
+      "checks_passed": 5,
+      "artifact": {
+        "path": "browser_cases/B12_navigation_during_recovery.json",
+        "bytes": 5574,
+        "sha256": "3b5e01d47c6c7848c5085c2f3a86ded3160535371890afc0ddaccbd8511ea935"
+      }
+    },
+    {
+      "id": "B13_failed_refresh_invalidates_observation",
+      "status": "PASS",
+      "checks": 3,
+      "checks_passed": 3,
+      "artifact": {
+        "path": "browser_cases/B13_failed_refresh_invalidates_observation.json",
+        "bytes": 3396,
+        "sha256": "050fbb05e2bd59e81e0b10889731c239b4f31026045a06d445744b0a345afa1a"
+      }
+    },
+    {
+      "id": "B14_new_manual_save_after_recovery",
+      "status": "PASS",
+      "checks": 4,
+      "checks_passed": 4,
+      "artifact": {
+        "path": "browser_cases/B14_new_manual_save_after_recovery.json",
+        "bytes": 6683,
+        "sha256": "95735545d51b4da94d9b826fcb825659aaca273c66256e5b1a3a13f4d1e9f5a2"
+      }
+    }
+  ],
+  "production_requests": 0,
+  "real_database_connections": 0,
+  "started_utc": "2026-11-28T17:30:44.737911+00:00",
+  "safety_stopped_branch_reconstructed_or_executed": false,
+  "runtime": {
+    "browser": "158.0.8127.88",
+    "driver": "158.0.8127.88",
+    "fresh_profile": true,
+    "browser_sha256": "bd953b9f1a09345577cfd4039ede666ad5a2c47d86e5a5bf8ce6c3eb108bf1d9",
+    "driver_sha256": "b690a6bc9e6ff1e77a4933a4f060c7a99be093cc0c2add1f5d30ec6edba803d2"
+  },
+  "network": {
+    "path": "r231-all-target-network.json",
+    "bytes": 379369,
+    "sha256": "6c23c01ad1639f251b61a8f8461a4e3c35b75cd82e17e03a88b9c0dfc50fed44",
+    "status": "PASS",
+    "external_attempts": 14,
+    "external_responses": 0,
+    "every_local_fetch_has_observed_network_terminal": true
+  },
+  "cleanup": {
+    "browser_closed": true,
+    "driver_service_stopped": true,
+    "gate_reader_closed": true,
+    "loopback_closed": true,
+    "fixture_requests_completed": true,
+    "workspace_removed": true
+  },
+  "finished_utc": "2026-11-28T17:30:55.596365+00:00",
+  "watchdog": {
+    "deadline_seconds": 240,
+    "triggered": false
+  },
+  "source_invariance": [
+    {
+      "name": "candidate.js",
+      "bytes": 152194,
+      "sha256": "5a8eabd1df6b589f21ffbcabaf2ea93d3389cdff27f2449465bb895705beef83",
+      "git_blob": "e5ffef8704fd752e8e2a6b20de80b0214aa8341e",
+      "unchanged": true
+    },
+    {
+      "name": "core.js",
+      "bytes": 194145,
+      "sha256": "d3aa5532b564c29492c326e1c317868214cf62ecfab9cfe2fc4952b5a9fc9742",
+      "git_blob": "96608bce42815edafac578499d1f4a383084b46c",
+      "unchanged": true
+    },
+    {
+      "name": "engine.js",
+      "bytes": 28795,
+      "sha256": "6f01cadf9d49c0b94a9f1f96e03edec07bea7e4787989723dc300a45edc7fd51",
+      "git_blob": "a5c84187912b046240136a48477d0f2462571b9b",
+      "unchanged": true
+    },
+    {
+      "name": "r21_original_core_all_target_gate_r8.py",
+      "bytes": 55297,
+      "sha256": "e77bdef223f8d18fe28775c038511bdae1bbfe1720afd9a1553c981f986b8018",
+      "git_blob": "a30a486e17cf0c4485c5a191cc3bdca846aef00d",
+      "unchanged": true
+    },
+    {
+      "name": "r231_browser_ordinary.py",
+      "bytes": 33519,
+      "sha256": "9d853598459802415c24424def8622bc301b0dd6e7a997d3934970de7f12db7b",
+      "git_blob": "c270f6f677d07b91a60c33c2450f7a30dec8126d",
+      "unchanged": true
+    }
+  ],
+  "counts": {
+    "PASS": 14,
+    "FAIL": 0,
+    "HARNESS_ERROR": 0
+  },
+  "total_cases": 14,
+  "assertions": 61,
+  "assertions_passed": 61,
+  "functional_status": "PASS",
+  "status": "PASS",
+  "limits": [
+    "Synthetic API does not establish actual PHP/DB locking or production authorization/session rotation.",
+    "Separate all-observed-target HTTP(S) gate begins before this application navigation. Historical full strict network obligations are not cleared by this narrower suite.",
+    "No failed or unobserved terminal event is replaced by an HTTP status, page close, timeout or UI result.",
+    "No old operation result is established by removal of a synthetic local marker."
+  ]
+}

@@ -1,0 +1,186 @@
+{
+  "id": "B08_changed_revision_in_response",
+  "checks": [
+    {
+      "id": "marker_and_guard_retained",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "id": "fresh_read_required",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "id": "only_one_recovery_no_business",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "id": "server_fixture_unchanged",
+      "pass": true,
+      "detail": null
+    }
+  ],
+  "status": "PASS",
+  "fixture_scope": "synthetic authorized loopback API; no real DB/auth",
+  "before": {
+    "master": true,
+    "ai": false,
+    "cap": {
+      "visit": 1,
+      "day": 2,
+      "gap_min": 30,
+      "delay_s": 3
+    },
+    "mascot_slots": {},
+    "can": {
+      "edit": true,
+      "coins": true,
+      "approve": true
+    },
+    "boxes": [],
+    "events": [],
+    "media": [],
+    "promos": [],
+    "log": [],
+    "cap_op": {
+      "protocol": 1,
+      "revision": "1111111111111111111111111111111111111111111111111111111111111111",
+      "state": "COMMITTED",
+      "busy": false,
+      "own": false,
+      "id": null
+    }
+  },
+  "requests": [
+    {
+      "case_id": "B08_changed_revision_in_response",
+      "method": "GET",
+      "path": "/admin2/api/anim",
+      "action": "state",
+      "request_index": 72,
+      "body": null,
+      "response": {
+        "status": 200,
+        "bytes": 399,
+        "sha256": "2a81b78eb21b28b096c66e5b83d1e8022878733ffaf68f9baf604e9a3601c374",
+        "body": {
+          "master": true,
+          "ai": false,
+          "cap": {
+            "visit": 1,
+            "day": 2,
+            "gap_min": 30,
+            "delay_s": 3
+          },
+          "mascot_slots": {},
+          "can": {
+            "edit": true,
+            "coins": true,
+            "approve": true
+          },
+          "boxes": [],
+          "events": [],
+          "media": [],
+          "promos": [],
+          "log": [],
+          "cap_op": {
+            "protocol": 1,
+            "revision": "1111111111111111111111111111111111111111111111111111111111111111",
+            "state": "COMMITTED",
+            "busy": false,
+            "own": false,
+            "id": null
+          }
+        }
+      },
+      "json_content_type": false,
+      "synthetic_csrf_header": false
+    },
+    {
+      "case_id": "B08_changed_revision_in_response",
+      "method": "POST",
+      "path": "/admin2/api/anim",
+      "action": "cap_recover_session",
+      "request_index": 76,
+      "body": {
+        "revision": "1111111111111111111111111111111111111111111111111111111111111111"
+      },
+      "response": {
+        "status": 200,
+        "bytes": 520,
+        "sha256": "39fbd87d606342b2f0dd335adf7eecb6646305b410e3797f3324a30b149e5634",
+        "body": {
+          "master": true,
+          "ai": false,
+          "cap": {
+            "visit": 1,
+            "day": 2,
+            "gap_min": 30,
+            "delay_s": 3
+          },
+          "mascot_slots": {},
+          "can": {
+            "edit": true,
+            "coins": true,
+            "approve": true
+          },
+          "boxes": [],
+          "events": [],
+          "media": [],
+          "promos": [],
+          "log": [],
+          "cap_op": {
+            "protocol": 1,
+            "revision": "2222222222222222222222222222222222222222222222222222222222222222",
+            "state": "COMMITTED",
+            "busy": false,
+            "own": false,
+            "id": null
+          },
+          "cap_recovery": {
+            "outcome": "DETACHED",
+            "revision": "2222222222222222222222222222222222222222222222222222222222222222"
+          }
+        }
+      },
+      "json_content_type": true,
+      "synthetic_csrf_header": true
+    }
+  ],
+  "after": {
+    "master": true,
+    "ai": false,
+    "cap": {
+      "visit": 1,
+      "day": 2,
+      "gap_min": 30,
+      "delay_s": 3
+    },
+    "mascot_slots": {},
+    "can": {
+      "edit": true,
+      "coins": true,
+      "approve": true
+    },
+    "boxes": [],
+    "events": [],
+    "media": [],
+    "promos": [],
+    "log": [],
+    "cap_op": {
+      "protocol": 1,
+      "revision": "1111111111111111111111111111111111111111111111111111111111111111",
+      "state": "COMMITTED",
+      "busy": false,
+      "own": false,
+      "id": null
+    }
+  },
+  "automatic_business_posts": {
+    "prepare": 0,
+    "save": 0
+  },
+  "terminal_drain_complete": true
+}

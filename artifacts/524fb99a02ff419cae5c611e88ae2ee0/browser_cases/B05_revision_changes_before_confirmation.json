@@ -1,0 +1,257 @@
+{
+  "id": "B05_revision_changes_before_confirmation",
+  "checks": [
+    {
+      "id": "stale_revision_keeps_marker",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "id": "no_automatic_business_retry",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "id": "state_unchanged_by_conflict",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "id": "fresh_get_still_keeps_marker",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "id": "new_explicit_recovery_uses_fresh_revision",
+      "pass": true,
+      "detail": null
+    }
+  ],
+  "status": "PASS",
+  "fixture_scope": "synthetic authorized loopback API; no real DB/auth",
+  "before": {
+    "master": true,
+    "ai": false,
+    "cap": {
+      "visit": 1,
+      "day": 2,
+      "gap_min": 30,
+      "delay_s": 3
+    },
+    "mascot_slots": {},
+    "can": {
+      "edit": true,
+      "coins": true,
+      "approve": true
+    },
+    "boxes": [],
+    "events": [],
+    "media": [],
+    "promos": [],
+    "log": [],
+    "cap_op": {
+      "protocol": 1,
+      "revision": "2222222222222222222222222222222222222222222222222222222222222222",
+      "state": "NONE",
+      "busy": false,
+      "own": false,
+      "id": null
+    }
+  },
+  "requests": [
+    {
+      "case_id": "B05_revision_changes_before_confirmation",
+      "method": "GET",
+      "path": "/admin2/api/anim",
+      "action": "state",
+      "request_index": 43,
+      "body": null,
+      "response": {
+        "status": 200,
+        "bytes": 394,
+        "sha256": "0865b7dd800d47618f10dc805287961f51fe2018098d7970057320fa542d03e4",
+        "body": {
+          "master": true,
+          "ai": false,
+          "cap": {
+            "visit": 1,
+            "day": 2,
+            "gap_min": 30,
+            "delay_s": 3
+          },
+          "mascot_slots": {},
+          "can": {
+            "edit": true,
+            "coins": true,
+            "approve": true
+          },
+          "boxes": [],
+          "events": [],
+          "media": [],
+          "promos": [],
+          "log": [],
+          "cap_op": {
+            "protocol": 1,
+            "revision": "1111111111111111111111111111111111111111111111111111111111111111",
+            "state": "NONE",
+            "busy": false,
+            "own": false,
+            "id": null
+          }
+        }
+      },
+      "json_content_type": false,
+      "synthetic_csrf_header": false
+    },
+    {
+      "case_id": "B05_revision_changes_before_confirmation",
+      "method": "POST",
+      "path": "/admin2/api/anim",
+      "action": "cap_recover_session",
+      "request_index": 47,
+      "body": {
+        "revision": "1111111111111111111111111111111111111111111111111111111111111111"
+      },
+      "response": {
+        "status": 409,
+        "bytes": 43,
+        "sha256": "934d8296e3f8590a681049a7325510e452b7b74a003a1f8325c1fc23bba83cca",
+        "body": {
+          "error": {
+            "code": "CAP_REFRESH_REQUIRED"
+          }
+        }
+      },
+      "json_content_type": true,
+      "synthetic_csrf_header": true
+    },
+    {
+      "case_id": "B05_revision_changes_before_confirmation",
+      "method": "GET",
+      "path": "/admin2/api/anim",
+      "action": "state",
+      "request_index": 48,
+      "body": null,
+      "response": {
+        "status": 200,
+        "bytes": 394,
+        "sha256": "d27be17ef4b471ddafc0649fc3211e90e2c93bf9ca116bcd18fc6ab813c6ab01",
+        "body": {
+          "master": true,
+          "ai": false,
+          "cap": {
+            "visit": 1,
+            "day": 2,
+            "gap_min": 30,
+            "delay_s": 3
+          },
+          "mascot_slots": {},
+          "can": {
+            "edit": true,
+            "coins": true,
+            "approve": true
+          },
+          "boxes": [],
+          "events": [],
+          "media": [],
+          "promos": [],
+          "log": [],
+          "cap_op": {
+            "protocol": 1,
+            "revision": "2222222222222222222222222222222222222222222222222222222222222222",
+            "state": "NONE",
+            "busy": false,
+            "own": false,
+            "id": null
+          }
+        }
+      },
+      "json_content_type": false,
+      "synthetic_csrf_header": false
+    },
+    {
+      "case_id": "B05_revision_changes_before_confirmation",
+      "method": "POST",
+      "path": "/admin2/api/anim",
+      "action": "cap_recover_session",
+      "request_index": 49,
+      "body": {
+        "revision": "2222222222222222222222222222222222222222222222222222222222222222"
+      },
+      "response": {
+        "status": 200,
+        "bytes": 515,
+        "sha256": "d777c001e8c48a221ee480a8b5a7b0c7b8c489f7744e9e5da5bd367cef15282e",
+        "body": {
+          "master": true,
+          "ai": false,
+          "cap": {
+            "visit": 1,
+            "day": 2,
+            "gap_min": 30,
+            "delay_s": 3
+          },
+          "mascot_slots": {},
+          "can": {
+            "edit": true,
+            "coins": true,
+            "approve": true
+          },
+          "boxes": [],
+          "events": [],
+          "media": [],
+          "promos": [],
+          "log": [],
+          "cap_op": {
+            "protocol": 1,
+            "revision": "2222222222222222222222222222222222222222222222222222222222222222",
+            "state": "NONE",
+            "busy": false,
+            "own": false,
+            "id": null
+          },
+          "cap_recovery": {
+            "outcome": "DETACHED",
+            "revision": "2222222222222222222222222222222222222222222222222222222222222222"
+          }
+        }
+      },
+      "json_content_type": true,
+      "synthetic_csrf_header": true
+    }
+  ],
+  "after": {
+    "master": true,
+    "ai": false,
+    "cap": {
+      "visit": 1,
+      "day": 2,
+      "gap_min": 30,
+      "delay_s": 3
+    },
+    "mascot_slots": {},
+    "can": {
+      "edit": true,
+      "coins": true,
+      "approve": true
+    },
+    "boxes": [],
+    "events": [],
+    "media": [],
+    "promos": [],
+    "log": [],
+    "cap_op": {
+      "protocol": 1,
+      "revision": "2222222222222222222222222222222222222222222222222222222222222222",
+      "state": "NONE",
+      "busy": false,
+      "own": false,
+      "id": null
+    }
+  },
+  "automatic_business_posts": {
+    "prepare": 0,
+    "save": 0
+  },
+  "terminal_drain_complete": true
+}

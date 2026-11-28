@@ -1,0 +1,271 @@
+{
+  "id": "B14_new_manual_save_after_recovery",
+  "checks": [
+    {
+      "id": "recovery_itself_no_business",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "id": "one_explicit_prepare_then_save",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "id": "new_value_committed_in_fixture",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "id": "marker_cleared_after_new_commit",
+      "pass": true,
+      "detail": null
+    }
+  ],
+  "status": "PASS",
+  "fixture_scope": "synthetic authorized loopback API; no real DB/auth",
+  "before": {
+    "master": true,
+    "ai": false,
+    "cap": {
+      "visit": 1,
+      "day": 2,
+      "gap_min": 30,
+      "delay_s": 3
+    },
+    "mascot_slots": {},
+    "can": {
+      "edit": true,
+      "coins": true,
+      "approve": true
+    },
+    "boxes": [],
+    "events": [],
+    "media": [],
+    "promos": [],
+    "log": [],
+    "cap_op": {
+      "protocol": 1,
+      "revision": "1111111111111111111111111111111111111111111111111111111111111111",
+      "state": "NONE",
+      "busy": false,
+      "own": false,
+      "id": null
+    }
+  },
+  "requests": [
+    {
+      "case_id": "B14_new_manual_save_after_recovery",
+      "method": "GET",
+      "path": "/admin2/api/anim",
+      "action": "state",
+      "request_index": 127,
+      "body": null,
+      "response": {
+        "status": 200,
+        "bytes": 394,
+        "sha256": "0865b7dd800d47618f10dc805287961f51fe2018098d7970057320fa542d03e4",
+        "body": {
+          "master": true,
+          "ai": false,
+          "cap": {
+            "visit": 1,
+            "day": 2,
+            "gap_min": 30,
+            "delay_s": 3
+          },
+          "mascot_slots": {},
+          "can": {
+            "edit": true,
+            "coins": true,
+            "approve": true
+          },
+          "boxes": [],
+          "events": [],
+          "media": [],
+          "promos": [],
+          "log": [],
+          "cap_op": {
+            "protocol": 1,
+            "revision": "1111111111111111111111111111111111111111111111111111111111111111",
+            "state": "NONE",
+            "busy": false,
+            "own": false,
+            "id": null
+          }
+        }
+      },
+      "json_content_type": false,
+      "synthetic_csrf_header": false
+    },
+    {
+      "case_id": "B14_new_manual_save_after_recovery",
+      "method": "POST",
+      "path": "/admin2/api/anim",
+      "action": "cap_recover_session",
+      "request_index": 131,
+      "body": {
+        "revision": "1111111111111111111111111111111111111111111111111111111111111111"
+      },
+      "response": {
+        "status": 200,
+        "bytes": 515,
+        "sha256": "b91fee8f528bd6b1edbce4ea3b49fc22d14cd69d44b96e27d089b8a2ae804b6b",
+        "body": {
+          "master": true,
+          "ai": false,
+          "cap": {
+            "visit": 1,
+            "day": 2,
+            "gap_min": 30,
+            "delay_s": 3
+          },
+          "mascot_slots": {},
+          "can": {
+            "edit": true,
+            "coins": true,
+            "approve": true
+          },
+          "boxes": [],
+          "events": [],
+          "media": [],
+          "promos": [],
+          "log": [],
+          "cap_op": {
+            "protocol": 1,
+            "revision": "1111111111111111111111111111111111111111111111111111111111111111",
+            "state": "NONE",
+            "busy": false,
+            "own": false,
+            "id": null
+          },
+          "cap_recovery": {
+            "outcome": "DETACHED",
+            "revision": "1111111111111111111111111111111111111111111111111111111111111111"
+          }
+        }
+      },
+      "json_content_type": true,
+      "synthetic_csrf_header": true
+    },
+    {
+      "case_id": "B14_new_manual_save_after_recovery",
+      "method": "POST",
+      "path": "/admin2/api/anim",
+      "action": "cap_prepare",
+      "request_index": 132,
+      "body": {
+        "cap": {
+          "visit": 2,
+          "day": 2,
+          "gap_min": 30,
+          "delay_s": 3
+        },
+        "revision": "1111111111111111111111111111111111111111111111111111111111111111"
+      },
+      "response": {
+        "status": 200,
+        "bytes": 81,
+        "sha256": "26d7ddfe8c9f6bc10753b8b81621634fd21dc2a82d784088cad862ca9d3e6f24",
+        "body": {
+          "cap_result": {
+            "id": "c240b24f134ae211c2f45f56d729ac90",
+            "outcome": "PREPARED"
+          }
+        }
+      },
+      "json_content_type": true,
+      "synthetic_csrf_header": true
+    },
+    {
+      "case_id": "B14_new_manual_save_after_recovery",
+      "method": "POST",
+      "path": "/admin2/api/anim",
+      "action": "cap_save",
+      "request_index": 133,
+      "body": {
+        "cap": {
+          "visit": 2,
+          "day": 2,
+          "gap_min": 30,
+          "delay_s": 3
+        },
+        "op_id": "c240b24f134ae211c2f45f56d729ac90"
+      },
+      "response": {
+        "status": 200,
+        "bytes": 510,
+        "sha256": "f0837fce29ff6c882b5352bddfc83e1c9f1432240fbff44187c7e4f427889af0",
+        "body": {
+          "master": true,
+          "ai": false,
+          "cap": {
+            "visit": 2,
+            "day": 2,
+            "gap_min": 30,
+            "delay_s": 3
+          },
+          "mascot_slots": {},
+          "can": {
+            "edit": true,
+            "coins": true,
+            "approve": true
+          },
+          "boxes": [],
+          "events": [],
+          "media": [],
+          "promos": [],
+          "log": [],
+          "cap_op": {
+            "protocol": 1,
+            "revision": "71200756b2924f26d6426ecc641003172a50c06eafc07c2bb2ad699d636aa2fd",
+            "state": "COMMITTED",
+            "busy": false,
+            "own": true,
+            "id": "c240b24f134ae211c2f45f56d729ac90"
+          },
+          "cap_result": {
+            "id": "c240b24f134ae211c2f45f56d729ac90",
+            "outcome": "COMMITTED"
+          }
+        }
+      },
+      "json_content_type": true,
+      "synthetic_csrf_header": true
+    }
+  ],
+  "after": {
+    "master": true,
+    "ai": false,
+    "cap": {
+      "visit": 2,
+      "day": 2,
+      "gap_min": 30,
+      "delay_s": 3
+    },
+    "mascot_slots": {},
+    "can": {
+      "edit": true,
+      "coins": true,
+      "approve": true
+    },
+    "boxes": [],
+    "events": [],
+    "media": [],
+    "promos": [],
+    "log": [],
+    "cap_op": {
+      "protocol": 1,
+      "revision": "71200756b2924f26d6426ecc641003172a50c06eafc07c2bb2ad699d636aa2fd",
+      "state": "COMMITTED",
+      "busy": false,
+      "own": true,
+      "id": "c240b24f134ae211c2f45f56d729ac90"
+    }
+  },
+  "automatic_business_posts": {
+    "prepare": 1,
+    "save": 1
+  },
+  "terminal_drain_complete": true
+}
