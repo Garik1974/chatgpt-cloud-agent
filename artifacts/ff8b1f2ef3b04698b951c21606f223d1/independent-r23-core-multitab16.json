@@ -1,0 +1,227 @@
+{
+  "schema": "ap095-r23-core-multitab/v1",
+  "job_id": "ff8b1f2ef3b04698b951c21606f223d1",
+  "source_pins": [
+    {
+      "name": "candidate.js",
+      "size": 149784,
+      "sha256": "e95d39a0a42a458137c92471b92068681cd310b2eb510d2c8330975b7e077e4f",
+      "blob": "7aae75f43bd525d1b211e16148554c749df99c85"
+    },
+    {
+      "name": "core.js",
+      "size": 194145,
+      "sha256": "d3aa5532b564c29492c326e1c317868214cf62ecfab9cfe2fc4952b5a9fc9742",
+      "blob": "96608bce42815edafac578499d1f4a383084b46c"
+    },
+    {
+      "name": "engine.js",
+      "size": 28795,
+      "sha256": "6f01cadf9d49c0b94a9f1f96e03edec07bea7e4787989723dc300a45edc7fd51",
+      "blob": "a5c84187912b046240136a48477d0f2462571b9b"
+    }
+  ],
+  "cases": [
+    {
+      "id": "CORE_DOM_ready",
+      "pass": true,
+      "details": null
+    },
+    {
+      "id": "normal_prepare_save",
+      "pass": true,
+      "details": null
+    },
+    {
+      "id": "ambiguous_save_locks",
+      "pass": true,
+      "details": null
+    },
+    {
+      "id": "invalid_get_still_locked",
+      "pass": true,
+      "details": null
+    },
+    {
+      "id": "committed_get_not_terminal_confirmation",
+      "pass": true,
+      "details": null
+    },
+    {
+      "id": "explicit_reconcile_committed",
+      "pass": true,
+      "details": null
+    },
+    {
+      "id": "lost_prepare_no_business_post",
+      "pass": true,
+      "details": null
+    },
+    {
+      "id": "lost_prepare_recovered_and_cancelled",
+      "pass": true,
+      "details": null
+    },
+    {
+      "id": "first_tab_pending_save",
+      "pass": true,
+      "details": null
+    },
+    {
+      "id": "second_tab_reload_recovers_busy",
+      "pass": true,
+      "details": null
+    },
+    {
+      "id": "first_tab_reload_recovers_id",
+      "pass": true,
+      "details": null
+    },
+    {
+      "id": "reconcile_waits_while_save_inflight",
+      "pass": true,
+      "details": null
+    },
+    {
+      "id": "reconcile_after_commit_unlocks",
+      "pass": true,
+      "details": null
+    },
+    {
+      "id": "second_window_current_state",
+      "pass": true,
+      "details": null
+    },
+    {
+      "id": "new_explicit_operation_allowed",
+      "pass": true,
+      "details": null
+    },
+    {
+      "id": "observed_responses_loopback_only",
+      "pass": true,
+      "details": null
+    }
+  ],
+  "scope": "Exact R2.3 animation JS + pinned actual CORE and engine; synthetic operation protocol over loopback HTTP; no production site, accounts, or database.",
+  "production_requests": 0,
+  "real_database_connections": 0,
+  "browser": "158.0.8127.88",
+  "network_guard": "Preserved strict R21 R8 browser Fetch/all-target HTTP(S) gate in addition to original per-window policy; functional and isolation verdicts separate",
+  "candidate_pin": {
+    "bytes": 149784,
+    "sha256": "e95d39a0a42a458137c92471b92068681cd310b2eb510d2c8330975b7e077e4f",
+    "blob": "7aae75f43bd525d1b211e16148554c749df99c85"
+  },
+  "window_count": 2,
+  "observed_response_origins": [
+    "http://127.0.0.1:60485"
+  ],
+  "functional_status": "PASS",
+  "status": "FAIL",
+  "browser_closed": true,
+  "all_target_network": {
+    "status": "FAIL",
+    "file": "r23-multitab16-all-target-network.json",
+    "bytes": 197502,
+    "sha256": "a27a02d4c34b09c605a7a4661f83c2f6ab4e5beea15cab297ce470fd58b2947e",
+    "external_responses": 0,
+    "local_terminals_complete": false
+  },
+  "loopback_closed": true,
+  "workspace_removed": true,
+  "requests": [
+    {
+      "method": "GET",
+      "action": "state"
+    },
+    {
+      "method": "POST",
+      "action": "cap_prepare"
+    },
+    {
+      "method": "POST",
+      "action": "cap_save"
+    },
+    {
+      "method": "POST",
+      "action": "cap_prepare"
+    },
+    {
+      "method": "POST",
+      "action": "cap_save"
+    },
+    {
+      "method": "GET",
+      "action": "state"
+    },
+    {
+      "method": "GET",
+      "action": "state"
+    },
+    {
+      "method": "POST",
+      "action": "cap_reconcile"
+    },
+    {
+      "method": "POST",
+      "action": "cap_prepare"
+    },
+    {
+      "method": "GET",
+      "action": "state"
+    },
+    {
+      "method": "POST",
+      "action": "cap_reconcile"
+    },
+    {
+      "method": "GET",
+      "action": "state"
+    },
+    {
+      "method": "POST",
+      "action": "cap_prepare"
+    },
+    {
+      "method": "POST",
+      "action": "cap_save"
+    },
+    {
+      "method": "POST",
+      "action": "cap_prepare"
+    },
+    {
+      "method": "GET",
+      "action": "state"
+    },
+    {
+      "method": "GET",
+      "action": "state"
+    },
+    {
+      "method": "POST",
+      "action": "cap_reconcile"
+    },
+    {
+      "method": "GET",
+      "action": "state"
+    },
+    {
+      "method": "POST",
+      "action": "cap_prepare"
+    },
+    {
+      "method": "POST",
+      "action": "cap_save"
+    }
+  ],
+  "counts": {
+    "PASS": 16,
+    "FAIL": 0
+  },
+  "source_unchanged": true,
+  "independent_repeat": true,
+  "original_assertions_changed": false,
+  "all_target_gate_original_sha256": "e77bdef223f8d18fe28775c038511bdae1bbfe1720afd9a1553c981f986b8018"
+}
