@@ -1,0 +1,25 @@
+{
+  "id": "exact_owner_trigger_metadata",
+  "status": "PASS",
+  "checks": {
+    "exactly_original_update_trigger": true,
+    "all_six_fixture_tables_are_innodb": true
+  },
+  "triggers": [
+    {
+      "TRIGGER_NAME": "trg_vs_dash_oa_noupd",
+      "ACTION_TIMING": "BEFORE",
+      "EVENT_MANIPULATION": "UPDATE",
+      "ACTION_STATEMENT": "SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'owner audit is append-only'"
+    }
+  ],
+  "table_engines": {
+    "vs_anim_log": "InnoDB",
+    "vs_anim_settings": "InnoDB",
+    "vs_dash_owner_audit": "InnoDB",
+    "vs_dash_settings": "InnoDB",
+    "vs_mascot_anim": "InnoDB",
+    "vs_mascot_greet": "InnoDB"
+  },
+  "boundary": "Pinned DDL has no DELETE trigger; existing inherited boundary. No UPDATE or DELETE attempted against journal."
+}
