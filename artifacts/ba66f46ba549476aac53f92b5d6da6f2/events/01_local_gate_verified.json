@@ -1,0 +1,120 @@
+{
+  "schema": "viksale-ap002-two-file-installation/v1",
+  "job_id": "ba66f46ba549476aac53f92b5d6da6f2",
+  "stream_id": "stream_224b355297",
+  "site_url": "https://cc131013.tw1.ru/",
+  "started_at_utc": "2026-11-29T19:35:49.507486+00:00",
+  "status": "NOT_STARTED",
+  "stage": "local_gate",
+  "site_file_write_attempts": 0,
+  "confirmed_sdk_commits": 0,
+  "sdk_calls_by_method": {},
+  "database_calls_by_installer": 0,
+  "application_http_requests": 0,
+  "other_site_files_written_by_installer": 0,
+  "runtime_control_operations": 0,
+  "rollback": {
+    "mode": "FAIL_CLOSED_NO_AUTOMATIC_RESTORE",
+    "performed": false,
+    "restore_calls": 0,
+    "reason": "No documented atomic caller expected-current-hash for restoration.",
+    "candidate_checks": []
+  },
+  "guard_limit": "SDK guard begins with SDK-captured preimage; external snapshot is not CAS.",
+  "limits": [
+    "The two writes are sequential and are not a multi-file transaction.",
+    "A preflight observation is not an external compare-and-swap condition.",
+    "SDK protected overwrite starts its guard from the SDK-captured backup preimage.",
+    "No application endpoint, browser, live PHP behavior or live database scenario is tested here.",
+    "Hash reconciliation after a missing acknowledgement does not prove which writer committed.",
+    "No script-level retry or automatic rollback is performed."
+  ],
+  "files": [
+    {
+      "path": "api/v7/admin-notify.php",
+      "expected_before": {
+        "size_bytes": 187,
+        "sha256": "4dc3691aff925dfa59ac2905a6eae203e57928a1076f5a1876a996277ba110b1"
+      },
+      "expected_after": {
+        "size_bytes": 4176,
+        "sha256": "bc4177607f4e46f193ad6303437e32d584ffa78760fe0626012208db8b5c89eb"
+      },
+      "status": "NOT_ATTEMPTED",
+      "write_attempted": false,
+      "sdk_receipt_confirmed": false,
+      "own_backup_verified": false,
+      "server_readback_verified": false
+    },
+    {
+      "path": "admin2/_layout.php",
+      "expected_before": {
+        "size_bytes": 16054,
+        "sha256": "ee50391414f03d6b5d2c5ec2cc132612d7e0efd29279b842015884c8cc7dd58c"
+      },
+      "expected_after": {
+        "size_bytes": 16102,
+        "sha256": "c357a1702cafa072d0c9f0ed9662b2a065999daf6e13ffc98396936db1a5bcec"
+      },
+      "status": "NOT_ATTEMPTED",
+      "write_attempted": false,
+      "sdk_receipt_confirmed": false,
+      "own_backup_verified": false,
+      "server_readback_verified": false
+    }
+  ],
+  "full_AP002_acceptance_established": false,
+  "R231_invariants": {
+    "total": 150,
+    "PASS": 102,
+    "BLOCKED": 48,
+    "Product_FAIL": 0,
+    "decision": "NO GO",
+    "completed_pages": 6,
+    "total_pages": 126
+  },
+  "evidence": {
+    "gate": {
+      "file": "AP002_INSTALL_GATE.json",
+      "size_bytes": 1385,
+      "sha256": "05455c5f419b40b3b0d028e3cc26042382737d745a81586699ada1187ccc0736"
+    },
+    "authorization": {
+      "file": "AUTHORIZATION.json",
+      "size_bytes": 3607,
+      "sha256": "46f4aa9242316a198a86b76722cda525d212ea6d88c81dc97b41114fdc0e5e74"
+    },
+    "php_validation": {
+      "file": "AP002_PHP_VALIDATION.json",
+      "size_bytes": 112239,
+      "sha256": "38558204649cef8838a948c5ff6f44978ea4d45a8a0ed94027ce28fda6d17668",
+      "job_id": "c90664f44ef94e5db829aa482ad78b5e",
+      "lint_passed": 2,
+      "cases_passed": 51,
+      "coordinator_accepted_at_utc": "2026-11-29T19:28:33.274661+00:00"
+    },
+    "php_terminal_receipts": {
+      "PHP_RESULT.json": {
+        "size_bytes": 1642,
+        "sha256": "c83c5f9418145d77a041126fd38dd20f6206c2323812390436d193550fe7b7db"
+      },
+      "PHP_COMPLETED.json": {
+        "size_bytes": 299,
+        "sha256": "9b948862be7cdfe33b28a04e6ec45eb0a653684a71019cd459a45d6e61c94e5a"
+      }
+    },
+    "php_readback_verification": {
+      "file": "PHP_READBACK_VERIFICATION.json",
+      "size_bytes": 1380,
+      "sha256": "9e19577ee5f3ced9ad4eb5c2bf6ef10fb319b11c669d4a94b5f61d89aa97ed18"
+    },
+    "baseline_manifest": {
+      "file": "AP002_LIVE_FILE_SNAPSHOT_INPUT.json",
+      "size_bytes": 5219,
+      "sha256": "a93efff580e3c71af615a4630c8d1bbe9a53f733ad7f2ad85b2f2e49df13a631"
+    },
+    "runtime_repository": "Garik1974/chatgpt-cloud-agent",
+    "runtime_branch": "main"
+  },
+  "local_gate_verified": true
+}

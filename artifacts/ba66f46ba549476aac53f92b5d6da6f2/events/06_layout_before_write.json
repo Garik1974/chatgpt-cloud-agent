@@ -1,0 +1,292 @@
+{
+  "schema": "viksale-ap002-two-file-installation/v1",
+  "job_id": "ba66f46ba549476aac53f92b5d6da6f2",
+  "stream_id": "stream_224b355297",
+  "site_url": "https://cc131013.tw1.ru/",
+  "started_at_utc": "2026-11-29T19:35:49.507486+00:00",
+  "status": "NOT_STARTED",
+  "stage": "protected_sdk_write:admin2/_layout.php",
+  "site_file_write_attempts": 1,
+  "confirmed_sdk_commits": 1,
+  "sdk_calls_by_method": {
+    "capabilities": 1,
+    "stat": 19,
+    "hash": 19,
+    "read_to_file": 3,
+    "write_file": 1
+  },
+  "database_calls_by_installer": 0,
+  "application_http_requests": 0,
+  "other_site_files_written_by_installer": 0,
+  "runtime_control_operations": 0,
+  "rollback": {
+    "mode": "FAIL_CLOSED_NO_AUTOMATIC_RESTORE",
+    "performed": false,
+    "restore_calls": 0,
+    "reason": "No documented atomic caller expected-current-hash for restoration.",
+    "candidate_checks": []
+  },
+  "guard_limit": "SDK guard begins with SDK-captured preimage; external snapshot is not CAS.",
+  "limits": [
+    "The two writes are sequential and are not a multi-file transaction.",
+    "A preflight observation is not an external compare-and-swap condition.",
+    "SDK protected overwrite starts its guard from the SDK-captured backup preimage.",
+    "No application endpoint, browser, live PHP behavior or live database scenario is tested here.",
+    "Hash reconciliation after a missing acknowledgement does not prove which writer committed.",
+    "No script-level retry or automatic rollback is performed."
+  ],
+  "files": [
+    {
+      "path": "api/v7/admin-notify.php",
+      "expected_before": {
+        "size_bytes": 187,
+        "sha256": "4dc3691aff925dfa59ac2905a6eae203e57928a1076f5a1876a996277ba110b1"
+      },
+      "expected_after": {
+        "size_bytes": 4176,
+        "sha256": "bc4177607f4e46f193ad6303437e32d584ffa78760fe0626012208db8b5c89eb"
+      },
+      "status": "INSTALLED_SERVER_BYTES_VERIFIED",
+      "write_attempted": true,
+      "sdk_receipt_confirmed": true,
+      "own_backup_verified": true,
+      "server_readback_verified": true,
+      "fresh_preimage": {
+        "observed_at_utc": "2026-11-29T19:35:54.252725+00:00",
+        "state": "OBSERVED",
+        "size_bytes": 187,
+        "sha256": "4dc3691aff925dfa59ac2905a6eae203e57928a1076f5a1876a996277ba110b1"
+      },
+      "preimage_readback": {
+        "artifact": "preimages/notify.before.php",
+        "size_bytes": 187,
+        "sha256": "4dc3691aff925dfa59ac2905a6eae203e57928a1076f5a1876a996277ba110b1",
+        "latest_hash": {
+          "observed_at_utc": "2026-11-29T19:35:55.022622+00:00",
+          "state": "OBSERVED",
+          "size_bytes": 187,
+          "sha256": "4dc3691aff925dfa59ac2905a6eae203e57928a1076f5a1876a996277ba110b1"
+        }
+      },
+      "write_started_at_utc": "2026-11-29T19:35:55.023289+00:00",
+      "sdk_receipt": {
+        "valid_object": true,
+        "committed": true,
+        "path": "api/v7/admin-notify.php",
+        "sha256": "bc4177607f4e46f193ad6303437e32d584ffa78760fe0626012208db8b5c89eb",
+        "bytes": 4176,
+        "upload_id": "5ccf6ec7640384de67f0ee92ed78a540",
+        "backup_preimage_metadata": {
+          "size_bytes": 187,
+          "sha256": "4dc3691aff925dfa59ac2905a6eae203e57928a1076f5a1876a996277ba110b1"
+        }
+      },
+      "backup": {
+        "schema": "cloud-agent-site-file-backup/v1",
+        "remote_path": "api/v7/admin-notify.php",
+        "backup_path": "C:\\Users\\igor_\\Desktop\\CloudAgent_Windows_x64_v1.19.2\\backups\\site_files\\20261129T193555041787Z-adb4a8\\api\\v7\\admin-notify.php.bak",
+        "created_at": "2026-11-29T19:35:55.403297+00:00",
+        "size_bytes": 187,
+        "sha256": "4dc3691aff925dfa59ac2905a6eae203e57928a1076f5a1876a996277ba110b1",
+        "local_bytes_verified": true,
+        "receipt_linked": true,
+        "exported_copy": {
+          "artifact": "backups/notify.sdk-before.php",
+          "size_bytes": 187,
+          "sha256": "4dc3691aff925dfa59ac2905a6eae203e57928a1076f5a1876a996277ba110b1"
+        }
+      },
+      "server_readback": {
+        "artifact": "readbacks/notify.after.php",
+        "size_bytes": 4176,
+        "sha256": "bc4177607f4e46f193ad6303437e32d584ffa78760fe0626012208db8b5c89eb",
+        "latest_hash": {
+          "observed_at_utc": "2026-11-29T19:35:56.334861+00:00",
+          "state": "OBSERVED",
+          "size_bytes": 4176,
+          "sha256": "bc4177607f4e46f193ad6303437e32d584ffa78760fe0626012208db8b5c89eb"
+        }
+      }
+    },
+    {
+      "path": "admin2/_layout.php",
+      "expected_before": {
+        "size_bytes": 16054,
+        "sha256": "ee50391414f03d6b5d2c5ec2cc132612d7e0efd29279b842015884c8cc7dd58c"
+      },
+      "expected_after": {
+        "size_bytes": 16102,
+        "sha256": "c357a1702cafa072d0c9f0ed9662b2a065999daf6e13ffc98396936db1a5bcec"
+      },
+      "status": "PREPARED_FOR_WRITE",
+      "write_attempted": false,
+      "sdk_receipt_confirmed": false,
+      "own_backup_verified": false,
+      "server_readback_verified": false,
+      "fresh_preimage": {
+        "observed_at_utc": "2026-11-29T19:35:56.482698+00:00",
+        "state": "OBSERVED",
+        "size_bytes": 16054,
+        "sha256": "ee50391414f03d6b5d2c5ec2cc132612d7e0efd29279b842015884c8cc7dd58c"
+      },
+      "preimage_readback": {
+        "artifact": "preimages/layout.before.php",
+        "size_bytes": 16054,
+        "sha256": "ee50391414f03d6b5d2c5ec2cc132612d7e0efd29279b842015884c8cc7dd58c",
+        "latest_hash": {
+          "observed_at_utc": "2026-11-29T19:35:56.853688+00:00",
+          "state": "OBSERVED",
+          "size_bytes": 16054,
+          "sha256": "ee50391414f03d6b5d2c5ec2cc132612d7e0efd29279b842015884c8cc7dd58c"
+        }
+      },
+      "write_started_at_utc": "2026-11-29T19:35:56.862481+00:00"
+    }
+  ],
+  "full_AP002_acceptance_established": false,
+  "R231_invariants": {
+    "total": 150,
+    "PASS": 102,
+    "BLOCKED": 48,
+    "Product_FAIL": 0,
+    "decision": "NO GO",
+    "completed_pages": 6,
+    "total_pages": 126
+  },
+  "evidence": {
+    "gate": {
+      "file": "AP002_INSTALL_GATE.json",
+      "size_bytes": 1385,
+      "sha256": "05455c5f419b40b3b0d028e3cc26042382737d745a81586699ada1187ccc0736"
+    },
+    "authorization": {
+      "file": "AUTHORIZATION.json",
+      "size_bytes": 3607,
+      "sha256": "46f4aa9242316a198a86b76722cda525d212ea6d88c81dc97b41114fdc0e5e74"
+    },
+    "php_validation": {
+      "file": "AP002_PHP_VALIDATION.json",
+      "size_bytes": 112239,
+      "sha256": "38558204649cef8838a948c5ff6f44978ea4d45a8a0ed94027ce28fda6d17668",
+      "job_id": "c90664f44ef94e5db829aa482ad78b5e",
+      "lint_passed": 2,
+      "cases_passed": 51,
+      "coordinator_accepted_at_utc": "2026-11-29T19:28:33.274661+00:00"
+    },
+    "php_terminal_receipts": {
+      "PHP_RESULT.json": {
+        "size_bytes": 1642,
+        "sha256": "c83c5f9418145d77a041126fd38dd20f6206c2323812390436d193550fe7b7db"
+      },
+      "PHP_COMPLETED.json": {
+        "size_bytes": 299,
+        "sha256": "9b948862be7cdfe33b28a04e6ec45eb0a653684a71019cd459a45d6e61c94e5a"
+      }
+    },
+    "php_readback_verification": {
+      "file": "PHP_READBACK_VERIFICATION.json",
+      "size_bytes": 1380,
+      "sha256": "9e19577ee5f3ced9ad4eb5c2bf6ef10fb319b11c669d4a94b5f61d89aa97ed18"
+    },
+    "baseline_manifest": {
+      "file": "AP002_LIVE_FILE_SNAPSHOT_INPUT.json",
+      "size_bytes": 5219,
+      "sha256": "a93efff580e3c71af615a4630c8d1bbe9a53f733ad7f2ad85b2f2e49df13a631"
+    },
+    "runtime_repository": "Garik1974/chatgpt-cloud-agent",
+    "runtime_branch": "main"
+  },
+  "local_gate_verified": true,
+  "capabilities": {
+    "sha256": true,
+    "resumable_upload": true,
+    "backup_list_restore": true
+  },
+  "preflight": {
+    "index.php": {
+      "observed_at_utc": "2026-11-29T19:35:51.186807+00:00",
+      "state": "OBSERVED",
+      "size_bytes": 57639,
+      "sha256": "660d351e7bb78318631739c2be528651bc384bff827f1ddbb0f24ab3f36ff4f9"
+    },
+    "admin2/index.php": {
+      "observed_at_utc": "2026-11-29T19:35:51.355447+00:00",
+      "state": "OBSERVED",
+      "size_bytes": 9579,
+      "sha256": "8e1259ecb899fa268e46ed30f546e54c3f47299b0e1310f983b0b7b5ca6d23e0"
+    },
+    "admin2/_layout.php": {
+      "observed_at_utc": "2026-11-29T19:35:51.964713+00:00",
+      "state": "OBSERVED",
+      "size_bytes": 16054,
+      "sha256": "ee50391414f03d6b5d2c5ec2cc132612d7e0efd29279b842015884c8cc7dd58c"
+    },
+    "admin2/api/.htaccess": {
+      "observed_at_utc": "2026-11-29T19:35:52.115551+00:00",
+      "state": "OBSERVED",
+      "size_bytes": 715,
+      "sha256": "80176d5c876aca8cef68dd2d91eed1b381cdec0cd5ded7b0e6dfb302df0a3ef5"
+    },
+    "admin2/assets/vs-dash.min.js": {
+      "observed_at_utc": "2026-11-29T19:35:52.241814+00:00",
+      "state": "OBSERVED",
+      "size_bytes": 194145,
+      "sha256": "d3aa5532b564c29492c326e1c317868214cf62ecfab9cfe2fc4952b5a9fc9742"
+    },
+    "api/v7/admin-notify.php": {
+      "observed_at_utc": "2026-11-29T19:35:52.370049+00:00",
+      "state": "OBSERVED",
+      "size_bytes": 187,
+      "sha256": "4dc3691aff925dfa59ac2905a6eae203e57928a1076f5a1876a996277ba110b1"
+    },
+    "api/v7/admin-alerts.php": {
+      "observed_at_utc": "2026-11-29T19:35:52.472738+00:00",
+      "state": "OBSERVED",
+      "size_bytes": 5655,
+      "sha256": "f59cf3d4b3fa691aeb93ac0aed0d935932f9de8f1d7d25ad457f82a2b5f3fbeb"
+    },
+    "api/v7/admin-dash.php": {
+      "observed_at_utc": "2026-11-29T19:35:52.596147+00:00",
+      "state": "OBSERVED",
+      "size_bytes": 29974,
+      "sha256": "6137750eeba161ea53769ac4a7a90c040645ff1582e320218ad0dca195e5c9f0"
+    },
+    "api/v7/_lk_common.php": {
+      "observed_at_utc": "2026-11-29T19:35:52.736783+00:00",
+      "state": "OBSERVED",
+      "size_bytes": 27998,
+      "sha256": "91a998cc064f2a5e99e075f64a0d060795d648fc37fcaa23324ecc91c7724bf4"
+    },
+    "lib/admin/VsAdminNotify.php": {
+      "observed_at_utc": "2026-11-29T19:35:52.823350+00:00",
+      "state": "OBSERVED",
+      "size_bytes": 14350,
+      "sha256": "27b74ad5e395eacd5b6bebc674b9b1982cdf8e0ca89d03b457a0cecb7db4ce9b"
+    },
+    "lib/alerts/VsAlerts.php": {
+      "observed_at_utc": "2026-11-29T19:35:53.238128+00:00",
+      "state": "OBSERVED",
+      "size_bytes": 85093,
+      "sha256": "0dbf389c5d19bd9f20aaa36f4b8a704ad07b7776180159f9bf10349943869b6b"
+    },
+    "lib/dash/VsDash.php": {
+      "observed_at_utc": "2026-11-29T19:35:53.472238+00:00",
+      "state": "OBSERVED",
+      "size_bytes": 57918,
+      "sha256": "e1faa8395a23333cb2bfe278c7756737d50de71f95c9bea47a7e4bde547ed1e2"
+    },
+    "lib/dash/VsDashAccess.php": {
+      "observed_at_utc": "2026-11-29T19:35:53.759197+00:00",
+      "state": "OBSERVED",
+      "size_bytes": 42848,
+      "sha256": "3fbd199c209d958091fc0bbab369791672210e688fdf5d6d063849b4105e34bc"
+    },
+    "lib/dash/menu59.json": {
+      "observed_at_utc": "2026-11-29T19:35:53.875730+00:00",
+      "state": "OBSERVED",
+      "size_bytes": 78042,
+      "sha256": "d79047918de3b450eb466972ed0db8caf088a535625fa5e5de66e957d2bb621d"
+    }
+  },
+  "preflight_baseline_matches": 14
+}
