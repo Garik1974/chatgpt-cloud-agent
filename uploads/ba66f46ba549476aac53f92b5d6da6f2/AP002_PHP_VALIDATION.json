@@ -1,0 +1,3665 @@
+{
+  "schema": "viksale-ap002-isolated-php-validation/v1",
+  "job_id": "c90664f44ef94e5db829aa482ad78b5e",
+  "stream_id": "stream_224b355297",
+  "status": "PASS_ISOLATED_PHP_LINT_AND_51_CASES",
+  "started_at_utc": "2026-11-29T19:27:44.503346+00:00",
+  "actual_execution": true,
+  "candidate_pins": {
+    "api/v7/admin-notify.php": {
+      "size_bytes": 4176,
+      "sha256": "bc4177607f4e46f193ad6303437e32d584ffa78760fe0626012208db8b5c89eb"
+    },
+    "admin2/_layout.php": {
+      "size_bytes": 16102,
+      "sha256": "c357a1702cafa072d0c9f0ed9662b2a065999daf6e13ffc98396936db1a5bcec"
+    }
+  },
+  "authorization_sha256": "46f4aa9242316a198a86b76722cda525d212ea6d88c81dc97b41114fdc0e5e74",
+  "input_zip": {
+    "name": "AP002_PHP_TEST_INPUT_20261129.zip",
+    "size_bytes": 23388,
+    "sha256": "804992fcf2a59906a42f094cf6215a913a972aef8519a730417034309fa8f0b9"
+  },
+  "lint_results": [
+    {
+      "label": "api/v7/admin-notify.php",
+      "started_at_utc": "2026-11-29T19:27:49.708664+00:00",
+      "timeout_seconds": 15,
+      "combined_output_limit_bytes": 65536,
+      "job_object_assigned": true,
+      "job_object_closed": true,
+      "process_reaped": true,
+      "exit_code": 0,
+      "readers_stopped": true,
+      "writer_stopped": true,
+      "output_overflow": false,
+      "reader_error": false,
+      "writer_error": false,
+      "stdout_bytes": 186,
+      "stdout_sha256": "f4d7eb4186d9b83d175187ce0df2fd9956f235103492c0d23be50ad788b8540b",
+      "stdout": "No syntax errors detected in <isolated-root>\\bundle\\payload\\api\\v7\\admin-notify.php\n",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "",
+      "finished_at_utc": "2026-11-29T19:27:49.793239+00:00",
+      "duration_seconds": 0.084595,
+      "bounded_execution_ok": true,
+      "path": "api/v7/admin-notify.php",
+      "size_bytes": 4176,
+      "sha256": "bc4177607f4e46f193ad6303437e32d584ffa78760fe0626012208db8b5c89eb",
+      "executed": true,
+      "source_sha256": "bc4177607f4e46f193ad6303437e32d584ffa78760fe0626012208db8b5c89eb",
+      "lint_pass": true
+    },
+    {
+      "label": "admin2/_layout.php",
+      "started_at_utc": "2026-11-29T19:27:49.793340+00:00",
+      "timeout_seconds": 15,
+      "combined_output_limit_bytes": 65536,
+      "job_object_assigned": true,
+      "job_object_closed": true,
+      "process_reaped": true,
+      "exit_code": 0,
+      "readers_stopped": true,
+      "writer_stopped": true,
+      "output_overflow": false,
+      "reader_error": false,
+      "writer_error": false,
+      "stdout_bytes": 181,
+      "stdout_sha256": "5cf2d95cc8e348c5909e066fa7862d06d1f5217e1880df6eefcc7f5e3a21aa9c",
+      "stdout": "No syntax errors detected in <isolated-root>\\bundle\\payload\\admin2\\_layout.php\n",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "",
+      "finished_at_utc": "2026-11-29T19:27:49.904388+00:00",
+      "duration_seconds": 0.111101,
+      "bounded_execution_ok": true,
+      "path": "admin2/_layout.php",
+      "size_bytes": 16102,
+      "sha256": "c357a1702cafa072d0c9f0ed9662b2a065999daf6e13ffc98396936db1a5bcec",
+      "executed": true,
+      "source_sha256": "c357a1702cafa072d0c9f0ed9662b2a065999daf6e13ffc98396936db1a5bcec",
+      "lint_pass": true
+    }
+  ],
+  "cases": [
+    {
+      "label": "owner_list",
+      "started_at_utc": "2026-11-29T19:27:49.905040+00:00",
+      "timeout_seconds": 15,
+      "combined_output_limit_bytes": 65536,
+      "job_object_assigned": true,
+      "job_object_closed": true,
+      "process_reaped": true,
+      "exit_code": 0,
+      "readers_stopped": true,
+      "writer_stopped": true,
+      "output_overflow": false,
+      "reader_error": false,
+      "writer_error": false,
+      "stdout_bytes": 1517,
+      "stdout_sha256": "98234d44a476f9948b84bd5f7ca62acb045968d25665ad6ec55257172af05644",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "",
+      "finished_at_utc": "2026-11-29T19:27:50.101217+00:00",
+      "duration_seconds": 0.196211,
+      "bounded_execution_ok": true,
+      "name": "owner_list",
+      "executed": true,
+      "status": "PASS",
+      "response": {
+        "status": 200,
+        "payload": {
+          "unread": 2,
+          "items": [
+            {
+              "id": 107,
+              "kind": "complaint",
+              "severity": "info",
+              "title": "Fixture 107",
+              "text": "Synthetic fixture",
+              "link": "/admin/fixture.php?id=107",
+              "created_at": "2026-11-29 10:00:00",
+              "is_read": false,
+              "new": true,
+              "label": "Жалоба"
+            },
+            {
+              "id": 101,
+              "kind": "complaint",
+              "severity": "info",
+              "title": "Fixture 101",
+              "text": "Synthetic fixture",
+              "link": "/admin/fixture.php?id=101",
+              "created_at": "2026-11-29 10:00:00",
+              "is_read": false,
+              "new": true,
+              "label": "Жалоба"
+            }
+          ],
+          "last_id": 107,
+          "settings": {
+            "email_to": "owner@example.invalid",
+            "email_on": true,
+            "telegram_on": false,
+            "email_duty": [
+              "duty@example.invalid"
+            ]
+          }
+        },
+        "calls": {
+          "auth": 1,
+          "gate": [
+            [
+              7,
+              "login"
+            ]
+          ],
+          "input": 0,
+          "rates": [
+            [
+              "adm_notify",
+              7,
+              400,
+              3600
+            ]
+          ],
+          "outbound": 0,
+          "sql": [
+            {
+              "kind": "list",
+              "sql": "SELECT n.id, n.kind, n.severity, n.title, n.text, n.link, n.created_at, (r.admin_id IS NOT NULL) is_read FROM vs_admin_notify n LEFT JOIN vs_admin_notify_read r ON r.notify_id = n.id AND r.admin_id = ? WHERE JSON_CONTAINS(n.roles_json, JSON_QUOTE(?)) AND n.created_at > (UTC_TIMESTAMP() - INTERVAL 180 DAY) ORDER BY n.id DESC LIMIT 30",
+              "params": [
+                7,
+                "owner"
+              ]
+            },
+            {
+              "kind": "count",
+              "sql": "SELECT COUNT(*) FROM vs_admin_notify n LEFT JOIN vs_admin_notify_read r ON r.notify_id = n.id AND r.admin_id = ? WHERE r.admin_id IS NULL AND JSON_CONTAINS(n.roles_json, JSON_QUOTE(?)) AND n.created_at > (UTC_TIMESTAMP() - INTERVAL 180 DAY)",
+              "params": [
+                7,
+                "owner"
+              ]
+            },
+            {
+              "kind": "settings_list",
+              "sql": "SELECT k, v FROM vs_admin_notify_settings",
+              "params": []
+            }
+          ],
+          "read_pairs": [],
+          "setting_rows": []
+        }
+      }
+    },
+    {
+      "label": "ads_list",
+      "started_at_utc": "2026-11-29T19:27:50.101605+00:00",
+      "timeout_seconds": 15,
+      "combined_output_limit_bytes": 65536,
+      "job_object_assigned": true,
+      "job_object_closed": true,
+      "process_reaped": true,
+      "exit_code": 0,
+      "readers_stopped": true,
+      "writer_stopped": true,
+      "output_overflow": false,
+      "reader_error": false,
+      "writer_error": false,
+      "stdout_bytes": 1304,
+      "stdout_sha256": "03f6540b67de060c7f246fb3742e92cf55fb76b1b5ffb78c86966403f25a8210",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "",
+      "finished_at_utc": "2026-11-29T19:27:50.214506+00:00",
+      "duration_seconds": 0.112945,
+      "bounded_execution_ok": true,
+      "name": "ads_list",
+      "executed": true,
+      "status": "PASS",
+      "response": {
+        "status": 200,
+        "payload": {
+          "unread": 2,
+          "items": [
+            {
+              "id": 107,
+              "kind": "complaint",
+              "severity": "info",
+              "title": "Fixture 107",
+              "text": "Synthetic fixture",
+              "link": "/admin/fixture.php?id=107",
+              "created_at": "2026-11-29 10:00:00",
+              "is_read": false,
+              "new": true,
+              "label": "Жалоба"
+            },
+            {
+              "id": 102,
+              "kind": "complaint",
+              "severity": "info",
+              "title": "Fixture 102",
+              "text": "Synthetic fixture",
+              "link": "/admin/fixture.php?id=102",
+              "created_at": "2026-11-29 10:00:00",
+              "is_read": false,
+              "new": true,
+              "label": "Жалоба"
+            }
+          ],
+          "last_id": 107
+        },
+        "calls": {
+          "auth": 1,
+          "gate": [
+            [
+              7,
+              "login"
+            ]
+          ],
+          "input": 0,
+          "rates": [
+            [
+              "adm_notify",
+              7,
+              400,
+              3600
+            ]
+          ],
+          "outbound": 0,
+          "sql": [
+            {
+              "kind": "list",
+              "sql": "SELECT n.id, n.kind, n.severity, n.title, n.text, n.link, n.created_at, (r.admin_id IS NOT NULL) is_read FROM vs_admin_notify n LEFT JOIN vs_admin_notify_read r ON r.notify_id = n.id AND r.admin_id = ? WHERE JSON_CONTAINS(n.roles_json, JSON_QUOTE(?)) AND n.created_at > (UTC_TIMESTAMP() - INTERVAL 180 DAY) ORDER BY n.id DESC LIMIT 30",
+              "params": [
+                7,
+                "ads"
+              ]
+            },
+            {
+              "kind": "count",
+              "sql": "SELECT COUNT(*) FROM vs_admin_notify n LEFT JOIN vs_admin_notify_read r ON r.notify_id = n.id AND r.admin_id = ? WHERE r.admin_id IS NULL AND JSON_CONTAINS(n.roles_json, JSON_QUOTE(?)) AND n.created_at > (UTC_TIMESTAMP() - INTERVAL 180 DAY)",
+              "params": [
+                7,
+                "ads"
+              ]
+            }
+          ],
+          "read_pairs": [],
+          "setting_rows": []
+        }
+      }
+    },
+    {
+      "label": "moderator_maps_to_moder",
+      "started_at_utc": "2026-11-29T19:27:50.215037+00:00",
+      "timeout_seconds": 15,
+      "combined_output_limit_bytes": 65536,
+      "job_object_assigned": true,
+      "job_object_closed": true,
+      "process_reaped": true,
+      "exit_code": 0,
+      "readers_stopped": true,
+      "writer_stopped": true,
+      "output_overflow": false,
+      "reader_error": false,
+      "writer_error": false,
+      "stdout_bytes": 1089,
+      "stdout_sha256": "19e623e215256b892ac931d4d42ac3c77806712ce5c96eece0a5162d13a6c404",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "",
+      "finished_at_utc": "2026-11-29T19:27:50.324923+00:00",
+      "duration_seconds": 0.109943,
+      "bounded_execution_ok": true,
+      "name": "moderator_maps_to_moder",
+      "executed": true,
+      "status": "PASS",
+      "response": {
+        "status": 200,
+        "payload": {
+          "unread": 1,
+          "items": [
+            {
+              "id": 103,
+              "kind": "complaint",
+              "severity": "info",
+              "title": "Fixture 103",
+              "text": "Synthetic fixture",
+              "link": "/admin/fixture.php?id=103",
+              "created_at": "2026-11-29 10:00:00",
+              "is_read": false,
+              "new": true,
+              "label": "Жалоба"
+            }
+          ],
+          "last_id": 103
+        },
+        "calls": {
+          "auth": 1,
+          "gate": [
+            [
+              7,
+              "login"
+            ]
+          ],
+          "input": 0,
+          "rates": [
+            [
+              "adm_notify",
+              7,
+              400,
+              3600
+            ]
+          ],
+          "outbound": 0,
+          "sql": [
+            {
+              "kind": "list",
+              "sql": "SELECT n.id, n.kind, n.severity, n.title, n.text, n.link, n.created_at, (r.admin_id IS NOT NULL) is_read FROM vs_admin_notify n LEFT JOIN vs_admin_notify_read r ON r.notify_id = n.id AND r.admin_id = ? WHERE JSON_CONTAINS(n.roles_json, JSON_QUOTE(?)) AND n.created_at > (UTC_TIMESTAMP() - INTERVAL 180 DAY) ORDER BY n.id DESC LIMIT 30",
+              "params": [
+                7,
+                "moder"
+              ]
+            },
+            {
+              "kind": "count",
+              "sql": "SELECT COUNT(*) FROM vs_admin_notify n LEFT JOIN vs_admin_notify_read r ON r.notify_id = n.id AND r.admin_id = ? WHERE r.admin_id IS NULL AND JSON_CONTAINS(n.roles_json, JSON_QUOTE(?)) AND n.created_at > (UTC_TIMESTAMP() - INTERVAL 180 DAY)",
+              "params": [
+                7,
+                "moder"
+              ]
+            }
+          ],
+          "read_pairs": [],
+          "setting_rows": []
+        }
+      }
+    },
+    {
+      "label": "moder_list",
+      "started_at_utc": "2026-11-29T19:27:50.325754+00:00",
+      "timeout_seconds": 15,
+      "combined_output_limit_bytes": 65536,
+      "job_object_assigned": true,
+      "job_object_closed": true,
+      "process_reaped": true,
+      "exit_code": 0,
+      "readers_stopped": true,
+      "writer_stopped": true,
+      "output_overflow": false,
+      "reader_error": false,
+      "writer_error": false,
+      "stdout_bytes": 1089,
+      "stdout_sha256": "19e623e215256b892ac931d4d42ac3c77806712ce5c96eece0a5162d13a6c404",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "",
+      "finished_at_utc": "2026-11-29T19:27:50.469824+00:00",
+      "duration_seconds": 0.144126,
+      "bounded_execution_ok": true,
+      "name": "moder_list",
+      "executed": true,
+      "status": "PASS",
+      "response": {
+        "status": 200,
+        "payload": {
+          "unread": 1,
+          "items": [
+            {
+              "id": 103,
+              "kind": "complaint",
+              "severity": "info",
+              "title": "Fixture 103",
+              "text": "Synthetic fixture",
+              "link": "/admin/fixture.php?id=103",
+              "created_at": "2026-11-29 10:00:00",
+              "is_read": false,
+              "new": true,
+              "label": "Жалоба"
+            }
+          ],
+          "last_id": 103
+        },
+        "calls": {
+          "auth": 1,
+          "gate": [
+            [
+              7,
+              "login"
+            ]
+          ],
+          "input": 0,
+          "rates": [
+            [
+              "adm_notify",
+              7,
+              400,
+              3600
+            ]
+          ],
+          "outbound": 0,
+          "sql": [
+            {
+              "kind": "list",
+              "sql": "SELECT n.id, n.kind, n.severity, n.title, n.text, n.link, n.created_at, (r.admin_id IS NOT NULL) is_read FROM vs_admin_notify n LEFT JOIN vs_admin_notify_read r ON r.notify_id = n.id AND r.admin_id = ? WHERE JSON_CONTAINS(n.roles_json, JSON_QUOTE(?)) AND n.created_at > (UTC_TIMESTAMP() - INTERVAL 180 DAY) ORDER BY n.id DESC LIMIT 30",
+              "params": [
+                7,
+                "moder"
+              ]
+            },
+            {
+              "kind": "count",
+              "sql": "SELECT COUNT(*) FROM vs_admin_notify n LEFT JOIN vs_admin_notify_read r ON r.notify_id = n.id AND r.admin_id = ? WHERE r.admin_id IS NULL AND JSON_CONTAINS(n.roles_json, JSON_QUOTE(?)) AND n.created_at > (UTC_TIMESTAMP() - INTERVAL 180 DAY)",
+              "params": [
+                7,
+                "moder"
+              ]
+            }
+          ],
+          "read_pairs": [],
+          "setting_rows": []
+        }
+      }
+    },
+    {
+      "label": "accountant_list",
+      "started_at_utc": "2026-11-29T19:27:50.470415+00:00",
+      "timeout_seconds": 15,
+      "combined_output_limit_bytes": 65536,
+      "job_object_assigned": true,
+      "job_object_closed": true,
+      "process_reaped": true,
+      "exit_code": 0,
+      "readers_stopped": true,
+      "writer_stopped": true,
+      "output_overflow": false,
+      "reader_error": false,
+      "writer_error": false,
+      "stdout_bytes": 1099,
+      "stdout_sha256": "8836c760d3ce9810b5ab77223668fa16e134f693873c722891834194d64e39de",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "",
+      "finished_at_utc": "2026-11-29T19:27:50.588190+00:00",
+      "duration_seconds": 0.117834,
+      "bounded_execution_ok": true,
+      "name": "accountant_list",
+      "executed": true,
+      "status": "PASS",
+      "response": {
+        "status": 200,
+        "payload": {
+          "unread": 1,
+          "items": [
+            {
+              "id": 106,
+              "kind": "complaint",
+              "severity": "info",
+              "title": "Fixture 106",
+              "text": "Synthetic fixture",
+              "link": "/admin/fixture.php?id=106",
+              "created_at": "2026-11-29 10:00:00",
+              "is_read": false,
+              "new": true,
+              "label": "Жалоба"
+            }
+          ],
+          "last_id": 106
+        },
+        "calls": {
+          "auth": 1,
+          "gate": [
+            [
+              7,
+              "login"
+            ]
+          ],
+          "input": 0,
+          "rates": [
+            [
+              "adm_notify",
+              7,
+              400,
+              3600
+            ]
+          ],
+          "outbound": 0,
+          "sql": [
+            {
+              "kind": "list",
+              "sql": "SELECT n.id, n.kind, n.severity, n.title, n.text, n.link, n.created_at, (r.admin_id IS NOT NULL) is_read FROM vs_admin_notify n LEFT JOIN vs_admin_notify_read r ON r.notify_id = n.id AND r.admin_id = ? WHERE JSON_CONTAINS(n.roles_json, JSON_QUOTE(?)) AND n.created_at > (UTC_TIMESTAMP() - INTERVAL 180 DAY) ORDER BY n.id DESC LIMIT 30",
+              "params": [
+                7,
+                "accountant"
+              ]
+            },
+            {
+              "kind": "count",
+              "sql": "SELECT COUNT(*) FROM vs_admin_notify n LEFT JOIN vs_admin_notify_read r ON r.notify_id = n.id AND r.admin_id = ? WHERE r.admin_id IS NULL AND JSON_CONTAINS(n.roles_json, JSON_QUOTE(?)) AND n.created_at > (UTC_TIMESTAMP() - INTERVAL 180 DAY)",
+              "params": [
+                7,
+                "accountant"
+              ]
+            }
+          ],
+          "read_pairs": [],
+          "setting_rows": []
+        }
+      }
+    },
+    {
+      "label": "support_list",
+      "started_at_utc": "2026-11-29T19:27:50.588972+00:00",
+      "timeout_seconds": 15,
+      "combined_output_limit_bytes": 65536,
+      "job_object_assigned": true,
+      "job_object_closed": true,
+      "process_reaped": true,
+      "exit_code": 0,
+      "readers_stopped": true,
+      "writer_stopped": true,
+      "output_overflow": false,
+      "reader_error": false,
+      "writer_error": false,
+      "stdout_bytes": 1093,
+      "stdout_sha256": "cb7462401384fff2386e605a4e46d09811a48988b3e8753e090b9734f50be750",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "",
+      "finished_at_utc": "2026-11-29T19:27:50.725901+00:00",
+      "duration_seconds": 0.13695,
+      "bounded_execution_ok": true,
+      "name": "support_list",
+      "executed": true,
+      "status": "PASS",
+      "response": {
+        "status": 200,
+        "payload": {
+          "unread": 1,
+          "items": [
+            {
+              "id": 104,
+              "kind": "complaint",
+              "severity": "info",
+              "title": "Fixture 104",
+              "text": "Synthetic fixture",
+              "link": "/admin/fixture.php?id=104",
+              "created_at": "2026-11-29 10:00:00",
+              "is_read": false,
+              "new": true,
+              "label": "Жалоба"
+            }
+          ],
+          "last_id": 104
+        },
+        "calls": {
+          "auth": 1,
+          "gate": [
+            [
+              7,
+              "login"
+            ]
+          ],
+          "input": 0,
+          "rates": [
+            [
+              "adm_notify",
+              7,
+              400,
+              3600
+            ]
+          ],
+          "outbound": 0,
+          "sql": [
+            {
+              "kind": "list",
+              "sql": "SELECT n.id, n.kind, n.severity, n.title, n.text, n.link, n.created_at, (r.admin_id IS NOT NULL) is_read FROM vs_admin_notify n LEFT JOIN vs_admin_notify_read r ON r.notify_id = n.id AND r.admin_id = ? WHERE JSON_CONTAINS(n.roles_json, JSON_QUOTE(?)) AND n.created_at > (UTC_TIMESTAMP() - INTERVAL 180 DAY) ORDER BY n.id DESC LIMIT 30",
+              "params": [
+                7,
+                "support"
+              ]
+            },
+            {
+              "kind": "count",
+              "sql": "SELECT COUNT(*) FROM vs_admin_notify n LEFT JOIN vs_admin_notify_read r ON r.notify_id = n.id AND r.admin_id = ? WHERE r.admin_id IS NULL AND JSON_CONTAINS(n.roles_json, JSON_QUOTE(?)) AND n.created_at > (UTC_TIMESTAMP() - INTERVAL 180 DAY)",
+              "params": [
+                7,
+                "support"
+              ]
+            }
+          ],
+          "read_pairs": [],
+          "setting_rows": []
+        }
+      }
+    },
+    {
+      "label": "admin_list",
+      "started_at_utc": "2026-11-29T19:27:50.726035+00:00",
+      "timeout_seconds": 15,
+      "combined_output_limit_bytes": 65536,
+      "job_object_assigned": true,
+      "job_object_closed": true,
+      "process_reaped": true,
+      "exit_code": 0,
+      "readers_stopped": true,
+      "writer_stopped": true,
+      "output_overflow": false,
+      "reader_error": false,
+      "writer_error": false,
+      "stdout_bytes": 1089,
+      "stdout_sha256": "d7a76720a2179e64d0a19dc1fc589fcdb2b7c3200dbd1842e82cb75e372d5959",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "",
+      "finished_at_utc": "2026-11-29T19:27:50.833274+00:00",
+      "duration_seconds": 0.107251,
+      "bounded_execution_ok": true,
+      "name": "admin_list",
+      "executed": true,
+      "status": "PASS",
+      "response": {
+        "status": 200,
+        "payload": {
+          "unread": 1,
+          "items": [
+            {
+              "id": 105,
+              "kind": "complaint",
+              "severity": "info",
+              "title": "Fixture 105",
+              "text": "Synthetic fixture",
+              "link": "/admin/fixture.php?id=105",
+              "created_at": "2026-11-29 10:00:00",
+              "is_read": false,
+              "new": true,
+              "label": "Жалоба"
+            }
+          ],
+          "last_id": 105
+        },
+        "calls": {
+          "auth": 1,
+          "gate": [
+            [
+              7,
+              "login"
+            ]
+          ],
+          "input": 0,
+          "rates": [
+            [
+              "adm_notify",
+              7,
+              400,
+              3600
+            ]
+          ],
+          "outbound": 0,
+          "sql": [
+            {
+              "kind": "list",
+              "sql": "SELECT n.id, n.kind, n.severity, n.title, n.text, n.link, n.created_at, (r.admin_id IS NOT NULL) is_read FROM vs_admin_notify n LEFT JOIN vs_admin_notify_read r ON r.notify_id = n.id AND r.admin_id = ? WHERE JSON_CONTAINS(n.roles_json, JSON_QUOTE(?)) AND n.created_at > (UTC_TIMESTAMP() - INTERVAL 180 DAY) ORDER BY n.id DESC LIMIT 30",
+              "params": [
+                7,
+                "admin"
+              ]
+            },
+            {
+              "kind": "count",
+              "sql": "SELECT COUNT(*) FROM vs_admin_notify n LEFT JOIN vs_admin_notify_read r ON r.notify_id = n.id AND r.admin_id = ? WHERE r.admin_id IS NULL AND JSON_CONTAINS(n.roles_json, JSON_QUOTE(?)) AND n.created_at > (UTC_TIMESTAMP() - INTERVAL 180 DAY)",
+              "params": [
+                7,
+                "admin"
+              ]
+            }
+          ],
+          "read_pairs": [],
+          "setting_rows": []
+        }
+      }
+    },
+    {
+      "label": "unknown_role_denied",
+      "started_at_utc": "2026-11-29T19:27:50.833410+00:00",
+      "timeout_seconds": 15,
+      "combined_output_limit_bytes": 65536,
+      "job_object_assigned": true,
+      "job_object_closed": true,
+      "process_reaped": true,
+      "exit_code": 0,
+      "readers_stopped": true,
+      "writer_stopped": true,
+      "output_overflow": false,
+      "reader_error": false,
+      "writer_error": false,
+      "stdout_bytes": 199,
+      "stdout_sha256": "d638b174ed6407de3f9f95464671db241fb00af4ccab7f9120b48a88420b5eda",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "",
+      "finished_at_utc": "2026-11-29T19:27:50.917312+00:00",
+      "duration_seconds": 0.083948,
+      "bounded_execution_ok": true,
+      "name": "unknown_role_denied",
+      "executed": true,
+      "status": "PASS",
+      "response": {
+        "status": 403,
+        "payload": {
+          "error": {
+            "code": "FORBIDDEN",
+            "message": "",
+            "details": []
+          }
+        },
+        "calls": {
+          "auth": 1,
+          "gate": [
+            [
+              7,
+              "login"
+            ]
+          ],
+          "input": 0,
+          "rates": [],
+          "outbound": 0,
+          "sql": [],
+          "read_pairs": [],
+          "setting_rows": []
+        }
+      }
+    },
+    {
+      "label": "editor_list_denied",
+      "started_at_utc": "2026-11-29T19:27:50.917806+00:00",
+      "timeout_seconds": 15,
+      "combined_output_limit_bytes": 65536,
+      "job_object_assigned": true,
+      "job_object_closed": true,
+      "process_reaped": true,
+      "exit_code": 0,
+      "readers_stopped": true,
+      "writer_stopped": true,
+      "output_overflow": false,
+      "reader_error": false,
+      "writer_error": false,
+      "stdout_bytes": 199,
+      "stdout_sha256": "d638b174ed6407de3f9f95464671db241fb00af4ccab7f9120b48a88420b5eda",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "",
+      "finished_at_utc": "2026-11-29T19:27:51.062037+00:00",
+      "duration_seconds": 0.144291,
+      "bounded_execution_ok": true,
+      "name": "editor_list_denied",
+      "executed": true,
+      "status": "PASS",
+      "response": {
+        "status": 403,
+        "payload": {
+          "error": {
+            "code": "FORBIDDEN",
+            "message": "",
+            "details": []
+          }
+        },
+        "calls": {
+          "auth": 1,
+          "gate": [
+            [
+              7,
+              "login"
+            ]
+          ],
+          "input": 0,
+          "rates": [],
+          "outbound": 0,
+          "sql": [],
+          "read_pairs": [],
+          "setting_rows": []
+        }
+      }
+    },
+    {
+      "label": "editor_read_denied",
+      "started_at_utc": "2026-11-29T19:27:51.062720+00:00",
+      "timeout_seconds": 15,
+      "combined_output_limit_bytes": 65536,
+      "job_object_assigned": true,
+      "job_object_closed": true,
+      "process_reaped": true,
+      "exit_code": 0,
+      "readers_stopped": true,
+      "writer_stopped": true,
+      "output_overflow": false,
+      "reader_error": false,
+      "writer_error": false,
+      "stdout_bytes": 199,
+      "stdout_sha256": "d638b174ed6407de3f9f95464671db241fb00af4ccab7f9120b48a88420b5eda",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "",
+      "finished_at_utc": "2026-11-29T19:27:51.178751+00:00",
+      "duration_seconds": 0.116055,
+      "bounded_execution_ok": true,
+      "name": "editor_read_denied",
+      "executed": true,
+      "status": "PASS",
+      "response": {
+        "status": 403,
+        "payload": {
+          "error": {
+            "code": "FORBIDDEN",
+            "message": "",
+            "details": []
+          }
+        },
+        "calls": {
+          "auth": 1,
+          "gate": [
+            [
+              7,
+              "login"
+            ]
+          ],
+          "input": 0,
+          "rates": [],
+          "outbound": 0,
+          "sql": [],
+          "read_pairs": [],
+          "setting_rows": []
+        }
+      }
+    },
+    {
+      "label": "editor_settings_denied",
+      "started_at_utc": "2026-11-29T19:27:51.178888+00:00",
+      "timeout_seconds": 15,
+      "combined_output_limit_bytes": 65536,
+      "job_object_assigned": true,
+      "job_object_closed": true,
+      "process_reaped": true,
+      "exit_code": 0,
+      "readers_stopped": true,
+      "writer_stopped": true,
+      "output_overflow": false,
+      "reader_error": false,
+      "writer_error": false,
+      "stdout_bytes": 199,
+      "stdout_sha256": "d638b174ed6407de3f9f95464671db241fb00af4ccab7f9120b48a88420b5eda",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "",
+      "finished_at_utc": "2026-11-29T19:27:51.293925+00:00",
+      "duration_seconds": 0.11509,
+      "bounded_execution_ok": true,
+      "name": "editor_settings_denied",
+      "executed": true,
+      "status": "PASS",
+      "response": {
+        "status": 403,
+        "payload": {
+          "error": {
+            "code": "FORBIDDEN",
+            "message": "",
+            "details": []
+          }
+        },
+        "calls": {
+          "auth": 1,
+          "gate": [
+            [
+              7,
+              "login"
+            ]
+          ],
+          "input": 0,
+          "rates": [],
+          "outbound": 0,
+          "sql": [],
+          "read_pairs": [],
+          "setting_rows": []
+        }
+      }
+    },
+    {
+      "label": "missing_auth",
+      "started_at_utc": "2026-11-29T19:27:51.294590+00:00",
+      "timeout_seconds": 15,
+      "combined_output_limit_bytes": 65536,
+      "job_object_assigned": true,
+      "job_object_closed": true,
+      "process_reaped": true,
+      "exit_code": 0,
+      "readers_stopped": true,
+      "writer_stopped": true,
+      "output_overflow": false,
+      "reader_error": false,
+      "writer_error": false,
+      "stdout_bytes": 183,
+      "stdout_sha256": "3bb29ba5bd60df62a2ded5c706dcf32fdbf4c89a51bdd0803b3b84fbabf93bc2",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "",
+      "finished_at_utc": "2026-11-29T19:27:51.440846+00:00",
+      "duration_seconds": 0.146281,
+      "bounded_execution_ok": true,
+      "name": "missing_auth",
+      "executed": true,
+      "status": "PASS",
+      "response": {
+        "status": 401,
+        "payload": {
+          "error": {
+            "code": "AUTH",
+            "message": "",
+            "details": []
+          }
+        },
+        "calls": {
+          "auth": 1,
+          "gate": [],
+          "input": 0,
+          "rates": [],
+          "outbound": 0,
+          "sql": [],
+          "read_pairs": [],
+          "setting_rows": []
+        }
+      }
+    },
+    {
+      "label": "login_gate_required",
+      "started_at_utc": "2026-11-29T19:27:51.441026+00:00",
+      "timeout_seconds": 15,
+      "combined_output_limit_bytes": 65536,
+      "job_object_assigned": true,
+      "job_object_closed": true,
+      "process_reaped": true,
+      "exit_code": 0,
+      "readers_stopped": true,
+      "writer_stopped": true,
+      "output_overflow": false,
+      "reader_error": false,
+      "writer_error": false,
+      "stdout_bytes": 203,
+      "stdout_sha256": "08c616573877927963a850d627edfa39e19be126a7a8132b8da2c8123bacb9ce",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "",
+      "finished_at_utc": "2026-11-29T19:27:51.574184+00:00",
+      "duration_seconds": 0.133173,
+      "bounded_execution_ok": true,
+      "name": "login_gate_required",
+      "executed": true,
+      "status": "PASS",
+      "response": {
+        "status": 403,
+        "payload": {
+          "error": {
+            "code": "CODE_REQUIRED",
+            "message": "",
+            "details": []
+          }
+        },
+        "calls": {
+          "auth": 1,
+          "gate": [
+            [
+              7,
+              "login"
+            ]
+          ],
+          "input": 0,
+          "rates": [],
+          "outbound": 0,
+          "sql": [],
+          "read_pairs": [],
+          "setting_rows": []
+        }
+      }
+    },
+    {
+      "label": "unknown_action",
+      "started_at_utc": "2026-11-29T19:27:51.574327+00:00",
+      "timeout_seconds": 15,
+      "combined_output_limit_bytes": 65536,
+      "job_object_assigned": true,
+      "job_object_closed": true,
+      "process_reaped": true,
+      "exit_code": 0,
+      "readers_stopped": true,
+      "writer_stopped": true,
+      "output_overflow": false,
+      "reader_error": false,
+      "writer_error": false,
+      "stdout_bytes": 199,
+      "stdout_sha256": "6a8563ae04e7d2db0c9e1eba5feac5d48f48580ffb33d056f5de6b553046c9c4",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "",
+      "finished_at_utc": "2026-11-29T19:27:51.660394+00:00",
+      "duration_seconds": 0.086082,
+      "bounded_execution_ok": true,
+      "name": "unknown_action",
+      "executed": true,
+      "status": "PASS",
+      "response": {
+        "status": 404,
+        "payload": {
+          "error": {
+            "code": "NOT_FOUND",
+            "message": "",
+            "details": []
+          }
+        },
+        "calls": {
+          "auth": 1,
+          "gate": [
+            [
+              7,
+              "login"
+            ]
+          ],
+          "input": 0,
+          "rates": [],
+          "outbound": 0,
+          "sql": [],
+          "read_pairs": [],
+          "setting_rows": []
+        }
+      }
+    },
+    {
+      "label": "post_list",
+      "started_at_utc": "2026-11-29T19:27:51.660531+00:00",
+      "timeout_seconds": 15,
+      "combined_output_limit_bytes": 65536,
+      "job_object_assigned": true,
+      "job_object_closed": true,
+      "process_reaped": true,
+      "exit_code": 0,
+      "readers_stopped": true,
+      "writer_stopped": true,
+      "output_overflow": false,
+      "reader_error": false,
+      "writer_error": false,
+      "stdout_bytes": 196,
+      "stdout_sha256": "0481622c309b567368b63ae2adf6d0315fa49370340abd479a142cb697bd4e86",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "",
+      "finished_at_utc": "2026-11-29T19:27:51.768254+00:00",
+      "duration_seconds": 0.107734,
+      "bounded_execution_ok": true,
+      "name": "post_list",
+      "executed": true,
+      "status": "PASS",
+      "response": {
+        "status": 405,
+        "payload": {
+          "error": {
+            "code": "METHOD",
+            "message": "",
+            "details": []
+          }
+        },
+        "calls": {
+          "auth": 1,
+          "gate": [
+            [
+              7,
+              "login"
+            ]
+          ],
+          "input": 0,
+          "rates": [],
+          "outbound": 0,
+          "sql": [],
+          "read_pairs": [],
+          "setting_rows": []
+        }
+      }
+    },
+    {
+      "label": "head_list",
+      "started_at_utc": "2026-11-29T19:27:51.768352+00:00",
+      "timeout_seconds": 15,
+      "combined_output_limit_bytes": 65536,
+      "job_object_assigned": true,
+      "job_object_closed": true,
+      "process_reaped": true,
+      "exit_code": 0,
+      "readers_stopped": true,
+      "writer_stopped": true,
+      "output_overflow": false,
+      "reader_error": false,
+      "writer_error": false,
+      "stdout_bytes": 196,
+      "stdout_sha256": "0481622c309b567368b63ae2adf6d0315fa49370340abd479a142cb697bd4e86",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "",
+      "finished_at_utc": "2026-11-29T19:27:51.848553+00:00",
+      "duration_seconds": 0.080244,
+      "bounded_execution_ok": true,
+      "name": "head_list",
+      "executed": true,
+      "status": "PASS",
+      "response": {
+        "status": 405,
+        "payload": {
+          "error": {
+            "code": "METHOD",
+            "message": "",
+            "details": []
+          }
+        },
+        "calls": {
+          "auth": 1,
+          "gate": [
+            [
+              7,
+              "login"
+            ]
+          ],
+          "input": 0,
+          "rates": [],
+          "outbound": 0,
+          "sql": [],
+          "read_pairs": [],
+          "setting_rows": []
+        }
+      }
+    },
+    {
+      "label": "get_read",
+      "started_at_utc": "2026-11-29T19:27:51.849051+00:00",
+      "timeout_seconds": 15,
+      "combined_output_limit_bytes": 65536,
+      "job_object_assigned": true,
+      "job_object_closed": true,
+      "process_reaped": true,
+      "exit_code": 0,
+      "readers_stopped": true,
+      "writer_stopped": true,
+      "output_overflow": false,
+      "reader_error": false,
+      "writer_error": false,
+      "stdout_bytes": 196,
+      "stdout_sha256": "0481622c309b567368b63ae2adf6d0315fa49370340abd479a142cb697bd4e86",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "",
+      "finished_at_utc": "2026-11-29T19:27:51.935448+00:00",
+      "duration_seconds": 0.086432,
+      "bounded_execution_ok": true,
+      "name": "get_read",
+      "executed": true,
+      "status": "PASS",
+      "response": {
+        "status": 405,
+        "payload": {
+          "error": {
+            "code": "METHOD",
+            "message": "",
+            "details": []
+          }
+        },
+        "calls": {
+          "auth": 1,
+          "gate": [
+            [
+              7,
+              "login"
+            ]
+          ],
+          "input": 0,
+          "rates": [],
+          "outbound": 0,
+          "sql": [],
+          "read_pairs": [],
+          "setting_rows": []
+        }
+      }
+    },
+    {
+      "label": "put_read",
+      "started_at_utc": "2026-11-29T19:27:51.935802+00:00",
+      "timeout_seconds": 15,
+      "combined_output_limit_bytes": 65536,
+      "job_object_assigned": true,
+      "job_object_closed": true,
+      "process_reaped": true,
+      "exit_code": 0,
+      "readers_stopped": true,
+      "writer_stopped": true,
+      "output_overflow": false,
+      "reader_error": false,
+      "writer_error": false,
+      "stdout_bytes": 196,
+      "stdout_sha256": "0481622c309b567368b63ae2adf6d0315fa49370340abd479a142cb697bd4e86",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "",
+      "finished_at_utc": "2026-11-29T19:27:52.071843+00:00",
+      "duration_seconds": 0.136072,
+      "bounded_execution_ok": true,
+      "name": "put_read",
+      "executed": true,
+      "status": "PASS",
+      "response": {
+        "status": 405,
+        "payload": {
+          "error": {
+            "code": "METHOD",
+            "message": "",
+            "details": []
+          }
+        },
+        "calls": {
+          "auth": 1,
+          "gate": [
+            [
+              7,
+              "login"
+            ]
+          ],
+          "input": 0,
+          "rates": [],
+          "outbound": 0,
+          "sql": [],
+          "read_pairs": [],
+          "setting_rows": []
+        }
+      }
+    },
+    {
+      "label": "get_settings",
+      "started_at_utc": "2026-11-29T19:27:52.072164+00:00",
+      "timeout_seconds": 15,
+      "combined_output_limit_bytes": 65536,
+      "job_object_assigned": true,
+      "job_object_closed": true,
+      "process_reaped": true,
+      "exit_code": 0,
+      "readers_stopped": true,
+      "writer_stopped": true,
+      "output_overflow": false,
+      "reader_error": false,
+      "writer_error": false,
+      "stdout_bytes": 196,
+      "stdout_sha256": "0481622c309b567368b63ae2adf6d0315fa49370340abd479a142cb697bd4e86",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "",
+      "finished_at_utc": "2026-11-29T19:27:52.185821+00:00",
+      "duration_seconds": 0.113673,
+      "bounded_execution_ok": true,
+      "name": "get_settings",
+      "executed": true,
+      "status": "PASS",
+      "response": {
+        "status": 405,
+        "payload": {
+          "error": {
+            "code": "METHOD",
+            "message": "",
+            "details": []
+          }
+        },
+        "calls": {
+          "auth": 1,
+          "gate": [
+            [
+              7,
+              "login"
+            ]
+          ],
+          "input": 0,
+          "rates": [],
+          "outbound": 0,
+          "sql": [],
+          "read_pairs": [],
+          "setting_rows": []
+        }
+      }
+    },
+    {
+      "label": "since_supported",
+      "started_at_utc": "2026-11-29T19:27:52.185953+00:00",
+      "timeout_seconds": 15,
+      "combined_output_limit_bytes": 65536,
+      "job_object_assigned": true,
+      "job_object_closed": true,
+      "process_reaped": true,
+      "exit_code": 0,
+      "readers_stopped": true,
+      "writer_stopped": true,
+      "output_overflow": false,
+      "reader_error": false,
+      "writer_error": false,
+      "stdout_bytes": 1518,
+      "stdout_sha256": "4f473a16c6bd009600711e355f58b4faa3967d26a1608fc9f24480f030cf82d4",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "",
+      "finished_at_utc": "2026-11-29T19:27:52.294583+00:00",
+      "duration_seconds": 0.10864,
+      "bounded_execution_ok": true,
+      "name": "since_supported",
+      "executed": true,
+      "status": "PASS",
+      "response": {
+        "status": 200,
+        "payload": {
+          "unread": 2,
+          "items": [
+            {
+              "id": 107,
+              "kind": "complaint",
+              "severity": "info",
+              "title": "Fixture 107",
+              "text": "Synthetic fixture",
+              "link": "/admin/fixture.php?id=107",
+              "created_at": "2026-11-29 10:00:00",
+              "is_read": false,
+              "new": true,
+              "label": "Жалоба"
+            },
+            {
+              "id": 101,
+              "kind": "complaint",
+              "severity": "info",
+              "title": "Fixture 101",
+              "text": "Synthetic fixture",
+              "link": "/admin/fixture.php?id=101",
+              "created_at": "2026-11-29 10:00:00",
+              "is_read": false,
+              "new": false,
+              "label": "Жалоба"
+            }
+          ],
+          "last_id": 107,
+          "settings": {
+            "email_to": "owner@example.invalid",
+            "email_on": true,
+            "telegram_on": false,
+            "email_duty": [
+              "duty@example.invalid"
+            ]
+          }
+        },
+        "calls": {
+          "auth": 1,
+          "gate": [
+            [
+              7,
+              "login"
+            ]
+          ],
+          "input": 0,
+          "rates": [
+            [
+              "adm_notify",
+              7,
+              400,
+              3600
+            ]
+          ],
+          "outbound": 0,
+          "sql": [
+            {
+              "kind": "list",
+              "sql": "SELECT n.id, n.kind, n.severity, n.title, n.text, n.link, n.created_at, (r.admin_id IS NOT NULL) is_read FROM vs_admin_notify n LEFT JOIN vs_admin_notify_read r ON r.notify_id = n.id AND r.admin_id = ? WHERE JSON_CONTAINS(n.roles_json, JSON_QUOTE(?)) AND n.created_at > (UTC_TIMESTAMP() - INTERVAL 180 DAY) ORDER BY n.id DESC LIMIT 30",
+              "params": [
+                7,
+                "owner"
+              ]
+            },
+            {
+              "kind": "count",
+              "sql": "SELECT COUNT(*) FROM vs_admin_notify n LEFT JOIN vs_admin_notify_read r ON r.notify_id = n.id AND r.admin_id = ? WHERE r.admin_id IS NULL AND JSON_CONTAINS(n.roles_json, JSON_QUOTE(?)) AND n.created_at > (UTC_TIMESTAMP() - INTERVAL 180 DAY)",
+              "params": [
+                7,
+                "owner"
+              ]
+            },
+            {
+              "kind": "settings_list",
+              "sql": "SELECT k, v FROM vs_admin_notify_settings",
+              "params": []
+            }
+          ],
+          "read_pairs": [],
+          "setting_rows": []
+        }
+      }
+    },
+    {
+      "label": "since_array_defaults_to_zero",
+      "started_at_utc": "2026-11-29T19:27:52.294696+00:00",
+      "timeout_seconds": 15,
+      "combined_output_limit_bytes": 65536,
+      "job_object_assigned": true,
+      "job_object_closed": true,
+      "process_reaped": true,
+      "exit_code": 0,
+      "readers_stopped": true,
+      "writer_stopped": true,
+      "output_overflow": false,
+      "reader_error": false,
+      "writer_error": false,
+      "stdout_bytes": 1517,
+      "stdout_sha256": "98234d44a476f9948b84bd5f7ca62acb045968d25665ad6ec55257172af05644",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "",
+      "finished_at_utc": "2026-11-29T19:27:52.401033+00:00",
+      "duration_seconds": 0.106376,
+      "bounded_execution_ok": true,
+      "name": "since_array_defaults_to_zero",
+      "executed": true,
+      "status": "PASS",
+      "response": {
+        "status": 200,
+        "payload": {
+          "unread": 2,
+          "items": [
+            {
+              "id": 107,
+              "kind": "complaint",
+              "severity": "info",
+              "title": "Fixture 107",
+              "text": "Synthetic fixture",
+              "link": "/admin/fixture.php?id=107",
+              "created_at": "2026-11-29 10:00:00",
+              "is_read": false,
+              "new": true,
+              "label": "Жалоба"
+            },
+            {
+              "id": 101,
+              "kind": "complaint",
+              "severity": "info",
+              "title": "Fixture 101",
+              "text": "Synthetic fixture",
+              "link": "/admin/fixture.php?id=101",
+              "created_at": "2026-11-29 10:00:00",
+              "is_read": false,
+              "new": true,
+              "label": "Жалоба"
+            }
+          ],
+          "last_id": 107,
+          "settings": {
+            "email_to": "owner@example.invalid",
+            "email_on": true,
+            "telegram_on": false,
+            "email_duty": [
+              "duty@example.invalid"
+            ]
+          }
+        },
+        "calls": {
+          "auth": 1,
+          "gate": [
+            [
+              7,
+              "login"
+            ]
+          ],
+          "input": 0,
+          "rates": [
+            [
+              "adm_notify",
+              7,
+              400,
+              3600
+            ]
+          ],
+          "outbound": 0,
+          "sql": [
+            {
+              "kind": "list",
+              "sql": "SELECT n.id, n.kind, n.severity, n.title, n.text, n.link, n.created_at, (r.admin_id IS NOT NULL) is_read FROM vs_admin_notify n LEFT JOIN vs_admin_notify_read r ON r.notify_id = n.id AND r.admin_id = ? WHERE JSON_CONTAINS(n.roles_json, JSON_QUOTE(?)) AND n.created_at > (UTC_TIMESTAMP() - INTERVAL 180 DAY) ORDER BY n.id DESC LIMIT 30",
+              "params": [
+                7,
+                "owner"
+              ]
+            },
+            {
+              "kind": "count",
+              "sql": "SELECT COUNT(*) FROM vs_admin_notify n LEFT JOIN vs_admin_notify_read r ON r.notify_id = n.id AND r.admin_id = ? WHERE r.admin_id IS NULL AND JSON_CONTAINS(n.roles_json, JSON_QUOTE(?)) AND n.created_at > (UTC_TIMESTAMP() - INTERVAL 180 DAY)",
+              "params": [
+                7,
+                "owner"
+              ]
+            },
+            {
+              "kind": "settings_list",
+              "sql": "SELECT k, v FROM vs_admin_notify_settings",
+              "params": []
+            }
+          ],
+          "read_pairs": [],
+          "setting_rows": []
+        }
+      }
+    },
+    {
+      "label": "query_role_spoof_ignored",
+      "started_at_utc": "2026-11-29T19:27:52.401557+00:00",
+      "timeout_seconds": 15,
+      "combined_output_limit_bytes": 65536,
+      "job_object_assigned": true,
+      "job_object_closed": true,
+      "process_reaped": true,
+      "exit_code": 0,
+      "readers_stopped": true,
+      "writer_stopped": true,
+      "output_overflow": false,
+      "reader_error": false,
+      "writer_error": false,
+      "stdout_bytes": 1304,
+      "stdout_sha256": "03f6540b67de060c7f246fb3742e92cf55fb76b1b5ffb78c86966403f25a8210",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "",
+      "finished_at_utc": "2026-11-29T19:27:52.516254+00:00",
+      "duration_seconds": 0.114732,
+      "bounded_execution_ok": true,
+      "name": "query_role_spoof_ignored",
+      "executed": true,
+      "status": "PASS",
+      "response": {
+        "status": 200,
+        "payload": {
+          "unread": 2,
+          "items": [
+            {
+              "id": 107,
+              "kind": "complaint",
+              "severity": "info",
+              "title": "Fixture 107",
+              "text": "Synthetic fixture",
+              "link": "/admin/fixture.php?id=107",
+              "created_at": "2026-11-29 10:00:00",
+              "is_read": false,
+              "new": true,
+              "label": "Жалоба"
+            },
+            {
+              "id": 102,
+              "kind": "complaint",
+              "severity": "info",
+              "title": "Fixture 102",
+              "text": "Synthetic fixture",
+              "link": "/admin/fixture.php?id=102",
+              "created_at": "2026-11-29 10:00:00",
+              "is_read": false,
+              "new": true,
+              "label": "Жалоба"
+            }
+          ],
+          "last_id": 107
+        },
+        "calls": {
+          "auth": 1,
+          "gate": [
+            [
+              7,
+              "login"
+            ]
+          ],
+          "input": 0,
+          "rates": [
+            [
+              "adm_notify",
+              7,
+              400,
+              3600
+            ]
+          ],
+          "outbound": 0,
+          "sql": [
+            {
+              "kind": "list",
+              "sql": "SELECT n.id, n.kind, n.severity, n.title, n.text, n.link, n.created_at, (r.admin_id IS NOT NULL) is_read FROM vs_admin_notify n LEFT JOIN vs_admin_notify_read r ON r.notify_id = n.id AND r.admin_id = ? WHERE JSON_CONTAINS(n.roles_json, JSON_QUOTE(?)) AND n.created_at > (UTC_TIMESTAMP() - INTERVAL 180 DAY) ORDER BY n.id DESC LIMIT 30",
+              "params": [
+                7,
+                "ads"
+              ]
+            },
+            {
+              "kind": "count",
+              "sql": "SELECT COUNT(*) FROM vs_admin_notify n LEFT JOIN vs_admin_notify_read r ON r.notify_id = n.id AND r.admin_id = ? WHERE r.admin_id IS NULL AND JSON_CONTAINS(n.roles_json, JSON_QUOTE(?)) AND n.created_at > (UTC_TIMESTAMP() - INTERVAL 180 DAY)",
+              "params": [
+                7,
+                "ads"
+              ]
+            }
+          ],
+          "read_pairs": [],
+          "setting_rows": []
+        }
+      }
+    },
+    {
+      "label": "read_own_id",
+      "started_at_utc": "2026-11-29T19:27:52.516757+00:00",
+      "timeout_seconds": 15,
+      "combined_output_limit_bytes": 65536,
+      "job_object_assigned": true,
+      "job_object_closed": true,
+      "process_reaped": true,
+      "exit_code": 0,
+      "readers_stopped": true,
+      "writer_stopped": true,
+      "output_overflow": false,
+      "reader_error": false,
+      "writer_error": false,
+      "stdout_bytes": 453,
+      "stdout_sha256": "651ce10fb5a62ebf620c89f6248dd21f96a20cf32fa99396aba5f62e4814fc82",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "",
+      "finished_at_utc": "2026-11-29T19:27:52.603562+00:00",
+      "duration_seconds": 0.086825,
+      "bounded_execution_ok": true,
+      "name": "read_own_id",
+      "executed": true,
+      "status": "PASS",
+      "response": {
+        "status": 200,
+        "payload": {
+          "ok": true
+        },
+        "calls": {
+          "auth": 1,
+          "gate": [
+            [
+              7,
+              "login"
+            ]
+          ],
+          "input": 1,
+          "rates": [],
+          "outbound": 0,
+          "sql": [
+            {
+              "kind": "allowed_ids",
+              "sql": "SELECT id FROM vs_admin_notify WHERE JSON_CONTAINS(roles_json, JSON_QUOTE(?)) AND id IN (?)",
+              "params": [
+                "owner",
+                101
+              ]
+            },
+            {
+              "kind": "read_one",
+              "sql": "INSERT IGNORE INTO vs_admin_notify_read (notify_id, admin_id, read_at) VALUES (?, ?, UTC_TIMESTAMP())",
+              "params": [
+                101,
+                7
+              ]
+            }
+          ],
+          "read_pairs": [
+            [
+              101,
+              7
+            ]
+          ],
+          "setting_rows": []
+        }
+      }
+    },
+    {
+      "label": "read_mixed_ids",
+      "started_at_utc": "2026-11-29T19:27:52.603735+00:00",
+      "timeout_seconds": 15,
+      "combined_output_limit_bytes": 65536,
+      "job_object_assigned": true,
+      "job_object_closed": true,
+      "process_reaped": true,
+      "exit_code": 0,
+      "readers_stopped": true,
+      "writer_stopped": true,
+      "output_overflow": false,
+      "reader_error": false,
+      "writer_error": false,
+      "stdout_bytes": 618,
+      "stdout_sha256": "0985ff30b6f1c3a8b1d1261f8e952681b09fbb3417dc3dacb07cb9054bdfa65f",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "",
+      "finished_at_utc": "2026-11-29T19:27:52.686667+00:00",
+      "duration_seconds": 0.082963,
+      "bounded_execution_ok": true,
+      "name": "read_mixed_ids",
+      "executed": true,
+      "status": "PASS",
+      "response": {
+        "status": 200,
+        "payload": {
+          "ok": true
+        },
+        "calls": {
+          "auth": 1,
+          "gate": [
+            [
+              7,
+              "login"
+            ]
+          ],
+          "input": 1,
+          "rates": [],
+          "outbound": 0,
+          "sql": [
+            {
+              "kind": "allowed_ids",
+              "sql": "SELECT id FROM vs_admin_notify WHERE JSON_CONTAINS(roles_json, JSON_QUOTE(?)) AND id IN (?,?,?)",
+              "params": [
+                "ads",
+                101,
+                102,
+                107
+              ]
+            },
+            {
+              "kind": "read_one",
+              "sql": "INSERT IGNORE INTO vs_admin_notify_read (notify_id, admin_id, read_at) VALUES (?, ?, UTC_TIMESTAMP())",
+              "params": [
+                102,
+                7
+              ]
+            },
+            {
+              "kind": "read_one",
+              "sql": "INSERT IGNORE INTO vs_admin_notify_read (notify_id, admin_id, read_at) VALUES (?, ?, UTC_TIMESTAMP())",
+              "params": [
+                107,
+                7
+              ]
+            }
+          ],
+          "read_pairs": [
+            [
+              102,
+              7
+            ],
+            [
+              107,
+              7
+            ]
+          ],
+          "setting_rows": []
+        }
+      }
+    },
+    {
+      "label": "read_all_foreign_ids",
+      "started_at_utc": "2026-11-29T19:27:52.687089+00:00",
+      "timeout_seconds": 15,
+      "combined_output_limit_bytes": 65536,
+      "job_object_assigned": true,
+      "job_object_closed": true,
+      "process_reaped": true,
+      "exit_code": 0,
+      "readers_stopped": true,
+      "writer_stopped": true,
+      "output_overflow": false,
+      "reader_error": false,
+      "writer_error": false,
+      "stdout_bytes": 303,
+      "stdout_sha256": "df09cef1ae0ae377b44194463752630151a907013dd0d8a0ff4ea999f1032de1",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "",
+      "finished_at_utc": "2026-11-29T19:27:52.795823+00:00",
+      "duration_seconds": 0.108751,
+      "bounded_execution_ok": true,
+      "name": "read_all_foreign_ids",
+      "executed": true,
+      "status": "PASS",
+      "response": {
+        "status": 200,
+        "payload": {
+          "ok": true
+        },
+        "calls": {
+          "auth": 1,
+          "gate": [
+            [
+              7,
+              "login"
+            ]
+          ],
+          "input": 1,
+          "rates": [],
+          "outbound": 0,
+          "sql": [
+            {
+              "kind": "allowed_ids",
+              "sql": "SELECT id FROM vs_admin_notify WHERE JSON_CONTAINS(roles_json, JSON_QUOTE(?)) AND id IN (?,?)",
+              "params": [
+                "ads",
+                101,
+                103
+              ]
+            }
+          ],
+          "read_pairs": [],
+          "setting_rows": []
+        }
+      }
+    },
+    {
+      "label": "read_spoof_fields_ignored",
+      "started_at_utc": "2026-11-29T19:27:52.795971+00:00",
+      "timeout_seconds": 15,
+      "combined_output_limit_bytes": 65536,
+      "job_object_assigned": true,
+      "job_object_closed": true,
+      "process_reaped": true,
+      "exit_code": 0,
+      "readers_stopped": true,
+      "writer_stopped": true,
+      "output_overflow": false,
+      "reader_error": false,
+      "writer_error": false,
+      "stdout_bytes": 451,
+      "stdout_sha256": "85932c0b9e95830cc4df1b213dfa4ce44fd1947ce980493534cad4afde49df73",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "",
+      "finished_at_utc": "2026-11-29T19:27:52.902895+00:00",
+      "duration_seconds": 0.106938,
+      "bounded_execution_ok": true,
+      "name": "read_spoof_fields_ignored",
+      "executed": true,
+      "status": "PASS",
+      "response": {
+        "status": 200,
+        "payload": {
+          "ok": true
+        },
+        "calls": {
+          "auth": 1,
+          "gate": [
+            [
+              7,
+              "login"
+            ]
+          ],
+          "input": 1,
+          "rates": [],
+          "outbound": 0,
+          "sql": [
+            {
+              "kind": "allowed_ids",
+              "sql": "SELECT id FROM vs_admin_notify WHERE JSON_CONTAINS(roles_json, JSON_QUOTE(?)) AND id IN (?)",
+              "params": [
+                "ads",
+                102
+              ]
+            },
+            {
+              "kind": "read_one",
+              "sql": "INSERT IGNORE INTO vs_admin_notify_read (notify_id, admin_id, read_at) VALUES (?, ?, UTC_TIMESTAMP())",
+              "params": [
+                102,
+                7
+              ]
+            }
+          ],
+          "read_pairs": [
+            [
+              102,
+              7
+            ]
+          ],
+          "setting_rows": []
+        }
+      }
+    },
+    {
+      "label": "read_deduplicates_ids",
+      "started_at_utc": "2026-11-29T19:27:52.903041+00:00",
+      "timeout_seconds": 15,
+      "combined_output_limit_bytes": 65536,
+      "job_object_assigned": true,
+      "job_object_closed": true,
+      "process_reaped": true,
+      "exit_code": 0,
+      "readers_stopped": true,
+      "writer_stopped": true,
+      "output_overflow": false,
+      "reader_error": false,
+      "writer_error": false,
+      "stdout_bytes": 614,
+      "stdout_sha256": "4262661b7c9229b7130c99425a2e93e0f5d8c041f74bc1f1b059bb54f09016da",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "",
+      "finished_at_utc": "2026-11-29T19:27:52.984530+00:00",
+      "duration_seconds": 0.081502,
+      "bounded_execution_ok": true,
+      "name": "read_deduplicates_ids",
+      "executed": true,
+      "status": "PASS",
+      "response": {
+        "status": 200,
+        "payload": {
+          "ok": true
+        },
+        "calls": {
+          "auth": 1,
+          "gate": [
+            [
+              7,
+              "login"
+            ]
+          ],
+          "input": 1,
+          "rates": [],
+          "outbound": 0,
+          "sql": [
+            {
+              "kind": "allowed_ids",
+              "sql": "SELECT id FROM vs_admin_notify WHERE JSON_CONTAINS(roles_json, JSON_QUOTE(?)) AND id IN (?,?)",
+              "params": [
+                "owner",
+                101,
+                107
+              ]
+            },
+            {
+              "kind": "read_one",
+              "sql": "INSERT IGNORE INTO vs_admin_notify_read (notify_id, admin_id, read_at) VALUES (?, ?, UTC_TIMESTAMP())",
+              "params": [
+                101,
+                7
+              ]
+            },
+            {
+              "kind": "read_one",
+              "sql": "INSERT IGNORE INTO vs_admin_notify_read (notify_id, admin_id, read_at) VALUES (?, ?, UTC_TIMESTAMP())",
+              "params": [
+                107,
+                7
+              ]
+            }
+          ],
+          "read_pairs": [
+            [
+              101,
+              7
+            ],
+            [
+              107,
+              7
+            ]
+          ],
+          "setting_rows": []
+        }
+      }
+    },
+    {
+      "label": "read_all_ads",
+      "started_at_utc": "2026-11-29T19:27:52.984655+00:00",
+      "timeout_seconds": 15,
+      "combined_output_limit_bytes": 65536,
+      "job_object_assigned": true,
+      "job_object_closed": true,
+      "process_reaped": true,
+      "exit_code": 0,
+      "readers_stopped": true,
+      "writer_stopped": true,
+      "output_overflow": false,
+      "reader_error": false,
+      "writer_error": false,
+      "stdout_bytes": 390,
+      "stdout_sha256": "3ef2c0f0023b41ea1f42d51a6c84b1fd8193c08f5892922fc0899e5df52fd17a",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "",
+      "finished_at_utc": "2026-11-29T19:27:53.091867+00:00",
+      "duration_seconds": 0.107225,
+      "bounded_execution_ok": true,
+      "name": "read_all_ads",
+      "executed": true,
+      "status": "PASS",
+      "response": {
+        "status": 200,
+        "payload": {
+          "ok": true
+        },
+        "calls": {
+          "auth": 1,
+          "gate": [
+            [
+              7,
+              "login"
+            ]
+          ],
+          "input": 1,
+          "rates": [],
+          "outbound": 0,
+          "sql": [
+            {
+              "kind": "read_all",
+              "sql": "INSERT IGNORE INTO vs_admin_notify_read (notify_id, admin_id, read_at) SELECT n.id, ?, UTC_TIMESTAMP() FROM vs_admin_notify n WHERE JSON_CONTAINS(n.roles_json, JSON_QUOTE(?))",
+              "params": [
+                7,
+                "ads"
+              ]
+            }
+          ],
+          "read_pairs": [
+            [
+              102,
+              7
+            ],
+            [
+              107,
+              7
+            ]
+          ],
+          "setting_rows": []
+        }
+      }
+    },
+    {
+      "label": "read_all_moderator",
+      "started_at_utc": "2026-11-29T19:27:53.091985+00:00",
+      "timeout_seconds": 15,
+      "combined_output_limit_bytes": 65536,
+      "job_object_assigned": true,
+      "job_object_closed": true,
+      "process_reaped": true,
+      "exit_code": 0,
+      "readers_stopped": true,
+      "writer_stopped": true,
+      "output_overflow": false,
+      "reader_error": false,
+      "writer_error": false,
+      "stdout_bytes": 384,
+      "stdout_sha256": "72b2eebc6098391feb1917a0773930b65fd7605bc1641c6a97e91acb77c57d4a",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "",
+      "finished_at_utc": "2026-11-29T19:27:53.198888+00:00",
+      "duration_seconds": 0.106916,
+      "bounded_execution_ok": true,
+      "name": "read_all_moderator",
+      "executed": true,
+      "status": "PASS",
+      "response": {
+        "status": 200,
+        "payload": {
+          "ok": true
+        },
+        "calls": {
+          "auth": 1,
+          "gate": [
+            [
+              7,
+              "login"
+            ]
+          ],
+          "input": 1,
+          "rates": [],
+          "outbound": 0,
+          "sql": [
+            {
+              "kind": "read_all",
+              "sql": "INSERT IGNORE INTO vs_admin_notify_read (notify_id, admin_id, read_at) SELECT n.id, ?, UTC_TIMESTAMP() FROM vs_admin_notify n WHERE JSON_CONTAINS(n.roles_json, JSON_QUOTE(?))",
+              "params": [
+                7,
+                "moder"
+              ]
+            }
+          ],
+          "read_pairs": [
+            [
+              103,
+              7
+            ]
+          ],
+          "setting_rows": []
+        }
+      }
+    },
+    {
+      "label": "read_all_owner_keeps_legacy_scope",
+      "started_at_utc": "2026-11-29T19:27:53.199016+00:00",
+      "timeout_seconds": 15,
+      "combined_output_limit_bytes": 65536,
+      "job_object_assigned": true,
+      "job_object_closed": true,
+      "process_reaped": true,
+      "exit_code": 0,
+      "readers_stopped": true,
+      "writer_stopped": true,
+      "output_overflow": false,
+      "reader_error": false,
+      "writer_error": false,
+      "stdout_bytes": 400,
+      "stdout_sha256": "9a76c8d9bcec3500d2e11f85f3435d1b734aad7828ed39a6dcd87b6d68addae5",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "",
+      "finished_at_utc": "2026-11-29T19:27:53.279859+00:00",
+      "duration_seconds": 0.080856,
+      "bounded_execution_ok": true,
+      "name": "read_all_owner_keeps_legacy_scope",
+      "executed": true,
+      "status": "PASS",
+      "response": {
+        "status": 200,
+        "payload": {
+          "ok": true
+        },
+        "calls": {
+          "auth": 1,
+          "gate": [
+            [
+              7,
+              "login"
+            ]
+          ],
+          "input": 1,
+          "rates": [],
+          "outbound": 0,
+          "sql": [
+            {
+              "kind": "read_all",
+              "sql": "INSERT IGNORE INTO vs_admin_notify_read (notify_id, admin_id, read_at) SELECT n.id, ?, UTC_TIMESTAMP() FROM vs_admin_notify n WHERE JSON_CONTAINS(n.roles_json, JSON_QUOTE(?))",
+              "params": [
+                7,
+                "owner"
+              ]
+            }
+          ],
+          "read_pairs": [
+            [
+              101,
+              7
+            ],
+            [
+              107,
+              7
+            ],
+            [
+              109,
+              7
+            ]
+          ],
+          "setting_rows": []
+        }
+      }
+    },
+    {
+      "label": "missing_csrf",
+      "started_at_utc": "2026-11-29T19:27:53.279980+00:00",
+      "timeout_seconds": 15,
+      "combined_output_limit_bytes": 65536,
+      "job_object_assigned": true,
+      "job_object_closed": true,
+      "process_reaped": true,
+      "exit_code": 0,
+      "readers_stopped": true,
+      "writer_stopped": true,
+      "output_overflow": false,
+      "reader_error": false,
+      "writer_error": false,
+      "stdout_bytes": 194,
+      "stdout_sha256": "2e396fc58f1b4db33a0b1069a0ca959577e0cd18192f751d4f1196ab050467a0",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "",
+      "finished_at_utc": "2026-11-29T19:27:53.389761+00:00",
+      "duration_seconds": 0.109831,
+      "bounded_execution_ok": true,
+      "name": "missing_csrf",
+      "executed": true,
+      "status": "PASS",
+      "response": {
+        "status": 403,
+        "payload": {
+          "error": {
+            "code": "CSRF",
+            "message": "",
+            "details": []
+          }
+        },
+        "calls": {
+          "auth": 1,
+          "gate": [
+            [
+              7,
+              "login"
+            ]
+          ],
+          "input": 1,
+          "rates": [],
+          "outbound": 0,
+          "sql": [],
+          "read_pairs": [],
+          "setting_rows": []
+        }
+      }
+    },
+    {
+      "label": "bad_json",
+      "started_at_utc": "2026-11-29T19:27:53.390299+00:00",
+      "timeout_seconds": 15,
+      "combined_output_limit_bytes": 65536,
+      "job_object_assigned": true,
+      "job_object_closed": true,
+      "process_reaped": true,
+      "exit_code": 0,
+      "readers_stopped": true,
+      "writer_stopped": true,
+      "output_overflow": false,
+      "reader_error": false,
+      "writer_error": false,
+      "stdout_bytes": 198,
+      "stdout_sha256": "0ca031ce61516ff23f3a0e10db06eae29a438fe8bccd285581c0bc7c8f565395",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "",
+      "finished_at_utc": "2026-11-29T19:27:53.523418+00:00",
+      "duration_seconds": 0.133139,
+      "bounded_execution_ok": true,
+      "name": "bad_json",
+      "executed": true,
+      "status": "PASS",
+      "response": {
+        "status": 400,
+        "payload": {
+          "error": {
+            "code": "BAD_JSON",
+            "message": "",
+            "details": []
+          }
+        },
+        "calls": {
+          "auth": 1,
+          "gate": [
+            [
+              7,
+              "login"
+            ]
+          ],
+          "input": 1,
+          "rates": [],
+          "outbound": 0,
+          "sql": [],
+          "read_pairs": [],
+          "setting_rows": []
+        }
+      }
+    },
+    {
+      "label": "wrong_content_type",
+      "started_at_utc": "2026-11-29T19:27:53.523545+00:00",
+      "timeout_seconds": 15,
+      "combined_output_limit_bytes": 65536,
+      "job_object_assigned": true,
+      "job_object_closed": true,
+      "process_reaped": true,
+      "exit_code": 0,
+      "readers_stopped": true,
+      "writer_stopped": true,
+      "output_overflow": false,
+      "reader_error": false,
+      "writer_error": false,
+      "stdout_bytes": 198,
+      "stdout_sha256": "62f0822556d59f8ca5c75278b4cf1c1aecb46c608aba4b7cff0bb3d80cae39be",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "",
+      "finished_at_utc": "2026-11-29T19:27:53.609042+00:00",
+      "duration_seconds": 0.085541,
+      "bounded_execution_ok": true,
+      "name": "wrong_content_type",
+      "executed": true,
+      "status": "PASS",
+      "response": {
+        "status": 415,
+        "payload": {
+          "error": {
+            "code": "BAD_JSON",
+            "message": "",
+            "details": []
+          }
+        },
+        "calls": {
+          "auth": 1,
+          "gate": [
+            [
+              7,
+              "login"
+            ]
+          ],
+          "input": 1,
+          "rates": [],
+          "outbound": 0,
+          "sql": [],
+          "read_pairs": [],
+          "setting_rows": []
+        }
+      }
+    },
+    {
+      "label": "view_only_read",
+      "started_at_utc": "2026-11-29T19:27:53.609572+00:00",
+      "timeout_seconds": 15,
+      "combined_output_limit_bytes": 65536,
+      "job_object_assigned": true,
+      "job_object_closed": true,
+      "process_reaped": true,
+      "exit_code": 0,
+      "readers_stopped": true,
+      "writer_stopped": true,
+      "output_overflow": false,
+      "reader_error": false,
+      "writer_error": false,
+      "stdout_bytes": 269,
+      "stdout_sha256": "c5290839695f686ea98045fe44a46b1a176975d18edd00dd2dfbff87028560a3",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "",
+      "finished_at_utc": "2026-11-29T19:27:53.717825+00:00",
+      "duration_seconds": 0.108273,
+      "bounded_execution_ok": true,
+      "name": "view_only_read",
+      "executed": true,
+      "status": "PASS",
+      "response": {
+        "status": 403,
+        "payload": {
+          "error": {
+            "code": "VIEW_ONLY",
+            "message": "В режиме просмотра действия отключены",
+            "details": []
+          }
+        },
+        "calls": {
+          "auth": 1,
+          "gate": [
+            [
+              7,
+              "login"
+            ]
+          ],
+          "input": 0,
+          "rates": [],
+          "outbound": 0,
+          "sql": [],
+          "read_pairs": [],
+          "setting_rows": []
+        }
+      }
+    },
+    {
+      "label": "view_only_settings",
+      "started_at_utc": "2026-11-29T19:27:53.717978+00:00",
+      "timeout_seconds": 15,
+      "combined_output_limit_bytes": 65536,
+      "job_object_assigned": true,
+      "job_object_closed": true,
+      "process_reaped": true,
+      "exit_code": 0,
+      "readers_stopped": true,
+      "writer_stopped": true,
+      "output_overflow": false,
+      "reader_error": false,
+      "writer_error": false,
+      "stdout_bytes": 269,
+      "stdout_sha256": "c5290839695f686ea98045fe44a46b1a176975d18edd00dd2dfbff87028560a3",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "",
+      "finished_at_utc": "2026-11-29T19:27:53.826586+00:00",
+      "duration_seconds": 0.108663,
+      "bounded_execution_ok": true,
+      "name": "view_only_settings",
+      "executed": true,
+      "status": "PASS",
+      "response": {
+        "status": 403,
+        "payload": {
+          "error": {
+            "code": "VIEW_ONLY",
+            "message": "В режиме просмотра действия отключены",
+            "details": []
+          }
+        },
+        "calls": {
+          "auth": 1,
+          "gate": [
+            [
+              7,
+              "login"
+            ]
+          ],
+          "input": 0,
+          "rates": [],
+          "outbound": 0,
+          "sql": [],
+          "read_pairs": [],
+          "setting_rows": []
+        }
+      }
+    },
+    {
+      "label": "empty_ids",
+      "started_at_utc": "2026-11-29T19:27:53.827253+00:00",
+      "timeout_seconds": 15,
+      "combined_output_limit_bytes": 65536,
+      "job_object_assigned": true,
+      "job_object_closed": true,
+      "process_reaped": true,
+      "exit_code": 0,
+      "readers_stopped": true,
+      "writer_stopped": true,
+      "output_overflow": false,
+      "reader_error": false,
+      "writer_error": false,
+      "stdout_bytes": 197,
+      "stdout_sha256": "4caf18f0a140474ac009d3b39725b16d69352e977872e48fd5b739ea7506bc8a",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "",
+      "finished_at_utc": "2026-11-29T19:27:53.943719+00:00",
+      "duration_seconds": 0.116488,
+      "bounded_execution_ok": true,
+      "name": "empty_ids",
+      "executed": true,
+      "status": "PASS",
+      "response": {
+        "status": 400,
+        "payload": {
+          "error": {
+            "code": "BAD_IDS",
+            "message": "",
+            "details": []
+          }
+        },
+        "calls": {
+          "auth": 1,
+          "gate": [
+            [
+              7,
+              "login"
+            ]
+          ],
+          "input": 1,
+          "rates": [],
+          "outbound": 0,
+          "sql": [],
+          "read_pairs": [],
+          "setting_rows": []
+        }
+      }
+    },
+    {
+      "label": "negative_ids",
+      "started_at_utc": "2026-11-29T19:27:53.943838+00:00",
+      "timeout_seconds": 15,
+      "combined_output_limit_bytes": 65536,
+      "job_object_assigned": true,
+      "job_object_closed": true,
+      "process_reaped": true,
+      "exit_code": 0,
+      "readers_stopped": true,
+      "writer_stopped": true,
+      "output_overflow": false,
+      "reader_error": false,
+      "writer_error": false,
+      "stdout_bytes": 197,
+      "stdout_sha256": "4caf18f0a140474ac009d3b39725b16d69352e977872e48fd5b739ea7506bc8a",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "",
+      "finished_at_utc": "2026-11-29T19:27:54.078157+00:00",
+      "duration_seconds": 0.134334,
+      "bounded_execution_ok": true,
+      "name": "negative_ids",
+      "executed": true,
+      "status": "PASS",
+      "response": {
+        "status": 400,
+        "payload": {
+          "error": {
+            "code": "BAD_IDS",
+            "message": "",
+            "details": []
+          }
+        },
+        "calls": {
+          "auth": 1,
+          "gate": [
+            [
+              7,
+              "login"
+            ]
+          ],
+          "input": 1,
+          "rates": [],
+          "outbound": 0,
+          "sql": [],
+          "read_pairs": [],
+          "setting_rows": []
+        }
+      }
+    },
+    {
+      "label": "boolean_ids",
+      "started_at_utc": "2026-11-29T19:27:54.078299+00:00",
+      "timeout_seconds": 15,
+      "combined_output_limit_bytes": 65536,
+      "job_object_assigned": true,
+      "job_object_closed": true,
+      "process_reaped": true,
+      "exit_code": 0,
+      "readers_stopped": true,
+      "writer_stopped": true,
+      "output_overflow": false,
+      "reader_error": false,
+      "writer_error": false,
+      "stdout_bytes": 197,
+      "stdout_sha256": "4caf18f0a140474ac009d3b39725b16d69352e977872e48fd5b739ea7506bc8a",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "",
+      "finished_at_utc": "2026-11-29T19:27:54.188650+00:00",
+      "duration_seconds": 0.110407,
+      "bounded_execution_ok": true,
+      "name": "boolean_ids",
+      "executed": true,
+      "status": "PASS",
+      "response": {
+        "status": 400,
+        "payload": {
+          "error": {
+            "code": "BAD_IDS",
+            "message": "",
+            "details": []
+          }
+        },
+        "calls": {
+          "auth": 1,
+          "gate": [
+            [
+              7,
+              "login"
+            ]
+          ],
+          "input": 1,
+          "rates": [],
+          "outbound": 0,
+          "sql": [],
+          "read_pairs": [],
+          "setting_rows": []
+        }
+      }
+    },
+    {
+      "label": "nested_ids",
+      "started_at_utc": "2026-11-29T19:27:54.189303+00:00",
+      "timeout_seconds": 15,
+      "combined_output_limit_bytes": 65536,
+      "job_object_assigned": true,
+      "job_object_closed": true,
+      "process_reaped": true,
+      "exit_code": 0,
+      "readers_stopped": true,
+      "writer_stopped": true,
+      "output_overflow": false,
+      "reader_error": false,
+      "writer_error": false,
+      "stdout_bytes": 197,
+      "stdout_sha256": "4caf18f0a140474ac009d3b39725b16d69352e977872e48fd5b739ea7506bc8a",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "",
+      "finished_at_utc": "2026-11-29T19:27:54.301126+00:00",
+      "duration_seconds": 0.111902,
+      "bounded_execution_ok": true,
+      "name": "nested_ids",
+      "executed": true,
+      "status": "PASS",
+      "response": {
+        "status": 400,
+        "payload": {
+          "error": {
+            "code": "BAD_IDS",
+            "message": "",
+            "details": []
+          }
+        },
+        "calls": {
+          "auth": 1,
+          "gate": [
+            [
+              7,
+              "login"
+            ]
+          ],
+          "input": 1,
+          "rates": [],
+          "outbound": 0,
+          "sql": [],
+          "read_pairs": [],
+          "setting_rows": []
+        }
+      }
+    },
+    {
+      "label": "sql_text_as_id",
+      "started_at_utc": "2026-11-29T19:27:54.301839+00:00",
+      "timeout_seconds": 15,
+      "combined_output_limit_bytes": 65536,
+      "job_object_assigned": true,
+      "job_object_closed": true,
+      "process_reaped": true,
+      "exit_code": 0,
+      "readers_stopped": true,
+      "writer_stopped": true,
+      "output_overflow": false,
+      "reader_error": false,
+      "writer_error": false,
+      "stdout_bytes": 197,
+      "stdout_sha256": "4caf18f0a140474ac009d3b39725b16d69352e977872e48fd5b739ea7506bc8a",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "",
+      "finished_at_utc": "2026-11-29T19:27:54.438063+00:00",
+      "duration_seconds": 0.136242,
+      "bounded_execution_ok": true,
+      "name": "sql_text_as_id",
+      "executed": true,
+      "status": "PASS",
+      "response": {
+        "status": 400,
+        "payload": {
+          "error": {
+            "code": "BAD_IDS",
+            "message": "",
+            "details": []
+          }
+        },
+        "calls": {
+          "auth": 1,
+          "gate": [
+            [
+              7,
+              "login"
+            ]
+          ],
+          "input": 1,
+          "rates": [],
+          "outbound": 0,
+          "sql": [],
+          "read_pairs": [],
+          "setting_rows": []
+        }
+      }
+    },
+    {
+      "label": "too_many_ids",
+      "started_at_utc": "2026-11-29T19:27:54.438196+00:00",
+      "timeout_seconds": 15,
+      "combined_output_limit_bytes": 65536,
+      "job_object_assigned": true,
+      "job_object_closed": true,
+      "process_reaped": true,
+      "exit_code": 0,
+      "readers_stopped": true,
+      "writer_stopped": true,
+      "output_overflow": false,
+      "reader_error": false,
+      "writer_error": false,
+      "stdout_bytes": 197,
+      "stdout_sha256": "4caf18f0a140474ac009d3b39725b16d69352e977872e48fd5b739ea7506bc8a",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "",
+      "finished_at_utc": "2026-11-29T19:27:54.575016+00:00",
+      "duration_seconds": 0.136831,
+      "bounded_execution_ok": true,
+      "name": "too_many_ids",
+      "executed": true,
+      "status": "PASS",
+      "response": {
+        "status": 400,
+        "payload": {
+          "error": {
+            "code": "BAD_IDS",
+            "message": "",
+            "details": []
+          }
+        },
+        "calls": {
+          "auth": 1,
+          "gate": [
+            [
+              7,
+              "login"
+            ]
+          ],
+          "input": 1,
+          "rates": [],
+          "outbound": 0,
+          "sql": [],
+          "read_pairs": [],
+          "setting_rows": []
+        }
+      }
+    },
+    {
+      "label": "all_string_rejected",
+      "started_at_utc": "2026-11-29T19:27:54.575140+00:00",
+      "timeout_seconds": 15,
+      "combined_output_limit_bytes": 65536,
+      "job_object_assigned": true,
+      "job_object_closed": true,
+      "process_reaped": true,
+      "exit_code": 0,
+      "readers_stopped": true,
+      "writer_stopped": true,
+      "output_overflow": false,
+      "reader_error": false,
+      "writer_error": false,
+      "stdout_bytes": 199,
+      "stdout_sha256": "57a7aa9dd48b0d2e6eff34acf43fc3c6a69f004226a001ea734927318aed5a15",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "",
+      "finished_at_utc": "2026-11-29T19:27:54.685273+00:00",
+      "duration_seconds": 0.110155,
+      "bounded_execution_ok": true,
+      "name": "all_string_rejected",
+      "executed": true,
+      "status": "PASS",
+      "response": {
+        "status": 400,
+        "payload": {
+          "error": {
+            "code": "BAD_INPUT",
+            "message": "",
+            "details": []
+          }
+        },
+        "calls": {
+          "auth": 1,
+          "gate": [
+            [
+              7,
+              "login"
+            ]
+          ],
+          "input": 1,
+          "rates": [],
+          "outbound": 0,
+          "sql": [],
+          "read_pairs": [],
+          "setting_rows": []
+        }
+      }
+    },
+    {
+      "label": "settings_owner",
+      "started_at_utc": "2026-11-29T19:27:54.685497+00:00",
+      "timeout_seconds": 15,
+      "combined_output_limit_bytes": 65536,
+      "job_object_assigned": true,
+      "job_object_closed": true,
+      "process_reaped": true,
+      "exit_code": 0,
+      "readers_stopped": true,
+      "writer_stopped": true,
+      "output_overflow": false,
+      "reader_error": false,
+      "writer_error": false,
+      "stdout_bytes": 1074,
+      "stdout_sha256": "2b61cbe529a452c879c2c0965a6aebd5dcee1e57f3777725dd8d5e6f17cc8e1d",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "",
+      "finished_at_utc": "2026-11-29T19:27:54.823131+00:00",
+      "duration_seconds": 0.137652,
+      "bounded_execution_ok": true,
+      "name": "settings_owner",
+      "executed": true,
+      "status": "PASS",
+      "response": {
+        "status": 200,
+        "payload": {
+          "ok": true
+        },
+        "calls": {
+          "auth": 1,
+          "gate": [
+            [
+              7,
+              "login"
+            ]
+          ],
+          "input": 1,
+          "rates": [
+            [
+              "adm_notify_set",
+              7,
+              20,
+              3600
+            ]
+          ],
+          "outbound": 0,
+          "sql": [
+            {
+              "kind": "settings_write",
+              "sql": "INSERT INTO vs_admin_notify_settings (k, v, updated_by, updated_at) VALUES (?, ?, ?, UTC_TIMESTAMP()) ON DUPLICATE KEY UPDATE v = VALUES(v), updated_by = VALUES(updated_by), updated_at = UTC_TIMESTAMP()",
+              "params": [
+                "email_to",
+                "new@example.invalid",
+                7
+              ]
+            },
+            {
+              "kind": "settings_write",
+              "sql": "INSERT INTO vs_admin_notify_settings (k, v, updated_by, updated_at) VALUES (?, ?, ?, UTC_TIMESTAMP()) ON DUPLICATE KEY UPDATE v = VALUES(v), updated_by = VALUES(updated_by), updated_at = UTC_TIMESTAMP()",
+              "params": [
+                "email_on",
+                "1",
+                7
+              ]
+            },
+            {
+              "kind": "settings_write",
+              "sql": "INSERT INTO vs_admin_notify_settings (k, v, updated_by, updated_at) VALUES (?, ?, ?, UTC_TIMESTAMP()) ON DUPLICATE KEY UPDATE v = VALUES(v), updated_by = VALUES(updated_by), updated_at = UTC_TIMESTAMP()",
+              "params": [
+                "telegram_on",
+                "1",
+                7
+              ]
+            }
+          ],
+          "read_pairs": [],
+          "setting_rows": [
+            [
+              "email_to",
+              "new@example.invalid",
+              7
+            ],
+            [
+              "email_on",
+              "1",
+              7
+            ],
+            [
+              "telegram_on",
+              "1",
+              7
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "label": "settings_nonowner",
+      "started_at_utc": "2026-11-29T19:27:54.823313+00:00",
+      "timeout_seconds": 15,
+      "combined_output_limit_bytes": 65536,
+      "job_object_assigned": true,
+      "job_object_closed": true,
+      "process_reaped": true,
+      "exit_code": 0,
+      "readers_stopped": true,
+      "writer_stopped": true,
+      "output_overflow": false,
+      "reader_error": false,
+      "writer_error": false,
+      "stdout_bytes": 283,
+      "stdout_sha256": "ec5d6d1e747080497c56a8f5904c59c016f9e0db0ddf43168811d6caa52de15b",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "",
+      "finished_at_utc": "2026-11-29T19:27:54.936113+00:00",
+      "duration_seconds": 0.112815,
+      "bounded_execution_ok": true,
+      "name": "settings_nonowner",
+      "executed": true,
+      "status": "PASS",
+      "response": {
+        "status": 403,
+        "payload": {
+          "error": {
+            "code": "FORBIDDEN",
+            "message": "Настройки уведомлений меняет только Владелец",
+            "details": []
+          }
+        },
+        "calls": {
+          "auth": 1,
+          "gate": [
+            [
+              7,
+              "login"
+            ]
+          ],
+          "input": 1,
+          "rates": [],
+          "outbound": 0,
+          "sql": [],
+          "read_pairs": [],
+          "setting_rows": []
+        }
+      }
+    },
+    {
+      "label": "settings_bad_email",
+      "started_at_utc": "2026-11-29T19:27:54.936258+00:00",
+      "timeout_seconds": 15,
+      "combined_output_limit_bytes": 65536,
+      "job_object_assigned": true,
+      "job_object_closed": true,
+      "process_reaped": true,
+      "exit_code": 0,
+      "readers_stopped": true,
+      "writer_stopped": true,
+      "output_overflow": false,
+      "reader_error": false,
+      "writer_error": false,
+      "stdout_bytes": 267,
+      "stdout_sha256": "093853ff00ef01a50ca1e77614eda5ce05dd4c7abaabd82e34442ed1ffb57357",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "",
+      "finished_at_utc": "2026-11-29T19:27:55.045630+00:00",
+      "duration_seconds": 0.109409,
+      "bounded_execution_ok": true,
+      "name": "settings_bad_email",
+      "executed": true,
+      "status": "PASS",
+      "response": {
+        "status": 422,
+        "payload": {
+          "error": {
+            "code": "BAD_EMAIL",
+            "message": "Проверьте адрес почты",
+            "details": []
+          }
+        },
+        "calls": {
+          "auth": 1,
+          "gate": [
+            [
+              7,
+              "login"
+            ]
+          ],
+          "input": 1,
+          "rates": [
+            [
+              "adm_notify_set",
+              7,
+              20,
+              3600
+            ]
+          ],
+          "outbound": 0,
+          "sql": [],
+          "read_pairs": [],
+          "setting_rows": []
+        }
+      }
+    },
+    {
+      "label": "settings_array_email",
+      "started_at_utc": "2026-11-29T19:27:55.045792+00:00",
+      "timeout_seconds": 15,
+      "combined_output_limit_bytes": 65536,
+      "job_object_assigned": true,
+      "job_object_closed": true,
+      "process_reaped": true,
+      "exit_code": 0,
+      "readers_stopped": true,
+      "writer_stopped": true,
+      "output_overflow": false,
+      "reader_error": false,
+      "writer_error": false,
+      "stdout_bytes": 267,
+      "stdout_sha256": "093853ff00ef01a50ca1e77614eda5ce05dd4c7abaabd82e34442ed1ffb57357",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "",
+      "finished_at_utc": "2026-11-29T19:27:55.153284+00:00",
+      "duration_seconds": 0.107508,
+      "bounded_execution_ok": true,
+      "name": "settings_array_email",
+      "executed": true,
+      "status": "PASS",
+      "response": {
+        "status": 422,
+        "payload": {
+          "error": {
+            "code": "BAD_EMAIL",
+            "message": "Проверьте адрес почты",
+            "details": []
+          }
+        },
+        "calls": {
+          "auth": 1,
+          "gate": [
+            [
+              7,
+              "login"
+            ]
+          ],
+          "input": 1,
+          "rates": [
+            [
+              "adm_notify_set",
+              7,
+              20,
+              3600
+            ]
+          ],
+          "outbound": 0,
+          "sql": [],
+          "read_pairs": [],
+          "setting_rows": []
+        }
+      }
+    },
+    {
+      "label": "settings_csrf",
+      "started_at_utc": "2026-11-29T19:27:55.153435+00:00",
+      "timeout_seconds": 15,
+      "combined_output_limit_bytes": 65536,
+      "job_object_assigned": true,
+      "job_object_closed": true,
+      "process_reaped": true,
+      "exit_code": 0,
+      "readers_stopped": true,
+      "writer_stopped": true,
+      "output_overflow": false,
+      "reader_error": false,
+      "writer_error": false,
+      "stdout_bytes": 194,
+      "stdout_sha256": "2e396fc58f1b4db33a0b1069a0ca959577e0cd18192f751d4f1196ab050467a0",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "",
+      "finished_at_utc": "2026-11-29T19:27:55.264954+00:00",
+      "duration_seconds": 0.111532,
+      "bounded_execution_ok": true,
+      "name": "settings_csrf",
+      "executed": true,
+      "status": "PASS",
+      "response": {
+        "status": 403,
+        "payload": {
+          "error": {
+            "code": "CSRF",
+            "message": "",
+            "details": []
+          }
+        },
+        "calls": {
+          "auth": 1,
+          "gate": [
+            [
+              7,
+              "login"
+            ]
+          ],
+          "input": 1,
+          "rates": [],
+          "outbound": 0,
+          "sql": [],
+          "read_pairs": [],
+          "setting_rows": []
+        }
+      }
+    },
+    {
+      "label": "db_list_failure",
+      "started_at_utc": "2026-11-29T19:27:55.265074+00:00",
+      "timeout_seconds": 15,
+      "combined_output_limit_bytes": 65536,
+      "job_object_assigned": true,
+      "job_object_closed": true,
+      "process_reaped": true,
+      "exit_code": 0,
+      "readers_stopped": true,
+      "writer_stopped": true,
+      "output_overflow": false,
+      "reader_error": false,
+      "writer_error": false,
+      "stdout_bytes": 727,
+      "stdout_sha256": "a42f44537237a09baa6cf86344cbf596f8cc5fd57ec3b1b154f5c0bacfbcb869",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "",
+      "finished_at_utc": "2026-11-29T19:27:55.396632+00:00",
+      "duration_seconds": 0.131611,
+      "bounded_execution_ok": true,
+      "name": "db_list_failure",
+      "executed": true,
+      "status": "PASS",
+      "response": {
+        "status": 500,
+        "payload": {
+          "error": {
+            "code": "SERVER",
+            "message": "Не получилось загрузить или обновить уведомления. Попробуйте ещё раз",
+            "details": []
+          }
+        },
+        "calls": {
+          "auth": 1,
+          "gate": [
+            [
+              7,
+              "login"
+            ]
+          ],
+          "input": 0,
+          "rates": [
+            [
+              "adm_notify",
+              7,
+              400,
+              3600
+            ]
+          ],
+          "outbound": 0,
+          "sql": [
+            {
+              "kind": "list",
+              "sql": "SELECT n.id, n.kind, n.severity, n.title, n.text, n.link, n.created_at, (r.admin_id IS NOT NULL) is_read FROM vs_admin_notify n LEFT JOIN vs_admin_notify_read r ON r.notify_id = n.id AND r.admin_id = ? WHERE JSON_CONTAINS(n.roles_json, JSON_QUOTE(?)) AND n.created_at > (UTC_TIMESTAMP() - INTERVAL 180 DAY) ORDER BY n.id DESC LIMIT 30",
+              "params": [
+                7,
+                "owner"
+              ]
+            }
+          ],
+          "read_pairs": [],
+          "setting_rows": []
+        }
+      }
+    },
+    {
+      "label": "db_id_filter_failure",
+      "started_at_utc": "2026-11-29T19:27:55.397329+00:00",
+      "timeout_seconds": 15,
+      "combined_output_limit_bytes": 65536,
+      "job_object_assigned": true,
+      "job_object_closed": true,
+      "process_reaped": true,
+      "exit_code": 0,
+      "readers_stopped": true,
+      "writer_stopped": true,
+      "output_overflow": false,
+      "reader_error": false,
+      "writer_error": false,
+      "stdout_bytes": 468,
+      "stdout_sha256": "4f98b4d2a0ffbb06f5aa9eab4cc8ae70f459d691ef4c73e4afd032f48f174731",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "",
+      "finished_at_utc": "2026-11-29T19:27:55.510723+00:00",
+      "duration_seconds": 0.113413,
+      "bounded_execution_ok": true,
+      "name": "db_id_filter_failure",
+      "executed": true,
+      "status": "PASS",
+      "response": {
+        "status": 500,
+        "payload": {
+          "error": {
+            "code": "SERVER",
+            "message": "Не получилось загрузить или обновить уведомления. Попробуйте ещё раз",
+            "details": []
+          }
+        },
+        "calls": {
+          "auth": 1,
+          "gate": [
+            [
+              7,
+              "login"
+            ]
+          ],
+          "input": 1,
+          "rates": [],
+          "outbound": 0,
+          "sql": [
+            {
+              "kind": "allowed_ids",
+              "sql": "SELECT id FROM vs_admin_notify WHERE JSON_CONTAINS(roles_json, JSON_QUOTE(?)) AND id IN (?)",
+              "params": [
+                "owner",
+                101
+              ]
+            }
+          ],
+          "read_pairs": [],
+          "setting_rows": []
+        }
+      }
+    },
+    {
+      "label": "db_read_failure",
+      "started_at_utc": "2026-11-29T19:27:55.510822+00:00",
+      "timeout_seconds": 15,
+      "combined_output_limit_bytes": 65536,
+      "job_object_assigned": true,
+      "job_object_closed": true,
+      "process_reaped": true,
+      "exit_code": 0,
+      "readers_stopped": true,
+      "writer_stopped": true,
+      "output_overflow": false,
+      "reader_error": false,
+      "writer_error": false,
+      "stdout_bytes": 615,
+      "stdout_sha256": "80ed485769091e96ace24aa5603a85584a05f34c62434fd32372347ee7bb9962",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "",
+      "finished_at_utc": "2026-11-29T19:27:55.619956+00:00",
+      "duration_seconds": 0.109221,
+      "bounded_execution_ok": true,
+      "name": "db_read_failure",
+      "executed": true,
+      "status": "PASS",
+      "response": {
+        "status": 500,
+        "payload": {
+          "error": {
+            "code": "SERVER",
+            "message": "Не получилось загрузить или обновить уведомления. Попробуйте ещё раз",
+            "details": []
+          }
+        },
+        "calls": {
+          "auth": 1,
+          "gate": [
+            [
+              7,
+              "login"
+            ]
+          ],
+          "input": 1,
+          "rates": [],
+          "outbound": 0,
+          "sql": [
+            {
+              "kind": "allowed_ids",
+              "sql": "SELECT id FROM vs_admin_notify WHERE JSON_CONTAINS(roles_json, JSON_QUOTE(?)) AND id IN (?)",
+              "params": [
+                "owner",
+                101
+              ]
+            },
+            {
+              "kind": "read_one",
+              "sql": "INSERT IGNORE INTO vs_admin_notify_read (notify_id, admin_id, read_at) VALUES (?, ?, UTC_TIMESTAMP())",
+              "params": [
+                101,
+                7
+              ]
+            }
+          ],
+          "read_pairs": [],
+          "setting_rows": []
+        }
+      }
+    },
+    {
+      "label": "db_settings_failure",
+      "started_at_utc": "2026-11-29T19:27:55.620744+00:00",
+      "timeout_seconds": 15,
+      "combined_output_limit_bytes": 65536,
+      "job_object_assigned": true,
+      "job_object_closed": true,
+      "process_reaped": true,
+      "exit_code": 0,
+      "readers_stopped": true,
+      "writer_stopped": true,
+      "output_overflow": false,
+      "reader_error": false,
+      "writer_error": false,
+      "stdout_bytes": 631,
+      "stdout_sha256": "cecd190594de3974f51cbf34873bfd6f353aa127d1491b6ad743d681291f802b",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "",
+      "finished_at_utc": "2026-11-29T19:27:55.741776+00:00",
+      "duration_seconds": 0.121048,
+      "bounded_execution_ok": true,
+      "name": "db_settings_failure",
+      "executed": true,
+      "status": "PASS",
+      "response": {
+        "status": 500,
+        "payload": {
+          "error": {
+            "code": "SERVER",
+            "message": "Не получилось загрузить или обновить уведомления. Попробуйте ещё раз",
+            "details": []
+          }
+        },
+        "calls": {
+          "auth": 1,
+          "gate": [
+            [
+              7,
+              "login"
+            ]
+          ],
+          "input": 1,
+          "rates": [
+            [
+              "adm_notify_set",
+              7,
+              20,
+              3600
+            ]
+          ],
+          "outbound": 0,
+          "sql": [
+            {
+              "kind": "settings_write",
+              "sql": "INSERT INTO vs_admin_notify_settings (k, v, updated_by, updated_at) VALUES (?, ?, ?, UTC_TIMESTAMP()) ON DUPLICATE KEY UPDATE v = VALUES(v), updated_by = VALUES(updated_by), updated_at = UTC_TIMESTAMP()",
+              "params": [
+                "email_to",
+                "x@example.invalid",
+                7
+              ]
+            }
+          ],
+          "read_pairs": [],
+          "setting_rows": []
+        }
+      }
+    }
+  ],
+  "cleanup": {
+    "task_root_removed": true
+  },
+  "scope": {
+    "site_requests": 0,
+    "site_file_writes": 0,
+    "real_database_operations": 0,
+    "real_bootstrap_loaded": false,
+    "private_config_read": false,
+    "browser_runs": 0,
+    "mail_or_telegram_messages": 0,
+    "system_installation": false,
+    "system_PATH_changed": false,
+    "candidate_installed": false,
+    "php_candidate_executed_with_synthetic_dependencies": true
+  },
+  "authorization_reference": "coordinator AUTHORIZATION.json for temporary official PHP validation; installation is a separate guarded operation",
+  "limits": {
+    "overall_work_seconds": 330,
+    "per_process_seconds": 15,
+    "process_output_bytes": 65536,
+    "input_zip_expanded_bytes": 1048576,
+    "report_bytes": 1048576,
+    "http_download_attempts": 1
+  },
+  "input_before": {
+    "bytes": 23388,
+    "sha256": "804992fcf2a59906a42f094cf6215a913a972aef8519a730417034309fa8f0b9"
+  },
+  "input_members_before": [
+    {
+      "name": "AUTHORIZATION.json",
+      "bytes": 3607,
+      "sha256": "46f4aa9242316a198a86b76722cda525d212ea6d88c81dc97b41114fdc0e5e74"
+    },
+    {
+      "name": "INPUT_MANIFEST.json",
+      "bytes": 3680,
+      "sha256": "15cbf17e13cb6890f108b73c7a19b088afe868c5d3aca3193f27910882630e51"
+    },
+    {
+      "name": "payload/admin2/_layout.php",
+      "bytes": 16102,
+      "sha256": "c357a1702cafa072d0c9f0ed9662b2a065999daf6e13ffc98396936db1a5bcec"
+    },
+    {
+      "name": "payload/api/v7/admin-notify.php",
+      "bytes": 4176,
+      "sha256": "bc4177607f4e46f193ad6303437e32d584ffa78760fe0626012208db8b5c89eb"
+    },
+    {
+      "name": "tests/fixtures/VsAdminNotify.php",
+      "bytes": 14350,
+      "sha256": "27b74ad5e395eacd5b6bebc674b9b1982cdf8e0ca89d03b457a0cecb7db4ce9b"
+    },
+    {
+      "name": "tests/fixtures/php_existing_get_ids.php",
+      "bytes": 825,
+      "sha256": "27121264ae4a6069907dbcb3ef8b81dca6d88d895b2827755342eeba8b4ffe0a"
+    },
+    {
+      "name": "tests/php_notify_contract_runner.py",
+      "bytes": 11539,
+      "sha256": "6b9e496f88c3ce412e870c7e76d258c63fdd06fb4635c08421d1e9cba9aafcc5"
+    },
+    {
+      "name": "tests/php_notify_harness.php",
+      "bytes": 8537,
+      "sha256": "8b771cc6aab5a33b19127a1ef1e319f362d454173e34e02d9bd84ea0e5d6d6d5"
+    }
+  ],
+  "authorization_verified": true,
+  "runtime_archive": {
+    "url": "https://downloads.php.net/~windows/releases/archives/php-8.3.37-nts-Win32-vs16-x64.zip",
+    "bytes": 34185054,
+    "sha256": "38808a798485e1c0938dfcce7e942131415fc6c7834f83a5a85a4c4edb5539d6",
+    "downloaded_now": true,
+    "installed": false
+  },
+  "runtime_files_before": [
+    {
+      "name": "brotlicommon.dll",
+      "bytes": 187904,
+      "sha256": "87efcb8ea652e661648ab9146850fdcee0310c76853b8f4933492f516a641c39"
+    },
+    {
+      "name": "brotlidec.dll",
+      "bytes": 90624,
+      "sha256": "58bd479f8947c805033efd0b3d59481093a506282b792fe4dcea64d4572494e4"
+    },
+    {
+      "name": "glib-2.dll",
+      "bytes": 1808384,
+      "sha256": "69aa9c27ddaa7ebb9d1b9e3090b5db035093326088ae7fcb3356dc8c04449364"
+    },
+    {
+      "name": "gmodule-2.dll",
+      "bytes": 19968,
+      "sha256": "a680b7d948dbf45841dbd21d30a4305e620355ae65e4d80a789d515855524e0c"
+    },
+    {
+      "name": "gobject-2.dll",
+      "bytes": 321024,
+      "sha256": "282535b201ffc27ba62e0082936d19cc07b134906dd9e61341865ebb6a61efe7"
+    },
+    {
+      "name": "icudt72.dll",
+      "bytes": 31255040,
+      "sha256": "cd7bbed94f0b8d9299bbb221f030ca6aebe2e75da904b9d01fe8264512fe9031"
+    },
+    {
+      "name": "icuin72.dll",
+      "bytes": 3049984,
+      "sha256": "307a877f5c32e787d2f3558a2ce142c895f3a7dbbb7a1b3c79415b2160d60389"
+    },
+    {
+      "name": "icuio72.dll",
+      "bytes": 60928,
+      "sha256": "e389294af5f7e4403429bacc31a345f3b9a8df16a49755a042786969cb65bf05"
+    },
+    {
+      "name": "icuuc72.dll",
+      "bytes": 2270720,
+      "sha256": "c9b9292e7b9a1d3cbcdce51c4dd544829d189cafd5281d9bcddbcf962f4daf97"
+    },
+    {
+      "name": "libcrypto-3-x64.dll",
+      "bytes": 5244928,
+      "sha256": "c3586951c3170967cfd9ca93b86b0e51a289d2c680d0b2556377252374e3c73b"
+    },
+    {
+      "name": "libenchant2.dll",
+      "bytes": 65536,
+      "sha256": "a59050d96faaf3a9820cf3f6c05707460ac23a2e09f877f767e9171834434b2d"
+    },
+    {
+      "name": "libpq.dll",
+      "bytes": 312320,
+      "sha256": "ee7f862843fd60b5f308c426ca9131068b50b7e0fc889af6f5317652374e0753"
+    },
+    {
+      "name": "libsasl.dll",
+      "bytes": 214528,
+      "sha256": "f7de63e4b0fe76d56d535e94197374f14a8839576d7c6d369095b92988bd8133"
+    },
+    {
+      "name": "libsodium.dll",
+      "bytes": 450560,
+      "sha256": "d957e19de0a33730959d21cfae2af0a0195e3ab768b49d14ba3eb77bc30d5b2c"
+    },
+    {
+      "name": "libsqlite3.dll",
+      "bytes": 1876480,
+      "sha256": "b2cb938dfac25a0fde235c1bd315ee3274c59c158795a24036c0788e7797742f"
+    },
+    {
+      "name": "libssh2.dll",
+      "bytes": 415744,
+      "sha256": "b4e06cfa14dea7b40112a8771e2e771da9b210c44037e3a12ecad716815249df"
+    },
+    {
+      "name": "libssl-3-x64.dll",
+      "bytes": 777728,
+      "sha256": "ead4db5a9657864e46f5985762240bf086e69d30647bab6de425b98309153fa7"
+    },
+    {
+      "name": "nghttp2.dll",
+      "bytes": 224768,
+      "sha256": "8cb98299be75bdafda5902093ad1accce103d5149c404c3883fe826af5f88399"
+    },
+    {
+      "name": "php.exe",
+      "bytes": 144384,
+      "sha256": "13fde45cef92f708ec70e31fc33366b83382f6cc02ec4dc308e1198702b43209"
+    },
+    {
+      "name": "php8.dll",
+      "bytes": 9313792,
+      "sha256": "7358488e57a19cfd12ddaeabf0548e08ae62a8ee6d20cbb8870bd88bbf31cbe1"
+    },
+    {
+      "name": "php8phpdbg.dll",
+      "bytes": 247296,
+      "sha256": "ac1ece8985dd5696d5209d0437d48a06821ee26c75e24c6f3d977d0574d8fe36"
+    }
+  ],
+  "runtime_probe": {
+    "label": "runtime-settings-and-builtins",
+    "started_at_utc": "2026-11-29T19:27:49.497975+00:00",
+    "timeout_seconds": 15,
+    "combined_output_limit_bytes": 65536,
+    "job_object_assigned": true,
+    "job_object_closed": true,
+    "process_reaped": true,
+    "exit_code": 0,
+    "readers_stopped": true,
+    "writer_stopped": true,
+    "output_overflow": false,
+    "reader_error": false,
+    "writer_error": false,
+    "stdout_bytes": 2010,
+    "stdout_sha256": "edd13ceef697d468ce412c7c719617bea73dc592b3d22d7d4c3c047392c205c4",
+    "stdout": "{\"php_version\":\"8.3.37\",\"php_sapi\":\"cli\",\"php_int_size\":8,\"ini_loaded\":false,\"ini_scanned\":false,\"settings\":{\"allow_url_fopen\":\"0\",\"allow_url_include\":\"0\",\"auto_prepend_file\":\"\",\"auto_append_file\":\"\",\"user_ini.filename\":\"\",\"open_basedir\":\"<isolated-root>\",\"include_path\":\"<isolated-root>\",\"extension_dir\":\"<isolated-root>\\\\empty-ext\",\"sys_temp_dir\":\"<isolated-root>\\\\tmp\",\"upload_tmp_dir\":\"<isolated-root>\\\\tmp\",\"session.save_path\":\"<isolated-root>\\\\tmp\",\"enable_dl\":\"0\",\"ffi.enable\":false,\"disable_functions\":\"exec,passthru,shell_exec,system,proc_open,popen,pcntl_exec,dl,mail,mb_send_mail,fsockopen,pfsockopen,stream_socket_client,stream_socket_server,stream_socket_pair,socket_create,socket_create_listen,socket_connect,socket_sendto,curl_init,curl_exec,curl_multi_exec,curl_multi_add_handle,dns_get_record,gethostbyname,gethostbynamel,gethostbyaddr,checkdnsrr,getmxrr\",\"memory_limit\":\"64M\",\"max_execution_time\":\"10\",\"log_errors\":\"0\",\"error_log\":\"<isolated-root>\\\\tmp\\\\php-errors.log\",\"display_errors\":\"stderr\",\"html_errors\":\"0\",\"error_reporting\":\"32767\",\"variables_order\":\"GPCS\",\"date.timezone\":\"UTC\"},\"pdo\":true,\"pdo_statement\":true,\"pdo_drivers\":[],\"ctype\":true,\"filter\":true,\"mail_available\":false,\"curl_available\":false,\"socket_available\":false}\n",
+    "stderr_bytes": 0,
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stderr": "",
+    "finished_at_utc": "2026-11-29T19:27:49.708100+00:00",
+    "duration_seconds": 0.210167,
+    "bounded_execution_ok": true
+  },
+  "runtime_probe_verified": {
+    "php_version": "8.3.37",
+    "php_sapi": "cli",
+    "php_int_size": 8,
+    "ini_loaded": false,
+    "ini_scanned": false,
+    "settings": {
+      "allow_url_fopen": "0",
+      "allow_url_include": "0",
+      "auto_prepend_file": "",
+      "auto_append_file": "",
+      "user_ini.filename": "",
+      "open_basedir": "<isolated-root>",
+      "include_path": "<isolated-root>",
+      "extension_dir": "<isolated-root>\\empty-ext",
+      "sys_temp_dir": "<isolated-root>\\tmp",
+      "upload_tmp_dir": "<isolated-root>\\tmp",
+      "session.save_path": "<isolated-root>\\tmp",
+      "enable_dl": "0",
+      "ffi.enable": false,
+      "disable_functions": "exec,passthru,shell_exec,system,proc_open,popen,pcntl_exec,dl,mail,mb_send_mail,fsockopen,pfsockopen,stream_socket_client,stream_socket_server,stream_socket_pair,socket_create,socket_create_listen,socket_connect,socket_sendto,curl_init,curl_exec,curl_multi_exec,curl_multi_add_handle,dns_get_record,gethostbyname,gethostbynamel,gethostbyaddr,checkdnsrr,getmxrr",
+      "memory_limit": "64M",
+      "max_execution_time": "10",
+      "log_errors": "0",
+      "error_log": "<isolated-root>\\tmp\\php-errors.log",
+      "display_errors": "stderr",
+      "html_errors": "0",
+      "error_reporting": "32767",
+      "variables_order": "GPCS",
+      "date.timezone": "UTC"
+    },
+    "pdo": true,
+    "pdo_statement": true,
+    "pdo_drivers": [],
+    "ctype": true,
+    "filter": true,
+    "mail_available": false,
+    "curl_available": false,
+    "socket_available": false
+  },
+  "synthetic_php_error_log": "[29-Nov-2026 19:27:55 UTC] admin notify API: PDOException\n[29-Nov-2026 19:27:55 UTC] admin notify API: PDOException\n[29-Nov-2026 19:27:55 UTC] admin notify API: PDOException\n[29-Nov-2026 19:27:55 UTC] admin notify API: PDOException\n",
+  "input_after": {
+    "bytes": 23388,
+    "sha256": "804992fcf2a59906a42f094cf6215a913a972aef8519a730417034309fa8f0b9"
+  },
+  "input_members_unchanged": true,
+  "runtime_files_unchanged": true,
+  "finished_at_utc": "2026-11-29T19:27:55.918479+00:00",
+  "lint_total": 2,
+  "lint_passed": 2,
+  "cases_planned": 51,
+  "cases_executed": 51,
+  "cases_passed": 51,
+  "cases_failed": 0,
+  "claim_limit": "Actual PHP syntax and candidate endpoint execution only in isolated synthetic fixtures; no real auth/session/CSRF, database, site API/UI or deployment acceptance."
+}

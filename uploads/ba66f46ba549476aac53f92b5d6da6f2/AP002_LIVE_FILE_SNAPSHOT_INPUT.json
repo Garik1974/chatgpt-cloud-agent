@@ -1,0 +1,133 @@
+{
+  "schema": "viksale-ap002-addressed-file-snapshot-input/v1",
+  "repository": "Garik1974/COPY-VikSale",
+  "ref": "9ef85d8bb15912da970cc06b7f8f090ec5f83782",
+  "site": "https://cc131013.tw1.ru/",
+  "stream_id": "stream_224b355297",
+  "stage_id": "AP-002",
+  "purpose": "Read-only exact file snapshot before local notify alias correction; no HTTP endpoint execution or DB reads",
+  "scope": {
+    "site_writes": false,
+    "db_calls": false,
+    "endpoint_calls": false,
+    "config_db_php_read_or_hashed": false,
+    "secret_configs_read": false,
+    "auth_session_scope_expanded": false
+  },
+  "files": [
+    {
+      "path": "index.php",
+      "git_blob": "dc4544e13f82d8e545764a9f029cffd0f22c3eb7",
+      "purpose": "Router /admin2/api/* and /api/v7/admin/*",
+      "size_bytes": 57639,
+      "sha256": "660d351e7bb78318631739c2be528651bc384bff827f1ddbb0f24ab3f36ff4f9",
+      "git_blob_verified": true
+    },
+    {
+      "path": "admin2/index.php",
+      "git_blob": "c792b0cfca2e56b139d2e2348430435eefc3a456",
+      "purpose": "Native page selection notify",
+      "size_bytes": 9579,
+      "sha256": "8e1259ecb899fa268e46ed30f546e54c3f47299b0e1310f983b0b7b5ca6d23e0",
+      "git_blob_verified": true
+    },
+    {
+      "path": "admin2/_layout.php",
+      "git_blob": "86892ebba450090c30b17a6f192d6204015acf7a",
+      "purpose": "Endpoint attributes and JS delivery",
+      "size_bytes": 16054,
+      "sha256": "ee50391414f03d6b5d2c5ec2cc132612d7e0efd29279b842015884c8cc7dd58c",
+      "git_blob_verified": true
+    },
+    {
+      "path": "admin2/api/.htaccess",
+      "git_blob": "1a0923fceb6d90dab5ccce03e6e55fbefcd6908b",
+      "purpose": "Existing isolated-route forwarding",
+      "size_bytes": 715,
+      "sha256": "80176d5c876aca8cef68dd2d91eed1b381cdec0cd5ded7b0e6dfb302df0a3ef5",
+      "git_blob_verified": true
+    },
+    {
+      "path": "admin2/assets/vs-dash.min.js",
+      "git_blob": "96608bce42815edafac578499d1f4a383084b46c",
+      "purpose": "Notify screen, bell, row contract and read requests",
+      "size_bytes": 194145,
+      "sha256": "d3aa5532b564c29492c326e1c317868214cf62ecfab9cfe2fc4952b5a9fc9742",
+      "git_blob_verified": true
+    },
+    {
+      "path": "api/v7/admin-notify.php",
+      "git_blob": "8a18c608121de3c164edb55ee96cae2b07960b62",
+      "purpose": "Current alias to alerts; proposed correction target",
+      "size_bytes": 187,
+      "sha256": "4dc3691aff925dfa59ac2905a6eae203e57928a1076f5a1876a996277ba110b1",
+      "git_blob_verified": true
+    },
+    {
+      "path": "api/v7/admin-alerts.php",
+      "git_blob": "52756081b0151fc042ca08864daad6f5aa3e016e",
+      "purpose": "Existing alert contract; preserve unchanged",
+      "size_bytes": 5655,
+      "sha256": "f59cf3d4b3fa691aeb93ac0aed0d935932f9de8f1d7d25ad457f82a2b5f3fbeb",
+      "git_blob_verified": true
+    },
+    {
+      "path": "api/v7/admin-dash.php",
+      "git_blob": "afd7fc8bfa129eefa58179cf2c444f66a2e5813e",
+      "purpose": "Existing badges read endpoint; preserve unchanged",
+      "size_bytes": 29974,
+      "sha256": "6137750eeba161ea53769ac4a7a90c040645ff1582e320218ad0dca195e5c9f0",
+      "git_blob_verified": true
+    },
+    {
+      "path": "api/v7/_lk_common.php",
+      "git_blob": "6a302db0a54bf28b5a4e8cf02240653231dfe904",
+      "purpose": "Existing JSON/method/CSRF helpers; inspect only contract used by notify",
+      "size_bytes": 27998,
+      "sha256": "91a998cc064f2a5e99e075f64a0d060795d648fc37fcaa23324ecc91c7724bf4",
+      "git_blob_verified": true
+    },
+    {
+      "path": "lib/admin/VsAdminNotify.php",
+      "git_blob": "4f1a192c0f4b9e79712dadc28c89c8faecf360f8",
+      "purpose": "Native notification list/read functions; no send functions to execute",
+      "size_bytes": 14350,
+      "sha256": "27b74ad5e395eacd5b6bebc674b9b1982cdf8e0ca89d03b457a0cecb7db4ce9b",
+      "git_blob_verified": true
+    },
+    {
+      "path": "lib/alerts/VsAlerts.php",
+      "git_blob": "90771ef8d44d5e7d9310d6eadc49db77b4722ed5",
+      "purpose": "Actual alias list output; preserve alert module",
+      "size_bytes": 85093,
+      "sha256": "0dbf389c5d19bd9f20aaa36f4b8a704ad07b7776180159f9bf10349943869b6b",
+      "git_blob_verified": true
+    },
+    {
+      "path": "lib/dash/VsDash.php",
+      "git_blob": "7e3971f632d036ad2282ea62b287bd54d35c1d3a",
+      "purpose": "Current admin context and notification badges",
+      "size_bytes": 57918,
+      "sha256": "e1faa8395a23333cb2bfe278c7756737d50de71f95c9bea47a7e4bde547ed1e2",
+      "git_blob_verified": true
+    },
+    {
+      "path": "lib/dash/VsDashAccess.php",
+      "git_blob": "ac390be8cfee4c41a2f090b82cfe76889c097ef6",
+      "purpose": "Existing gate and view-only constraints; no auth/session expansion",
+      "size_bytes": 42848,
+      "sha256": "3fbd199c209d958091fc0bbab369791672210e688fdf5d6d063849b4105e34bc",
+      "git_blob_verified": true
+    },
+    {
+      "path": "lib/dash/menu59.json",
+      "git_blob": "885b07fbd431d13ea7eb10bd072cf2daf5f45239",
+      "purpose": "Notify and alerts separate menu roles/contracts",
+      "size_bytes": 78042,
+      "sha256": "d79047918de3b450eb466972ed0db8caf088a535625fa5e5de66e957d2bb621d",
+      "git_blob_verified": true
+    }
+  ],
+  "file_count": 14,
+  "total_bytes": 620197
+}
