@@ -1,0 +1,13 @@
+# ВикСейл 59 — API нового дашборда. /admin2/api/<name> → /api/v7/admin-<name>.php (через корневой index.php — маршрут A2).
+RewriteEngine On
+
+# login → /api/v7/admin-login.php (старый путь работал всегда)
+RewriteRule ^login$ login.php [L,QSA]
+
+# существующие физические файлы/каталоги — как есть (logout.php и т.п.)
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+
+# всего остального нет на диске — в корневой роутер (index.php), он разберётся с $adminApiRoutes
+RewriteRule ^ /index.php [L,QSA]
