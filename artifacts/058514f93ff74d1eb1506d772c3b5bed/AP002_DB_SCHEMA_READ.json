@@ -1,0 +1,253 @@
+{
+  "schema": "viksale-ap002-schema-read/v1",
+  "job_id": "058514f93ff74d1eb1506d772c3b5bed",
+  "stream_id": "stream_224b355297",
+  "started_at_utc": "2026-11-29T18:37:07.736976+00:00",
+  "status": "metadata_read_completed",
+  "site_file_writes": 0,
+  "database_writes": 0,
+  "application_endpoint_calls": 0,
+  "browser_started": false,
+  "exported_application_rows": 0,
+  "queries": [
+    {
+      "id": "target_columns",
+      "sql": "SELECT TABLE_NAME AS table_name, COLUMN_NAME AS column_name, DATA_TYPE AS data_type, COLUMN_TYPE AS column_type, IS_NULLABLE AS is_nullable FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN (?, ?, ?) ORDER BY TABLE_NAME, ORDINAL_POSITION",
+      "params": [
+        "vs_admin_notify",
+        "vs_admin_notify_read",
+        "vs_admin_notify_settings"
+      ],
+      "row_count": 17,
+      "rows": [
+        {
+          "table_name": "vs_admin_notify",
+          "column_name": "id",
+          "data_type": "bigint",
+          "column_type": "bigint unsigned",
+          "is_nullable": "NO"
+        },
+        {
+          "table_name": "vs_admin_notify",
+          "column_name": "kind",
+          "data_type": "varchar",
+          "column_type": "varchar(24)",
+          "is_nullable": "NO"
+        },
+        {
+          "table_name": "vs_admin_notify",
+          "column_name": "severity",
+          "data_type": "enum",
+          "column_type": "enum('info','warn','bad')",
+          "is_nullable": "NO"
+        },
+        {
+          "table_name": "vs_admin_notify",
+          "column_name": "title",
+          "data_type": "varchar",
+          "column_type": "varchar(160)",
+          "is_nullable": "NO"
+        },
+        {
+          "table_name": "vs_admin_notify",
+          "column_name": "text",
+          "data_type": "varchar",
+          "column_type": "varchar(300)",
+          "is_nullable": "YES"
+        },
+        {
+          "table_name": "vs_admin_notify",
+          "column_name": "link",
+          "data_type": "varchar",
+          "column_type": "varchar(300)",
+          "is_nullable": "NO"
+        },
+        {
+          "table_name": "vs_admin_notify",
+          "column_name": "roles_json",
+          "data_type": "json",
+          "column_type": "json",
+          "is_nullable": "NO"
+        },
+        {
+          "table_name": "vs_admin_notify",
+          "column_name": "ref",
+          "data_type": "varchar",
+          "column_type": "varchar(64)",
+          "is_nullable": "YES"
+        },
+        {
+          "table_name": "vs_admin_notify",
+          "column_name": "sent_json",
+          "data_type": "json",
+          "column_type": "json",
+          "is_nullable": "YES"
+        },
+        {
+          "table_name": "vs_admin_notify",
+          "column_name": "created_at",
+          "data_type": "datetime",
+          "column_type": "datetime",
+          "is_nullable": "NO"
+        },
+        {
+          "table_name": "vs_admin_notify_read",
+          "column_name": "notify_id",
+          "data_type": "bigint",
+          "column_type": "bigint unsigned",
+          "is_nullable": "NO"
+        },
+        {
+          "table_name": "vs_admin_notify_read",
+          "column_name": "admin_id",
+          "data_type": "int",
+          "column_type": "int unsigned",
+          "is_nullable": "NO"
+        },
+        {
+          "table_name": "vs_admin_notify_read",
+          "column_name": "read_at",
+          "data_type": "datetime",
+          "column_type": "datetime",
+          "is_nullable": "NO"
+        },
+        {
+          "table_name": "vs_admin_notify_settings",
+          "column_name": "k",
+          "data_type": "varchar",
+          "column_type": "varchar(32)",
+          "is_nullable": "NO"
+        },
+        {
+          "table_name": "vs_admin_notify_settings",
+          "column_name": "v",
+          "data_type": "varchar",
+          "column_type": "varchar(255)",
+          "is_nullable": "NO"
+        },
+        {
+          "table_name": "vs_admin_notify_settings",
+          "column_name": "updated_by",
+          "data_type": "int",
+          "column_type": "int unsigned",
+          "is_nullable": "YES"
+        },
+        {
+          "table_name": "vs_admin_notify_settings",
+          "column_name": "updated_at",
+          "data_type": "datetime",
+          "column_type": "datetime",
+          "is_nullable": "YES"
+        }
+      ]
+    },
+    {
+      "id": "target_indices",
+      "sql": "SELECT TABLE_NAME AS table_name, INDEX_NAME AS index_name, NON_UNIQUE AS non_unique, SEQ_IN_INDEX AS seq_in_index, COLUMN_NAME AS column_name FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN (?, ?, ?) ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX",
+      "params": [
+        "vs_admin_notify",
+        "vs_admin_notify_read",
+        "vs_admin_notify_settings"
+      ],
+      "row_count": 7,
+      "rows": [
+        {
+          "table_name": "vs_admin_notify",
+          "index_name": "idx_time",
+          "non_unique": 1,
+          "seq_in_index": 1,
+          "column_name": "created_at"
+        },
+        {
+          "table_name": "vs_admin_notify",
+          "index_name": "PRIMARY",
+          "non_unique": 0,
+          "seq_in_index": 1,
+          "column_name": "id"
+        },
+        {
+          "table_name": "vs_admin_notify",
+          "index_name": "uq_ref",
+          "non_unique": 0,
+          "seq_in_index": 1,
+          "column_name": "ref"
+        },
+        {
+          "table_name": "vs_admin_notify_read",
+          "index_name": "idx_admin",
+          "non_unique": 1,
+          "seq_in_index": 1,
+          "column_name": "admin_id"
+        },
+        {
+          "table_name": "vs_admin_notify_read",
+          "index_name": "PRIMARY",
+          "non_unique": 0,
+          "seq_in_index": 1,
+          "column_name": "notify_id"
+        },
+        {
+          "table_name": "vs_admin_notify_read",
+          "index_name": "PRIMARY",
+          "non_unique": 0,
+          "seq_in_index": 2,
+          "column_name": "admin_id"
+        },
+        {
+          "table_name": "vs_admin_notify_settings",
+          "index_name": "PRIMARY",
+          "non_unique": 0,
+          "seq_in_index": 1,
+          "column_name": "k"
+        }
+      ]
+    },
+    {
+      "id": "notification_count",
+      "sql": "SELECT COUNT(*) AS count_value FROM vs_admin_notify",
+      "params": null,
+      "row_count": 1,
+      "rows": [
+        {
+          "count_value": 174
+        }
+      ]
+    },
+    {
+      "id": "read_marker_count",
+      "sql": "SELECT COUNT(*) AS count_value FROM vs_admin_notify_read",
+      "params": null,
+      "row_count": 1,
+      "rows": [
+        {
+          "count_value": 0
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "database_read_capability": true,
+  "ping_returned_without_error": true,
+  "schema_first_page": {
+    "returned_without_error": true,
+    "top_level_keys": [
+      "count",
+      "cursor",
+      "driver",
+      "has_more",
+      "limit",
+      "next_cursor",
+      "tables",
+      "total"
+    ],
+    "complete_catalog_claimed": false,
+    "raw_schema_exported": false
+  },
+  "target_tables_present": [
+    "vs_admin_notify",
+    "vs_admin_notify_read",
+    "vs_admin_notify_settings"
+  ],
+  "missing_target_tables": [],
+  "finished_at_utc": "2026-11-29T18:37:08.493297+00:00"
+}
