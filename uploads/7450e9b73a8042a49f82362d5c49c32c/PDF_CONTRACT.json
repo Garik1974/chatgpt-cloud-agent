@@ -1,0 +1,428 @@
+{
+  "schema": "viksale-ap008-original-pdf-contract/v1",
+  "status": "SOURCE_ONLY_CONTRACT_PREPARED",
+  "prepared_at_msk": "2026-11-30T20:05:09.329327+03:00",
+  "proof_class": "SOURCE_REVIEW_ONLY",
+  "test_status": "TESTS_NOT_RUN",
+  "source_only": true,
+  "code_changes": false,
+  "site_writes": 0,
+  "real_data_access": false,
+  "key_access": false,
+  "live_acceptance": false,
+  "scope": {
+    "source_only": true,
+    "application_code_changed": false,
+    "server_mutations": false,
+    "real_cases_read": false,
+    "real_pdfs_read": false,
+    "real_keys_read": false,
+    "db_read_or_write": false,
+    "live_acceptance": false
+  },
+  "ap008_status": "verifying",
+  "completed_pages": 6,
+  "total_pages": 126,
+  "retained_r231": {
+    "requirements": 150,
+    "pass": 102,
+    "blocked": 48,
+    "product_fail": 0,
+    "decision": "NO_GO"
+  },
+  "source_repository": "Garik1974/COPY-VikSale",
+  "source_commit": "2c3cdcf083b4749bc0d93eb51e0ed2c9a1bf253b",
+  "installed_vault": {
+    "size_bytes": 35140,
+    "sha256": "5f295436a1fce3f77332cbac43eb93f63a0ddf4cd9ad4abee0890e1e0d7409db",
+    "job_id": "ecb9accde9c04bc99c7af56c39aff753"
+  },
+  "existing_route": {
+    "action": "vault_pdf",
+    "output": "generated_report_pdf_or_html",
+    "original_pdf_in_download": false
+  },
+  "proposed_route": {
+    "action": "vault_original_pdf",
+    "implemented": false,
+    "method": "GET",
+    "selector": [
+      "id",
+      "slot"
+    ],
+    "slots": [
+      "main",
+      "side2"
+    ],
+    "role_allowlist": [
+      "owner",
+      "accountant"
+    ],
+    "view_as": "deny",
+    "finance_gate": "fin_vault",
+    "quota_action": "pdf",
+    "success_mime": "application/pdf",
+    "fallback": false,
+    "plaintext_limit_bytes": 10485760,
+    "canonical_ciphertext_limit_bytes": 10489149,
+    "range": "full_200_only",
+    "head": "405",
+    "body_identity": "exact_decoded_stored_pdf_bytes"
+  },
+  "next_action": "AP008_ORIGINAL_PDF_ISOLATED_CANDIDATE",
+  "next_action_scope": "Prepare isolated candidate and meaningful tests on synthetic metadata/keys/PDF only; no production endpoint or real data access.",
+  "planned_case_count": 48,
+  "executed_case_count": 0,
+  "planned_cases": [
+    {
+      "id": "AUTH01",
+      "area": "access",
+      "scenario": "No authenticated administrator",
+      "expected": "401 AUTH; no metadata/file lookup and no PDF body",
+      "status": "planned_not_executed"
+    },
+    {
+      "id": "AUTH02",
+      "area": "access",
+      "scenario": "Owner authentication requires missing 2FA",
+      "expected": "403 TWOFA; no file access",
+      "status": "planned_not_executed"
+    },
+    {
+      "id": "AUTH03",
+      "area": "access",
+      "scenario": "Effective role admin/moderator/support/editor/ads, including setup mode",
+      "expected": "403/404 according to existing outer gate; no document and no file-existence leak",
+      "status": "planned_not_executed"
+    },
+    {
+      "id": "AUTH04",
+      "area": "access",
+      "scenario": "Owner or accountant with expired/mismatched finance code",
+      "expected": "403 CODE_REQUIRED; no file access",
+      "status": "planned_not_executed"
+    },
+    {
+      "id": "AUTH05",
+      "area": "access",
+      "scenario": "Active view-as including owner-as-accountant",
+      "expected": "403 VIEW_ONLY; no export; real_role does not bypass",
+      "status": "planned_not_executed"
+    },
+    {
+      "id": "AUTH06",
+      "area": "access",
+      "scenario": "Finance gate dependency absent",
+      "expected": "503 VAULT_ORIGINAL_UNAVAILABLE; never skip required gate",
+      "status": "planned_not_executed"
+    },
+    {
+      "id": "AUTH07",
+      "area": "access",
+      "scenario": "Actual owner/accountant with valid session, login and finance gates",
+      "expected": "Continue to selector; not success by role alone",
+      "status": "planned_not_executed"
+    },
+    {
+      "id": "METHOD01",
+      "area": "method",
+      "scenario": "POST/PUT/DELETE/HEAD instead of GET",
+      "expected": "405 METHOD or prior existing gate denial; no case/file read",
+      "status": "planned_not_executed"
+    },
+    {
+      "id": "INPUT01",
+      "area": "input",
+      "scenario": "Canonical positive id and slot main/side2",
+      "expected": "Select only this case and this slot",
+      "status": "planned_not_executed"
+    },
+    {
+      "id": "INPUT02",
+      "area": "input",
+      "scenario": "id array/null/empty/sign/whitespace/float/exponent/zero/leading-zero/overflow",
+      "expected": "400 BAD_IDS; no coercion to another case",
+      "status": "planned_not_executed"
+    },
+    {
+      "id": "INPUT03",
+      "area": "input",
+      "scenario": "slot missing/array/empty/unknown/xml/sig",
+      "expected": "422 BAD_INPUT; no default or first-file fallback",
+      "status": "planned_not_executed"
+    },
+    {
+      "id": "INPUT04",
+      "area": "input",
+      "scenario": "path/url/file/key/name/format supplied as selector parameters",
+      "expected": "Reject unsupported selector parameters; never use them as paths or credentials",
+      "status": "planned_not_executed"
+    },
+    {
+      "id": "META01",
+      "area": "metadata",
+      "scenario": "Case absent, permitted PDF slot absent, SQL NULL files_json or empty JSON list",
+      "expected": "404 NOT_FOUND with neutral original unavailable message",
+      "status": "planned_not_executed"
+    },
+    {
+      "id": "META02",
+      "area": "metadata",
+      "scenario": "files_json invalid JSON, empty string, JSON null/scalar/object, malformed member or duplicate selected slot",
+      "expected": "503 VAULT_ORIGINAL_UNAVAILABLE; no partial or alternate selection",
+      "status": "planned_not_executed"
+    },
+    {
+      "id": "META03",
+      "area": "metadata",
+      "scenario": "Selected slot exists with webp/xml/sig instead of pdf",
+      "expected": "404 NOT_FOUND; do not serve other MIME as PDF",
+      "status": "planned_not_executed"
+    },
+    {
+      "id": "META04",
+      "area": "metadata",
+      "scenario": "Two legitimate PDF slots main and side2",
+      "expected": "Each request returns only selected slot; separate stable filenames",
+      "status": "planned_not_executed"
+    },
+    {
+      "id": "TIME01",
+      "area": "retention",
+      "scenario": "No hold and image_until/keep_until expired or exactly at deadline",
+      "expected": "404 NOT_FOUND; no dependence on purge having run",
+      "status": "planned_not_executed"
+    },
+    {
+      "id": "TIME02",
+      "area": "retention",
+      "scenario": "No hold and image_until null or malformed deadline/hold value",
+      "expected": "No file output; absent reference 404 or malformed metadata 503 as contract specifies",
+      "status": "planned_not_executed"
+    },
+    {
+      "id": "TIME03",
+      "area": "retention",
+      "scenario": "legal_hold=1 and otherwise valid PDF",
+      "expected": "Deadline exception only; all access/file/crypto/quota checks still run",
+      "status": "planned_not_executed"
+    },
+    {
+      "id": "TIME04",
+      "area": "retention",
+      "scenario": "Metadata or retention state changes between preparation and final check",
+      "expected": "503/404 as applicable; no prepared bytes emitted for stale selection",
+      "status": "planned_not_executed"
+    },
+    {
+      "id": "PATH01",
+      "area": "filesystem",
+      "scenario": "Valid regular file under canonical private root",
+      "expected": "Read selected ciphertext through bounded descriptor",
+      "status": "planned_not_executed"
+    },
+    {
+      "id": "PATH02",
+      "area": "filesystem",
+      "scenario": "Traversal, absolute path, NUL, URL or noncanonical filename in metadata",
+      "expected": "503 VAULT_ORIGINAL_UNAVAILABLE; no outside lookup/read",
+      "status": "planned_not_executed"
+    },
+    {
+      "id": "PATH03",
+      "area": "filesystem",
+      "scenario": "Symlink in month directory/target or identity changes during open",
+      "expected": "503 VAULT_ORIGINAL_UNAVAILABLE; no outside/read-substitution",
+      "status": "planned_not_executed"
+    },
+    {
+      "id": "PATH04",
+      "area": "filesystem",
+      "scenario": "Missing root or target; private root resolves within document root",
+      "expected": "No mkdir/chmod/recovery; missing target 404, invalid configuration 503",
+      "status": "planned_not_executed"
+    },
+    {
+      "id": "PATH05",
+      "area": "filesystem",
+      "scenario": "Unreadable file, short read, replacement/growth while reading",
+      "expected": "503 VAULT_ORIGINAL_UNAVAILABLE; no body and no successful issue log",
+      "status": "planned_not_executed"
+    },
+    {
+      "id": "SIZE01",
+      "area": "limits",
+      "scenario": "Accepted plaintext length P and canonical ciphertext maximum E",
+      "expected": "Exact complete bytes accepted when otherwise valid",
+      "status": "planned_not_executed"
+    },
+    {
+      "id": "SIZE02",
+      "area": "limits",
+      "scenario": "Ciphertext or plaintext exceeds configured bound by one byte",
+      "expected": "413 TOO_BIG; bounded memory; no partial response",
+      "status": "planned_not_executed"
+    },
+    {
+      "id": "CRYPTO01",
+      "area": "crypto",
+      "scenario": "Synthetic PDF encoded with actual vs64SealBytes and decoded by installed vs64OpenBytes",
+      "expected": "Returned bytes and SHA-256 exactly match synthetic input",
+      "status": "planned_not_executed"
+    },
+    {
+      "id": "CRYPTO02",
+      "area": "crypto",
+      "scenario": "Synthetic wrong key, corrupt header/length/frame/authentication",
+      "expected": "503 VAULT_ORIGINAL_UNAVAILABLE; zero document output",
+      "status": "planned_not_executed"
+    },
+    {
+      "id": "CRYPTO03",
+      "area": "crypto",
+      "scenario": "Truncated frame, missing FINAL, extra bytes after FINAL",
+      "expected": "503 VAULT_ORIGINAL_UNAVAILABLE; no partial plaintext",
+      "status": "planned_not_executed"
+    },
+    {
+      "id": "CRYPTO04",
+      "area": "crypto",
+      "scenario": "Synthetic complete VS64 containing empty or non-PDF plaintext",
+      "expected": "Unavailable response; never label arbitrary bytes application/pdf",
+      "status": "planned_not_executed"
+    },
+    {
+      "id": "CRYPTO05",
+      "area": "crypto",
+      "scenario": "Key/sodium dependency fails",
+      "expected": "503 neutral error; no key/path/stack/SQL in response or evidence",
+      "status": "planned_not_executed"
+    },
+    {
+      "id": "QUOTA01",
+      "area": "quota",
+      "scenario": "Report followed by original and original followed by report",
+      "expected": "Use same VaultGuard action pdf; no separate allowance",
+      "status": "planned_not_executed"
+    },
+    {
+      "id": "QUOTA02",
+      "area": "quota",
+      "scenario": "Active block, serial vault quota boundary or ordinary API rate limit reached",
+      "expected": "429 BLOCKED/LIMIT/RATE_LIMIT as applicable; existing block/alert effects retained and reported",
+      "status": "planned_not_executed"
+    },
+    {
+      "id": "AUDIT01",
+      "area": "audit",
+      "scenario": "File preparation fails before issue-ready stage",
+      "expected": "No success wording or document body; inherited access events may exist",
+      "status": "planned_not_executed"
+    },
+    {
+      "id": "AUDIT02",
+      "area": "audit",
+      "scenario": "Mandatory vault/package audit write fails",
+      "expected": "503 and no body; any partial log insert reported as limitation, no delivered claim",
+      "status": "planned_not_executed"
+    },
+    {
+      "id": "AUDIT03",
+      "area": "audit",
+      "scenario": "Prepared file and mandatory issue log succeed",
+      "expected": "Log describes prepared-for-issue with slot; no PDF contents/path/key/real plaintext digest",
+      "status": "planned_not_executed"
+    },
+    {
+      "id": "AUDIT04",
+      "area": "inherited_open",
+      "scenario": "Concurrent quota requests; owner audit disabled or silently failing",
+      "expected": "Keep inherited acceptance open; do not infer strict atomic quota/all-audit success from normal function return",
+      "status": "planned_not_executed"
+    },
+    {
+      "id": "HTTP01",
+      "area": "response",
+      "scenario": "Successful issue",
+      "expected": "200 PDF attachment, exact content length, fixed ASCII name, no-store/nosniff/CSP, byte-identical body without prefix/suffix",
+      "status": "planned_not_executed"
+    },
+    {
+      "id": "HTTP02",
+      "area": "response",
+      "scenario": "Any pre-issue rejection",
+      "expected": "JSON error, no attachment header, no PDF content-length or bytes, no HTML/report fallback",
+      "status": "planned_not_executed"
+    },
+    {
+      "id": "HTTP03",
+      "area": "response",
+      "scenario": "Range request",
+      "expected": "No partial 206 path; full bounded 200 only after all ordinary checks",
+      "status": "planned_not_executed"
+    },
+    {
+      "id": "HTTP04",
+      "area": "response",
+      "scenario": "Network failure after issue has started",
+      "expected": "Do not claim atomic delivery or successful client download from server issue log",
+      "status": "planned_not_executed"
+    },
+    {
+      "id": "UI01",
+      "area": "ui",
+      "scenario": "Card with metadata reference to PDF",
+      "expected": "Separate original control; report control and explanatory text preserved; availability not falsely guaranteed",
+      "status": "planned_not_executed"
+    },
+    {
+      "id": "UI02",
+      "area": "ui",
+      "scenario": "Dompdf/HTML-to-PDF generator absent",
+      "expected": "Original PDF action remains independent; report fallback still applies only to report",
+      "status": "planned_not_executed"
+    },
+    {
+      "id": "UI03",
+      "area": "ui",
+      "scenario": "Demo/view-as, opening card or rendering metadata",
+      "expected": "No automatic original download/prefetch/probe; explicit user action only outside blocked modes",
+      "status": "planned_not_executed"
+    },
+    {
+      "id": "UI04",
+      "area": "ui",
+      "scenario": "Endpoint returns JSON denial after explicit click",
+      "expected": "Visible error, no JSON renamed as PDF; no automatic retry",
+      "status": "planned_not_executed"
+    },
+    {
+      "id": "SCOPE01",
+      "area": "regression",
+      "scenario": "Candidate diff inspection",
+      "expected": "No changes to encoder/key format/search/calendar/report/forward/producers or existing data",
+      "status": "planned_not_executed"
+    },
+    {
+      "id": "SCOPE02",
+      "area": "evidence",
+      "scenario": "Isolated test suite finishes",
+      "expected": "Results labeled isolated; no live role/storage/MySQL/PDF acceptance inferred",
+      "status": "planned_not_executed"
+    }
+  ],
+  "open_acceptance": [
+    "live_roles_sessions_finance",
+    "physical_storage_keys_web_php",
+    "real_file_identity_and_retention",
+    "mysql_audit",
+    "concurrent_quota",
+    "owner_global_audit_confirmation",
+    "browser_original_download",
+    "SAFETY_STOP_SCOPE"
+  ],
+  "documents": {
+    "contract": "ORIGINAL_PDF_CONTRACT.md",
+    "source_pins": "SOURCE_PINS.json"
+  }
+}
