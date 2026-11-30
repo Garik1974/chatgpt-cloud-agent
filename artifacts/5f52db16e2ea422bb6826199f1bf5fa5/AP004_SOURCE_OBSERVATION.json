@@ -1,0 +1,177 @@
+{
+  "schema": "viksale-ap004-source-observation/v1",
+  "job_id": "5f52db16e2ea422bb6826199f1bf5fa5",
+  "stream_id": "stream_224b355297",
+  "started_at_utc": "2026-11-30T09:52:43.927560+00:00",
+  "status": "EXACT_SOURCES_AND_SEVEN_SQL_DEFINITIONS_VERIFIED",
+  "stage": "finished",
+  "files": [
+    {
+      "path": "lib/dash/VsDash.php",
+      "expected": {
+        "size_bytes": 57918,
+        "sha256": "e1faa8395a23333cb2bfe278c7756737d50de71f95c9bea47a7e4bde547ed1e2"
+      },
+      "server": {
+        "size_bytes": 57918,
+        "sha256": "e1faa8395a23333cb2bfe278c7756737d50de71f95c9bea47a7e4bde547ed1e2"
+      },
+      "match": true
+    },
+    {
+      "path": "lib/dash/config59.php",
+      "expected": {
+        "size_bytes": 28754,
+        "sha256": "23435344b4f4d1f586c12c47080bc6d880c82d2eca346a27a1812b797431c42a"
+      },
+      "server": {
+        "size_bytes": 28754,
+        "sha256": "23435344b4f4d1f586c12c47080bc6d880c82d2eca346a27a1812b797431c42a"
+      },
+      "match": true
+    },
+    {
+      "path": "api/v7/admin-dash.php",
+      "expected": {
+        "size_bytes": 29974,
+        "sha256": "6137750eeba161ea53769ac4a7a90c040645ff1582e320218ad0dca195e5c9f0"
+      },
+      "server": {
+        "size_bytes": 29974,
+        "sha256": "6137750eeba161ea53769ac4a7a90c040645ff1582e320218ad0dca195e5c9f0"
+      },
+      "match": true
+    },
+    {
+      "path": "api/v7/_lk_common.php",
+      "expected": {
+        "size_bytes": 27998,
+        "sha256": "91a998cc064f2a5e99e075f64a0d060795d648fc37fcaa23324ecc91c7724bf4"
+      },
+      "server": {
+        "size_bytes": 27998,
+        "sha256": "91a998cc064f2a5e99e075f64a0d060795d648fc37fcaa23324ecc91c7724bf4"
+      },
+      "match": true
+    },
+    {
+      "path": "lib/dash/VsDashAccess.php",
+      "expected": {
+        "size_bytes": 42848,
+        "sha256": "3fbd199c209d958091fc0bbab369791672210e688fdf5d6d063849b4105e34bc"
+      },
+      "server": {
+        "size_bytes": 42848,
+        "sha256": "3fbd199c209d958091fc0bbab369791672210e688fdf5d6d063849b4105e34bc"
+      },
+      "match": true
+    },
+    {
+      "path": "admin2/assets/vs-dash.min.js",
+      "expected": {
+        "size_bytes": 194145,
+        "sha256": "d3aa5532b564c29492c326e1c317868214cf62ecfab9cfe2fc4952b5a9fc9742"
+      },
+      "server": {
+        "size_bytes": 194145,
+        "sha256": "d3aa5532b564c29492c326e1c317868214cf62ecfab9cfe2fc4952b5a9fc9742"
+      },
+      "match": true
+    }
+  ],
+  "readbacks": [
+    {
+      "path": "lib/dash/VsDash.php",
+      "readback": {
+        "size_bytes": 57918,
+        "sha256": "e1faa8395a23333cb2bfe278c7756737d50de71f95c9bea47a7e4bde547ed1e2"
+      },
+      "match": true,
+      "artifact": "VsDash.php"
+    },
+    {
+      "path": "lib/dash/config59.php",
+      "readback": {
+        "size_bytes": 28754,
+        "sha256": "23435344b4f4d1f586c12c47080bc6d880c82d2eca346a27a1812b797431c42a"
+      },
+      "match": true,
+      "artifact": "config59.php"
+    }
+  ],
+  "source_php_execution": 0,
+  "sql_execution_calls": 0,
+  "database_calls": 0,
+  "application_http_requests": 0,
+  "site_file_writes": 0,
+  "browser_launches": 0,
+  "local_php_version_processes": 0,
+  "test_harness_executed": false,
+  "local_php": {
+    "found": false,
+    "status": "LOCAL_PHP_NOT_FOUND"
+  },
+  "ui_acceptance": false,
+  "financial_runtime_acceptance": false,
+  "sha256_capability": true,
+  "source_commit": "07de5555cd34da2ef5401bb8854076b19077c8de",
+  "sql_definitions": [
+    {
+      "key": "revenue",
+      "source_line": 55,
+      "sql": "SELECT COALESCE(SUM(amount_kop - COALESCE(bonus_kop,0)),0) s, COUNT(*) n FROM vs_orders WHERE status = 'paid' AND paid_at >= :d0 AND paid_at < :d1",
+      "sha256": "ba4c2879cecf8000c581ac143f0ab94cbea25eb8b7c010d2a4b363e3b8ef8c77",
+      "matches": true,
+      "executed": false
+    },
+    {
+      "key": "revenue_y",
+      "source_line": 56,
+      "sql": "SELECT COALESCE(SUM(amount_kop - COALESCE(bonus_kop,0)),0) FROM vs_orders WHERE status = 'paid' AND paid_at >= :d0 - INTERVAL 1 DAY AND paid_at < UTC_TIMESTAMP() - INTERVAL 1 DAY",
+      "sha256": "1866f0584c59795c98c995121d0f0b407211c3f96eb343a33e98ab5d6f1a4c53",
+      "matches": true,
+      "executed": false
+    },
+    {
+      "key": "refunds_today",
+      "source_line": 67,
+      "sql": "SELECT COALESCE(SUM(amount_kop),0) FROM vs_receipts WHERE kind = 'refund' AND created_at >= :d0 AND created_at < :d1",
+      "sha256": "fc8ced428ba982e459b23ab2caf8b875be64f81a63a5b718bfee1e41246050be",
+      "matches": true,
+      "executed": false
+    },
+    {
+      "key": "fees_today",
+      "source_line": 68,
+      "sql": "SELECT COALESCE(SUM(v),0) FROM vs_acc_daily WHERE day = :day AND seg = 'all' AND metric = 'fees'",
+      "sha256": "df4f2ca6d8abc38def177dc1deedffbc1a38eac6792dbb97e5ebbd60e38b2b4f",
+      "matches": true,
+      "executed": false
+    },
+    {
+      "key": "ads_revenue_today",
+      "source_line": 69,
+      "sql": "SELECT COALESCE(SUM(spent_kop),0) FROM vs_ad_native_day WHERE day = :day",
+      "sha256": "f4027ae1ff0a545e7265c80bcf3158c00eb5ceb9abf483109214c2b43d268406",
+      "matches": true,
+      "executed": false
+    },
+    {
+      "key": "payouts_today",
+      "source_line": 70,
+      "sql": "SELECT COALESCE(SUM(amount_kop),0) FROM vs_paysys_payouts WHERE status = 'done' AND done_at >= :d0",
+      "sha256": "b024b186e636cfeb44cf393f38d31eb54a32dacb01ebe83c110bb0743f0f8f6d",
+      "matches": true,
+      "executed": false
+    },
+    {
+      "key": "coins_spent_today",
+      "source_line": 71,
+      "sql": "SELECT COALESCE(SUM(amount),0) FROM vs_bonus_moves WHERE kind = 'spend' AND created_at >= :d0",
+      "sha256": "ccb369193c94f2f3040c11ff73c0b19326ff0a4289a4a4f07e1d25e30dda6b0c",
+      "matches": true,
+      "executed": false
+    }
+  ],
+  "finished_at_utc": "2026-11-30T09:52:55.707596+00:00"
+}
