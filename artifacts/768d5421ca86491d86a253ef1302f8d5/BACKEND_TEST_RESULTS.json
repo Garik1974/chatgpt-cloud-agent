@@ -1,0 +1,380 @@
+{
+  "schema": "viksale-ap006-backend-synthetic/v1",
+  "created_at_unix": 1796038565,
+  "status": "FAIL",
+  "passed": 84,
+  "total": 85,
+  "runtime": {
+    "version": "8.4.28",
+    "pdo": true,
+    "mbstring": true
+  },
+  "endpoint_processes": 71,
+  "candidate": [
+    {
+      "path": "api/v7/admin-payments.php",
+      "size_bytes": 14861,
+      "sha256": "23b29e1a2fd59a8ef3472cb46cd9aad8b2ec9704d166face1577e959bf1fb6c7"
+    },
+    {
+      "path": "admin/payments.php",
+      "size_bytes": 1256,
+      "sha256": "3982e0a091c2c258f44265288ee13bc30b5fc9ef76e474b5fffca0485a5592f6"
+    }
+  ],
+  "tests": [
+    {
+      "case": "lint:api/v7/admin-payments.php",
+      "status": "PASS"
+    },
+    {
+      "case": "lint:admin/payments.php",
+      "status": "PASS"
+    },
+    {
+      "case": "lint:run_case.php",
+      "status": "PASS"
+    },
+    {
+      "case": "lint:api/v7/_lk_common.php",
+      "status": "PASS"
+    },
+    {
+      "case": "lint:lib/dash/VsDashAccess.php",
+      "status": "PASS"
+    },
+    {
+      "case": "today_midday",
+      "status": "PASS"
+    },
+    {
+      "case": "today_utc_crosses_moscow_day",
+      "status": "PASS"
+    },
+    {
+      "case": "today_exact_midnight",
+      "status": "PASS"
+    },
+    {
+      "case": "current_month",
+      "status": "PASS"
+    },
+    {
+      "case": "previous_month_leap_year",
+      "status": "PASS"
+    },
+    {
+      "case": "previous_month_year_boundary",
+      "status": "PASS"
+    },
+    {
+      "case": "seven_days_unchanged",
+      "status": "PASS"
+    },
+    {
+      "case": "thirty_days_unchanged",
+      "status": "PASS"
+    },
+    {
+      "case": "ninety_days_unchanged",
+      "status": "FAIL",
+      "reason": "{\"from\":\"2026-09-01T14:25:00+03:00\",\"to\":\"2026-11-30T14:25:00+03:00\",\"utc_from\":\"2026-09-01 11:25:00\"}"
+    },
+    {
+      "case": "list_count_0",
+      "status": "PASS"
+    },
+    {
+      "case": "list_count_1",
+      "status": "PASS"
+    },
+    {
+      "case": "list_count_49",
+      "status": "PASS"
+    },
+    {
+      "case": "list_count_50",
+      "status": "PASS"
+    },
+    {
+      "case": "list_count_51",
+      "status": "PASS"
+    },
+    {
+      "case": "list_count_100",
+      "status": "PASS"
+    },
+    {
+      "case": "list_count_101",
+      "status": "PASS"
+    },
+    {
+      "case": "final_full_second_page",
+      "status": "PASS"
+    },
+    {
+      "case": "stable_order_topup_id_tie",
+      "status": "PASS"
+    },
+    {
+      "case": "summary_partial_refund_overlaps_paid_count",
+      "status": "PASS"
+    },
+    {
+      "case": "genuine_empty_summary_remains_success",
+      "status": "PASS"
+    },
+    {
+      "case": "list_prepare_false",
+      "status": "PASS"
+    },
+    {
+      "case": "list_prepare_throw",
+      "status": "PASS"
+    },
+    {
+      "case": "list_execute_false",
+      "status": "PASS"
+    },
+    {
+      "case": "list_execute_throw",
+      "status": "PASS"
+    },
+    {
+      "case": "list_fetch_false",
+      "status": "PASS"
+    },
+    {
+      "case": "list_fetch_throw",
+      "status": "PASS"
+    },
+    {
+      "case": "list_fetch_state",
+      "status": "PASS"
+    },
+    {
+      "case": "summary_prepare_false",
+      "status": "PASS"
+    },
+    {
+      "case": "summary_prepare_throw",
+      "status": "PASS"
+    },
+    {
+      "case": "summary_execute_false",
+      "status": "PASS"
+    },
+    {
+      "case": "summary_execute_throw",
+      "status": "PASS"
+    },
+    {
+      "case": "summary_fetch_false",
+      "status": "PASS"
+    },
+    {
+      "case": "summary_fetch_throw",
+      "status": "PASS"
+    },
+    {
+      "case": "summary_fetch_state",
+      "status": "PASS"
+    },
+    {
+      "case": "export_prepare_false",
+      "status": "PASS"
+    },
+    {
+      "case": "export_prepare_throw",
+      "status": "PASS"
+    },
+    {
+      "case": "export_execute_false",
+      "status": "PASS"
+    },
+    {
+      "case": "export_execute_throw",
+      "status": "PASS"
+    },
+    {
+      "case": "export_fetch_false",
+      "status": "PASS"
+    },
+    {
+      "case": "export_fetch_throw",
+      "status": "PASS"
+    },
+    {
+      "case": "export_fetch_state",
+      "status": "PASS"
+    },
+    {
+      "case": "summary_count_prepare_false",
+      "status": "PASS"
+    },
+    {
+      "case": "summary_count_execute_false",
+      "status": "PASS"
+    },
+    {
+      "case": "summary_count_fetch_false",
+      "status": "PASS"
+    },
+    {
+      "case": "summary_count_fetch_throw",
+      "status": "PASS"
+    },
+    {
+      "case": "summary_count_fetch_state",
+      "status": "PASS"
+    },
+    {
+      "case": "summary_invalid_count_[]",
+      "status": "PASS"
+    },
+    {
+      "case": "summary_invalid_count_[{'diff_n': None}]",
+      "status": "PASS"
+    },
+    {
+      "case": "summary_invalid_count_[{'diff_n': False}]",
+      "status": "PASS"
+    },
+    {
+      "case": "summary_invalid_count_[{'diff_n': 'broken'}]",
+      "status": "PASS"
+    },
+    {
+      "case": "summary_invalid_count_[{'diff_n': -1}]",
+      "status": "PASS"
+    },
+    {
+      "case": "summary_malformed_missing_c",
+      "status": "PASS"
+    },
+    {
+      "case": "summary_malformed_null_money",
+      "status": "PASS"
+    },
+    {
+      "case": "summary_malformed_non_numeric_money",
+      "status": "PASS"
+    },
+    {
+      "case": "summary_malformed_fractional_money",
+      "status": "PASS"
+    },
+    {
+      "case": "summary_malformed_boolean_coins",
+      "status": "PASS"
+    },
+    {
+      "case": "summary_malformed_null_no_receipt",
+      "status": "PASS"
+    },
+    {
+      "case": "summary_malformed_negative_count",
+      "status": "PASS"
+    },
+    {
+      "case": "summary_malformed_missing_status",
+      "status": "PASS"
+    },
+    {
+      "case": "summary_malformed_wrong_kind",
+      "status": "PASS"
+    },
+    {
+      "case": "summary_malformed_overflow_integer",
+      "status": "PASS"
+    },
+    {
+      "case": "connection_failure_is_not_zero",
+      "status": "PASS"
+    },
+    {
+      "case": "feature_off",
+      "status": "PASS"
+    },
+    {
+      "case": "auth_denied",
+      "status": "PASS"
+    },
+    {
+      "case": "login_code_required",
+      "status": "PASS"
+    },
+    {
+      "case": "finance_code_required",
+      "status": "PASS"
+    },
+    {
+      "case": "finance_role_denied",
+      "status": "PASS"
+    },
+    {
+      "case": "view_as_export_denied",
+      "status": "PASS"
+    },
+    {
+      "case": "method_post_denied",
+      "status": "PASS"
+    },
+    {
+      "case": "missing_method_denied",
+      "status": "PASS"
+    },
+    {
+      "case": "method_head_denied",
+      "status": "PASS"
+    },
+    {
+      "case": "rate_denied",
+      "status": "PASS"
+    },
+    {
+      "case": "existing_guard_calls_and_rate_retained",
+      "status": "PASS"
+    },
+    {
+      "case": "search_and_status_are_bound",
+      "status": "PASS"
+    },
+    {
+      "case": "row_shape_moscow_mask_and_amounts",
+      "status": "PASS"
+    },
+    {
+      "case": "csv_complete_masked_and_formula_safe",
+      "status": "PASS"
+    },
+    {
+      "case": "csv_exact_20000_is_complete",
+      "status": "PASS"
+    },
+    {
+      "case": "csv_overflow_refused_without_partial_body",
+      "status": "PASS"
+    },
+    {
+      "case": "csv_late_row_conversion_error_no_partial_output",
+      "status": "PASS"
+    },
+    {
+      "case": "page_bootstraps_common_no_json_before_access",
+      "status": "PASS"
+    }
+  ],
+  "scope": "Exact candidate endpoint and template copied into synthetic document root; one actual pure period function extracted verbatim for fixed-clock cases.",
+  "limits": [
+    "No live DB, HTTP, users, payment operations, mail, credentials, production bootstrap or guards executed.",
+    "SQL shape/fixtures are not MySQL parser or schema acceptance.",
+    "Guard tests establish preserved call order and propagation from dependency stubs; they are not real role/view-as acceptance.",
+    "Real mbstring is loaded from an explicitly supplied isolated extension directory; hosting PHP runtime compatibility is not accepted.",
+    "CSV completeness is checked before emission; transport failure behavior is not claimed."
+  ],
+  "live_database_calls": 0,
+  "http_requests": 0,
+  "payment_operations": 0,
+  "production_ready": false
+}
