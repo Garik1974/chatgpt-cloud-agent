@@ -1,0 +1,160 @@
+{
+  "schema": "ap008-start-id-independent-review/v1",
+  "reviewed_at_utc": "2026-11-30T21:44:25.291313+00:00",
+  "status": "PASS_WITH_LIMITS",
+  "mandatory_corrections": 0,
+  "all_checks_passed": true,
+  "target_path": "api/v7/lk-owner.php",
+  "source_project_commit": "9fad94a9ae20b7e80bd109fdfe3263f416eae855",
+  "before": {
+    "size_bytes": 20108,
+    "sha256": "efa8f5da398dcdcb1f9b7aa7594a526872031e98121379824d2bb2e8ab369169",
+    "git_blob_sha": "e458d9a9a2bdac931705a2175fe824002cea2f68"
+  },
+  "after": {
+    "size_bytes": 20141,
+    "sha256": "624a80bb7904c6c1050ab680a93fe2d1bb7cfa2cd6b3bc113ec1b47cebc7155c",
+    "git_blob_sha": "33a2979f2884aa247b56ca40dbe0e048651f501f"
+  },
+  "checks": [
+    {
+      "id": "exact_delta",
+      "passed": true,
+      "finding": "One ID capture inserted immediately after the check INSERT, one response expression replaced; reversing only those bytes recovers exact baseline. No other branch bytes changed."
+    },
+    {
+      "id": "no_variable_collision",
+      "passed": true,
+      "finding": "checkId absent from baseline, used exactly twice in candidate; response still terminates through vslOk."
+    },
+    {
+      "id": "audit_preserved",
+      "passed": true,
+      "finding": "Audit statement, consent metadata and native check INSERT unchanged; capture precedes audit, response follows audit."
+    },
+    {
+      "id": "existing_path",
+      "passed": true,
+      "finding": "Existing-open-check early response unchanged; no new insert/audit on that path in the isolated trace."
+    },
+    {
+      "id": "shared_connection_source",
+      "passed": true,
+      "finding": "vs64Db is exact db alias, vs64Q uses it; bootstrap supplies PDO singleton. Both real vslAudit definitions are byte-identical after outer trim and insert through db."
+    },
+    {
+      "id": "exact_branch_execution",
+      "passed": true,
+      "finding": "Harness extracts unique exact start/upload boundary from each pinned source and evaluates that branch, not a rewritten algorithm; source/branch hashes match actual PHP receipts."
+    },
+    {
+      "id": "exact_audit_execution",
+      "passed": true,
+      "finding": "Harness evaluates exact472-byte real vslAudit and exact owner DB aliases; audit SHA and length independently reproduced."
+    },
+    {
+      "id": "double_fidelity",
+      "passed": true,
+      "finding": "SyntheticPDO has one connection last-ID state; each of the two INSERTs overwrites it, mirroring the source-relevant per-connection last successful INSERT behavior. prepare/execute/fetchColumn are limited to expected SQL."
+    },
+    {
+      "id": "regression_discriminates",
+      "passed": true,
+      "finding": "Opposite unequal check/audit IDs return audit IDs in baseline and check IDs in candidate. Existing branch returns33 in both. All insert/audit traces and non-ID assertions identical."
+    },
+    {
+      "id": "actual_php_receipts",
+      "passed": true,
+      "finding": "Recorded PHP8.4.28 CLI: both full files lintPASS; baseline expected2FAIL+1PASS, candidate3PASS; receipt byte pins match. No independent rerun."
+    },
+    {
+      "id": "isolated_runtime",
+      "passed": true,
+      "finding": "Runner uses pinned old Debian members only in deleted temporary directory, sanitized environment, -n, no PDO drivers, URL access/network/process/mail functions disabled. Full bootstrap and live auth/data do not run."
+    },
+    {
+      "id": "bounded_scope",
+      "passed": true,
+      "finding": "No endpoint/auth/role/finance/retention/upload or shared-core changes; no bypass added. Live schema/session/workflow remain unproved."
+    }
+  ],
+  "independent_check_count": 12,
+  "runtime_evidence": {
+    "status": "PASS_ISOLATED_PHP_BASELINE_RED_CANDIDATE_GREEN",
+    "php_version": "8.4.28",
+    "baseline": {
+      "passed": 1,
+      "failed_expected": 2,
+      "total": 3,
+      "exit_code": 1
+    },
+    "candidate": {
+      "passed": 3,
+      "failed": 0,
+      "total": 3,
+      "exit_code": 0
+    },
+    "lint": {
+      "baseline": "PASS",
+      "candidate": "PASS"
+    },
+    "receipt": {
+      "size_bytes": 3600,
+      "sha256": "52f8653be2c6bc7013a5d411d8da34faf7b8efeffcd02c8d115b93c6a19e3d78",
+      "git_blob_sha": "e4289956906834e272d8e804df00a93462f9f13e"
+    },
+    "baseline_receipt": {
+      "size_bytes": 4415,
+      "sha256": "7785b614e5fde49c09f92cfa31e6eff9c0e2cea550dbb58d310396dc13b00eb5",
+      "git_blob_sha": "0241a87cd3ed6b51ab82a5fedbc30bfa323eaf81"
+    },
+    "candidate_receipt": {
+      "size_bytes": 4413,
+      "sha256": "1644fae670853ad9fb4bf4f8076641ad8555c32f1f8b883c16065457ddf297fd",
+      "git_blob_sha": "283655c2ffd44dad4adfa1710a919871cbc3e1cb"
+    },
+    "real_audit_pin": {
+      "size_bytes": 472,
+      "sha256": "bbf64f76025f7632f756264d876b115ae872c5d8a373cbff9e120bf524a47c58",
+      "git_blob_sha": "e4bf0a65b4fae5fb75825f787f242427c8a09432"
+    },
+    "baseline_branch_pin": {
+      "size_bytes": 2031,
+      "sha256": "6ae8ffcf9a1dc5aa7588b2b15848f4cdcfd9a4c1b6d7d8f4f7d26e9c5703cb61",
+      "git_blob_sha": "0541bf582251b1c2e1b0c32bddf1b38059bcc41b"
+    },
+    "candidate_branch_pin": {
+      "size_bytes": 2064,
+      "sha256": "58668a8e1de59b343e5a32db49f32e61744bad51b6126e8f1ce2cc8579a3ef3b",
+      "git_blob_sha": "898e260b3872701c7ac1c86cbd548b09032ffd61"
+    },
+    "test_reexecuted_by_independent_reviewer": false
+  },
+  "source_and_proof_bindings_verified": {
+    "input_manifest_files": 6,
+    "author_proof_files": 9,
+    "exact_diff": {
+      "size_bytes": 1192,
+      "sha256": "ead31fc35b6fc6f3942c9b2407746d08d3fd4a70f6b90f14dd8970d5440c8fad",
+      "git_blob_sha": "53bbaf3df831746299ea208b8cce761c1b9351dd"
+    }
+  },
+  "limits": [
+    "Runtime is actual PHP execution with synthetic PDO/PDOStatement and external facts. It is not a MySQL driver integration test.",
+    "Per-connection last-ID behavior is modelled from the source contract; current actual audit/check AUTO_INCREMENT schema is a separate metadata observation.",
+    "No full routing/bootstrap/auth/CSRF/rate/session/customer/ad/notification/OCR workflow was exercised. Guard bytes outside the changed ID expression are preserved, not re-accepted live.",
+    "No new case or ID is authorized by these synthetic fixture values. IDs41/901/33/11/7 belong only to isolated harness.",
+    "Runtime binary extraction/probe/lint/test receipts were reviewed, not independently re-executed; old suites were not repeated.",
+    "Installer must bind exact before/after pins and preserve sibling sources. This report does not publish or install a file."
+  ],
+  "candidate_ready_for_guarded_installation_review": true,
+  "installed_by_this_review": false,
+  "side_effects_by_reviewer": {
+    "app_requests": 0,
+    "database_requests": 0,
+    "browser_calls": 0,
+    "cloud_jobs": 0,
+    "server_writes": 0,
+    "messages": 0
+  }
+}
