@@ -1,0 +1,164 @@
+{
+  "schema": "viksale-ap006-independent-review/v1",
+  "reviewed_at_utc": "2026-11-30T11:43:14.346407+00:00",
+  "reviewer": "verify_current_instructions",
+  "status": "ACCEPTED_FOR_FROZEN_GUARDED_SIX_FILE_INSTALLATION",
+  "approved_for_frozen_installation": true,
+  "target_pins": {
+    "admin2/assets/vs-admin-payments.min.css": {
+      "size_bytes": 3328,
+      "sha256": "945eb185662d42d73f553a6a1f3884e26e64ef8b51e8a8ae7ca44aba7730f4bc"
+    },
+    "admin2/assets/vs-admin-payments.min.js": {
+      "size_bytes": 13347,
+      "sha256": "1a47402f30a4d580ff3bf4948ef5238436b059f32addff1112009ab2a8f719d2"
+    },
+    "api/v7/admin-payments.php": {
+      "size_bytes": 14861,
+      "sha256": "23b29e1a2fd59a8ef3472cb46cd9aad8b2ec9704d166face1577e959bf1fb6c7"
+    },
+    "admin/payments.php": {
+      "size_bytes": 1256,
+      "sha256": "3982e0a091c2c258f44265288ee13bc30b5fc9ef76e474b5fffca0485a5592f6"
+    },
+    "admin2/assets/vs-dash.min.js": {
+      "size_bytes": 194034,
+      "sha256": "9c103a17f356a0cae27bcbcdd361d2c1afc4cb3f2e73ed574b054bbad086fb4c"
+    },
+    "admin2/_layout.php": {
+      "size_bytes": 16370,
+      "sha256": "763949ae14c890c980595c4112cdda5b0da5bca4660dda863d85c06906b2eab0"
+    }
+  },
+  "critical_open_findings_for_this_frozen_installation": [],
+  "corrected_findings": [
+    {
+      "id": "PAGE_LOGIN_GATE_MODE",
+      "status": "FIXED_AND_REVIEWED",
+      "detail": "Page-only login code gate uses api=false; API guard mode remains unchanged. This preserves the intended HTML code challenge navigation."
+    },
+    {
+      "id": "STANDALONE_BACKGROUND_CONTRAST",
+      "status": "FIXED_AND_REVIEWED",
+      "detail": "The standalone body has the scoped vsfp-page class and explicit dark/light background, text color and zero outer margin."
+    },
+    {
+      "id": "INSTALLER_FRONTEND_PROOF_SHAPE",
+      "status": "FIXED_AND_FAULT_TESTED",
+      "detail": "The actual frontend report omits total. Validation now checks passed against the exact tests length, every PASS and the distribution SHA, with optional total consistency."
+    },
+    {
+      "id": "INSTALLER_PROOF_BINDINGS",
+      "status": "FIXED_AND_FAULT_TESTED",
+      "detail": "Source pre/read/post pins bind all 12 observed guards; PHP input pins bind the two exact candidates; frontend proof binds the exact JS; review binds all six installed files."
+    }
+  ],
+  "review_findings": [
+    "No authorization bypass identified in the reviewed candidate: existing admin, login-code, finance-role/code and view-as dependency calls are preserved.",
+    "User values are bound as SQL parameters; query identifiers and action/filter enumerations remain fixed. The module introduces no payment producer, database mutation, webhook, refund or payment-initiation action.",
+    "Database failures produce explicit service errors; malformed financial aggregates do not silently become zero. CSV is buffered before response and over-limit exports fail explicitly.",
+    "Frontend uses textContent for row/error values, validates response shapes, suppresses stale result generations and deduplicates append/export actions. It does not mark receipt delivery as verified.",
+    "The dashboard change deletes only fin_payments from the existing routeWarnings map; menu URL and all other bytes remain identical.",
+    "Layout changes only the vs-dash cache query token to the candidate SHA prefix; nonce, defer, script path and all other bytes remain identical.",
+    "Installer writes CSS, JS, API, page, dashboard JS, layout in that order. It uses overwrite=false for the three newly absent paths and checks receipt-linked original-byte backups for three replacements.",
+    "After any attempted-write failure it performs bounded read-only state observations without retry, restore, deletion or automatic continuation. Candidate server pins never replace a missing commit receipt."
+  ],
+  "routing": {
+    "api_url": "/api/v7/admin/payments",
+    "existing_wildcard_maps_to": "api/v7/admin-payments.php",
+    "root_router_modified": false,
+    "htaccess_modified": false,
+    "index_source_pin": {
+      "repository": "Garik1974/COPY-VikSale",
+      "commit": "ad963103b3a5713639744e43fc836b27c89daf33",
+      "path": "index.php",
+      "git_blob_sha": "dc4544e13f82d8e545764a9f029cffd0f22c3eb7",
+      "bytes": 57639,
+      "sha256": "660d351e7bb78318631739c2be528651bc384bff827f1ddbb0f24ab3f36ff4f9",
+      "verified_exact_git_blob": true
+    },
+    "htaccess_source_pin": {
+      "repository": "Garik1974/COPY-VikSale",
+      "commit": "ad963103b3a5713639744e43fc836b27c89daf33",
+      "path": ".htaccess",
+      "git_blob_sha": "0eae572e65e30103477e2ade14b5adebb518938c",
+      "bytes": 1188,
+      "sha256": "3671c3b382e34f008f878431b7aa3289b8177da7e521759c42c50b0e12bd2ed8",
+      "full_content_saved": false,
+      "analysis": "Hash and safe Rewrite/Options/DirectoryIndex directives only",
+      "source_url": "https://github.com/Garik1974/COPY-VikSale/blob/ad963103b3a5713639744e43fc836b27c89daf33/.htaccess"
+    },
+    "required_install_condition": "Fresh exact stat/hash of both routers and all other guard files before, between and after writes; no dynamic financial GET is part of this installation."
+  },
+  "validation": {
+    "php_runtime_job_id": "6bc62401aacf4357b2c445aa174f4e33",
+    "php_groups_passed": 85,
+    "frontend_groups_passed": 17,
+    "warning_patch_groups_passed": 5,
+    "layout_cachebuster_groups_passed": 2,
+    "installer_fault_cases_passed": 47,
+    "php_runtime": {
+      "path": "/workspace/scratch/3f6b25b32461/ap006_candidate/backend/runtime_evidence/artifacts/6bc62401aacf4357b2c445aa174f4e33/AP006_PHP_RUNTIME.json",
+      "size_bytes": 2514,
+      "sha256": "7e90f18191dfef8becf8bdc438f54f0524da3b33bb600b7d8ab3dfc3421745fb"
+    },
+    "php_backend_tests": {
+      "path": "/workspace/scratch/3f6b25b32461/ap006_candidate/backend/runtime_evidence/artifacts/6bc62401aacf4357b2c445aa174f4e33/BACKEND_TEST_RESULTS.json",
+      "size_bytes": 8462,
+      "sha256": "fd9c9192c597401e25db5679ccd0439135ef28295a73b1d2aa74eb6b619591cf"
+    },
+    "frontend_tests": {
+      "path": "/workspace/scratch/3f6b25b32461/ap006_candidate/frontend/FRONTEND_TEST_RESULTS.json",
+      "size_bytes": 2363,
+      "sha256": "b5bab28ce4f937f738c05f10789f33ea6a210df646b7d000cae6150ea774e145"
+    },
+    "warning_patch_tests": {
+      "path": "/workspace/scratch/3f6b25b32461/ap006_candidate/integration/WARNING_PATCH_TEST_RESULTS.json",
+      "size_bytes": 943,
+      "sha256": "c2dbaf49b15d90287850e0f31241809e6a9cd881c2e25c8efc51337224414aac"
+    },
+    "layout_cachebuster_tests": {
+      "path": "/workspace/scratch/3f6b25b32461/ap006_candidate/integration/LAYOUT_CACHEBUST_TEST_RESULTS.json",
+      "size_bytes": 589,
+      "sha256": "dc23bd3e1a23657ddea47c23a4cb648fb68fa42adb71e820f54eabd7d96662fc"
+    },
+    "installer_template": {
+      "path": "/workspace/scratch/3f6b25b32461/ap006_installation/install_ap006.template.py",
+      "size_bytes": 19785,
+      "sha256": "66c4380458e19d12dd48f8ba022988850f60b5a164109d8d1362c936d077a12e"
+    },
+    "installer_offline_tests": {
+      "path": "/workspace/scratch/3f6b25b32461/ap006_installation/OFFLINE_INSTALLER_VERIFICATION.json",
+      "size_bytes": 13091,
+      "sha256": "7547603a525ac1d44a9734709568dde347ea4a35bfe5b5a32ef2512edc7f7141"
+    },
+    "source_observation": {
+      "path": "/workspace/scratch/3f6b25b32461/ap006_source_acquisition/runtime/artifacts/813ba724a2324b31b6c0dbf489b70f5d/AP006_SOURCE_OBSERVATION.json",
+      "size_bytes": 15913,
+      "sha256": "74be30390d433164669bcd423937e6bf1bd723ac99e8234d19740f328bacc2be"
+    },
+    "schema_observation": {
+      "path": "/workspace/scratch/3f6b25b32461/ap006_schema_observation/runtime/artifacts/854d513429034578b9e5d71913f7d06c/AP006_SCHEMA_OBSERVATION.json",
+      "size_bytes": 23113,
+      "sha256": "969fe6889a1175115c06f43f385f6806f0006add785c74de67e6c7ea8a32b146"
+    }
+  },
+  "required_install_guards": [
+    "Freeze these six target pins and exact five evidence artifacts in the scope hash before enqueue.",
+    "Recheck the 14 dependency/source guards and complete parent listings; stop on drift or newly occupied target.",
+    "Require three receipt-linked baseline backups, six exact server readbacks, final guard equality and three exact static asset GET bodies."
+  ],
+  "acceptance_limits": [
+    "This approval covers the frozen reversible source installation only; it is not an installation receipt.",
+    "Isolated PHP fixtures test exact candidate behavior with dependency stubs, not real authentication, roles, view-as, production bootstrap or MySQL execution.",
+    "Schema SHOW evidence confirms required names and visible metadata; it does not establish full index/FK/performance or financial semantics.",
+    "No live financial GET, payment row, database write, payment/receipt producer, browser or real UI acceptance was performed in this review.",
+    "Hosting PHP compatibility, live role/finance-code flows, actual financial list/summary/CSV, responsive browser behavior and full AP006 acceptance remain open.",
+    "The SDK exposes no caller-provided compare-and-swap. Guard checks, SDK backup/commit protection and exact receipt-linked preimage verification bound and expose any drift; multi-file installation is not claimed atomic."
+  ],
+  "installation_performed_by_this_review": false,
+  "remote_mutations_by_this_review": 0,
+  "live_ui_acceptance": false,
+  "live_financial_acceptance": false,
+  "full_ap006_acceptance": false
+}
