@@ -1,0 +1,66 @@
+{
+  "schema": "viksale-ap008-vs64-runtime-contract/v1",
+  "baseline": {
+    "size_bytes": 34622,
+    "sha256": "b4c2d4ebdc8d4ea8e96e64c58b4c9e8a51cf9bb68a8d2cf29ec80927e5d3d5b4"
+  },
+  "candidate": {
+    "size_bytes": 35140,
+    "sha256": "5f295436a1fce3f77332cbac43eb93f63a0ddf4cd9ad4abee0890e1e0d7409db"
+  },
+  "php_script": "run_vs64.php",
+  "core_stub": "core_stub.php",
+  "required_disabled_functions": [
+    "getenv",
+    "putenv",
+    "file_get_contents",
+    "file_put_contents",
+    "file",
+    "fopen",
+    "fwrite",
+    "fread",
+    "readfile",
+    "unlink",
+    "rename",
+    "copy",
+    "mkdir",
+    "rmdir",
+    "chmod",
+    "chown",
+    "chgrp",
+    "touch",
+    "tempnam",
+    "tmpfile",
+    "symlink",
+    "link",
+    "mail",
+    "fsockopen",
+    "pfsockopen",
+    "stream_socket_client",
+    "curl_init",
+    "exec",
+    "shell_exec",
+    "system",
+    "passthru",
+    "popen",
+    "proc_open",
+    "pcntl_exec"
+  ],
+  "php_options": {
+    "variables_order": "GPCS",
+    "memory_limit": "128M",
+    "max_execution_time": "90",
+    "allow_url_fopen": "0",
+    "display_errors": "stderr",
+    "log_errors": "0",
+    "error_reporting": "-1"
+  },
+  "php_timeout_seconds": 120,
+  "required_baseline_defects": [
+    "complete_header_without_frame",
+    "missing_final_after_1_whole_messages",
+    "trailing_after_final_one_byte"
+  ],
+  "scope": "Synthetic in-memory secretstream fixtures only; no SDK, app server, real key, DB or files.",
+  "expected_case_count": 91
+}
