@@ -1,0 +1,362 @@
+{
+  "schema": "ap008-creation-metadata-preflight/v1",
+  "job_id": "0a5459b975074b7ebaa40939c2afef5b",
+  "stream_id": "stream_224b355297",
+  "runtime_repository": "Garik1974/chatgpt-cloud-agent",
+  "runtime_branch": "main",
+  "source_project_commit": "9fad94a9ae20b7e80bd109fdfe3263f416eae855",
+  "started_at_utc": "2026-11-30T21:40:44.461654+00:00",
+  "status": "STOPPED_READ_ONLY_METADATA",
+  "stage": "db_schema",
+  "scope_matches": {
+    "CLOUD_AGENT_STREAM_ID": true,
+    "CLOUD_AGENT_REPOSITORY": true,
+    "CLOUD_AGENT_BRANCH": true,
+    "CLOUD_AGENT_SITE_URL": true
+  },
+  "capabilities": {
+    "sha256": true,
+    "resumable_upload": true,
+    "database": true,
+    "database_write": true,
+    "database_table_backups": true,
+    "database_idempotency": false,
+    "database_group_restore": true
+  },
+  "source_files": [
+    {
+      "path": "lib/owner/VsOwnerVault.php",
+      "expected_size_bytes": 46626,
+      "expected_sha256": "e162607c92c5835c1635757103e646e4b909f42523b01a088671751c03c29185",
+      "link_flags_reported": [],
+      "verified": true
+    },
+    {
+      "path": "api/v7/admin-owner.php",
+      "expected_size_bytes": 46194,
+      "expected_sha256": "44b4906e55ec242eaed38887b27210defd1550c526460b9fb3783d29e218ff1e",
+      "link_flags_reported": [],
+      "verified": true
+    },
+    {
+      "path": "admin2/assets/vs-dash-owner.min.js",
+      "expected_size_bytes": 102245,
+      "expected_sha256": "4bbc762e3345f5281d287595947f59683bedfae7341002005b11e360cf9b793f",
+      "link_flags_reported": [],
+      "verified": true
+    },
+    {
+      "path": "admin2/_layout.php",
+      "expected_size_bytes": 16392,
+      "expected_sha256": "4225d49e0f4e75da43c180790d6791e488b520bd7d84ff8329b9a3d5c1509849",
+      "link_flags_reported": [],
+      "verified": true
+    },
+    {
+      "path": "lib/owner/VsOwnerCore.php",
+      "expected_size_bytes": 34658,
+      "expected_sha256": "f2d60a056da7baa4fd2c7a10aed8f062b8249f91dd88e6d31250a36f187579a5",
+      "link_flags_reported": [],
+      "verified": true
+    },
+    {
+      "path": "lib/owner/VsOwnerBots.php",
+      "expected_size_bytes": 20555,
+      "expected_sha256": "d0df75967302e7c36c916db3697d3281360f1ec6f4fafbf29be5f1844d0a2946",
+      "link_flags_reported": [],
+      "verified": true
+    },
+    {
+      "path": "api/v7/lk-owner.php",
+      "expected_size_bytes": 20108,
+      "expected_sha256": "efa8f5da398dcdcb1f9b7aa7594a526872031e98121379824d2bb2e8ab369169",
+      "link_flags_reported": [],
+      "verified": true
+    },
+    {
+      "path": "lib/dash/VsDashAccess.php",
+      "expected_size_bytes": 42848,
+      "expected_sha256": "3fbd199c209d958091fc0bbab369791672210e688fdf5d6d063849b4105e34bc",
+      "link_flags_reported": [],
+      "verified": true
+    },
+    {
+      "path": "lib/dash/VsAdminGuard.php",
+      "expected_size_bytes": 84770,
+      "expected_sha256": "117fa19e601dec6baa11cd6b8270ba008217dc2bf25d4d9b3dfa03ec5ad4cf6b",
+      "link_flags_reported": [],
+      "verified": true
+    }
+  ],
+  "db_method_signatures": {
+    "db_ping": {
+      "callable": true,
+      "signature_available": true,
+      "parameters": []
+    },
+    "db_schema": {
+      "callable": true,
+      "signature_available": true,
+      "parameters": [
+        {
+          "name": "limit",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": false,
+          "has_default": true,
+          "default_type": "int"
+        },
+        {
+          "name": "cursor",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": false,
+          "has_default": true,
+          "default_type": "int"
+        }
+      ]
+    },
+    "db_query": {
+      "callable": true,
+      "signature_available": true,
+      "parameters": [
+        {
+          "name": "sql",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": true,
+          "has_default": false,
+          "default_type": null
+        },
+        {
+          "name": "params",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": false,
+          "has_default": true,
+          "default_type": "null"
+        },
+        {
+          "name": "max_rows",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": false,
+          "has_default": true,
+          "default_type": "int"
+        },
+        {
+          "name": "offset",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": false,
+          "has_default": true,
+          "default_type": "int"
+        },
+        {
+          "name": "max_bytes",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": false,
+          "has_default": true,
+          "default_type": "int"
+        }
+      ]
+    },
+    "db_execute": {
+      "callable": true,
+      "signature_available": true,
+      "parameters": [
+        {
+          "name": "statements",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": true,
+          "has_default": false,
+          "default_type": null
+        },
+        {
+          "name": "operation_id",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": false,
+          "has_default": true,
+          "default_type": "null"
+        }
+      ]
+    },
+    "db_backup_list": {
+      "callable": true,
+      "signature_available": true,
+      "parameters": [
+        {
+          "name": "limit",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": false,
+          "has_default": true,
+          "default_type": "int"
+        },
+        {
+          "name": "cursor",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": false,
+          "has_default": true,
+          "default_type": "int"
+        }
+      ]
+    },
+    "db_backup_restore": {
+      "callable": true,
+      "signature_available": true,
+      "parameters": [
+        {
+          "name": "backup_id",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": true,
+          "has_default": false,
+          "default_type": null
+        }
+      ]
+    },
+    "db_backup_restore_group": {
+      "callable": true,
+      "signature_available": true,
+      "parameters": [
+        {
+          "name": "backup_ids",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": true,
+          "has_default": false,
+          "default_type": null
+        }
+      ]
+    }
+  },
+  "browser_readiness": {
+    "profile_directory": {
+      "configured": true,
+      "absolute": true,
+      "exists": true,
+      "regular_directory": true,
+      "reparse_or_symlink": false
+    },
+    "download_directory": {
+      "configured": true,
+      "absolute": true,
+      "exists": true,
+      "regular_directory": true,
+      "reparse_or_symlink": false
+    },
+    "sbx_BrowserSession_name_exposed": false,
+    "sbx_BrowserSession_is_class": false,
+    "sbx_browser_module_exposed": false,
+    "sbx_browser_BrowserSession_is_class": false,
+    "selenium_imported": true,
+    "selenium_version": "4.54.0"
+  },
+  "sdk_calls": {
+    "capabilities": 1,
+    "stat": 9,
+    "hash": 9,
+    "db_ping": 1,
+    "db_schema": 1,
+    "total": 21
+  },
+  "maximum_top_level_sdk_calls": 30,
+  "maximum_schema_pages": 10,
+  "database_row_queries": 0,
+  "database_writes": 0,
+  "database_exports": 0,
+  "server_file_writes": 0,
+  "application_http_requests": 0,
+  "server_php_execution": 0,
+  "browser_launches": 0,
+  "browser_profile_contents_read": 0,
+  "credentials_read": 0,
+  "source_body_exports": 0,
+  "message_requests": 0,
+  "retries": 0,
+  "case_created": false,
+  "authorized_session_verified": false,
+  "live_pdf_scenario": false,
+  "limitations": [
+    "Read-only metadata, not case creation or an authenticated application check.",
+    "Source observations are sequential; absent link flags do not prove physical symlink absence.",
+    "SDK call counts exclude internal transport; infrastructure may record ordinary access logs.",
+    "DB feature flags and signatures do not prove end-to-end backup, DML or rollback.",
+    "Profile-directory metadata does not establish a role, session, finance admission or absence of another browser process."
+  ],
+  "all_nine_source_pins_match": true,
+  "db_write_features_confirmed": true,
+  "db_ping_shape": {
+    "type": "dict",
+    "fields": [
+      {
+        "key": "connected",
+        "type": "bool"
+      },
+      {
+        "key": "driver",
+        "type": "str"
+      },
+      {
+        "key": "server_version",
+        "type": "str"
+      }
+    ],
+    "more_fields": false
+  },
+  "db_ping_success": true,
+  "last_schema_page_shape": {
+    "type": "dict",
+    "fields": [
+      {
+        "key": "driver",
+        "type": "str"
+      },
+      {
+        "key": "tables",
+        "type": "list"
+      },
+      {
+        "key": "count",
+        "type": "int"
+      },
+      {
+        "key": "total",
+        "type": "int"
+      },
+      {
+        "key": "cursor",
+        "type": "int"
+      },
+      {
+        "key": "next_cursor",
+        "type": "int"
+      },
+      {
+        "key": "has_more",
+        "type": "bool"
+      },
+      {
+        "key": "limit",
+        "type": "int"
+      }
+    ],
+    "more_fields": false
+  },
+  "last_schema_table_shape": {
+    "type": "dict",
+    "fields": [
+      {
+        "key": "name",
+        "type": "str"
+      },
+      {
+        "key": "type",
+        "type": "str"
+      },
+      {
+        "key": "create_sql",
+        "type": "str"
+      }
+    ],
+    "more_fields": false
+  },
+  "error": {
+    "class": "PreflightStop",
+    "code": "DDL_FREE_TEXT_COMMENT_WITHHELD"
+  },
+  "finished_at_utc": "2026-11-30T21:40:46.796505+00:00",
+  "elapsed_seconds": 2.335
+}

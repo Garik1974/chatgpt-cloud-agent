@@ -1,0 +1,53 @@
+{
+  "schema": "ap008-creation-schema-metadata/v1",
+  "job_id": "0a5459b975074b7ebaa40939c2afef5b",
+  "status": "NOT_COMPLETE",
+  "complete": false,
+  "pages": [],
+  "table_names": [
+    "ad_field_categories",
+    "ad_field_values",
+    "ad_fields",
+    "ad_impressions",
+    "admins",
+    "ads",
+    "ads_admin_log",
+    "ads_advertisers",
+    "ads_contracts",
+    "ads_creatives",
+    "ads_placements",
+    "categories",
+    "cities",
+    "conversation_participants",
+    "favorites",
+    "geo_areas",
+    "geo_cities",
+    "geo_city_words",
+    "geo_countries",
+    "geo_import_log",
+    "geo_metro",
+    "geo_settlement_words",
+    "geo_settlements",
+    "listings",
+    "page_categories",
+    "pages",
+    "phone_clicks",
+    "reviews",
+    "users"
+  ],
+  "exact_create_sql_tables": {
+    "ads": "CREATE TABLE `ads` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `user_id` bigint unsigned NOT NULL,\n  `category_id` int unsigned DEFAULT NULL,\n  `city_id` int unsigned DEFAULT NULL,\n  `title` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',\n  `description` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,\n  `price` bigint DEFAULT NULL,\n  `status` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'draft',\n  `hidden` tinyint(1) NOT NULL DEFAULT '0',\n  `views` int unsigned NOT NULL DEFAULT '0',\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  `updated_at` datetime DEFAULT NULL,\n  `published_at` datetime DEFAULT NULL,\n  `expires_at` datetime DEFAULT NULL,\n  `social_ok` tinyint(1) NOT NULL DEFAULT '0',\n  `social_ok_at` datetime DEFAULT NULL,\n  `unpublished_at` datetime DEFAULT NULL,\n  `loc_city_id` int unsigned DEFAULT NULL,\n  `loc_city` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `loc_address` varchar(160) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `loc_street` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `loc_house` varchar(12) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `loc_district` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `loc_metro` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `loc_lat` decimal(9,6) DEFAULT NULL,\n  `loc_lng` decimal(9,6) DEFAULT NULL,\n  `loc_pub_lat` decimal(8,5) DEFAULT NULL,\n  `loc_pub_lng` decimal(8,5) DEFAULT NULL,\n  `loc_visibility` enum('area','street','exact') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'area',\n  `loc_service` enum('none','at_me','city','districts') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'none',\n  `loc_zones` varchar(1200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `loc_address_id` int unsigned DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  KEY `ix_ads_user` (`user_id`,`status`),\n  KEY `ix_ads_cat` (`category_id`,`status`),\n  KEY `idx_loc_city_district` (`loc_city`,`loc_district`),\n  KEY `idx_loc_pub` (`loc_pub_lat`,`loc_pub_lng`)\n) ENGINE=InnoDB AUTO_INCREMENT=30 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+  },
+  "ddl_allowlist": [
+    "users",
+    "ads",
+    "vs_owner64_checks",
+    "vs_owner64_vault",
+    "vs_lk_audit"
+  ],
+  "maximum_tables": 1000,
+  "database_rows_read": 0,
+  "recognised_page_shape": "tables list with name/create_sql; strict bool has_more; supplied integer next_cursor only",
+  "stop_code": "DDL_FREE_TEXT_COMMENT_WITHHELD",
+  "observed_table_count": 29
+}
