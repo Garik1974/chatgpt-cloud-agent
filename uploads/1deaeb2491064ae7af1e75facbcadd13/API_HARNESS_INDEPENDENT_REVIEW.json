@@ -1,0 +1,241 @@
+{
+  "schema": "viksale-ap008-original-pdf-api-harness-independent-review/v1",
+  "status": "PASS_SOURCE_REVIEW",
+  "reviewed_at_utc": "2026-11-30T18:03:11.118246+00:00",
+  "reviewer": "pdf_contract",
+  "review_scope": "API CGI harness and cloud runtime wrapper authored by current_repo; Vault implementation/helper harness author review is not claimed independent here.",
+  "runtime_executed_by_reviewer": false,
+  "live_acceptance": false,
+  "job_id": "285c900fb2274ff6862b06f471939f92",
+  "reviewed_frozen_directory": "runtime_job_reviewed",
+  "superseded_directory": "runtime_job",
+  "mandatory_findings_open": 0,
+  "resolved_findings": [
+    {
+      "id": "EVIDENCE_PROCESS_STATUS",
+      "status": "RESOLVED",
+      "finding": "A PASS JSON with nonzero exit or stderr could be mislabeled BLOCKED_RUNTIME_CAPABILITY.",
+      "resolution": "Strict expected status/exit contracts and stderr check contribute to FAIL."
+    },
+    {
+      "id": "EVIDENCE_SODIUM_EXECUTION",
+      "status": "RESOLVED",
+      "finding": "Unconditional true sodium execution fields could overclaim early failed runs.",
+      "resolution": "API and combined reports derive sodium observation from actual CGI fixture traces."
+    }
+  ],
+  "checks": [
+    {
+      "id": "full_source_execution",
+      "status": "PASS_SOURCE_REVIEW",
+      "detail": "Exact entire API and Vault are copied into a temporary synthetic document root; no branch rewriting."
+    },
+    {
+      "id": "synthetic_dependencies",
+      "status": "PASS_SOURCE_REVIEW",
+      "detail": "Core supplies fixed synthetic keys, fake PDO, controlled auth/finance/settings/audit; fixture phase is explicitly separate from product trace."
+    },
+    {
+      "id": "response_checks",
+      "status": "PASS_SOURCE_REVIEW",
+      "detail": "CGI status, headers, exact PDF body and neutral JSON denials checked; positive tests require complete expected bytes."
+    },
+    {
+      "id": "process_failure_classification",
+      "status": "PASS_SOURCE_REVIEW",
+      "detail": "Process/status/stderr mismatches produce FAIL after review correction, not capability BLOCKED."
+    },
+    {
+      "id": "observed_sodium_evidence",
+      "status": "PASS_SOURCE_REVIEW",
+      "detail": "Sodium execution fields now follow actual CGI platform traces emitted after synthetic SealBytes fixture generation."
+    },
+    {
+      "id": "no_web_server",
+      "status": "PASS_SOURCE_REVIEW",
+      "detail": "Direct CGI subprocess only; no HTTP listener or production endpoint request."
+    },
+    {
+      "id": "restricted_process_environment",
+      "status": "PASS_SOURCE_REVIEW",
+      "detail": "CGI receives minimal environment and only synthetic fixture paths; URL wrappers disabled and open_basedir restricts CGI to its temporary case root."
+    },
+    {
+      "id": "no_real_database",
+      "status": "PASS_SOURCE_REVIEW",
+      "detail": "PDO subclasses do not call parent connection constructor; no DSN or credentials are read."
+    },
+    {
+      "id": "identity_failure_closed",
+      "status": "PASS_SOURCE_REVIEW",
+      "detail": "Unprovable inode capability blocks relevant cases; product safety condition is not weakened."
+    },
+    {
+      "id": "official_pinned_download",
+      "status": "PASS_SOURCE_REVIEW",
+      "detail": "Exact official HTTPS PHP8.4.28 ZIP and historical verified SHA; redirects forbidden, ambient requests credentials/proxies disabled."
+    },
+    {
+      "id": "bounded_download",
+      "status": "PASS_SOURCE_REVIEW",
+      "detail": "64MiB maximum plus 120 second loop deadline and bounded connect/read timeout."
+    },
+    {
+      "id": "bounded_extraction",
+      "status": "PASS_SOURCE_REVIEW",
+      "detail": "Selected fixed CLI/CGI/extensions and root DLL names only; no symlink, duplicates, unsafe paths; entry-count and expanded-byte bounds; zipfile read verifies CRC."
+    },
+    {
+      "id": "runtime_version_probe",
+      "status": "PASS_SOURCE_REVIEW",
+      "detail": "Exact PHP8.4.28/sodium/mbstring/PDO/64bit capability probe precedes suites."
+    },
+    {
+      "id": "temporary_runtime_cleanup",
+      "status": "PASS_SOURCE_REVIEW",
+      "detail": "TemporaryDirectory removes runtime and fixtures; report checks deletion; no global installation."
+    },
+    {
+      "id": "site_guard_allowlist",
+      "status": "PASS_SOURCE_REVIEW",
+      "detail": "Only files_v2 capabilities/stat/hash of four exact nonsecret baseline source paths, before and after; no site writes or DB calls."
+    },
+    {
+      "id": "fixed_stream_site_scope",
+      "status": "PASS_SOURCE_REVIEW",
+      "detail": "Job verifies id/repo/branch/stream/site host before actions."
+    },
+    {
+      "id": "no_external_correspondence",
+      "status": "PASS_SOURCE_REVIEW",
+      "detail": "No mail/message/producer/browser APIs or historical-job execution."
+    },
+    {
+      "id": "source_vs_live_distinction",
+      "status": "PASS_SOURCE_REVIEW",
+      "detail": "Reports state isolated synthetic scope and keep real sessions/storage/MySQL/browser/concurrency acceptance open."
+    }
+  ],
+  "freeze_checks": {
+    "all_frozen_inputs_match": true,
+    "exact_template_freeze": true,
+    "job_code_exact": true,
+    "config_scope_preparation_files_equal": true,
+    "job_pin_exact": true,
+    "scope_pin_exact": true
+  },
+  "input_checks": [
+    {
+      "name": "api.php",
+      "destination": "source/api/v7/admin-owner.php",
+      "pin_match": true,
+      "current_equals_frozen": true
+    },
+    {
+      "name": "vault.php",
+      "destination": "source/lib/owner/VsOwnerVault.php",
+      "pin_match": true,
+      "current_equals_frozen": true
+    },
+    {
+      "name": "ui.js",
+      "destination": "source/admin2/assets/vs-dash-owner.min.js",
+      "pin_match": true,
+      "current_equals_frozen": true
+    },
+    {
+      "name": "layout.php",
+      "destination": "source/admin2/_layout.php",
+      "pin_match": true,
+      "current_equals_frozen": true
+    },
+    {
+      "name": "api_core_stub.php",
+      "destination": "tests/api_core_stub.php",
+      "pin_match": true,
+      "current_equals_frozen": true
+    },
+    {
+      "name": "run_api_cgi.py",
+      "destination": "tests/run_api_cgi.py",
+      "pin_match": true,
+      "current_equals_frozen": true
+    },
+    {
+      "name": "vault_original_pdf.php",
+      "destination": "tests/vault_original_pdf.php",
+      "pin_match": true,
+      "current_equals_frozen": true
+    },
+    {
+      "name": "run_original_pdf.py",
+      "destination": "tests/run_original_pdf.py",
+      "pin_match": true,
+      "current_equals_frozen": true
+    },
+    {
+      "name": "ORIGINAL_PDF_ACCEPTANCE.json",
+      "destination": "contract/ORIGINAL_PDF_ACCEPTANCE.json",
+      "pin_match": true,
+      "current_equals_frozen": true
+    }
+  ],
+  "pins": [
+    {
+      "path": "tests/run_api_cgi.py",
+      "size_bytes": 20068,
+      "sha256": "4a64fd3c6d16bc1145dea30ab2be6e65500bdc9c5f7df8cd42ef89af00f84ada"
+    },
+    {
+      "path": "tests/api_core_stub.php",
+      "size_bytes": 12706,
+      "sha256": "b36134ffac9b14b74d2b0aab9af016c0849505d84cbe5d4ac268f30aa2f4adfc"
+    },
+    {
+      "path": "tests/run_original_pdf.py",
+      "size_bytes": 6712,
+      "sha256": "1e338a6f3610f9a5d8b5f12b92f2653eb51a0e3046fb8cebbb9d3ad26bad0c48"
+    },
+    {
+      "path": "tests/run_cloud_job.template.py",
+      "size_bytes": 12996,
+      "sha256": "5ebe6eb34f02c30a605bc47ada215ae21888d774eb8b2c2b1c2154823a691662"
+    },
+    {
+      "path": "tests/run_prepare_cloud.py",
+      "size_bytes": 4883,
+      "sha256": "5dc92189d6c1a4bed3b7e7cb207efaf3e6b8d649f7a8e007562fe5da90e895c0"
+    },
+    {
+      "path": "runtime_job_reviewed/job.json",
+      "size_bytes": 17227,
+      "sha256": "7c8017c60f417fac300dfb4861378866ed5b6bd09d7198875b4dde37d6fbd4be"
+    },
+    {
+      "path": "runtime_job_reviewed/run_original_pdf_runtime.py",
+      "size_bytes": 14724,
+      "sha256": "b85d26b73b419b0839e891c48bb4612361e4334e1603b8fcc6a2077a39db5f04"
+    },
+    {
+      "path": "runtime_job_reviewed/inputs/test_scope.json",
+      "size_bytes": 3378,
+      "sha256": "a08c15f170cbe517d1cc2a55ed825ecb0eb67172718227da1d244841a8881e15"
+    },
+    {
+      "path": "runtime_job_reviewed/PREPARATION.json",
+      "size_bytes": 2419,
+      "sha256": "eca9ba0729f2e32f043af170356f19e89dca43eb26d2209c44772dda63aff1cc"
+    }
+  ],
+  "official_runtime": {
+    "url": "https://downloads.php.net/~windows/releases/archives/php-8.4.28-nts-Win32-vs17-x64.zip",
+    "sha256": "c1f9280588b7b6ad7b518969022f0b0175f106fab9d0639ad0e4ce7cd47ac1ed"
+  },
+  "runtime_hash_source": "event30 recovered AP008_SECRETSTREAM_PHP_RUNTIME.json (job9b5f86e0961945d1b625c7849d32fa4f)",
+  "limits": [
+    "No PHP runtime tests executed by this reviewer.",
+    "Auth, finance, PDO, settings, alerts and global audit are explicit controlled seams.",
+    "Full-access executor uses synthetic temporary fixtures; this is not an OS sandbox.",
+    "Concurrent filesystem replacement and production MySQL/audit/role/browser acceptance are not established."
+  ]
+}

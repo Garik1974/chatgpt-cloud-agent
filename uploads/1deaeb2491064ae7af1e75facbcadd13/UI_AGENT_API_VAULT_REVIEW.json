@@ -1,0 +1,189 @@
+{
+  "schema": "viksale-ap008-original-pdf-independent-source-review/v1",
+  "reviewer": "current_checklist",
+  "reviewed_at_utc": "2026-11-30T18:03:04.970543+00:00",
+  "status": "PASS",
+  "proof_class": "SOURCE_REVIEW_ONLY",
+  "runtime_status": "PENDING_ISOLATED_PHP_EVIDENCE",
+  "installation_approved": false,
+  "mandatory_fixes": [],
+  "stage": "AP008_ORIGINAL_PDF_ISOLATED_CANDIDATE",
+  "stated_project_baseline_commit": "ab33ce0b7f3efb169ce5e2aa1ee88db870b03f99",
+  "reviewed_files": {
+    "source/api/v7/admin-owner.php": {
+      "size_bytes": 46194,
+      "sha256": "44b4906e55ec242eaed38887b27210defd1550c526460b9fb3783d29e218ff1e",
+      "git_blob_sha": "b11f07e344c6af8eb0daa4b3792994771466dea9"
+    },
+    "source/lib/owner/VsOwnerVault.php": {
+      "size_bytes": 46525,
+      "sha256": "f54b91ff90cf59b32a24a1006bdb2166bf0d43bb037a6eed153f964d80fa2be1",
+      "git_blob_sha": "4bfb689f54fc0de15facac360078263de4933ce3"
+    },
+    "contract/ORIGINAL_PDF_CONTRACT.md": {
+      "size_bytes": 29548,
+      "sha256": "ffa30742184a8743cf748dd77bb35624e9c4c83b74fc476547f0124b00b247ff",
+      "git_blob_sha": "1145ffcd4f7fe2f406c1e985dfeb33e61189144a"
+    },
+    "contract/ORIGINAL_PDF_ACCEPTANCE.json": {
+      "size_bytes": 15078,
+      "sha256": "94ba9992857a452ae31a616bacabcc7da9f3df5c06eaac661b39a4c48d463e59",
+      "git_blob_sha": "5e53c3e56d3a12b6f65176c40ce741e868640310"
+    },
+    "review/API_IMPLEMENTATION_NOTES.md": {
+      "size_bytes": 4546,
+      "sha256": "036824b885cb9f6a661ac60be27dd9e303d25c72032c047e07773262a6d60132",
+      "git_blob_sha": "20047fac58efa533ce59cce09fe2ae9576ce139c"
+    },
+    "review/Vault_IMPLEMENTATION.md": {
+      "size_bytes": 10976,
+      "sha256": "6d34ee7797d85c86464b01aac27a5ed904eec1b2524814265a52cf6fdc10739b",
+      "git_blob_sha": "2fbedc49dc2570e9de8a3e3d2d493f1f054861ac"
+    }
+  },
+  "comparison_baselines": {
+    "api/v7/admin-owner.php": {
+      "size_bytes": 42211,
+      "sha256": "278128676bac817fc11a3f9cb85d83f2ae3344376c4a16624b6f7a8bcf20066d",
+      "git_blob_sha": "8e88fc86d334ca61c33a8a0cd472429964a48426"
+    },
+    "lib/owner/VsOwnerVault.php": {
+      "size_bytes": 35140,
+      "sha256": "5f295436a1fce3f77332cbac43eb93f63a0ddf4cd9ad4abee0890e1e0d7409db",
+      "git_blob_sha": "6d503c5ab7c4806110120d2db395f7625fae2992"
+    }
+  },
+  "referenced_gate_sources": {
+    "lib/owner/VsOwnerCore.php": {
+      "size_bytes": 34658,
+      "sha256": "f2d60a056da7baa4fd2c7a10aed8f062b8249f91dd88e6d31250a36f187579a5",
+      "git_blob_sha": "61dc59e0a068c94af31579982964e17285d07e95"
+    },
+    "lib/dash/VsDashAccess.php": {
+      "size_bytes": 42848,
+      "sha256": "3fbd199c209d958091fc0bbab369791672210e688fdf5d6d063849b4105e34bc",
+      "git_blob_sha": "ac390be8cfee4c41a2f090b82cfe76889c097ef6"
+    },
+    "lib/dash/VsDash.php": {
+      "size_bytes": 58690,
+      "sha256": "b19caec8b6f9fa032e8bd9d590626e70e08096bcb6abcf37ec02b1236d7e7b17",
+      "git_blob_sha": "df8e1eb3b0c9953d8ecba8a01406815b6b70ba99"
+    },
+    "api/v7/_lk_common.php": {
+      "size_bytes": 27998,
+      "sha256": "91a998cc064f2a5e99e075f64a0d060795d648fc37fcaa23324ecc91c7724bf4",
+      "git_blob_sha": "6a302db0a54bf28b5a4e8cf02240653231dfe904"
+    }
+  },
+  "checks": [
+    {
+      "name": "Minimal API diff",
+      "status": "PASS",
+      "basis": "New 48-line route plus action in GET/accountant allowlist and one header comment; reconstructing removes only these deltas and equals 42211-byte baseline."
+    },
+    {
+      "name": "Minimal Vault diff",
+      "status": "PASS",
+      "basis": "Single 153-line helper block; removing it exactly restores installed 35140-byte event30 Vault. Encoder, decoder, key loader, common Guard/log/search/calendar/report/forward bytes are unchanged."
+    },
+    {
+      "name": "Access and method order",
+      "status": "PASS",
+      "basis": "Existing module/session/2FA/login/rate/role gates run first. GET-only dispatch, explicit owner/accountant and view-as denial precede finance and metadata. Required financial/helper dependencies fail closed."
+    },
+    {
+      "name": "Canonical selector",
+      "status": "PASS",
+      "basis": "Request id is string-only positive canonical decimal with JavaScript/PHP integer maximum; exact main/side2; extra selector parameters rejected. SQL receives prepared integer id."
+    },
+    {
+      "name": "Metadata and retention",
+      "status": "PASS",
+      "basis": "Only five columns selected. SQL NULL/empty list/absent or nonPDF chosen slot are unavailable; malformed JSON/list members/unknown or duplicate slots/path and invalid dates/hold fail closed. UTC exact deadlines and hold exception implemented."
+    },
+    {
+      "name": "PDO exception-mode gate",
+      "status": "PASS",
+      "basis": "Mode is checked, not changed, before metadata and legacy Guard. Silent/warning or failed getAttribute blocks new route. prepare/execute/fetch/SQLSTATE failures map to neutral refusal. Runtime proof remains pending."
+    },
+    {
+      "name": "Shared quota",
+      "status": "PASS",
+      "basis": "Existing vs64VaultGuard receives pdf, and new mandatory log action is pdf. This preserves shared serial accounting without claiming atomic COUNT-to-log reservation."
+    },
+    {
+      "name": "Private filesystem selection",
+      "status": "PASS",
+      "basis": "Root derives from configured environment, must resolve outside document root; target derives only from canonical internal metadata path. No vs64Dir/mkdir/chmod/recovery call in new reader."
+    },
+    {
+      "name": "Filesystem identity",
+      "status": "PASS",
+      "basis": "lstat type and positive inode checks for root/month/file, canonical containment, matching fstat on opened descriptor and path checks before/after bounded reads detect unstable identity. This is not an atomic snapshot; platform evidence is still required."
+    },
+    {
+      "name": "Bounded authentic original",
+      "status": "PASS",
+      "basis": "Ciphertext cap10489149 (+one-byte growth detection), plaintext cap10485760, unchanged complete vs64OpenBytes and %PDF- prefix. Byte string retained in memory, no report rendering, plaintext file, alternate slot, fallback or partial body."
+    },
+    {
+      "name": "Metadata recheck before issue",
+      "status": "PASS",
+      "basis": "Fresh SQL metadata after reading is compared with the selected descriptor before mandatory logs. A later recheck of the same fresh row updates time evaluation after logs; it does not perform a third SELECT or lock concurrent metadata updates."
+    },
+    {
+      "name": "Mandatory local and package logs",
+      "status": "PASS",
+      "basis": "Strict case/admin actor ids and owner/accountant role; active transaction refused without changing it; both prepared INSERTs require execute===true and rowCount===1, with no active transaction after each. Failure becomes neutral503 without PDF."
+    },
+    {
+      "name": "Audit scope truthful",
+      "status": "PASS",
+      "basis": "Issue wording states prepared-for-issue, only case identifier and slot. No PDF/plaintext digest/key/path or personal payload in new note. Partial first log remains possible if second fails. Existing optional/swallowing global owner-audit behavior remains explicitly open."
+    },
+    {
+      "name": "Error privacy and output order",
+      "status": "PASS",
+      "basis": "Known input/missing/size/quota errors retain intended codes; other internal dependency/SQL/crypto/path errors become neutral503. Existing VslFail gate responses pass through. PDF headers/body are emitted only after all new steps complete."
+    },
+    {
+      "name": "Successful HTTP response",
+      "status": "PASS",
+      "basis": "Shared serve emits fixed ASCII filename, application/pdf, exact Content-Length, attachment, nosniff/CSP; new branch supplies private,no-store. HEAD/method mismatch is refused by existing dispatcher; no206/range path added."
+    },
+    {
+      "name": "UI compatibility",
+      "status": "PASS",
+      "basis": "Original route name and slot/id format match UI candidate; unchanged vault_open slot/type projection remains sufficient. No pdf_ready/generator dependency in new route."
+    },
+    {
+      "name": "Scope and approval",
+      "status": "PASS",
+      "basis": "Source review is independent and read-only. No runtime run, real endpoint, database/key access, deployment or installation approval is implied."
+    }
+  ],
+  "source_checks_passed": 17,
+  "exact_reconstruction": {
+    "api_outside_action_comment_allowlists_and_new_route": true,
+    "vault_outside_new_helper_block": true
+  },
+  "limitations": [
+    "PHP runtime evidence for these exact candidate bytes is pending; source PASS is not installation approval.",
+    "Fresh metadata SELECT precedes mandatory audit writes. Changes after that SELECT remain a concurrency window; final recheck reuses its row and re-evaluates time only.",
+    "lstat/fstat/realpath equality detects observed changes; no atomic filesystem snapshot or writer exclusion is provided. Same-inode/same-size mutations within timestamp precision and transient path races are not claimed impossible.",
+    "Positive inode/dev and canonical path behavior must be demonstrated on the intended runtime/filesystem; unsupported identity must stay fail-closed.",
+    "Existing shared quota is not an atomic reservation; the first mandatory log may persist if the second fails. Global owner audit remains an inherited unconfirmed dependency.",
+    "VS64 authentication adds no case-specific AAD or independent historical plaintext digest; it does not prove external/legal originality.",
+    "Real authentication/finance/MySQL/storage/key/web-PHP/proxy/browser acceptance remains open. No page completion or R231 pass increment is justified by this source review."
+  ],
+  "review_effects": {
+    "runtime_files_edited": 0,
+    "tests_created": 0,
+    "tests_executed": 0,
+    "production_http_requests": 0,
+    "database_calls": 0,
+    "queue_mutations": 0,
+    "site_writes": 0,
+    "real_case_or_key_access": false
+  }
+}
