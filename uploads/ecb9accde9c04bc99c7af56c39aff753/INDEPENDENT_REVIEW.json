@@ -1,0 +1,227 @@
+{
+  "schema": "viksale-ap008-secretstream-installation-review/v1",
+  "verdict": "ACCEPT_WITH_LIMITS",
+  "mandatory_fixes": 0,
+  "mandatory_fix_details": [],
+  "approved_for_frozen_secretstream_installation": true,
+  "reviewer": "independent_agent_verify_ap008_runtime",
+  "reviewed_at_utc": "2026-11-30T16:23:47.805493+00:00",
+  "source_job_id": "bdc75005079648b7b3eb3bb6e4883894",
+  "php_job_id": "9b5f86e0961945d1b625c7849d32fa4f",
+  "source_snapshot_pin": {
+    "size_bytes": 18254,
+    "sha256": "4abb7ebd68fd57be1e6c94dde50badb550fbab5c83416b26f2677f3f4bbd9e31"
+  },
+  "sodium_validation_pin": {
+    "size_bytes": 118664,
+    "sha256": "2c291b8adb578c1a845cd37cb888b5ae2753a4eae56693b3f714ff70d2db2b13"
+  },
+  "runtime_receipt_pin": {
+    "size_bytes": 3166,
+    "sha256": "40a543681488b9018cf0abd0809416a35107af3dfe344bc0b688e18907733b3f"
+  },
+  "before_pin": {
+    "size_bytes": 34622,
+    "sha256": "b4c2d4ebdc8d4ea8e96e64c58b4c9e8a51cf9bb68a8d2cf29ec80927e5d3d5b4"
+  },
+  "target_pins": {
+    "lib/owner/VsOwnerVault.php": {
+      "size_bytes": 35140,
+      "sha256": "5f295436a1fce3f77332cbac43eb93f63a0ddf4cd9ad4abee0890e1e0d7409db"
+    }
+  },
+  "installer_template_sha256": "0b01aebb33a807afebefb322ffc67bd7e3a0da12ba377e3ccf0c3b25e1942b57",
+  "preparer_sha256": "e9eb2761caf15ac29e770aaf58c47fc427b5da4b3845b0d68f8851372f65e759",
+  "installer_template_pin": {
+    "size_bytes": 28733,
+    "sha256": "0b01aebb33a807afebefb322ffc67bd7e3a0da12ba377e3ccf0c3b25e1942b57"
+  },
+  "preparer_pin": {
+    "size_bytes": 7762,
+    "sha256": "e9eb2761caf15ac29e770aaf58c47fc427b5da4b3845b0d68f8851372f65e759"
+  },
+  "site_host": "cc131013.tw1.ru",
+  "stream_id": "stream_224b355297",
+  "source_repository": "Garik1974/COPY-VikSale",
+  "source_commit": "2c3cdcf083b4749bc0d93eb51e0ed2c9a1bf253b",
+  "queue_repository": "Garik1974/chatgpt-cloud-agent",
+  "queue_branch": "main",
+  "terminal_evidence": {
+    "source": {
+      "job_blob_sha": "47576b7e09e7b8098116c436e7dd4215b7b9219a",
+      "result_pin": {
+        "size_bytes": 2939,
+        "sha256": "a66b00dcf175a9a189fc152ed2098d19f56bfabd9686e18b28db4329656fc199"
+      },
+      "completed_pin": {
+        "size_bytes": 299,
+        "sha256": "2df263fd0ef23c60d7189630bd7a96bf0a9a9170ec4ff256ed56b21f7609204c"
+      },
+      "status": "completed"
+    },
+    "php": {
+      "job_blob_sha": "0bca4f288c424172ab858886a5db17d87865b2d3",
+      "result_pin": {
+        "size_bytes": 3677,
+        "sha256": "f2dbe1331d74488d700155125e9132b3498c726bc37d01f78a858cbd7b43d6b8"
+      },
+      "completed_pin": {
+        "size_bytes": 299,
+        "sha256": "2e89b288fff3212129bfb9ef19d5777644b69c63bfecba8b52a83e9c7f571906"
+      },
+      "status": "completed"
+    }
+  },
+  "independent_checks": [
+    {
+      "path": "review/STATIC_CHECKS.json",
+      "passed": 131,
+      "total": 131,
+      "size_bytes": 11447,
+      "sha256": "f048cf5623cf2250637a75faceb9d4a8f0e9e3f65ff5743a26a8ec24be0505fc"
+    },
+    {
+      "path": "review/SOURCE_EVIDENCE_CHECKS.json",
+      "passed": 66,
+      "total": 66,
+      "size_bytes": 8491,
+      "sha256": "d796540681835938060441188a393e4ce3b192c2bffd2e2b3b59d47a384d648e"
+    },
+    {
+      "path": "review/RUNTIME_EVIDENCE_CHECKS.json",
+      "passed": 244,
+      "total": 244,
+      "size_bytes": 42141,
+      "sha256": "52d596af415091929f04b337b9d76f65ad1d716be5bd655a666c7f3f976d5275"
+    },
+    {
+      "path": "review/INSTALLER_CHECKS.json",
+      "passed": 58,
+      "total": 58,
+      "size_bytes": 8898,
+      "sha256": "a3333be9d21020b0814b580dea22a65e7d9352c9aa36d9241f17be0ce5f56fbd"
+    }
+  ],
+  "offline_installer_verification": {
+    "path": "installer/OFFLINE_INSTALLER_VERIFICATION.json",
+    "size_bytes": 13659,
+    "sha256": "c81e460347e1252e04c9b2195d383b9ff0123069a582a72c969ab65245368f0a",
+    "passed": 23,
+    "total": 23,
+    "code_and_report_independently_reviewed": true,
+    "suite_reexecuted_by_reviewer": false,
+    "scope": "Mock SDK orchestration only; actual local source and runtime receipts serve as immutable fixture inputs; temporary approval test doubles are not real review evidence."
+  },
+  "findings": {
+    "source": {
+      "guards_before": 20,
+      "exact_exported_sources": 5,
+      "guards_after": 20,
+      "source_bytes_equal_candidate_baseline": true,
+      "server_snapshot_atomic": false,
+      "local_export_atomic": true
+    },
+    "candidate": {
+      "changed_function": "vs64OpenBytes",
+      "outside_function_exact": true,
+      "encoder_and_other_functions_preserved": true,
+      "rejects_missing_final": true,
+      "rejects_trailing_bytes_after_final": true,
+      "validates_header_and_length_boundaries_before_read": true,
+      "preserves_message_push_rekey_tags": true,
+      "preserves_variable_valid_frame_lengths": true,
+      "preserves_configuration_and_key_exceptions": true
+    },
+    "runtime": {
+      "php_version": "8.4.28",
+      "php_int_size": 8,
+      "real_sodium": true,
+      "sodium_library_version": "1.0.22",
+      "candidate_counts": {
+        "total": 91,
+        "passed": 91,
+        "failed": 0
+      },
+      "baseline_counts": {
+        "total": 91,
+        "passed": 46,
+        "failed": 45
+      },
+      "baseline_defects": [
+        {
+          "id": "complete_header_without_frame",
+          "verified": true,
+          "baseline_returned_bytes": 0,
+          "baseline_exception": null,
+          "candidate_returned": false,
+          "candidate_exception": "VsOwnerFail",
+          "candidate_reason": "BAD_FILE"
+        },
+        {
+          "id": "missing_final_after_1_whole_messages",
+          "verified": true,
+          "baseline_returned_bytes": 65536,
+          "baseline_exception": null,
+          "candidate_returned": false,
+          "candidate_exception": "VsOwnerFail",
+          "candidate_reason": "BAD_FILE"
+        },
+        {
+          "id": "trailing_after_final_one_byte",
+          "verified": true,
+          "baseline_returned_bytes": 3,
+          "baseline_exception": null,
+          "candidate_returned": false,
+          "candidate_exception": "VsOwnerFail",
+          "candidate_reason": "BAD_FILE"
+        }
+      ],
+      "clean_php_lints": 6,
+      "separate_baseline_candidate_processes": true,
+      "synthetic_keys_only": true,
+      "fixture_cleanup_verified": true,
+      "temporary_runtime_removed": true,
+      "target_application_not_executed": true
+    },
+    "installer": {
+      "maximum_site_file_write_attempts": 1,
+      "allowed_target": "lib/owner/VsOwnerVault.php",
+      "proof_validation_precedes_sdk_import": true,
+      "fresh_guard_rounds": 3,
+      "files_per_guard_round": 20,
+      "exact_server_preimage_and_postimage_readbacks": true,
+      "private_pinned_candidate_copy": true,
+      "protected_sdk_overwrite": true,
+      "backup_bound_to_write_receipt": true,
+      "backup_timestamp_and_local_bytes_checked": true,
+      "backup_preimage_must_equal_baseline": true,
+      "post_write_guards_must_match": true,
+      "retries": 0,
+      "automatic_restore": false,
+      "ambiguous_result_action": "Read-only stat/hash reconciliation of target; fail terminal status; no retry or restore.",
+      "caller_compare_and_swap": false
+    }
+  },
+  "approval_scope": "Review acceptance covers only the exact candidate and frozen template/preparer named by these SHA-256 pins, with the actual source and PHP proof chain above. The coordinator must freeze the final job using the reviewed preparer, verify exact input/job readback and current queue/stream, and obtain actual installation receipts before claiming installation success.",
+  "resource_authorization_granted_by_review": false,
+  "actual_site_installation_completed": false,
+  "full_ap008_acceptance": false,
+  "limitations": [
+    "The SDK exposes no caller compare-and-swap. Fresh guard reads are snapshots; the SDK protects its own backup-to-commit interval. A change between caller preflight and SDK backup can still be overwritten. A differing or missing receipt-linked backup makes the attempted installation fail and enter read-only reconciliation; it does not undo the write.",
+    "The PHP evidence is genuine isolated PHP 8.4.28 x64 with ext-sodium 1.0.22 and synthetic fixtures. It does not establish the target web-PHP version or extension configuration, application lifecycle, OPcache state, real keys/settings/cases/PDFs, database behavior, live UI/roles, complete storage integrity or full AP008 acceptance.",
+    "91 passing candidate cases and 45 baseline failures are observations for this finite oracle, not exhaustive proof or 45 distinct vulnerabilities. Three specific baseline framing defects were separately reproduced and rejected by the candidate.",
+    "No new global container memory or file-size policy is introduced; valid frame lengths above 65536 remain compatible. No claim of complete plaintext memory wiping is made.",
+    "The 23 installer scenarios use a fake SDK. They verify orchestration and fail-closed outcomes, not production SDK internals or an actual server commit.",
+    "A successful real installation still requires the exact terminal result and completed marker, receipt-linked local backup verification, exact installed bytes, and all 20 final guards. Ambiguity must be reconciled without blind resubmission."
+  ],
+  "review_execution": {
+    "real_php_processes": 0,
+    "site_sdk_calls": 0,
+    "network_calls": 0,
+    "site_file_writes": 0,
+    "queue_writes": 0,
+    "historical_jobs_replayed": 0,
+    "pure_local_contract_checks": true,
+    "actual_source_and_runtime_receipts_read": true
+  }
+}
