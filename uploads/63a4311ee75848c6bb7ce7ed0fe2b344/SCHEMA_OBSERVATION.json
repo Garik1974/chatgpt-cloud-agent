@@ -1,0 +1,306 @@
+{
+  "schema": "viksale-ap008-schema-observation/v1",
+  "job_id": "a4c4d75d886842d1ae1409643df258eb",
+  "stream_id": "stream_224b355297",
+  "started_at_utc": "2026-11-30T14:01:06.006208+00:00",
+  "status": "REQUIRED_VAULT_SCHEMA_METADATA_CONFIRMED",
+  "stage": "finished",
+  "table": "vs_owner64_vault",
+  "required_columns": [
+    "id",
+    "case_no",
+    "check_id",
+    "company_id",
+    "kind",
+    "result",
+    "decided_at",
+    "fio_mask",
+    "files_json",
+    "image_until",
+    "keep_until",
+    "legal_hold",
+    "fio_hmac",
+    "vin_hmac",
+    "cad_hmac",
+    "inn_hmac"
+  ],
+  "columns": [
+    {
+      "Field": "id",
+      "Type": "bigint unsigned",
+      "Null": "NO"
+    },
+    {
+      "Field": "case_no",
+      "Type": "varchar(16)",
+      "Null": "NO"
+    },
+    {
+      "Field": "check_id",
+      "Type": "bigint unsigned",
+      "Null": "YES"
+    },
+    {
+      "Field": "company_id",
+      "Type": "bigint unsigned",
+      "Null": "YES"
+    },
+    {
+      "Field": "kind",
+      "Type": "enum",
+      "Null": "NO",
+      "required_enum_members_supported": true
+    },
+    {
+      "Field": "result",
+      "Type": "varchar(16)",
+      "Null": "NO"
+    },
+    {
+      "Field": "decided_at",
+      "Type": "datetime",
+      "Null": "NO"
+    },
+    {
+      "Field": "fio_mask",
+      "Type": "varchar(60)",
+      "Null": "NO"
+    },
+    {
+      "Field": "files_json",
+      "Type": "json",
+      "Null": "YES"
+    },
+    {
+      "Field": "image_until",
+      "Type": "datetime",
+      "Null": "YES"
+    },
+    {
+      "Field": "keep_until",
+      "Type": "datetime",
+      "Null": "NO"
+    },
+    {
+      "Field": "legal_hold",
+      "Type": "tinyint(1)",
+      "Null": "NO"
+    },
+    {
+      "Field": "fio_hmac",
+      "Type": "char(64)",
+      "Null": "YES"
+    },
+    {
+      "Field": "vin_hmac",
+      "Type": "char(64)",
+      "Null": "YES"
+    },
+    {
+      "Field": "cad_hmac",
+      "Type": "char(64)",
+      "Null": "YES"
+    },
+    {
+      "Field": "inn_hmac",
+      "Type": "char(64)",
+      "Null": "YES"
+    }
+  ],
+  "indexes": [
+    {
+      "name": "PRIMARY",
+      "columns": [
+        {
+          "non_unique": 0,
+          "sequence": 1,
+          "column": "id",
+          "prefix_length": null,
+          "index_type": "BTREE"
+        }
+      ],
+      "full_single_column_primary_id": true
+    },
+    {
+      "name": "idx_no",
+      "columns": [
+        {
+          "non_unique": 1,
+          "sequence": 1,
+          "column": "case_no",
+          "prefix_length": null,
+          "index_type": "BTREE"
+        }
+      ],
+      "full_single_column_primary_id": false
+    },
+    {
+      "name": "idx_check",
+      "columns": [
+        {
+          "non_unique": 1,
+          "sequence": 1,
+          "column": "check_id",
+          "prefix_length": null,
+          "index_type": "BTREE"
+        }
+      ],
+      "full_single_column_primary_id": false
+    },
+    {
+      "name": "idx_fio",
+      "columns": [
+        {
+          "non_unique": 1,
+          "sequence": 1,
+          "column": "fio_hmac",
+          "prefix_length": null,
+          "index_type": "BTREE"
+        }
+      ],
+      "full_single_column_primary_id": false
+    },
+    {
+      "name": "idx_mask",
+      "columns": [
+        {
+          "non_unique": 1,
+          "sequence": 1,
+          "column": "fio_mask",
+          "prefix_length": null,
+          "index_type": "BTREE"
+        }
+      ],
+      "full_single_column_primary_id": false
+    },
+    {
+      "name": "idx_vin",
+      "columns": [
+        {
+          "non_unique": 1,
+          "sequence": 1,
+          "column": "vin_hmac",
+          "prefix_length": null,
+          "index_type": "BTREE"
+        }
+      ],
+      "full_single_column_primary_id": false
+    },
+    {
+      "name": "idx_cad",
+      "columns": [
+        {
+          "non_unique": 1,
+          "sequence": 1,
+          "column": "cad_hmac",
+          "prefix_length": null,
+          "index_type": "BTREE"
+        }
+      ],
+      "full_single_column_primary_id": false
+    },
+    {
+      "name": "idx_inn",
+      "columns": [
+        {
+          "non_unique": 1,
+          "sequence": 1,
+          "column": "inn_hmac",
+          "prefix_length": null,
+          "index_type": "BTREE"
+        }
+      ],
+      "full_single_column_primary_id": false
+    },
+    {
+      "name": "idx_date",
+      "columns": [
+        {
+          "non_unique": 1,
+          "sequence": 1,
+          "column": "decided_at",
+          "prefix_length": null,
+          "index_type": "BTREE"
+        }
+      ],
+      "full_single_column_primary_id": false
+    },
+    {
+      "name": "idx_keep",
+      "columns": [
+        {
+          "non_unique": 1,
+          "sequence": 1,
+          "column": "keep_until",
+          "prefix_length": null,
+          "index_type": "BTREE"
+        },
+        {
+          "non_unique": 1,
+          "sequence": 2,
+          "column": "image_until",
+          "prefix_length": null,
+          "index_type": "BTREE"
+        }
+      ],
+      "full_single_column_primary_id": false
+    }
+  ],
+  "metadata_query_attempts": 2,
+  "metadata_queries_completed": 2,
+  "application_data_rows_read": 0,
+  "db_execute_calls": 0,
+  "ddl_statements": 0,
+  "site_file_writes": 0,
+  "application_http_requests": 0,
+  "browser_launches": 0,
+  "source_php_execution": 0,
+  "php_processes": 0,
+  "messages_requested": 0,
+  "producer_invocations": 0,
+  "schema_semantics_fully_verified": false,
+  "financial_runtime_acceptance": false,
+  "full_ap008_acceptance": false,
+  "global_database_zero_write_claim": false,
+  "scope_note": "Two SHOW metadata queries for the exact vault table only. Observe sixteen search-used column types/nullability and full single-column PRIMARY(id). No application record/default/comment/cardinality values, document payloads or permission to access cases or mutate the vault. Types/identity only, not live SQL semantics.",
+  "database_read_capability": true,
+  "ping_returned_without_error": true,
+  "ping_response_shape": "dict",
+  "ping_explicit_success": false,
+  "missing_columns": [],
+  "column_count": 19,
+  "columns_metadata": {
+    "returned_metadata_rows": 19,
+    "reported_has_more": false,
+    "reported_truncated": false,
+    "complete_within_query_limit": true
+  },
+  "indexes_metadata": {
+    "returned_metadata_rows": 11,
+    "reported_has_more": false,
+    "reported_truncated": false,
+    "complete_within_query_limit": true
+  },
+  "required_contract_checks": {
+    "all_sixteen_required_columns_present": true,
+    "id_integer_not_null": true,
+    "id_full_single_column_primary": true,
+    "case_no_text_capacity16_not_null": true,
+    "check_id_integer_nullable": true,
+    "company_id_integer_nullable": true,
+    "kind_text_or_supported_enum_not_null": true,
+    "result_text_capacity16_not_null": true,
+    "decided_at_datetime_not_null": true,
+    "fio_mask_text_capacity60_not_null": true,
+    "files_json_json_or_text_nullable": true,
+    "image_until_datetime_nullable": true,
+    "keep_until_datetime_not_null": true,
+    "legal_hold_integer_not_null": true,
+    "fio_hmac_character_capacity64_nullable": true,
+    "vin_hmac_character_capacity64_nullable": true,
+    "cad_hmac_character_capacity64_nullable": true,
+    "inn_hmac_character_capacity64_nullable": true
+  },
+  "all_required_contract_checks_passed": true,
+  "finished_at_utc": "2026-11-30T14:01:06.548644+00:00"
+}

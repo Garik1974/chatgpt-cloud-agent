@@ -1,0 +1,133 @@
+{
+  "schema": "viksale-ap008-independent-review/v1",
+  "reviewed_at_utc": "2026-11-30T14:22:53.534562+00:00",
+  "coordinator": "/root",
+  "reviewers": {
+    "backend": "/root/verify_current_instructions",
+    "frontend_and_layout": "/root",
+    "installer_and_preparer": "/root/verify_current_instructions"
+  },
+  "status": "ACCEPTED_FOR_FROZEN_GUARDED_FOUR_FILE_INSTALLATION",
+  "approved_for_frozen_installation": true,
+  "target_pins": {
+    "lib/owner/VsOwnerVault.php": {
+      "size_bytes": 34604,
+      "sha256": "df8dc45f9b4823b53ce11b0edc24b93e576edd7d4377e691f1e091322ecab8b1"
+    },
+    "api/v7/admin-owner.php": {
+      "size_bytes": 42211,
+      "sha256": "278128676bac817fc11a3f9cb85d83f2ae3344376c4a16624b6f7a8bcf20066d"
+    },
+    "admin2/assets/vs-dash-owner.min.js": {
+      "size_bytes": 94155,
+      "sha256": "70d8def23c95079f61887f39f1be9857e643ef1d818c4ef01652e38f978264ef"
+    },
+    "admin2/_layout.php": {
+      "size_bytes": 16389,
+      "sha256": "02435c4bdaedb6be3d2353449d31c15270991ec36ed91e2e6aa25dd783682677"
+    }
+  },
+  "critical_open_findings_for_this_frozen_installation": [],
+  "validation": {
+    "source_observation": {
+      "path": "ap008_source_acquisition/runtime/artifacts/6b51a8adeb4345c580ab4297fe5b92c7/AP008_SOURCE_OBSERVATION.json",
+      "size_bytes": 22942,
+      "sha256": "fc8ea1c200531f5fb74ac25aaeeb9eb37ce851c7ce47b7b6c87f3d991bc7c22b"
+    },
+    "schema_observation": {
+      "path": "ap008_schema_observation/runtime/artifacts/a4c4d75d886842d1ae1409643df258eb/AP008_SCHEMA_OBSERVATION.json",
+      "size_bytes": 7362,
+      "sha256": "3ccc352ef6b41e5ecfc4da7161377a2448f6b8980d5dde932f410ac9c9a2d1dd"
+    },
+    "php_runtime": {
+      "path": "ap008_candidate/backend/runtime_evidence/artifacts/0166b15fd7754200afc9fb2f638b6e7f/AP008_PHP_RUNTIME.json",
+      "size_bytes": 3049,
+      "sha256": "6feabd58e5f5c1c55fd38b74bd172863447b6646cd99805acfaff04f53d01416"
+    },
+    "php_backend_tests": {
+      "path": "ap008_candidate/backend/runtime_evidence/artifacts/0166b15fd7754200afc9fb2f638b6e7f/BACKEND_TEST_RESULTS.json",
+      "size_bytes": 17020,
+      "sha256": "c5b6ead80453f39aa908070d53f26a83412e8e222c06f1a4f7fd4b37181c914d"
+    },
+    "php_runtime_verification": {
+      "path": "ap008_candidate/backend/runtime_evidence/RUNTIME_VERIFICATION.json",
+      "size_bytes": 2400,
+      "sha256": "ba9b985c30c97fa88e8ce086f99ea1577a179ad10ac9e781aec234bb80211ebf"
+    },
+    "frontend_tests": {
+      "path": "ap008_candidate/frontend/FRONTEND_TEST_RESULTS.json",
+      "size_bytes": 5022,
+      "sha256": "1e3e6d4e6dc6b647e56bc064402234e456273d13a0091fd020f207829d1ba37e"
+    },
+    "layout_preparation": {
+      "path": "ap008_candidate/integration/LAYOUT_PREPARATION.json",
+      "size_bytes": 967,
+      "sha256": "ef1970c4ef1391189b3d23faefbfb4f222710e3e32210cc624d1aaf96b71dffc"
+    },
+    "installer_template": {
+      "path": "ap008_installation/install_ap008.template.py",
+      "size_bytes": 20485,
+      "sha256": "d49a25a1fe9d7b0f2b8ef09e4bf9095e90ad239353edfb3daf34461d99e91fe7"
+    },
+    "installer_preparer": {
+      "path": "ap008_installation/prepare_installation.py",
+      "size_bytes": 14198,
+      "sha256": "964152e27f7d068550ba5203308d5d687659cd267f8d725733f5a176ab9611ab"
+    },
+    "installer_offline_tests": {
+      "path": "ap008_installation/OFFLINE_INSTALLER_VERIFICATION.json",
+      "size_bytes": 12972,
+      "sha256": "71729fbb2485aebd1cecec08d32992479b6e9428b40fbd066cc8a27efb7ee81e"
+    },
+    "backend_static_review": {
+      "path": "ap008_review/BACKEND_STATIC_REVIEW.json",
+      "size_bytes": 7379,
+      "sha256": "16862d89a547124136f441b694ceeacf849619ae5995311aceb7744885cb0ef9"
+    },
+    "frontend_static_review": {
+      "path": "ap008_review/FRONTEND_STATIC_REVIEW.json",
+      "size_bytes": 4376,
+      "sha256": "4f530b0c71a1c6c43d456c4409c045d3df7410e18c215424f5f8981f3de67651"
+    },
+    "installer_static_review": {
+      "path": "ap008_review/INSTALLER_STATIC_REVIEW.json",
+      "size_bytes": 5985,
+      "sha256": "4676412a47e2edbce64f8b5caccbe6abb91427d80ab3c0b1540189fa74da212e"
+    },
+    "php_runtime_job_id": "0166b15fd7754200afc9fb2f638b6e7f",
+    "php_groups_passed": 190,
+    "frontend_groups_passed": 37,
+    "installer_fault_cases_passed": 47,
+    "exact_ordered_php_test_inventory_verified": true
+  },
+  "review_findings": [
+    "Actual source19 and metadata16/18 proofs match the fresh project baseline and candidate contract.",
+    "Exact backend files passed190isolated checks, including183synthetic PHP processes, on pinned PHP8.4.28 with actual mbstring; temporary runtime was removed.",
+    "Search rejects malformed raw criteria and invalid normalized criteria, uses Moscow calendar-day UTC boundaries, aligns surname Yo/Ye normalization with storage, and distinguishes checked PDO failure from a valid empty result.",
+    "The whole response is validated before return/render; limit20 is unchanged and reaching it does not claim a21strecord.",
+    "Frontend37groups use actual pinned dashboard transport and query encoding with synthetic DOM and data. Native invalid date controls, duplicate queries, stale responses and detached ownership are covered.",
+    "Copy labels describe metadata and report downloads accurately; unchanged download behavior does not include original PDF attachments.",
+    "Outside the bounded search/presentation changes, backend25065+40914bytes and frontend81042bytes are preserved, including AP007 changes. Layout changes only one owner-script version token.",
+    "Protected installer47fault scenarios pass and independent review accepts the exact template/preparer. Four ordered writes require exact committed receipts, linked preimage backups and server readbacks; all19guards are refreshed between writes.",
+    "One public static owner-JS GET must match exact installed bytes. Any ambiguous write stops mutations and permits only bounded read-only reconciliation without retry or restore."
+  ],
+  "required_install_guards": [
+    "Use these four exact candidate pins, nineteen baseline source guards and five exact proof inputs.",
+    "Require four verified backups/readbacks, six exact guard rounds and one exact200staticresponse.",
+    "Stop on any drift, missing receipt, backup mismatch or uncertain result; no automatic retry/restore."
+  ],
+  "acceptance_limits": [
+    "This approval accepts a bounded reversible source installation and is not an installation receipt.",
+    "Actual production MySQL queries, authentication, roles, financial confirmation, browser rendering and real-case workflows remain outside acceptance.",
+    "Two SHOW statements confirm visible metadata only; no application rows, real cases, PDF, keys or stored owner settings were read.",
+    "Inherited VaultGuard/VaultLog/shared audit silent-failure and live-effect limitations remain. They are not repaired or certified by this search slice.",
+    "files_json metadata is not proof that a physical encrypted copy exists or is readable. Original-PDF download and crypto/storage integrity remain separate AP008 work.",
+    "No caller-supplied CAS and no transaction across four files; fresh guards, SDK-protected backup/commit and exact receipts bound and expose drift.",
+    "AP008 remains verifying and full acceptance open; completed-page count remains6/126 and R231 remainsNO_GO. Next work stays inside AP008."
+  ],
+  "installation_performed_by_this_review": false,
+  "remote_mutations_by_this_review": 0,
+  "live_ui_acceptance": false,
+  "live_financial_acceptance": false,
+  "full_ap008_acceptance": false
+}
