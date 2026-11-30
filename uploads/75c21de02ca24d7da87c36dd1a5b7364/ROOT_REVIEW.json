@@ -1,0 +1,48 @@
+{
+  "schema": "ap008-root-source-review/v1",
+  "status": "PASS_SOURCE_REVIEW",
+  "source_project_commit": "b7930a9d96f8455ce7b13803b967e848679ddb20",
+  "combined_manifest_sha256": "a9348cc1ca2bc073ea5f86c0b01758f3f973af1b16f2132b210c4c95db8a476a",
+  "checks": {
+    "guarded_consumers_precede_native_core": true,
+    "ui_last": true,
+    "thirteen_exact_candidates": true,
+    "nine_before_four_absence": true,
+    "decide_profile_precedes_mutating_effects": true,
+    "decide_missing_fio_explicit_stop": true,
+    "profile_fields_encrypted_with_user_aad": true,
+    "original_pdf_and_textfix_preserved": true,
+    "vault_all_outside_guarded_function_byte_identical": true
+  },
+  "install_order": [
+    "api/v7/lk-settings.php",
+    "api/v7/lk-profile.php",
+    "lib/owner/VsOwnerProfile.php",
+    "lib/owner/VsOwnerVault.php",
+    "lib/owner/VsOwnerBots.php",
+    "admin2/assets/vs-dash-owner.min.js",
+    "api/v7/admin-owner.php",
+    "api/v7/lk-owner.php",
+    "lib/owner/VsOwnerCore.php",
+    "api/v7/lk-owner-profile.php",
+    "js/vs-lk-owner-profile.js",
+    "templates/owner-profile-section.php",
+    "templates/account-profile.php"
+  ],
+  "target_files": 13,
+  "create_files": 4,
+  "replace_files": 9,
+  "source_review_only": true,
+  "live_site_ready": false,
+  "full_ap008_acceptance": false,
+  "limitations": [
+    "Checks prove source ordering and bytes, not a transaction across 13 site files.",
+    "Decide guard applies at entry; the pre-existing decision/archive flow is not atomic against concurrent profile changes.",
+    "All live sources and absences must still pass the guarded installer before the first write.",
+    "MySQL writer, profile UI, web runtime key availability, ordinary identities, financial authorization and PDF acceptance remain open.",
+    "Legacy Watch records are deferred, not migrated; retaining guarded Watch is required after n1 records exist."
+  ],
+  "vault_only_modified_function": "vs64VaultFromCheck",
+  "vault_before_sha256": "e162607c92c5835c1635757103e646e4b909f42523b01a088671751c03c29185",
+  "vault_after_sha256": "be3ff15bfe6949081208d9eee5d87a7553494da402358eef577a0d2740c37aab"
+}

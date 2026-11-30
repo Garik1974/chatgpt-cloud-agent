@@ -1,0 +1,97 @@
+{
+  "schema": "ap008-multi-installer-offline/v1",
+  "status": "PASS",
+  "template_sha256": "d78288c691a441ee6fb42aff8b0594483f597e5ae08f33d92cd6e0213aa8f889",
+  "live_sdk_calls": 0,
+  "dispatch_performed": false,
+  "cases": [
+    {
+      "case": "success",
+      "passed": true,
+      "status": "installed_all_exact_sdk_readback",
+      "writes": 3,
+      "sdk_calls": 37,
+      "error_code": null
+    },
+    {
+      "case": "late_prepare_mismatch",
+      "passed": true,
+      "status": "failed_before_write",
+      "writes": 0,
+      "sdk_calls": 9,
+      "error_code": "PREPARE_BASELINE_MISMATCH"
+    },
+    {
+      "case": "new_already_exists",
+      "passed": true,
+      "status": "failed_before_write",
+      "writes": 0,
+      "sdk_calls": 4,
+      "error_code": "CREATE_TARGET_ALREADY_EXISTS"
+    },
+    {
+      "case": "generic_missing_error",
+      "passed": true,
+      "status": "failed_before_write",
+      "writes": 0,
+      "sdk_calls": 4,
+      "error_code": "STRICT_ABSENCE_NOT_CONFIRMED"
+    },
+    {
+      "case": "concurrent_create",
+      "passed": true,
+      "status": "partial_or_unknown_requires_reconciliation",
+      "writes": 1,
+      "sdk_calls": 23,
+      "error_code": "FILE_WRITE_REQUIRES_RECONCILIATION"
+    },
+    {
+      "case": "ambiguous_committed_write",
+      "passed": true,
+      "status": "partial_or_unknown_requires_reconciliation",
+      "writes": 2,
+      "sdk_calls": 30,
+      "error_code": "FILE_WRITE_REQUIRES_RECONCILIATION"
+    },
+    {
+      "case": "wrong_backup",
+      "passed": true,
+      "status": "partial_or_unknown_requires_reconciliation",
+      "writes": 2,
+      "sdk_calls": 30,
+      "error_code": "FILE_WRITE_REQUIRES_RECONCILIATION"
+    },
+    {
+      "case": "wrong_after_bytes",
+      "passed": true,
+      "status": "partial_or_unknown_requires_reconciliation",
+      "writes": 2,
+      "sdk_calls": 30,
+      "error_code": "FILE_WRITE_REQUIRES_RECONCILIATION"
+    },
+    {
+      "case": "final_guard_changed",
+      "passed": true,
+      "status": "partial_or_unknown_requires_reconciliation",
+      "writes": 3,
+      "sdk_calls": 37,
+      "error_code": "SOURCE_GUARD_MISMATCH"
+    },
+    {
+      "case": "changed_immediate_preimage",
+      "passed": true,
+      "status": "partial_or_unknown_requires_reconciliation",
+      "writes": 1,
+      "sdk_calls": 25,
+      "error_code": "IMMEDIATE_BASELINE_MISMATCH"
+    },
+    {
+      "case": "input_changed_before_write",
+      "passed": true,
+      "status": "failed_before_write",
+      "writes": 0,
+      "sdk_calls": 11,
+      "error_code": "LOCAL_SIZE_MISMATCH"
+    }
+  ]
+}

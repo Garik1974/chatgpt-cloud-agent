@@ -1,0 +1,194 @@
+{
+  "schema": "ap008-frozen-combined-independent-review/v1",
+  "status": "PASS",
+  "review_scope": "Latest frozen combined source candidate; isolated local regression and transition verification only",
+  "reviewed_at_utc": "2026-11-30T23:28:40.218278+00:00",
+  "source_project_commit": "b7930a9d96f8455ce7b13803b967e848679ddb20",
+  "candidate_manifest": {
+    "path": "/workspace/scratch/3aa5e4d85503/ap008_native_adapter/integration/COMBINED_MANIFEST.json",
+    "size_bytes": 6451,
+    "sha256": "a9348cc1ca2bc073ea5f86c0b01758f3f973af1b16f2132b210c4c95db8a476a"
+  },
+  "candidate_manifest_sha256": "a9348cc1ca2bc073ea5f86c0b01758f3f973af1b16f2132b210c4c95db8a476a",
+  "candidate_files": {
+    "api/v7/lk-settings.php": {
+      "size_bytes": 25699,
+      "sha256": "460fc1e698de7f1e2aa6122cb7323d1e8b6f1a9f3738818e4ea51c3fc0a2364c"
+    },
+    "api/v7/lk-profile.php": {
+      "size_bytes": 33515,
+      "sha256": "8fdc6a07188539e8dcabd16689e0475fcb6f094feda47763904ed7aca92f26e9"
+    },
+    "lib/owner/VsOwnerProfile.php": {
+      "size_bytes": 10027,
+      "sha256": "2ddbccc7bc095d9e926d3f6fe2ad406fa560e954fa0b3621e65215de2c9769bd"
+    },
+    "lib/owner/VsOwnerVault.php": {
+      "size_bytes": 46890,
+      "sha256": "be3ff15bfe6949081208d9eee5d87a7553494da402358eef577a0d2740c37aab"
+    },
+    "lib/owner/VsOwnerBots.php": {
+      "size_bytes": 22664,
+      "sha256": "a40af23aee0dc48cf3507da1a8e104765717cee2f3863e4e31827a9a3081f408"
+    },
+    "admin2/assets/vs-dash-owner.min.js": {
+      "size_bytes": 102429,
+      "sha256": "23890e3a4956dabd4b72ab4cd364aeff2926dfc3b24970130c9522ebd6ac57d7"
+    },
+    "api/v7/admin-owner.php": {
+      "size_bytes": 46468,
+      "sha256": "bdf3b2bb1435025018d04b3fcd33e9da7c327310b51afa2de9b0a7764b29ead3"
+    },
+    "api/v7/lk-owner.php": {
+      "size_bytes": 20256,
+      "sha256": "eaa538a7c4bb8f89827e1919eb4a71be5b0688f3581d70ff791c152759c55967"
+    },
+    "lib/owner/VsOwnerCore.php": {
+      "size_bytes": 38467,
+      "sha256": "a27daec2d20fb52512b4edec9ce01ca2d67d9dd5eabbc05376cb38096894d946"
+    },
+    "api/v7/lk-owner-profile.php": {
+      "size_bytes": 1809,
+      "sha256": "2c4cf45d8ee959889b89da68fd3d4929ee1d8e3f409e539ef1d1e8065aacc4da"
+    },
+    "js/vs-lk-owner-profile.js": {
+      "size_bytes": 3076,
+      "sha256": "eab2f1b2724f1ae1ca0f8b93781ac2e1c2505f7679d972051257fb2f0dac98fd"
+    },
+    "templates/owner-profile-section.php": {
+      "size_bytes": 2089,
+      "sha256": "b19491b9b776e1964b1a3ccd15c4b5b725fbdd1644dc09cb8722b24d931a1535"
+    },
+    "templates/account-profile.php": {
+      "size_bytes": 1410,
+      "sha256": "5731a8669b97e7b9f0205d65b76d9057b0edd4f3465d8ee42283152a6068bde3"
+    }
+  },
+  "install_order": [
+    "api/v7/lk-settings.php",
+    "api/v7/lk-profile.php",
+    "lib/owner/VsOwnerProfile.php",
+    "lib/owner/VsOwnerVault.php",
+    "lib/owner/VsOwnerBots.php",
+    "admin2/assets/vs-dash-owner.min.js",
+    "api/v7/admin-owner.php",
+    "api/v7/lk-owner.php",
+    "lib/owner/VsOwnerCore.php",
+    "api/v7/lk-owner-profile.php",
+    "js/vs-lk-owner-profile.js",
+    "templates/owner-profile-section.php",
+    "templates/account-profile.php"
+  ],
+  "candidate_file_count": 13,
+  "existing_replacements": 9,
+  "new_files": 4,
+  "blocking_issues": [],
+  "resolved_findings": [
+    {
+      "issue": "New Core originally preceded guarded Vault and private admin-card consumer",
+      "resolution": "Guarded Vault/Bots/API/UI consumers now install before Core; own profile endpoint and UI install after Core; new Vault and admin card tested with old Core."
+    },
+    {
+      "issue": "Old Decide persisted result and badge before swallowing deferred Vault failure on cleared/unavailable identity",
+      "resolution": "Root added early UserFacts/has_surname guard after BAD_STATUS, before decrypt, registry and case mutations. Actual baseline failure reproduced; approve/reject unavailable-input matrix and complete-flow comparison passed."
+    }
+  ],
+  "verification": {
+    "listing_and_composed_process": {
+      "passed": 62,
+      "failed": 0,
+      "scope": "Actual extracted combined UserFacts/Profile helper + native AdFacts/Process ready path stamps n1; absent/cleared/unavailable identity defers before ad/case writes; matching, snapshot, Watch and manual race cases preserved"
+    },
+    "new_bots_old_core": {
+      "passed": 4,
+      "failed": 0,
+      "scope": "Old stored prints defer before ad lookup; marked prints defer on unavailable or unversioned current facts; manual branch never stamps old unversioned hash"
+    },
+    "profile_vault_decision": {
+      "passed": 39,
+      "failed": 0,
+      "scope": "Native auth/CSRF/no-store, private storage, settings race, Process guards, card privacy, Vault pre-decrypt/pre-shred guard, old-Core transition, early Decide effects matrix, complete approve/reject behavior"
+    },
+    "client": {
+      "passed": 8,
+      "failed": 0
+    },
+    "php_lint": {
+      "passed": 11,
+      "failed": 0,
+      "scope": "Every new or changed frozen PHP file"
+    },
+    "javascript_syntax": {
+      "passed": 2,
+      "failed": 0,
+      "files": [
+        "js/vs-lk-owner-profile.js",
+        "admin2/assets/vs-dash-owner.min.js"
+      ],
+      "same_candidate_bytes_as_checked": true
+    },
+    "expected_unsafe_baseline": {
+      "passed": 0,
+      "failed": 1,
+      "expected": true,
+      "meaning": "Unversioned native adapter plus old Watch incorrectly revokes a historical fingerprint; candidate and transitional implementations pass"
+    },
+    "results": {
+      "listing/tests/results/RUNTIME_VERIFICATION.json": {
+        "size_bytes": 4726,
+        "sha256": "94fae91ba5ca56e3e2e808f60610458188498b78525ed04b3e0b537b9f8a6bf1"
+      },
+      "listing/tests/results/CANDIDATE_PHP_RESULT.json": {
+        "size_bytes": 12931,
+        "sha256": "d615f6081769eeb59c7bb792e3c56ab2c135ec799cab3101754682b0c6d23a3c"
+      },
+      "listing/tests/results/TRANSITION_PHP_RESULT.json": {
+        "size_bytes": 5975,
+        "sha256": "0fc16bf637c4dc34fa95c6346ec03ff8539190f295845033d45cf0475f6e78d2"
+      },
+      "listing/tests/results/BASELINE_PHP_RESULT.json": {
+        "size_bytes": 5666,
+        "sha256": "6b1ec7c8d1de14c3440d6d117ef170a390cf58daedca039d07bf7a2343eeee4d"
+      },
+      "profile/tests/results/RUNTIME.json": {
+        "size_bytes": 4890,
+        "sha256": "8cadef6d0aa0fd5d38a7cee3e59596a9e0953a102dbafef1eb46b93738cebf81"
+      },
+      "profile/tests/results/PHP_RESULT.json": {
+        "size_bytes": 5617,
+        "sha256": "008b5bcd5681ec623d1c7d7bc88758414ea71fb8aa01455a9293904aa263679b"
+      },
+      "profile/tests/results/CLIENT_RESULT.json": {
+        "size_bytes": 1036,
+        "sha256": "bdc522b6ede531bb2192428bbdd3618ff12503c500dc836cb6158c6a9b76db51"
+      },
+      "FIXTURE_ADAPTATIONS.json": {
+        "size_bytes": 2525,
+        "sha256": "2013da3fab2419cc22ac81e634d4b8e62d615ec49e6789ca6574d7ee7f95b567"
+      }
+    }
+  },
+  "runtime": {
+    "php": "8.4.28",
+    "pdo_drivers": [],
+    "network_enabled": false,
+    "process_spawning_from_php": false,
+    "url_fopen": false,
+    "real_keys": false,
+    "real_accounts_or_cases": false,
+    "external_messages": 0,
+    "live_sdk_db_http_calls": 0,
+    "production_files_changed_by_reviewer": false,
+    "temporary_runtime_removed": true
+  },
+  "rollback_constraint": "After n1 fingerprints or private profile records can exist, retain guarded Watch/Vault/decision/privacy consumers and settings row lock; do not blindly restore old Bots/Vault/API or erase the profile helper while Core can depend on it. Core rollback with guarded consumers was tested for safe deferral.",
+  "limits": [
+    "PASS is source and isolated-runtime verification, not AP008 live acceptance or permission to operate on actual cases.",
+    "The early Decide entry check does not make the legacy decision/archive operation atomic against a concurrent later profile clear or external failures; no such guarantee is claimed.",
+    "PDO/row-lock behavior is a bounded fixture model, not an actual MySQL concurrency trial. Native db()/DB::transaction same-PDO contract and InnoDB PRIMARY metadata were separately reviewed.",
+    "Runtime lacks mbstring; ASCII-only seams are explicit and throw for unsupported Unicode input. Private name validation/AEAD use actual PHP PCRE/sodium; broader Unicode matching behavior is not newly certified.",
+    "Native full profile deletion retains pre-existing schema gaps; the namespace removal hook scope is verified, not the whole deletion journey.",
+    "Legacy/malformed/unavailable fingerprint bases intentionally defer without changing historical badges; no automatic migration or rebasing is performed.",
+    "Target server installation still requires current before-file pins, new-path absence, dependency pins, native lint and authorized bounded live acceptance."
+  ]
+}
