@@ -1,0 +1,31 @@
+/* ВикСейл — «Финансы → Оплаты» v1.0 (касса 26 v2.0). Спокойные цвета, обе темы через токены; без токенов — свои значения. */
+body.vsfp-page{margin:0;min-height:100vh;background:var(--bg,#121224);color:var(--tx,#e9e9f5);color-scheme:dark}
+body.vsfp-page.light-theme,[data-theme=light] body.vsfp-page,body.vsfp-page[data-theme=light]{background:var(--bg,#f4f2ee);color:var(--tx,#1b1c33);color-scheme:light}
+.vsfp{--fp-bg:var(--s1,#1b1b33);--fp-s2:var(--s2,#24243f);--fp-tx:var(--tx,#e9e9f5);--fp-mute:var(--mute,#a9a9c4);--fp-line:var(--line,#33335a);--fp-acc:var(--acc,#a99fff);
+  --fp-ok:#3f9b6e;--fp-warn:#c98a2b;--fp-bad:#c25b5b;color:var(--fp-tx);font:15px/1.45 Inter,Manrope,"Segoe UI",Arial,sans-serif;max-width:1100px;margin:0 auto;padding:16px}
+body.light-theme .vsfp,[data-theme=light] .vsfp{--fp-bg:#fff;--fp-s2:#f4f2ee;--fp-tx:#1b1c33;--fp-mute:#55566e;--fp-line:#dedbd4;--fp-acc:#5047c9;--fp-ok:#2f7a55;--fp-warn:#8a5a10;--fp-bad:#a33b3b}
+.vsfp-h1{font-size:22px;font-weight:600;margin:0 0 4px}
+.vsfp-help{color:var(--fp-mute);margin:4px 0 12px;font-size:14px}
+.vsfp-err{color:var(--fp-bad)}
+.vsfp-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:0 0 14px}
+.vsfp-tile{background:var(--fp-bg);border:1px solid var(--fp-line);border-radius:14px;padding:10px 12px;display:grid;gap:2px}
+.vsfp-tile b{font-size:17px;font-weight:600}.vsfp-tile span{color:var(--fp-mute);font-size:13px}
+.vsfp-tile.is-warn{border-color:var(--fp-warn)}
+.vsfp-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin:0 0 12px}
+.vsfp-f{display:grid;gap:3px;font-size:13px;color:var(--fp-mute)}
+.vsfp-f select,.vsfp-f input{min-height:44px;border-radius:10px;border:1px solid var(--fp-line);background:var(--fp-bg);color:var(--fp-tx);padding:0 10px;font:inherit;max-width:100%}
+.vsfp-btn{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--fp-line);background:var(--fp-s2);color:var(--fp-tx);text-decoration:none;cursor:pointer;font:inherit}
+.vsfp-btn:hover,.vsfp-btn:focus-visible{border-color:var(--fp-acc);box-shadow:0 0 0 2px color-mix(in srgb,var(--fp-acc) 35%,transparent)}
+.vsfp-list{display:grid;gap:8px}
+.vsfp-row{display:grid;grid-template-columns:1.6fr 1fr 1.2fr;gap:12px;align-items:start;background:var(--fp-bg);border:1px solid var(--fp-line);border-left-width:4px;border-radius:14px;padding:10px 12px}
+.vsfp-st--ok{border-left-color:var(--fp-ok)}.vsfp-st--wait{border-left-color:var(--fp-warn)}.vsfp-st--bad{border-left-color:var(--fp-bad)}.vsfp-st--ref{border-left-color:var(--fp-acc)}
+.vsfp-a,.vsfp-b,.vsfp-s{display:grid;gap:2px;min-width:0}
+.vsfp-a b{font-weight:600;overflow-wrap:anywhere}
+.vsfp-sum{font-size:17px;font-weight:600}
+.vsfp-mute{color:var(--fp-mute);font-size:13px;overflow-wrap:anywhere}
+.vsfp-badge{justify-self:start;padding:2px 10px;border-radius:999px;background:var(--fp-s2);font-size:13px}
+.vsfp-more{margin:12px auto;display:flex}
+@media (max-width:720px){.vsfp{padding:12px}.vsfp-row{grid-template-columns:1fr;gap:6px}.vsfp-bar .vsfp-f{flex:1 1 140px}.vsfp-bar .vsfp-f input{width:100%}}
+
+
+.vsfp-btn:disabled{opacity:.65;cursor:wait}.vsfp-error{grid-column:1/-1}.vsfp-list-status:empty{display:none}
