@@ -1,0 +1,43 @@
+{
+  "schema": "viksale-ap005-independent-candidate-review/v1",
+  "reviewed_at_utc": "2026-11-30T10:44:03.770907+00:00",
+  "status": "ACCEPT_WITH_LIMITS",
+  "mandatory_fixes": 0,
+  "source_project_commit": "07de5555cd34da2ef5401bb8854076b19077c8de",
+  "scope": "Static review, byte-boundary comparison and independent rerun of actual bundles in synthetic offline VM",
+  "candidate_files": [
+    {
+      "path": "admin/assets/vs-paysys.min.js",
+      "size_bytes": 90335,
+      "sha256": "2f4e9f9971496e3b8ca0213eee79d60fea7949e9b52ed6b8c02bf0817746df6e"
+    },
+    {
+      "path": "admin/paysys.php",
+      "size_bytes": 3978,
+      "sha256": "2e7ddac2963401ec2e039026e540f16300230eee6e1467efee2400f29e4dec71"
+    }
+  ],
+  "checks": {
+    "all_js_bytes_outside_one_helper_and_subtitle_preserved": true,
+    "all_php_bytes_except_exact_one_asset_version_preserved": true,
+    "strict_role_comparisons_only": true,
+    "unknown_role_uses_neutral_constant": true,
+    "untrusted_role_is_not_interpolated": true,
+    "existing_name_html_escaping_preserved": true,
+    "server_authorization_unchanged": true,
+    "controls_handlers_and_mock_gets_preserved_in_fixtures": true,
+    "independent_offline_cases_passed": 8,
+    "independent_offline_cases_failed": 0
+  },
+  "fixture_result": {
+    "path": "ROLE_FIXTURE_RESULTS.json",
+    "size_bytes": 2027,
+    "sha256": "f9434a21ecb26e51f4d6c2027ee310ea27b285d889d1510a76ae6258f2717ab2"
+  },
+  "limits": [
+    "No live browser, live finance or paysys API, database, payment, notifications or role authorization acceptance was performed.",
+    "The unchanged historical help text still says only owner/accountant; the visible header no longer makes that contradictory claim.",
+    "Unknown role handling is a display fallback only; it neither grants nor revokes access."
+  ],
+  "remote_mutations": 0
+}
