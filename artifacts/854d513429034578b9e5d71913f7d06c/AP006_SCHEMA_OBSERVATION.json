@@ -1,0 +1,958 @@
+{
+  "schema": "viksale-ap006-schema-observation/v1",
+  "job_id": "854d513429034578b9e5d71913f7d06c",
+  "stream_id": "stream_224b355297",
+  "started_at_utc": "2026-11-30T11:29:25.944501+00:00",
+  "status": "SCHEMA_COMPATIBLE_WITH_CANDIDATE_FIELDS",
+  "stage": "finished",
+  "tables": [
+    {
+      "table": "vs_orders",
+      "required_columns": [
+        "id",
+        "user_id",
+        "product_type",
+        "product_code",
+        "listing_id",
+        "price_final_kop",
+        "paid_money_kop",
+        "paid_bonus_kop",
+        "pay_method",
+        "yk_payment_id",
+        "status",
+        "created_at",
+        "receipt_email"
+      ],
+      "status": "REQUIRED_COLUMNS_PRESENT",
+      "presence_metadata": {
+        "returned_rows": 1,
+        "reported_ok": null,
+        "reported_truncated": false,
+        "reported_has_more": false,
+        "reported_scan_truncated": null,
+        "complete_within_query_limit": true
+      },
+      "present_in_visible_metadata": true,
+      "columns_metadata": {
+        "returned_rows": 30,
+        "reported_ok": null,
+        "reported_truncated": false,
+        "reported_has_more": false,
+        "reported_scan_truncated": null,
+        "complete_within_query_limit": true
+      },
+      "columns": [
+        {
+          "Field": "id",
+          "Type": "bigint unsigned",
+          "Null": "NO",
+          "Key": "PRI",
+          "Extra": "auto_increment"
+        },
+        {
+          "Field": "user_id",
+          "Type": "bigint unsigned",
+          "Null": "NO",
+          "Key": "MUL",
+          "Extra": ""
+        },
+        {
+          "Field": "listing_id",
+          "Type": "bigint unsigned",
+          "Null": "YES",
+          "Key": "MUL",
+          "Extra": ""
+        },
+        {
+          "Field": "product_type",
+          "Type": "enum('promo','promo_package','placement_single','placement_pack','vip','subscription','seller_offer','ppr_advance','supporter')",
+          "Null": "NO",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "product_code",
+          "Type": "varchar(64)",
+          "Null": "NO",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "days",
+          "Type": "smallint unsigned",
+          "Null": "YES",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "qty",
+          "Type": "int unsigned",
+          "Null": "NO",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "price_list_kop",
+          "Type": "bigint",
+          "Null": "NO",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "price_rule",
+          "Type": "varchar(32)",
+          "Null": "NO",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "discount_pct",
+          "Type": "tinyint unsigned",
+          "Null": "NO",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "price_final_kop",
+          "Type": "bigint",
+          "Null": "NO",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "paid_bonus_kop",
+          "Type": "bigint",
+          "Null": "NO",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "paid_money_kop",
+          "Type": "bigint",
+          "Null": "NO",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "pay_method",
+          "Type": "enum('wallet','yookassa','bonus_only','free')",
+          "Null": "NO",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "yk_payment_id",
+          "Type": "varchar(64)",
+          "Null": "YES",
+          "Key": "UNI",
+          "Extra": ""
+        },
+        {
+          "Field": "status",
+          "Type": "enum('draft','awaiting_payment','scheduled','paid','active','done','cancelled','refunded','partially_refunded','failed')",
+          "Null": "NO",
+          "Key": "MUL",
+          "Extra": ""
+        },
+        {
+          "Field": "scheduled_at",
+          "Type": "datetime",
+          "Null": "YES",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "use_bonus_on_launch",
+          "Type": "tinyint(1)",
+          "Null": "NO",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "starts_at",
+          "Type": "datetime",
+          "Null": "YES",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "ends_at",
+          "Type": "datetime",
+          "Null": "YES",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "autoprolong",
+          "Type": "tinyint(1)",
+          "Null": "NO",
+          "Key": "MUL",
+          "Extra": ""
+        },
+        {
+          "Field": "autoprolong_stopped_reason",
+          "Type": "varchar(32)",
+          "Null": "YES",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "prolonged_from_order_id",
+          "Type": "bigint unsigned",
+          "Null": "YES",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "refunded_money_kop",
+          "Type": "bigint",
+          "Null": "NO",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "refunded_bonus_kop",
+          "Type": "bigint",
+          "Null": "NO",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "idem_key",
+          "Type": "varchar(100)",
+          "Null": "NO",
+          "Key": "UNI",
+          "Extra": ""
+        },
+        {
+          "Field": "created_at",
+          "Type": "datetime",
+          "Null": "NO",
+          "Key": "",
+          "Extra": "DEFAULT_GENERATED"
+        },
+        {
+          "Field": "paid_at",
+          "Type": "datetime",
+          "Null": "YES",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "updated_at",
+          "Type": "datetime",
+          "Null": "NO",
+          "Key": "",
+          "Extra": "DEFAULT_GENERATED on update CURRENT_TIMESTAMP"
+        },
+        {
+          "Field": "receipt_email",
+          "Type": "varchar(254)",
+          "Null": "YES",
+          "Key": "",
+          "Extra": ""
+        }
+      ],
+      "column_count": 30,
+      "missing_columns": []
+    },
+    {
+      "table": "vs_wallet_topups",
+      "required_columns": [
+        "id",
+        "user_id",
+        "amount_kop",
+        "yk_payment_id",
+        "status",
+        "created_at",
+        "receipt_email"
+      ],
+      "status": "REQUIRED_COLUMNS_PRESENT",
+      "presence_metadata": {
+        "returned_rows": 1,
+        "reported_ok": null,
+        "reported_truncated": false,
+        "reported_has_more": false,
+        "reported_scan_truncated": null,
+        "complete_within_query_limit": true
+      },
+      "present_in_visible_metadata": true,
+      "columns_metadata": {
+        "returned_rows": 12,
+        "reported_ok": null,
+        "reported_truncated": false,
+        "reported_has_more": false,
+        "reported_scan_truncated": null,
+        "complete_within_query_limit": true
+      },
+      "columns": [
+        {
+          "Field": "id",
+          "Type": "bigint unsigned",
+          "Null": "NO",
+          "Key": "PRI",
+          "Extra": "auto_increment"
+        },
+        {
+          "Field": "user_id",
+          "Type": "bigint unsigned",
+          "Null": "NO",
+          "Key": "MUL",
+          "Extra": ""
+        },
+        {
+          "Field": "account_type",
+          "Type": "enum('main','advance_result')",
+          "Null": "NO",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "amount_kop",
+          "Type": "bigint",
+          "Null": "NO",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "refunded_kop",
+          "Type": "bigint",
+          "Null": "NO",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "method",
+          "Type": "varchar(32)",
+          "Null": "NO",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "yk_payment_id",
+          "Type": "varchar(64)",
+          "Null": "NO",
+          "Key": "UNI",
+          "Extra": ""
+        },
+        {
+          "Field": "bonus_lot_id",
+          "Type": "bigint unsigned",
+          "Null": "YES",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "status",
+          "Type": "enum('pending','succeeded','canceled')",
+          "Null": "NO",
+          "Key": "MUL",
+          "Extra": ""
+        },
+        {
+          "Field": "succeeded_at",
+          "Type": "datetime",
+          "Null": "YES",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "created_at",
+          "Type": "datetime",
+          "Null": "NO",
+          "Key": "",
+          "Extra": "DEFAULT_GENERATED"
+        },
+        {
+          "Field": "receipt_email",
+          "Type": "varchar(254)",
+          "Null": "YES",
+          "Key": "",
+          "Extra": ""
+        }
+      ],
+      "column_count": 12,
+      "missing_columns": []
+    },
+    {
+      "table": "vs_receipts",
+      "required_columns": [
+        "id",
+        "order_id",
+        "topup_id"
+      ],
+      "status": "REQUIRED_COLUMNS_PRESENT",
+      "presence_metadata": {
+        "returned_rows": 1,
+        "reported_ok": null,
+        "reported_truncated": false,
+        "reported_has_more": false,
+        "reported_scan_truncated": null,
+        "complete_within_query_limit": true
+      },
+      "present_in_visible_metadata": true,
+      "columns_metadata": {
+        "returned_rows": 28,
+        "reported_ok": null,
+        "reported_truncated": false,
+        "reported_has_more": false,
+        "reported_scan_truncated": null,
+        "complete_within_query_limit": true
+      },
+      "columns": [
+        {
+          "Field": "id",
+          "Type": "bigint unsigned",
+          "Null": "NO",
+          "Key": "PRI",
+          "Extra": "auto_increment"
+        },
+        {
+          "Field": "user_id",
+          "Type": "bigint unsigned",
+          "Null": "NO",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "kind",
+          "Type": "enum('advance','prepayment_offset','full_payment','refund','correction')",
+          "Null": "NO",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "order_id",
+          "Type": "bigint unsigned",
+          "Null": "YES",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "topup_id",
+          "Type": "bigint unsigned",
+          "Null": "YES",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "amount_kop",
+          "Type": "bigint",
+          "Null": "NO",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "yk_payment_id",
+          "Type": "varchar(64)",
+          "Null": "YES",
+          "Key": "MUL",
+          "Extra": ""
+        },
+        {
+          "Field": "yk_refund_id",
+          "Type": "varchar(64)",
+          "Null": "YES",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "yk_receipt_id",
+          "Type": "varchar(64)",
+          "Null": "YES",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "payload",
+          "Type": "json",
+          "Null": "NO",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "status",
+          "Type": "enum('queued','sent','succeeded','failed')",
+          "Null": "NO",
+          "Key": "MUL",
+          "Extra": ""
+        },
+        {
+          "Field": "attempts",
+          "Type": "tinyint unsigned",
+          "Null": "NO",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "rc_next_at",
+          "Type": "datetime",
+          "Null": "YES",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "rc_err",
+          "Type": "varchar(40)",
+          "Null": "NO",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "rc_stop",
+          "Type": "tinyint(1)",
+          "Null": "NO",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "rc_provider",
+          "Type": "varchar(16)",
+          "Null": "NO",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "rc_route",
+          "Type": "enum('board','shop','travel')",
+          "Null": "NO",
+          "Key": "MUL",
+          "Extra": ""
+        },
+        {
+          "Field": "rc_ext_id",
+          "Type": "varchar(64)",
+          "Null": "NO",
+          "Key": "MUL",
+          "Extra": ""
+        },
+        {
+          "Field": "rc_event",
+          "Type": "bigint unsigned",
+          "Null": "YES",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "rc_test",
+          "Type": "tinyint(1)",
+          "Null": "NO",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "fiscal",
+          "Type": "json",
+          "Null": "YES",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "rc_base_id",
+          "Type": "bigint unsigned",
+          "Null": "YES",
+          "Key": "MUL",
+          "Extra": ""
+        },
+        {
+          "Field": "rc_reason",
+          "Type": "varchar(300)",
+          "Null": "NO",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "rc_by",
+          "Type": "int unsigned",
+          "Null": "YES",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "rc_checked_at",
+          "Type": "datetime",
+          "Null": "YES",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "fiscal_at",
+          "Type": "datetime",
+          "Null": "YES",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "idem_key",
+          "Type": "varchar(100)",
+          "Null": "NO",
+          "Key": "UNI",
+          "Extra": ""
+        },
+        {
+          "Field": "created_at",
+          "Type": "datetime",
+          "Null": "NO",
+          "Key": "MUL",
+          "Extra": "DEFAULT_GENERATED"
+        }
+      ],
+      "column_count": 28,
+      "missing_columns": []
+    },
+    {
+      "table": "users",
+      "required_columns": [
+        "id",
+        "name"
+      ],
+      "status": "REQUIRED_COLUMNS_PRESENT",
+      "presence_metadata": {
+        "returned_rows": 1,
+        "reported_ok": null,
+        "reported_truncated": false,
+        "reported_has_more": false,
+        "reported_scan_truncated": null,
+        "complete_within_query_limit": true
+      },
+      "present_in_visible_metadata": true,
+      "columns_metadata": {
+        "returned_rows": 33,
+        "reported_ok": null,
+        "reported_truncated": false,
+        "reported_has_more": false,
+        "reported_scan_truncated": null,
+        "complete_within_query_limit": true
+      },
+      "columns": [
+        {
+          "Field": "id",
+          "Type": "bigint unsigned",
+          "Null": "NO",
+          "Key": "PRI",
+          "Extra": "auto_increment"
+        },
+        {
+          "Field": "public_id",
+          "Type": "int unsigned",
+          "Null": "YES",
+          "Key": "UNI",
+          "Extra": ""
+        },
+        {
+          "Field": "name",
+          "Type": "varchar(120)",
+          "Null": "YES",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "email",
+          "Type": "varchar(190)",
+          "Null": "YES",
+          "Key": "UNI",
+          "Extra": ""
+        },
+        {
+          "Field": "email_verified_at",
+          "Type": "datetime",
+          "Null": "YES",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "phone",
+          "Type": "varchar(12)",
+          "Null": "YES",
+          "Key": "UNI",
+          "Extra": ""
+        },
+        {
+          "Field": "phone_verified_at",
+          "Type": "datetime",
+          "Null": "YES",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "password_hash",
+          "Type": "varchar(255)",
+          "Null": "YES",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "avatar",
+          "Type": "varchar(64)",
+          "Null": "YES",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "avatar_sm",
+          "Type": "varchar(64)",
+          "Null": "YES",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "avatar_live",
+          "Type": "varchar(64)",
+          "Null": "YES",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "avatar_consent_at",
+          "Type": "datetime",
+          "Null": "YES",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "city_id",
+          "Type": "int unsigned",
+          "Null": "YES",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "account_type",
+          "Type": "enum('private','business')",
+          "Null": "NO",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "biz_kind",
+          "Type": "enum('ul','ip','npd')",
+          "Null": "YES",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "biz_inn",
+          "Type": "varchar(12)",
+          "Null": "YES",
+          "Key": "UNI",
+          "Extra": ""
+        },
+        {
+          "Field": "biz_ogrn",
+          "Type": "varchar(20)",
+          "Null": "YES",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "biz_name",
+          "Type": "varchar(120)",
+          "Null": "YES",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "status",
+          "Type": "enum('active','blocked','deleted')",
+          "Null": "NO",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "last_seen_at",
+          "Type": "datetime",
+          "Null": "YES",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "created_at",
+          "Type": "datetime",
+          "Null": "NO",
+          "Key": "",
+          "Extra": "DEFAULT_GENERATED"
+        },
+        {
+          "Field": "updated_at",
+          "Type": "datetime",
+          "Null": "YES",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "deleted_at",
+          "Type": "datetime",
+          "Null": "YES",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "supporter_badge_hidden",
+          "Type": "tinyint(1)",
+          "Null": "NO",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "phone_unverified",
+          "Type": "varchar(16)",
+          "Null": "YES",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "biz_form",
+          "Type": "varchar(8)",
+          "Null": "YES",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "biz_position",
+          "Type": "varchar(60)",
+          "Null": "YES",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "biz_check_status",
+          "Type": "enum('fns_ok','pending','not_found','rejected')",
+          "Null": "YES",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "biz_checked_at",
+          "Type": "datetime",
+          "Null": "YES",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "mascot_helper",
+          "Type": "enum('garik','nika')",
+          "Null": "YES",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "mascot_off",
+          "Type": "tinyint(1)",
+          "Null": "NO",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "mascot_greet",
+          "Type": "tinyint(1)",
+          "Null": "NO",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "mascot_steps_off",
+          "Type": "tinyint(1)",
+          "Null": "NO",
+          "Key": "",
+          "Extra": ""
+        }
+      ],
+      "column_count": 33,
+      "missing_columns": []
+    },
+    {
+      "table": "vs_yk_events",
+      "required_columns": [
+        "processed_at",
+        "result"
+      ],
+      "status": "REQUIRED_COLUMNS_PRESENT",
+      "presence_metadata": {
+        "returned_rows": 1,
+        "reported_ok": null,
+        "reported_truncated": false,
+        "reported_has_more": false,
+        "reported_scan_truncated": null,
+        "complete_within_query_limit": true
+      },
+      "present_in_visible_metadata": true,
+      "columns_metadata": {
+        "returned_rows": 6,
+        "reported_ok": null,
+        "reported_truncated": false,
+        "reported_has_more": false,
+        "reported_scan_truncated": null,
+        "complete_within_query_limit": true
+      },
+      "columns": [
+        {
+          "Field": "id",
+          "Type": "bigint unsigned",
+          "Null": "NO",
+          "Key": "PRI",
+          "Extra": "auto_increment"
+        },
+        {
+          "Field": "event",
+          "Type": "varchar(48)",
+          "Null": "NO",
+          "Key": "MUL",
+          "Extra": ""
+        },
+        {
+          "Field": "object_id",
+          "Type": "varchar(64)",
+          "Null": "NO",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "received_at",
+          "Type": "datetime",
+          "Null": "NO",
+          "Key": "",
+          "Extra": "DEFAULT_GENERATED"
+        },
+        {
+          "Field": "processed_at",
+          "Type": "datetime",
+          "Null": "YES",
+          "Key": "",
+          "Extra": ""
+        },
+        {
+          "Field": "result",
+          "Type": "varchar(32)",
+          "Null": "YES",
+          "Key": "",
+          "Extra": ""
+        }
+      ],
+      "column_count": 6,
+      "missing_columns": []
+    }
+  ],
+  "metadata_query_attempts": 10,
+  "metadata_queries_completed": 10,
+  "application_data_rows_read": 0,
+  "db_execute_calls": 0,
+  "ddl_statements": 0,
+  "site_file_writes": 0,
+  "application_http_requests": 0,
+  "browser_launches": 0,
+  "source_php_execution": 0,
+  "php_processes": 0,
+  "messages_requested": 0,
+  "producer_invocations": 0,
+  "schema_semantics_fully_verified": false,
+  "financial_runtime_acceptance": false,
+  "full_ap006_acceptance": false,
+  "global_database_zero_write_claim": false,
+  "scope_note": "Only visible schema metadata and exact required field names; no record values/defaults, no indexes/FK/type-semantic or payment acceptance",
+  "database_read_capability": true,
+  "ping_returned_without_error": true,
+  "ping_response_shape": "dict",
+  "ping_explicit_success": false,
+  "all_required_tables_and_columns_present": true,
+  "finished_at_utc": "2026-11-30T11:29:27.166699+00:00"
+}
