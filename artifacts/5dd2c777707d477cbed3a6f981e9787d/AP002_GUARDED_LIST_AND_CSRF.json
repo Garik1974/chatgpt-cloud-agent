@@ -1,0 +1,258 @@
+{
+  "schema": "viksale-ap002-owner-list-negative-csrf/v1",
+  "job_id": "5dd2c777707d477cbed3a6f981e9787d",
+  "stream_id": "stream_224b355297",
+  "started_at_utc": "2026-11-30T05:03:06.570073+00:00",
+  "status": "NEGATIVE_CSRF_REJECTIONS_OBSERVED",
+  "target": "https://cc131013.tw1.ru/admin2/?s=notify",
+  "source_project_commit": "15529107f3b1da19ea20a094385e883d4c29f47f",
+  "observer_sha256": "a2150c7911ceaf1b669310598b94acae5c7e22efea563d17e55c16ec3064e89a",
+  "csrf_native_helper_sha256": "5c2976d54473a05bf33dd450cc7c682c7e550d195f337e9776c23dff2e8c6f63",
+  "browser_started": true,
+  "navigation_attempted": true,
+  "webdriver_quit_returned": true,
+  "user_actions_executed": 0,
+  "manual_or_automatic_login_attempted": false,
+  "new_explicit_api_requests_by_test": 2,
+  "cookie_api_calls": 0,
+  "raw_data_exports": 0,
+  "screenshots": 0,
+  "all_site_database_writes_claimed_zero": false,
+  "allowed_get_side_effects": "Ordinary existing cache/rate/audit bookkeeping may occur; not disabled, inspected or counted by this browser observation.",
+  "application_read_settings_post_executed_by_test": true,
+  "guard_scope": "Controlled page target before navigation; GET unchanged. All non-GET blocked except one exact fixed POST per authorized CSRF case after owner/no-view-as baseline; the settings case requires observed 403/CSRF for read. Authentication POSTs remain blocked.",
+  "service_worker_bypassed_for_controlled_page": true,
+  "auth_functions_modified": false,
+  "full_page_acceptance": false,
+  "php_or_installation_validation_by_this_script": false,
+  "dom": {
+    "api_error_block_present": false,
+    "code_gate_visible": false,
+    "dash_api": "/admin2/api/dash",
+    "empty_message_present": false,
+    "heading_is_notify": true,
+    "loading_message_present": false,
+    "main_present": true,
+    "notification_card_present": true,
+    "notify_api": "/admin2/api/notify",
+    "observation": {
+      "latest": {
+        "api_path": "/admin2/api/notify",
+        "body_is_object": true,
+        "content_type_is_json": true,
+        "error_code_class": null,
+        "error_field_present": false,
+        "item_field_types_valid": true,
+        "items_count": 30,
+        "items_is_array": true,
+        "last_id_is_nonnegative_integer": true,
+        "last_id_matches_initial_list": true,
+        "ok": true,
+        "payload_values_exported": false,
+        "response_same_endpoint": true,
+        "rows_field_present": false,
+        "settings_field_present": true,
+        "settings_is_object": true,
+        "status": 200,
+        "unread_is_nonnegative_integer": true
+      },
+      "list_fetch_failed": 0,
+      "list_get_observed": 2,
+      "list_json_failed": 0,
+      "started": true
+    },
+    "page_class": "NOTIFY",
+    "page_role_attribute": "owner",
+    "password_input_visible": false,
+    "read_all_button_present": true,
+    "rendered_item_count": 30,
+    "rendered_visible_item_count": 30,
+    "root_present": true,
+    "screen_is_notify": true,
+    "service_worker_controller_present": false,
+    "view_as_active": false,
+    "view_as_role": null
+  },
+  "baseline_status": "LIST_READ_OBSERVED_WITH_NON_GET_GUARD",
+  "csrf": {
+    "status": "TWO_NEGATIVE_CSRF_REJECTIONS_OBSERVED",
+    "attempt_count": 2,
+    "accepted_count": 2,
+    "acceptance_confirmed": true,
+    "cases": [
+      {
+        "case_id": "read_missing_token",
+        "fetch": {
+          "completed": true,
+          "response_same_endpoint": true,
+          "content_type_is_json": true,
+          "json_parsed": true,
+          "body_is_object": true,
+          "http_status": 403,
+          "error_code_class": "CSRF",
+          "transport_error": null
+        },
+        "guard_and_network": {
+          "one_shot_budget_consumed": true,
+          "continued_post_count": 1,
+          "continue_commands_attempted": 1,
+          "exact_post_url_body_public_headers_matched": true,
+          "post_method_confirmed": true,
+          "network_id_available": true,
+          "network_response_count": 1,
+          "network_http_status": 403,
+          "network_response_url_matches": true,
+          "network_from_service_worker": false,
+          "guard_rejection": null
+        },
+        "expected_rejection_observed": true
+      },
+      {
+        "case_id": "settings_invalid_token",
+        "fetch": {
+          "completed": true,
+          "response_same_endpoint": true,
+          "content_type_is_json": true,
+          "json_parsed": true,
+          "body_is_object": true,
+          "http_status": 403,
+          "error_code_class": "CSRF",
+          "transport_error": null
+        },
+        "guard_and_network": {
+          "one_shot_budget_consumed": true,
+          "continued_post_count": 1,
+          "continue_commands_attempted": 1,
+          "exact_post_url_body_public_headers_matched": true,
+          "post_method_confirmed": true,
+          "network_id_available": true,
+          "network_response_count": 1,
+          "network_http_status": 403,
+          "network_response_url_matches": true,
+          "network_from_service_worker": false,
+          "guard_rejection": null
+        },
+        "expected_rejection_observed": true
+      }
+    ],
+    "fetch_timeout_seconds": 8,
+    "webdriver_script_timeout_seconds": 12,
+    "network_correlation_wait_seconds": 2,
+    "no_retries": true,
+    "actual_token_read": false,
+    "raw_payloads_exported": false
+  },
+  "source_evidence": {
+    "fresh_server_read_asserted": true,
+    "required_file_count": 15,
+    "matching_file_count": 15,
+    "all_required_pins_match": true,
+    "source_project_commit": "15529107f3b1da19ea20a094385e883d4c29f47f"
+  },
+  "http_document": {
+    "observed": true,
+    "http_status": 200,
+    "root_count": 1,
+    "root": {
+      "page_role_attribute": "owner",
+      "view_as_active": false,
+      "view_as_role": null,
+      "screen_is_notify": true,
+      "notify_api": "/admin2/api/notify"
+    },
+    "raw_body_exported": false
+  },
+  "runtime_profile_preflight": "CALLER_OWNED; this module does not find, launch, attach or change a profile",
+  "driver_created_by_caller": true,
+  "owned_browser_process_identity_verified_before_navigation": true,
+  "cdp_response_timeout_seconds": 5,
+  "cdp_callback_lock_timeout_seconds": 7,
+  "controlled_target_verified": true,
+  "non_get_guard_installed_before_navigation": true,
+  "list_observation_confirmed": true,
+  "observed_page_role_attribute": "owner",
+  "effective_role_attribution": {
+    "status": "SOURCE_GROUNDED_ROLE_INFERENCE",
+    "source_grounded": true,
+    "api_explicit_role_field_observed": false,
+    "inferred_notify_role": "owner",
+    "settings_values_exported": false,
+    "scope": "Current page and adjacent ordinary list GET only; no cross-role authorization or write acceptance.",
+    "page_effective_role": "owner",
+    "server_document_attributes_observed": true,
+    "owner_only_settings_shape_observed": true,
+    "basis": "Fresh source pins, server-emitted data-role/data-viewas and the shared vsdAdmin role resolution; moderator maps to moder in notify API."
+  },
+  "normal_list_get_and_render_observed": true,
+  "guard_interference_assessment": "Target list GET and rendering observed with the guard; unrelated effects are not accepted or tested.",
+  "baseline_network_summary": {
+    "continued_get": {
+      "dash_badges": 1,
+      "notify_document": 1,
+      "notify_list": 2,
+      "other_origin_or_scheme": 3
+    },
+    "blocked_non_get": {
+      "POST:other_origin_or_scheme": 2
+    },
+    "response_status_counts": {
+      "dash_badges:200": 1,
+      "notify_document:200": 1,
+      "notify_list:200": 2,
+      "other_origin_or_scheme:200": 2,
+      "same_origin_asset:200": 55
+    },
+    "active_error_count": 0,
+    "closing_error_count": 0,
+    "blocked_non_get_total": 2
+  },
+  "cleanup": {
+    "http_quit_attempted": true,
+    "http_quit_acknowledged": true,
+    "owned_process_handle_prepared": true,
+    "owned_process_exit_confirmed": true,
+    "owned_process_termination_attempted": false,
+    "owned_process_termination_returned": false,
+    "cdp_connection_close_attempted": true,
+    "status": "OWNED_BROWSER_EXIT_CONFIRMED"
+  },
+  "network_summary": {
+    "continued_get": {
+      "dash_badges": 1,
+      "notify_document": 1,
+      "notify_list": 2,
+      "other_origin_or_scheme": 3
+    },
+    "blocked_non_get": {
+      "POST:other_origin_or_scheme": 2
+    },
+    "response_status_counts": {
+      "dash_badges:200": 1,
+      "notify_document:200": 1,
+      "notify_list:200": 2,
+      "notify_read:403": 1,
+      "notify_settings:403": 1,
+      "other_origin_or_scheme:200": 2,
+      "same_origin_asset:200": 55
+    },
+    "active_error_count": 0,
+    "closing_error_count": 0,
+    "blocked_non_get_total": 2
+  },
+  "negative_csrf_post_dispatch": {
+    "continue_commands_attempted": 2,
+    "continue_commands_acknowledged": 2,
+    "network_responses_correlated": 2,
+    "execution_unknown_count": 0
+  },
+  "finished_at_utc": "2026-11-30T05:03:12.735386+00:00",
+  "limits": [
+    "The page role attribute is an observation; API role is a separate bounded inference from fresh verified sources, not a returned role field.",
+    "Only the two explicitly authorized negative-CSRF POSTs may execute, at most once each; no valid read/settings payload, login action, notification click, or external message is authorized.",
+    "All intercepted non-GET is blocked outside the two bounded exact-request allowances. No statistics endpoint is guessed.",
+    "No raw notification, identifier, link, email, cookie, CSRF value, request body/header, complete DOM, screenshot or HAR is exported.",
+    "Existing session/security bookkeeping may write before CSRF; if settings CSRF fails open, its rate accounting precedes invalid-email validation. No zero-all-DML claim is made.",
+    "Guard and service-worker bypass cover the controlled page target. Existing browser background processes are outside this measurement.",
+    "A list baseline and two CSRF rejections are not full AP-002 acceptance, multirole validation, proof of positive writes, view-as isolation, or R231 release authorization."
+  ]
+}

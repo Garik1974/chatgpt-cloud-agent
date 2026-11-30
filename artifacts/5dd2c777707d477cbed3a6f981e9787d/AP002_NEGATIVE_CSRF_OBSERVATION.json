@@ -1,0 +1,68 @@
+{
+  "status": "TWO_NEGATIVE_CSRF_REJECTIONS_OBSERVED",
+  "attempt_count": 2,
+  "accepted_count": 2,
+  "acceptance_confirmed": true,
+  "cases": [
+    {
+      "case_id": "read_missing_token",
+      "fetch": {
+        "completed": true,
+        "response_same_endpoint": true,
+        "content_type_is_json": true,
+        "json_parsed": true,
+        "body_is_object": true,
+        "http_status": 403,
+        "error_code_class": "CSRF",
+        "transport_error": null
+      },
+      "guard_and_network": {
+        "one_shot_budget_consumed": true,
+        "continued_post_count": 1,
+        "continue_commands_attempted": 1,
+        "exact_post_url_body_public_headers_matched": true,
+        "post_method_confirmed": true,
+        "network_id_available": true,
+        "network_response_count": 1,
+        "network_http_status": 403,
+        "network_response_url_matches": true,
+        "network_from_service_worker": false,
+        "guard_rejection": null
+      },
+      "expected_rejection_observed": true
+    },
+    {
+      "case_id": "settings_invalid_token",
+      "fetch": {
+        "completed": true,
+        "response_same_endpoint": true,
+        "content_type_is_json": true,
+        "json_parsed": true,
+        "body_is_object": true,
+        "http_status": 403,
+        "error_code_class": "CSRF",
+        "transport_error": null
+      },
+      "guard_and_network": {
+        "one_shot_budget_consumed": true,
+        "continued_post_count": 1,
+        "continue_commands_attempted": 1,
+        "exact_post_url_body_public_headers_matched": true,
+        "post_method_confirmed": true,
+        "network_id_available": true,
+        "network_response_count": 1,
+        "network_http_status": 403,
+        "network_response_url_matches": true,
+        "network_from_service_worker": false,
+        "guard_rejection": null
+      },
+      "expected_rejection_observed": true
+    }
+  ],
+  "fetch_timeout_seconds": 8,
+  "webdriver_script_timeout_seconds": 12,
+  "network_correlation_wait_seconds": 2,
+  "no_retries": true,
+  "actual_token_read": false,
+  "raw_payloads_exported": false
+}

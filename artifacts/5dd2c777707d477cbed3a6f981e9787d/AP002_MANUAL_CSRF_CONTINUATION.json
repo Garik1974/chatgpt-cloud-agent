@@ -1,0 +1,234 @@
+{
+  "schema": "viksale-ap002-manual-negative-csrf-continuation/v1",
+  "job_id": "5dd2c777707d477cbed3a6f981e9787d",
+  "stream_id": "stream_224b355297",
+  "started_at_utc": "2026-11-30T04:59:58.938101+00:00",
+  "status": "NEGATIVE_CSRF_REJECTIONS_OBSERVED",
+  "navigation_attempted": true,
+  "browser_launch_attempted": true,
+  "browser_started": true,
+  "existing_browser_attach_attempted": false,
+  "manual_wait_limit_seconds": 1200,
+  "required_outer_job_timeout_seconds": 1800,
+  "manual_phase_request_guard_installed": true,
+  "manual_and_transition_request_coverage": "ALL_NON_GET_BLOCKED_AFTER_DASHBOARD",
+  "manual_login_input_values_observed": false,
+  "manual_user_actions_inferred_from_requests": false,
+  "automatic_authentication_actions_by_worker": 0,
+  "input_values_cookies_csrf_read": false,
+  "raw_data_exports": 0,
+  "screenshots": 0,
+  "site_file_writes": 0,
+  "database_api_calls": 0,
+  "all_site_database_writes_claimed_zero": false,
+  "dashboard_dom_recognized": true,
+  "manual_dom_poll_errors": 0,
+  "ownership_handed_to_observer": true,
+  "full_ap002_acceptance": false,
+  "manual_predicates": {
+    "expected_origin": true,
+    "login_route": false,
+    "code_route": false,
+    "dashboard_route": true,
+    "dashboard_root_present": true,
+    "page_role_attribute": "owner"
+  },
+  "list_observation": {
+    "status": "LIST_READ_OBSERVED_WITH_NON_GET_GUARD",
+    "list_observation_confirmed": true,
+    "effective_role_attribution": {
+      "status": "SOURCE_GROUNDED_ROLE_INFERENCE",
+      "source_grounded": true,
+      "api_explicit_role_field_observed": false,
+      "inferred_notify_role": "owner",
+      "settings_values_exported": false,
+      "scope": "Current page and adjacent ordinary list GET only; no cross-role authorization or write acceptance.",
+      "page_effective_role": "owner",
+      "server_document_attributes_observed": true,
+      "owner_only_settings_shape_observed": true,
+      "basis": "Fresh source pins, server-emitted data-role/data-viewas and the shared vsdAdmin role resolution; moderator maps to moder in notify API."
+    },
+    "guard_scope": "Observer GET/list baseline followed by at most two exact one-shot negative-CSRF POSTs; manual phase login POSTs are counted separately.",
+    "cleanup": {
+      "http_quit_attempted": true,
+      "http_quit_acknowledged": true,
+      "owned_process_handle_prepared": true,
+      "owned_process_exit_confirmed": true,
+      "owned_process_termination_attempted": false,
+      "owned_process_termination_returned": false,
+      "cdp_connection_close_attempted": true,
+      "status": "OWNED_BROWSER_EXIT_CONFIRMED"
+    }
+  },
+  "csrf_observation": {
+    "status": "TWO_NEGATIVE_CSRF_REJECTIONS_OBSERVED",
+    "attempt_count": 2,
+    "accepted_count": 2,
+    "acceptance_confirmed": true,
+    "cases": [
+      {
+        "case_id": "read_missing_token",
+        "fetch": {
+          "completed": true,
+          "response_same_endpoint": true,
+          "content_type_is_json": true,
+          "json_parsed": true,
+          "body_is_object": true,
+          "http_status": 403,
+          "error_code_class": "CSRF",
+          "transport_error": null
+        },
+        "guard_and_network": {
+          "one_shot_budget_consumed": true,
+          "continued_post_count": 1,
+          "continue_commands_attempted": 1,
+          "exact_post_url_body_public_headers_matched": true,
+          "post_method_confirmed": true,
+          "network_id_available": true,
+          "network_response_count": 1,
+          "network_http_status": 403,
+          "network_response_url_matches": true,
+          "network_from_service_worker": false,
+          "guard_rejection": null
+        },
+        "expected_rejection_observed": true
+      },
+      {
+        "case_id": "settings_invalid_token",
+        "fetch": {
+          "completed": true,
+          "response_same_endpoint": true,
+          "content_type_is_json": true,
+          "json_parsed": true,
+          "body_is_object": true,
+          "http_status": 403,
+          "error_code_class": "CSRF",
+          "transport_error": null
+        },
+        "guard_and_network": {
+          "one_shot_budget_consumed": true,
+          "continued_post_count": 1,
+          "continue_commands_attempted": 1,
+          "exact_post_url_body_public_headers_matched": true,
+          "post_method_confirmed": true,
+          "network_id_available": true,
+          "network_response_count": 1,
+          "network_http_status": 403,
+          "network_response_url_matches": true,
+          "network_from_service_worker": false,
+          "guard_rejection": null
+        },
+        "expected_rejection_observed": true
+      }
+    ],
+    "fetch_timeout_seconds": 8,
+    "webdriver_script_timeout_seconds": 12,
+    "network_correlation_wait_seconds": 2,
+    "no_retries": true,
+    "actual_token_read": false,
+    "raw_payloads_exported": false
+  },
+  "negative_csrf_post_dispatch": {
+    "continue_commands_attempted": 2,
+    "continue_commands_acknowledged": 2,
+    "network_responses_correlated": 2,
+    "execution_unknown_count": 0
+  },
+  "authorized_negative_csrf_post_maximum": 2,
+  "authorization_project_commit": "d2fa42e953ddfcedd044f79b6ac2241564102033",
+  "input_hashes_verified": true,
+  "source_hashes_before_login": {
+    "status": "ALL_SOURCE_PINS_MATCH",
+    "all_match": true,
+    "matched_count": 18,
+    "finished_at_utc": "2026-11-30T05:00:12.464660+00:00"
+  },
+  "profile_snapshot": {
+    "schema": "viksale-ap002-singleton-directory-correlation/v1",
+    "started_at_utc": "2026-11-30T05:00:12.466094+00:00",
+    "launch_eligible_snapshot": true,
+    "status": "OTHER_SINGLETON_DIRECTORIES_CONFIRMED",
+    "reason": "ALL_CURRENT_MAIN_BROWSERS_CORRELATED_TO_OTHER_DIRECTORIES",
+    "reasons": [],
+    "profile_free_established": false,
+    "snapshot_is_atomic": false,
+    "all_desktops_or_sessions_covered": false,
+    "lock_acquired": false,
+    "browser_actions": 0,
+    "site_requests": 0,
+    "profile_contents_or_locks_accessed": false,
+    "page_or_tab_titles_read": false,
+    "ports_inspected": false,
+    "raw_names_paths_pids_hwnds_creation_times_exported": false,
+    "explicit_window_messages_sent": false,
+    "source_contract": "Chromium ProcessSingleton named MessageWindow(user_data_dir), current published source; installed build not pinned.",
+    "main_process_identity_stable": true,
+    "target_directory_identity_stable": true,
+    "main_browser_count_before": 1,
+    "main_browser_count_after": 1,
+    "chrome_process_counts": [
+      61,
+      61
+    ],
+    "child_process_counts": [
+      60,
+      60
+    ],
+    "main_browsers": [
+      {
+        "browser_ref": "b001",
+        "same_session_as_job": true,
+        "creation_time_available": true,
+        "singleton_candidates_per_snapshot": [
+          1,
+          1
+        ],
+        "singleton_window_owner_and_directory_stable": true,
+        "singleton_directory_relation": "OTHER"
+      }
+    ],
+    "message_windows_inspected_per_snapshot": [
+      22,
+      22
+    ],
+    "finished_at_utc": "2026-11-30T05:00:14.147051+00:00",
+    "elapsed_seconds": 1.681,
+    "limits": [
+      "Only observed current main chrome.exe processes are correlated; this is not an atomic global profile-free assertion.",
+      "A positive result is an immediate basis for at most one separately authorized standard launch using the exact target profile and Chrome native profile locking.",
+      "No window, unknown process metadata, missing ownership, other-session main browser, unavailable directory identity, changed snapshots or any target match never enables launch.",
+      "Do not remove locks, retry a busy profile, attach to an existing browser, notify it deliberately or terminate existing processes based on this report.",
+      "The report expires as a decision basis when its job or immediate launch sequence ends; do not reuse it for a later job."
+    ]
+  },
+  "owned_process_handle_held_before_navigation": true,
+  "start_devtools_reuses_same_connection": true,
+  "manual_service_worker_bypassed": true,
+  "manual_window_title_marker_applied": true,
+  "manual_wait_started_at_utc": "2026-11-30T05:00:23.444609+00:00",
+  "manual_guard": {
+    "allow_login_posts": false,
+    "continued_get": 69,
+    "allowed_login_posts": {
+      "password": 1,
+      "code": 0,
+      "resend": 0
+    },
+    "blocked_non_get": {
+      "POST": 9
+    },
+    "active_error_count": 0,
+    "closing_error_count": 0
+  },
+  "manual_wait_elapsed_seconds": 158.8,
+  "source_hashes_after_manual_phase": {
+    "status": "ALL_SOURCE_PINS_MATCH",
+    "all_match": true,
+    "matched_count": 18,
+    "finished_at_utc": "2026-11-30T05:03:06.497851+00:00"
+  },
+  "manual_and_transition_phase_finished_at_utc": "2026-11-30T05:03:06.568157+00:00",
+  "manual_callback_removed_fetch_left_enabled": true,
+  "initial_handle_confirms_browser_exit": true,
+  "finished_at_utc": "2026-11-30T05:03:12.740530+00:00"
+}
