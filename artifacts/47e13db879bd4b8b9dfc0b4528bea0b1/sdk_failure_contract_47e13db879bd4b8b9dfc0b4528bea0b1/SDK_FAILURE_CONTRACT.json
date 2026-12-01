@@ -1,0 +1,93 @@
+{
+  "schema": "ap008-sdk-failure-static-contract/v1",
+  "job_id": "47e13db879bd4b8b9dfc0b4528bea0b1",
+  "status": "PASS_STATIC_SOURCE_CONTRACT",
+  "sources": {
+    "sbx.SbxError": {
+      "source": "class SbxError(Exception):\n    pass\n",
+      "size_bytes": 36,
+      "sha256": "64fcc94c205a2ab4bcd50a8ac60c2a1d1050fe0fe16c37e62d11584dfb1d7659",
+      "depth": 0,
+      "signature_without_defaults_or_annotations": null,
+      "static_call_names": [],
+      "declared_public_self_assignment_names": [],
+      "base_class_names": [
+        "Exception"
+      ]
+    },
+    "sbx.files_v2.capabilities": {
+      "source": "    def capabilities(self):\n        return self._data(self._call({\"op\":\"capabilities\"}))\n",
+      "size_bytes": 89,
+      "sha256": "56e71b3b82ed9300143fd3fe832b89cad5a269e164fb0419a6baeaf95470e86f",
+      "depth": 0,
+      "signature_without_defaults_or_annotations": [
+        {
+          "name": "self",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": true
+        }
+      ],
+      "static_call_names": [
+        [
+          "method",
+          "_data"
+        ],
+        [
+          "method",
+          "_call"
+        ]
+      ]
+    },
+    "sbx.files_v2._call": {
+      "source": "    def _call(self, payload):\n        return self._legacy._call(payload)\n",
+      "size_bytes": 73,
+      "sha256": "b8e0f8e86d05ac72797f8b9416fcfd930696846cb1d8107749c9795909b75abd",
+      "depth": 1,
+      "signature_without_defaults_or_annotations": [
+        {
+          "name": "self",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": true
+        },
+        {
+          "name": "payload",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": true
+        }
+      ],
+      "static_call_names": []
+    }
+  },
+  "source_bytes": 198,
+  "sdk_calls": 0,
+  "http_requests": 0,
+  "database_requests": 0,
+  "site_writes": 0,
+  "key_or_config_reads": 0,
+  "live_exception_inspections": 0,
+  "scope_matches": {
+    "CLOUD_AGENT_JOB_ID": true,
+    "CLOUD_AGENT_STREAM_ID": true,
+    "CLOUD_AGENT_REPOSITORY": true,
+    "CLOUD_AGENT_BRANCH": true
+  },
+  "errors": [],
+  "wrapper_count": 1,
+  "finished_at_utc": "2026-12-01T09:13:13.098822+00:00",
+  "elapsed_seconds": 0.075,
+  "limits": {
+    "wrappers": 2,
+    "wrapper_depth": 2,
+    "source_bytes": 49152,
+    "report_bytes": 65536,
+    "deadline_seconds": 30
+  },
+  "limitations": [
+    "Static SDK source/signature only; no function invocation, module-global dump, instance/exception values, config or secret environment values.",
+    "Ordinary job-scope environment bindings are compared without exporting values; SDK import and inspect are local preparation.",
+    "Only selected definitions retained; inspect may internally load their module source. No source file path is exported.",
+    "At most one observed request wrapper plus its observed _broker_request; other routes are unresolved, not guessed.",
+    "Public error-field names are static assignments, not evidence of live values or complete inherited/dynamic fields.",
+    "Source contract may show error propagation, but cannot determine the actual prior failure cause or current bridge/handler state."
+  ]
+}
