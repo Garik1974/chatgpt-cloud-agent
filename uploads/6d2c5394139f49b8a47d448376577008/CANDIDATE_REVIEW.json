@@ -1,0 +1,54 @@
+{
+  "schema": "ap008-checklist-installer-adaptation-review/v1",
+  "all_checks_passed": true,
+  "status": "PASS_INSTALLER_ADAPTATION",
+  "reviewed_at_utc": "2026-12-01T19:44:58.798006+00:00",
+  "reviewer": "/root/review_continuation_probe",
+  "scope": "Static independent review of Event44 installer adaptation only; no site operations, no queue publication, no broad test run. HTML contents are outside this installer review.",
+  "baseline": {
+    "path": "/workspace/scratch/7211fbf9c4ff/verified_cloud_instructions/restored_state/ap008_profile_format_install.py",
+    "size_bytes": 27606,
+    "sha256": "1d0682a051dd13a40fe85c0b90c03fbc55c8a0a98fa990155e72d85012b969dd"
+  },
+  "candidate": {
+    "path": "/workspace/scratch/7211fbf9c4ff/ap008_phone_integration_20261201/checklist_install/install_event44.py",
+    "size_bytes": 27369,
+    "sha256": "d9682bf8fc067da6f039f829aa5f5fe22edf8929a0f6ce585e988a9069bd243d"
+  },
+  "target": "admin-checklist.html",
+  "expected_before": {
+    "size_bytes": 601964,
+    "sha256": "f6c08b4376bf456607c3680f4a6179b0ea12817875a49d72059ae3f8d82d33b0"
+  },
+  "intended_after": {
+    "size_bytes": 607614,
+    "sha256": "bd337470da6541859fc027932b39de8fdb4cdac6b3d6abd4f36e7c9c9a0c7f49"
+  },
+  "intended_job_id": "6d2c5394139f49b8a47d448376577008",
+  "checks": {
+    "python_syntax_parses": true,
+    "only_allowlisted_adaptation_changes": true,
+    "target_and_before_pin_exact": true,
+    "unbound_draft_is_inert": true,
+    "scope_stream_machine_origin_checks_unchanged": true,
+    "manifest_input_and_exact_root_review_checks_unchanged": true,
+    "preimage_stat_hash_exact_bytes_and_exported_backup_unchanged": true,
+    "one_native_sdk_write_with_receipt_validation_unchanged": true,
+    "native_receipt_linked_backup_pin_time_type_unique_checks_unchanged": true,
+    "native_sdk_cas_path_preserved": true,
+    "readback_and_after_exact_byte_checks_unchanged": true,
+    "write_error_readonly_reconciliation_unchanged": true,
+    "no_write_retry_no_rollback_unchanged": true,
+    "only_dns_11002_capabilities_retry_two_times_ten_seconds_unchanged": true,
+    "method_limits_and_total_sdk_cap_unchanged": true,
+    "intended_frozen_html_pin_matches_local_file": true
+  },
+  "mandatory_findings": [],
+  "final_bindings_pending": true,
+  "final_manifest_binding_verified": false,
+  "limits": [
+    "Root still must bind JOB_ID, MANIFEST_PIN and EXPECTED_AFTER and pin the final script/reviews/inputs.",
+    "Native backup/CAS implementation is inherited unchanged through the existing Site Files SDK call; no live CAS behavior was re-executed in this review.",
+    "The existing acknowledged caller-preimage-to-SDK-backup race remains; readback reconciliation never retries or rolls back a write."
+  ]
+}
