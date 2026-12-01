@@ -1,0 +1,38 @@
+{
+  "schema": "ap008-key-provenance-root-review/v1",
+  "status": "PASS_ROOT_METADATA_ONLY_INSTALL_REVIEW",
+  "all_checks_passed": true,
+  "required_fixes": 0,
+  "target": "bootstrap.php",
+  "reviewer": "/root",
+  "reviewed_at_utc": "2026-12-01T16:11:42.410942+00:00",
+  "job_id": "98ebcf11894943bbac51d5d01361a2c6",
+  "approved_for_publication": true,
+  "before_sha256": "b41f24a6737392a24e783ea776b6735e2329cf08358563ce3578cefceb574413",
+  "after_sha256": "b57da7e02330d71da829a05a48aed8ba81c39030af9d91121c2c12e566b068d7",
+  "normalized_installer_sha256": "a4a38248b5ec5dca2ba9d5cf7208f28de4b658ab3ca098f1177c2bc0cf5ed357",
+  "maximum_top_level_sdk_calls": 10,
+  "maximum_site_write_attempts": 1,
+  "access_maximum_attempts": 3,
+  "access_retry_delay_seconds": 10,
+  "access_retry_only_dns_errno": 11002,
+  "reconcile_after_write_error": true,
+  "scope": "Metadata-only observation of existing bootstrap env load; no changes to key material, getenv/FILE selection, crypto, save, authentication, configuration values, permissions or network.",
+  "checks": {
+    "full_candidate_diff_read": true,
+    "loader_predicates_and_existing_effects_preserved": true,
+    "metadata_fixed_enum_and_bool_only": true,
+    "no_extra_secret_file_or_database_reads": true,
+    "candidate_shape_only_not_crypto_fix": true,
+    "original_resolver_and_native_failure_preserved": true,
+    "two_file_transition_safe": true,
+    "exact_installer_reconstruction_review_passed": true,
+    "preimage_primary_receipt_bound": true
+  },
+  "limitations": [
+    "Static PHP review; CLI unavailable and runtime not yet executed.",
+    "Provenance observes loader-time state, not a guarantee against later environment mutation.",
+    "Finalizer requires independent candidate review and exact pins.",
+    "AP008 remains verifying; no application save or PDF activity."
+  ]
+}
