@@ -1,0 +1,111 @@
+{
+  "schema": "ap008-owner-ui-actual-facts/v1",
+  "source_project_commit": "5343e9d41b52f98ce19b3c7be0fa3401e95f9fd4",
+  "recorded_at_utc": "2026-12-01T06:57:31.253971+00:00",
+  "recorded_at_msk": "2026-12-01T09:57:31.253971+03:00",
+  "user_authorization": {
+    "cloud_browser_explicit": true,
+    "continuation_authorized": true,
+    "one_synthetic_case_and_two_sequential_pdf_gets_already_authorized": true
+  },
+  "seller_observation": {
+    "public_id": 59201664,
+    "internal_user_id": null,
+    "private_fio_empty": true,
+    "phone_verified": null,
+    "observed_ad_id": 27,
+    "observed_ad_category": "Ноутбуки",
+    "observed_ad_eligible": false,
+    "authentication_scope": "ChatGPT cloud browser only; not the local Cloud Agent profile"
+  },
+  "ui_installation": {
+    "receipt_local_path": "/workspace/scratch/fa823842ac12/ap008_owner_ui_install/executed/MULTI_FILE_INSTALLATION.json",
+    "receipt_pin": {
+      "size_bytes": 15837,
+      "sha256": "34cecfa11fa87343e5380b349c721ac7f490a1c99419c33716a3bc33af3942e4"
+    },
+    "files": [
+      {
+        "path": "assets/lk/vs-lk-owner.min.css",
+        "readback_local_path": "/workspace/scratch/fa823842ac12/ap008_owner_ui_install/executed/00-after.css",
+        "size_bytes": 11033,
+        "sha256": "7d7e35b730d96872f2f0196789ea6eb0affb6b11e734297a40f2de90d356bb17"
+      },
+      {
+        "path": "assets/lk/vs-lk-owner.min.js",
+        "readback_local_path": "/workspace/scratch/fa823842ac12/ap008_owner_ui_install/executed/01-after.js",
+        "size_bytes": 57870,
+        "sha256": "316b6a01d689cb33c7db6de3a0ed081ad6e96eb7abd69c2389034d6706f62e42"
+      },
+      {
+        "path": "templates/account-owner.php",
+        "readback_local_path": "/workspace/scratch/fa823842ac12/ap008_owner_ui_install/executed/02-after.php",
+        "size_bytes": 8843,
+        "sha256": "93fbd2c06a2e44523ea891bf241b5d7e40bbcb73ac8f2339314759cb691c3980"
+      },
+      {
+        "path": "index.php",
+        "readback_local_path": "/workspace/scratch/fa823842ac12/ap008_owner_ui_install/executed/03-after.php",
+        "size_bytes": 57940,
+        "sha256": "37ff2a6addeeffc2b4f997c9666a4732f8410bccac9f301d73d30fdfb2d31ba2"
+      }
+    ],
+    "runtime_terminal_commit": "e0eb5925c3ce404a25cf2892815f9bf0e4c8b2d4",
+    "independent_artifact_check": "PASS45_LOCAL_CONSISTENCY_CHECKS"
+  },
+  "browser_evidence": [
+    {
+      "url": "https://cc131013.tw1.ru/account/profile/",
+      "title": "Профиль — ВикСейл",
+      "visible_observation": "Private identity form is enabled and empty, message asks for FIO before ownership verification. No values entered or saved."
+    },
+    {
+      "url": "https://cc131013.tw1.ru/account/owner/",
+      "title": "Значки и проверки — ВикСейл",
+      "visible_observation": "New page renders, native own-check list loads and states no checks; eligible listing selector is empty. No creation, upload, revoke or other business-write controls clicked."
+    },
+    {
+      "url": "https://cc131013.tw1.ru/account/",
+      "title": "Личный кабинет — ВикСейл",
+      "visible_observation": "Ordinary signed-in account and logout shown. New Значки и проверки link clicked successfully back to owner page. Name/email omitted; displayed ID is public_id."
+    }
+  ],
+  "readiness": {
+    "summary": "Новая штатная страница установлена и работает в авторизованном облачном браузере. ФИО пустое, подходящих объявлений нет; кабинет содержит только ноутбук27.",
+    "blockers": [
+      "Нужно заполнить приватные ФИО через обычную форму; ассистент не придумывает их за пользователя.",
+      "Нужно подходящее собственное объявление авто или квартиры с отправленным native snapshot; публичная публикация сама по себе не требуется.",
+      "Подтверждение телефона, фактические OCR/auto_approve/retention, owner/accountant Finance и квоты ещё не привязаны."
+    ],
+    "bounded_scope": "Одно ранее разрешённое синтетическое дело; после полной привязки два последовательных original-PDF GET owner/main → accountant/side2, без повторов. До этого 0 дел и0 PDF."
+  },
+  "execution": {
+    "scope": "This UI continuation: two read-only diagnostics, one four-file installation, then ordinary cloud-browser UI verification. Counts of automatic browser requests were not measured.",
+    "cloud_agent_jobs": 3,
+    "site_sdk_calls": 116,
+    "installation_sdk_calls": 98,
+    "site_file_writes": 4,
+    "direct_database_requests": 0,
+    "application_requests_by_jobs": 0,
+    "browser_navigation_actions_after_install": 3,
+    "browser_application_request_total": null,
+    "browser_business_write_actions": 0,
+    "synthetic_cases_created": 0,
+    "pdf_gets": 0,
+    "automatic_case_retries": 0
+  },
+  "next_action": "Пользователь вводит и сохраняет приватные ФИО в открытом профиле. Затем привязать подходящее собственное объявление, подтверждение телефона и реальные административные сеансы/настройки перед созданием единственного синтетического дела. Общее разрешение повторно не запрашивать.",
+  "acceptance": {
+    "ap008_status": "verifying",
+    "completed_pages": 6,
+    "total_pages": 126,
+    "full_ap008_acceptance": false,
+    "ap009_started": false,
+    "historical_r231": {
+      "pass": 102,
+      "blocked": 48,
+      "product_fail": 0,
+      "deployment": "NO_GO"
+    }
+  }
+}
