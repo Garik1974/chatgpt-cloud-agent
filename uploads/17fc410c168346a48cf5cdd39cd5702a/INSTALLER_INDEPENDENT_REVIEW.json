@@ -1,0 +1,135 @@
+{
+  "schema": "ap008-checklist-installer-independent-review/v1",
+  "status": "PASS_INDEPENDENT_BOUNDED_INSTALLER_REVIEW",
+  "all_checks_passed": true,
+  "required_fixes": [],
+  "target": "admin-checklist.html",
+  "before": {
+    "size_bytes": 535392,
+    "sha256": "d14b71d0d8f856b0aae87f2e19d109bed981547679410ddb7cde6f6586ae2d8d"
+  },
+  "after": {
+    "size_bytes": 542857,
+    "sha256": "7c6a99dbd18e339d45200ee7ca1f0ab8dacd95832ed44b6730468acbf17923ec"
+  },
+  "reviewed_source": "checklist_installer.py",
+  "source_normalization": "UTF-8 source bytes; locate the two top-level AST Assign nodes JOB_ID and MANIFEST_PIN; replace only their complete line spans with NAME = None followed by LF. Preserve every other byte.",
+  "excluded_final_binding_names": [
+    "JOB_ID",
+    "MANIFEST_PIN"
+  ],
+  "normalized_source": {
+    "size_bytes": 21600,
+    "sha256": "13088b8e8618cdba5fa3122e6ce89cc84cf81237bc8792fa2d6bf7c4b6018f9f"
+  },
+  "final_bindings_must_be_reviewed_separately": true,
+  "static_checks": {
+    "one_fixed_public_checklist_target": true,
+    "configured_sdk_only_no_dns_gate_or_custom_transport": true,
+    "exact_scope_manifest_and_all_input_pins_before_sdk": true,
+    "safe_local_input_output_file_types_and_exclusive_output_reservation": true,
+    "exact_remote_metadata_and_preimage_before_write": true,
+    "candidate_reread_before_write": true,
+    "at_most_one_overwrite_attempt": true,
+    "write_receipt_commit_path_sha256_and_bytes_required": true,
+    "current_write_receipt_linked_backup_with_exact_local_before_bytes": true,
+    "postwrite_metadata_and_exact_bytes_required_for_success": true,
+    "ambiguous_write_only_bounded_readonly_reconciliation": true,
+    "eight_call_budget_cap1_stat2_hash2_read2_write1": true,
+    "redacted_bounded_errors_and_suppressed_sdk_stdout_stderr": true,
+    "no_db_application_product_file_write_retry_or_rollback": true,
+    "successful_wrapper_completion_not_used_as_installation_proof": true,
+    "inflight_request_deadline_limit_disclosed": true
+  },
+  "offline_checks": {
+    "python_compilation_passed": true,
+    "scenarios": [
+      {
+        "scenario": "success",
+        "passed": true,
+        "return_code": 0,
+        "status": "INSTALLED_EXACT_SDK_READBACK",
+        "sdk_calls": 8,
+        "site_file_write_attempts": 1,
+        "confirmed_sdk_commits": 1,
+        "postwrite_exact_bytes_verified": true,
+        "secret_sentinel_absent_from_output": true
+      },
+      {
+        "scenario": "capabilities_dns_failure",
+        "passed": true,
+        "return_code": 2,
+        "status": "FAILED_BEFORE_WRITE",
+        "sdk_calls": 1,
+        "site_file_write_attempts": 0,
+        "confirmed_sdk_commits": 0,
+        "postwrite_exact_bytes_verified": false,
+        "secret_sentinel_absent_from_output": true
+      },
+      {
+        "scenario": "preimage_mismatch",
+        "passed": true,
+        "return_code": 2,
+        "status": "FAILED_BEFORE_WRITE",
+        "sdk_calls": 3,
+        "site_file_write_attempts": 0,
+        "confirmed_sdk_commits": 0,
+        "postwrite_exact_bytes_verified": false,
+        "secret_sentinel_absent_from_output": true
+      },
+      {
+        "scenario": "invalid_local_input",
+        "passed": true,
+        "return_code": 2,
+        "status": "FAILED_BEFORE_WRITE",
+        "sdk_calls": 0,
+        "site_file_write_attempts": 0,
+        "confirmed_sdk_commits": 0,
+        "postwrite_exact_bytes_verified": false,
+        "secret_sentinel_absent_from_output": true
+      },
+      {
+        "scenario": "ambiguous_after_commit",
+        "passed": true,
+        "return_code": 2,
+        "status": "WRITE_ATTEMPTED_RECONCILIATION_REQUIRED",
+        "sdk_calls": 8,
+        "site_file_write_attempts": 1,
+        "confirmed_sdk_commits": 0,
+        "postwrite_exact_bytes_verified": true,
+        "secret_sentinel_absent_from_output": true
+      },
+      {
+        "scenario": "stale_backup_receipt",
+        "passed": true,
+        "return_code": 2,
+        "status": "WRITE_ATTEMPTED_RECONCILIATION_REQUIRED",
+        "sdk_calls": 8,
+        "site_file_write_attempts": 1,
+        "confirmed_sdk_commits": 1,
+        "postwrite_exact_bytes_verified": true,
+        "secret_sentinel_absent_from_output": true
+      },
+      {
+        "scenario": "postread_mismatch",
+        "passed": true,
+        "return_code": 2,
+        "status": "WRITE_ATTEMPTED_RECONCILIATION_REQUIRED",
+        "sdk_calls": 8,
+        "site_file_write_attempts": 1,
+        "confirmed_sdk_commits": 1,
+        "postwrite_exact_bytes_verified": false,
+        "secret_sentinel_absent_from_output": true
+      }
+    ],
+    "live_sdk_calls": 0,
+    "network_calls": 0,
+    "scope": "Synthetic fake SDK and isolated temporary directories; does not prove live SDK response shape, connectivity, backup creation or installed HTML."
+  },
+  "limitations": [
+    "Final JOB_ID, manifest pin, actual evidence files and job input/output bindings still require exact finalization review.",
+    "SDK CAS protects its backup-to-commit phase; the caller preimage-read to SDK-backup race remains explicitly disclosed.",
+    "The program cannot interrupt an in-flight SDK call; the outer job timeout remains necessary.",
+    "Receipt and readback evidence must be inspected after the live run; no live installation or rendered UI is claimed by this review."
+  ]
+}

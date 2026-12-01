@@ -1,0 +1,37 @@
+{
+  "schema": "ap008-checklist-root-review/v1",
+  "status": "ROOT_REVIEW_APPROVED",
+  "all_checks_passed": true,
+  "approved_for_publication": true,
+  "review_scope": "STATIC_ROOT_REVIEW_OF_EXACT_HTML_AND_NORMALIZED_INSTALLER_WITH_REQUIRED_INDEPENDENT_REVIEWS",
+  "job_id": "17fc410c168346a48cf5cdd39cd5702a",
+  "target": "admin-checklist.html",
+  "before_sha256": "d14b71d0d8f856b0aae87f2e19d109bed981547679410ddb7cde6f6586ae2d8d",
+  "after_sha256": "7c6a99dbd18e339d45200ee7ca1f0ab8dacd95832ed44b6730468acbf17923ec",
+  "normalized_installer_sha256": "13088b8e8618cdba5fa3122e6ce89cc84cf81237bc8792fa2d6bf7c4b6018f9f",
+  "normalization": "Replace only the complete JOB_ID and MANIFEST_PIN assignment lines with None; all other bytes are fixed.",
+  "maximum_top_level_sdk_calls": 8,
+  "maximum_site_write_attempts": 1,
+  "authorization": "Current user explicitly requested bringing the named admin checklist up to date and marking its actual status.",
+  "requirements": [
+    "Only admin-checklist.html may be replaced; exact before and after input pins required.",
+    "Independent exact HTML review and independent normalized installer review must both pass and be hash-bound in manifest.",
+    "Use existing configured sbx.files_v2 with no custom DNS, socket, SDK or network-setting change.",
+    "Current local instructions 1.2.7 and all nine document blobs verified at queue head ed67a026cd4492fafa3d7045fc81ff932f0fd5e1.",
+    "One capabilities attempt, exact preimage metadata and byte read, then at most one protected overwrite.",
+    "SDK receipt must confirm path/bytes/hash/commit; current receipt-linked backup bytes must equal expected before.",
+    "Postwrite metadata and exact byte read must equal expected candidate; any error prevents installed status.",
+    "Ambiguous write allows only bounded read-only reconciliation; no retry, rollback or restore.",
+    "Exceptions export only allowlisted class/code and bounded standard numeric metadata.",
+    "Readback output is limited to the known public checklist HTML and structured installation evidence.",
+    "The six accepted items and all existing checkboxes/scripts/styles remain unchanged; AP008 remains verifying.",
+    "No profile/business writes, SQL, synthetic case creation, PDF GET, sign-in or messaging is part of this job."
+  ],
+  "limitations": [
+    "The SDK protects backup-to-commit; the caller cannot atomically lock the separate preimage read against changes before SDK backup.",
+    "No runtime behavior of the production business application is tested by this static HTML deployment.",
+    "SDK top-level counts do not enumerate its internal transport requests.",
+    "Successful publication requires terminal result/completed plus verified primary artifacts and subsequent rendered browser observation."
+  ],
+  "reviewed_at_msk": "2026-12-01T16:23:56.012745+03:00"
+}
