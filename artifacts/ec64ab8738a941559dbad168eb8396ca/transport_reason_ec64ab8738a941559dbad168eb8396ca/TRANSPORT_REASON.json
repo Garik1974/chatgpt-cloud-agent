@@ -1,0 +1,87 @@
+{
+  "schema": "ap008-standard-transport-reason/v1",
+  "job_id": "ec64ab8738a941559dbad168eb8396ca",
+  "status": "CAPABILITIES_FAILED",
+  "sdk_calls": 1,
+  "sdk_method": "sbx.files_v2.capabilities",
+  "scope_matches": {
+    "CLOUD_AGENT_JOB_ID": true,
+    "CLOUD_AGENT_STREAM_ID": true,
+    "CLOUD_AGENT_REPOSITORY": true,
+    "CLOUD_AGENT_BRANCH": true
+  },
+  "sdk_patched": false,
+  "database_requests": 0,
+  "site_file_requests": 0,
+  "site_writes": 0,
+  "business_posts": 0,
+  "synthetic_cases": 0,
+  "pdf_gets": 0,
+  "retries": 0,
+  "secret_values_returned": 0,
+  "guard_code": null,
+  "exception_graph": {
+    "nodes": [
+      {
+        "index": 0,
+        "depth": 0,
+        "class": "SDK_SBX_ERROR"
+      },
+      {
+        "index": 1,
+        "depth": 1,
+        "class": "URL_ERROR",
+        "url_reason": "EXCEPTION_FOLLOWED"
+      },
+      {
+        "index": 2,
+        "depth": 2,
+        "class": "DNS_GAI_ERROR",
+        "errno_available": true,
+        "errno": 11002,
+        "winerror_available": false
+      }
+    ],
+    "edges": [
+      {
+        "from": 0,
+        "to": 1,
+        "relation": "cause"
+      },
+      {
+        "from": 0,
+        "to": 1,
+        "relation": "context"
+      },
+      {
+        "from": 1,
+        "to": 2,
+        "relation": "url_reason"
+      },
+      {
+        "from": 1,
+        "to": 2,
+        "relation": "context"
+      }
+    ],
+    "truncated": false,
+    "limits": {
+      "nodes": 8,
+      "depth": 4,
+      "edges": 16
+    }
+  },
+  "finished_at_utc": "2026-12-01T10:46:53.279462+00:00",
+  "elapsed_seconds": 10.261,
+  "limitations": [
+    "Exactly one public SDK call after guards; no patching, retry, alternative endpoint or direct transport call.",
+    "Only exact whitelisted exception types and bounded integer fields; unknown types have a fixed enum and no numeric fields.",
+    "URLError.reason is followed only when it is BaseException; other reason contents are never examined or returned.",
+    "No exception text/repr/args/messages, URL, headers, body, cookies, key or configuration values are returned.",
+    "Ordinary job-scope environment bindings are compared without exporting values; SDK internally uses its existing configured transport.",
+    "SDK _do normally converts HTTPError into a response; absence of HTTP code in the graph does not prove absence of HTTP error.",
+    "A changed/non-exception reason or broker-only error may remain unknown; no result starts another request.",
+    "This tests current public capabilities transport only, not private-profile key readiness, DB inventory or business acceptance.",
+    "SDK counts are top-level calls; internal transport/handler access logging is outside that count. External job timeout is required."
+  ]
+}
