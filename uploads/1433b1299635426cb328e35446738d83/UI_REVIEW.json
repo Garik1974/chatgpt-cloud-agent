@@ -1,0 +1,152 @@
+{
+  "schema": "ap008-independent-owner-ui-review/v1",
+  "status": "PASS_INDEPENDENT_UI_REVIEW",
+  "all_checks_passed": true,
+  "required_fixes": 0,
+  "recorded_at_utc": "2026-12-01T06:51:43.454514+00:00",
+  "recorded_at_moscow": "2026-12-01T09:51:43.454514+03:00",
+  "source_project_commit": "5343e9d41b52f98ce19b3c7be0fa3401e95f9fd4",
+  "candidate_root": "/workspace/scratch/fa823842ac12/ap008_owner_ui_work",
+  "candidate_pins": {
+    "index.php": {
+      "size_bytes": 57940,
+      "sha256": "37ff2a6addeeffc2b4f997c9666a4732f8410bccac9f301d73d30fdfb2d31ba2"
+    },
+    "templates/account-owner.php": {
+      "size_bytes": 8843,
+      "sha256": "93fbd2c06a2e44523ea891bf241b5d7e40bbcb73ac8f2339314759cb691c3980"
+    },
+    "assets/lk/vs-lk-owner.min.js": {
+      "size_bytes": 57870,
+      "sha256": "316b6a01d689cb33c7db6de3a0ed081ad6e96eb7abd69c2389034d6706f62e42"
+    },
+    "assets/lk/vs-lk-owner.min.css": {
+      "size_bytes": 11033,
+      "sha256": "7d7e35b730d96872f2f0196789ea6eb0affb6b11e734297a40f2de90d356bb17"
+    }
+  },
+  "publication_target_count": 4,
+  "checks": [
+    {
+      "id": "candidate_pins",
+      "pass": true,
+      "finding": "Exactly four publication targets pinned after final behavior test; source notes are not publication targets."
+    },
+    {
+      "id": "index_scope",
+      "pass": true,
+      "finding": "Exactly3 added lines: authenticated account route, title mapping, account dashboard link. All pre-existing index lines remain identical."
+    },
+    {
+      "id": "ordinary_route_auth",
+      "pass": true,
+      "finding": "Existing account router requires currentUserId. Template independently checks currentUserId, allows GET/HEAD only, and uses VSL_NO_JSON helper mode; no HTTP API dispatcher included."
+    },
+    {
+      "id": "own_native_selection",
+      "pass": true,
+      "finding": "Parameterized SELECT only current users own ads, stable positive before cursor, LIMIT21 and at most20 rendered. Exact native eight statuses align vsfEditable; unpublished submitted snapshots are allowed. Native schema plus vs64AdFacts validates exact ID/user/kind/native-v1. Unsupported laptop category is excluded."
+    },
+    {
+      "id": "minimal_client_projection",
+      "pass": true,
+      "finding": "Only title/id/kind/status rendered for eligible listing. Titles escaped using ENT_QUOTES|ENT_SUBSTITUTE; address, VIN, private identity and internal seller UID are not exposed in listing controls."
+    },
+    {
+      "id": "javascript_behavior",
+      "pass": true,
+      "finding": "28 targeted offline behavior cases PASS with mock fetch and minimal DOM. CSRF, native prerequisite/consent gates, immutable PDFs, sequential slots, complete upload acknowledgements, one attempt, close/timeout/ambiguity and manual status refresh exercised."
+    },
+    {
+      "id": "original_derivation",
+      "pass": true,
+      "finding": "Original package64 attribution, h helper and approved consentText block retained byte-identically. Photo cropper retained except object-URL cleanup and clearer image-error text; add helper restored. Dynamic retention explanation distinguishes case and document copy."
+    },
+    {
+      "id": "css_scope",
+      "pass": true,
+      "finding": "CSS diff reviewed against readable original64: existing scoped layout retained, native html[data-theme=light] alias added, status wrapping and reduced-motion rules added; no unrelated global reset."
+    },
+    {
+      "id": "no_runtime_claim",
+      "pass": true,
+      "finding": "Review is source/offline only. No PHP execution/lint, actual browser layout/file-picker, site/auth/DB/OCR/archive/Finance or original-PDF round trip is claimed."
+    }
+  ],
+  "behavior_tests": {
+    "report": "OFFLINE_BEHAVIOR_REVIEW.json",
+    "passed": 28,
+    "failed": 0,
+    "mocked_only": true,
+    "source_sha256": "316b6a01d689cb33c7db6de3a0ed081ad6e96eb7abd69c2389034d6706f62e42"
+  },
+  "php_validation": {
+    "static_review": true,
+    "php_execution": false,
+    "php_lint": false,
+    "reason": "No local PHP executable or installed PHP parser; no remote execution was performed."
+  },
+  "fixed_findings": [
+    "Request redirects rejected and mode same-origin enforced.",
+    "Missing private-FIO prerequisite targets #owner-identity.",
+    "Published-only wording removed to match native submitted-listing behavior.",
+    "Original global add() helper restored after actual step2 ReferenceError.",
+    "Each upload acknowledgement requires unique exact cumulative slot set before next mutation."
+  ],
+  "unresolved_runtime_bindings": [
+    "Internal seller UID/verified phone/private FIO and eligible synthetic listing; visible public_id59201664 is not UID; ad27 laptop is ineligible.",
+    "Runtime OCR/auto_approve and relevant feature flags; no external OCR action authorized by this receipt.",
+    "Actual archive case/document retention and approved consent terms; positive file retention needed for two original PDFs.",
+    "Ordinary owner/accountant sessions, Finance code, per-admin quota headroom and block state.",
+    "Actual notification destinations/effects and one unique archived synthetic-case binding."
+  ],
+  "runtime_execution": {
+    "application_requests": 0,
+    "database_requests": 0,
+    "browser_launches": 0,
+    "site_writes": 0,
+    "cloud_agent_jobs": 0,
+    "synthetic_cases_created": 0,
+    "original_pdf_gets": 0
+  },
+  "acceptance": {
+    "ap008_status": "verifying",
+    "accepted_pages": 6,
+    "total_pages": 126,
+    "full_ap008_acceptance": false,
+    "ap009_started": false
+  },
+  "limitations": [
+    "Node VM uses a minimal DOM and mocked fetch; it does not prove browser rendering or genuine fetch/file-picker integration.",
+    "File identity assertions use offline File objects; they are not live fixture upload/hash round-trip evidence.",
+    "One per-page attempt guard does not prove cross-tab/backend atomic exactly-once behavior.",
+    "Original approved consent text remains unchanged; runtime retention must be reviewed before creating a synthetic case."
+  ],
+  "proof_files": {
+    "OFFLINE_BEHAVIOR_REVIEW.json": {
+      "size_bytes": 4552,
+      "sha256": "0f3e0819dc95c099f1f018e0d7f2e2caf39798cbaa990097e1123dc8a94afeb1"
+    },
+    "offline_dom_harness.cjs": {
+      "size_bytes": 12061,
+      "sha256": "e8c8753c20b44fa2023f8c2557e7a96fc2d62ab8b0a7bed4c55c006dd694f428"
+    },
+    "test_owner_ui.cjs": {
+      "size_bytes": 15108,
+      "sha256": "2fb4b6067fbd7f5aa58d3ad37a0c5588fc1941e49af9a0920f14d4a25744e382"
+    },
+    "CSS_DIFF.txt": {
+      "size_bytes": 2541,
+      "sha256": "0eb934f4cfba865d79ca572735fd14687aa7937f49cc15f7ee198751e03107a6"
+    },
+    "REGRESSION_MISSING_ADD_BEFORE_FIX.json": {
+      "size_bytes": 653,
+      "sha256": "977d1dd0857ebe3997aa854576d37812536658cc059ca06920ba202644561319"
+    },
+    "REGRESSION_UPLOAD_ACK_BEFORE_FIX.json": {
+      "size_bytes": 5065,
+      "sha256": "aa864806ad49c84eb14c00a42de96218988a1942680b1078a78937df49ec0a0e"
+    }
+  },
+  "installation_authorized_by_this_receipt": false
+}

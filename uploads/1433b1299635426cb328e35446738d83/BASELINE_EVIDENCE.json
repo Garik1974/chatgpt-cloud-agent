@@ -1,0 +1,41 @@
+{
+  "schema": "ap008-owner-ui-baseline-observations/v1",
+  "status": "PASS_BOUND_OBSERVATIONS_ONLY",
+  "source_project_commit": "5343e9d41b52f98ce19b3c7be0fa3401e95f9fd4",
+  "existing_source_matches": 5,
+  "index_exact_bytes_verified": true,
+  "template_strictly_absent": true,
+  "asset_parent_strictly_absent": true,
+  "site_writes": 0,
+  "application_requests": 0,
+  "database_requests": 0,
+  "source_pins": {
+    "ap008_owner_ui_preflight/executed/PREFLIGHT.json": {
+      "size_bytes": 2136,
+      "sha256": "cadca62c573b93744bb9ea7e9aca1a5551e3b4e874081f57227bdc58326f17ea"
+    },
+    "ap008_owner_ui_preflight/executed/index.before.php": {
+      "size_bytes": 57639,
+      "sha256": "660d351e7bb78318631739c2be528651bc384bff827f1ddbb0f24ab3f36ff4f9"
+    },
+    "ap008_owner_ui_preflight/parent_executed/PARENT_PROBE.json": {
+      "size_bytes": 860,
+      "sha256": "c45888743c5a82700795cf5223037d98baeb83087e4fc73ffe6353d97a7cb81e"
+    }
+  },
+  "read_jobs": [
+    {
+      "job_id": "445e06d1b1684006ba98019a0fa8875a",
+      "terminal_status": "failed",
+      "observation": "STOPPED_NO_SITE_WRITES",
+      "reason": "child stat did not return specific missing-file exception; later parent diagnosis required"
+    },
+    {
+      "job_id": "339c584e514c4e9cb4b86275d98f803d",
+      "terminal_status": "failed",
+      "observation": "DIAGNOSIS_INCOMPLETE",
+      "reason": "parent metadata complete; later inventory response-shape assertion failed; no inventory-completeness or fresh SDK source claim"
+    }
+  ],
+  "interpretation": "A specifically absent parent implies absence of its two fixed target children; the installer freshly checks every preimage/absence before any write and again immediately before each write. This derived evidence does not relabel either historical job as successful."
+}
