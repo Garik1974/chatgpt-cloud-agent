@@ -1,0 +1,174 @@
+{
+  "schema": "ap008-key-diagnostic-independent-candidate-review/v1",
+  "status": "PASS_INDEPENDENT_STATIC_DIAGNOSTIC_CANDIDATE_REVIEW",
+  "all_checks_passed": true,
+  "required_fixes": 0,
+  "target": "lib/owner/VsOwnerProfile.php",
+  "reviewed_at_utc": "2026-12-01T16:00:45.497330+00:00",
+  "reviewer": "/root/read_handoff",
+  "source_commit": "bae644dd22f63b9dbd40e3a8020cad792b05826c",
+  "pins": {
+    "00-before.php": {
+      "size_bytes": 12242,
+      "sha256": "fb699acf7f19165e733943f8843abe20bc3352c259468097bd65306e37a5e89b"
+    },
+    "00-after.php": {
+      "size_bytes": 16282,
+      "sha256": "49d36f4829428c387e81a39f583d8a44e4b4d28200ff48e84d522d778a73a73a"
+    }
+  },
+  "git_blobs": {
+    "00-before.php": "af5026a8a9c8e80816208681e2d0e2a5b1595de2",
+    "00-after.php": "e3f98af7fdb6aa83a2bcbe541731d14723844342"
+  },
+  "author_review_pin": {
+    "size_bytes": 6251,
+    "sha256": "6166910f9ecdd5529cfd8459bc81e48820ebefd27aa6d564dd39fb6353a76893"
+  },
+  "checks": {
+    "exact_frozen_before_pin": true,
+    "exact_frozen_after_pin": true,
+    "exact_frozen_author_review_pin": true,
+    "before_equals_current_project_source": true,
+    "author_pins_match_bytes": true,
+    "fresh_three_public_source_preflight_passed": true,
+    "fresh_profile_pin_matches_before": true,
+    "fresh_core_pin_matches_source": true,
+    "core_immutable_blob_matches": true,
+    "api_immutable_blob_matches": true,
+    "only_helper_and_readiness_regions_changed": true,
+    "profile_validation_crypto_read_write_revision_transaction_audit_purge_suffix_byte_exact": true,
+    "sodium_transaction_predicates_byte_exact": true,
+    "native_key_expression_unchanged_once": true,
+    "native_status_priority_byte_exact": true,
+    "native_resolver_not_redefined_replaced_or_recalled_by_helper": true,
+    "pre_post_named_env_samples_bracket_native_call": true,
+    "helper_call_only_in_native_config_failure": true,
+    "stability_guard_precedes_local_only_and_decoder": true,
+    "file_empty_branch_returns_without_reread": true,
+    "local_only_env_name_fixed": true,
+    "no_added_io_mutation_hash_logging_or_dynamic_exception_export": true,
+    "helper_returns_metadata_only": true,
+    "bounded_probe_no_loop_and_never_key_selection": true,
+    "probe_result_explicit_format_only": true,
+    "diagnostic_exception_returns_fixed_metadata": true,
+    "previous_readiness_field_names_preserved": true,
+    "manual_output_audit_fixed_enums_and_boolean_only": true,
+    "manual_output_audit_no_value_hash_path_length_or_exception_details": true,
+    "no_historical_ciphertext_compatibility_claim": true,
+    "php_and_sdk_not_executed_by_reviewer": true
+  },
+  "check_count": 31,
+  "changed_scope": [
+    "New CONFIG-only profile diagnostic helper",
+    "Additive metadata in existing readiness; native key expression and readiness priority retained"
+  ],
+  "metadata_value_contract": {
+    "source": [
+      "env",
+      "file_configured",
+      "unset_or_empty",
+      "not_observed",
+      "native_ready",
+      "unknown"
+    ],
+    "rejection": [
+      "not_classified",
+      "environment_changed_or_snapshot_unavailable",
+      "file_branch_not_revalidated",
+      "unset_or_empty",
+      "strict_base64_rejected",
+      "decoded_length_not_32",
+      "native_config_failure_not_reproduced",
+      "not_observed",
+      "none",
+      "diagnostic_unavailable"
+    ],
+    "observation": [
+      "same_request_env_revalidation"
+    ],
+    "selected_env_stable": "boolean",
+    "local_env_relation": [
+      "not_observed",
+      "selected_present_local_absent",
+      "selected_equals_local",
+      "selected_differs_local"
+    ],
+    "literal_form": [
+      "not_observed",
+      "quote_wrapped_literal",
+      "base64_prefix_literal",
+      "hex_64_literal_shape",
+      "raw_32_byte_literal_shape",
+      "unclassified"
+    ],
+    "wrapper_removal": [
+      "none",
+      "outer_quotes",
+      "outer_quotes_then_base64_prefix",
+      "base64_prefix"
+    ],
+    "wrapper_candidate": [
+      "not_checked",
+      "strict_base64_rejected",
+      "decoded_length_not_32",
+      "decodes32_format_only"
+    ],
+    "sapi_class": [
+      "cli",
+      "cli-server",
+      "fpm-fcgi",
+      "cgi-fcgi",
+      "apache2handler",
+      "other"
+    ]
+  },
+  "data_handling": {
+    "extra_secret_file_reads": 0,
+    "secret_configuration_files_read_by_reviewer": 0,
+    "allowed_named_in_process_observations": [
+      "VS_OWNER_KEY before native call",
+      "VS_OWNER_KEY after native CONFIG failure",
+      "VS_OWNER_KEY local_only for stable nonempty selected ENV",
+      "VS_OWNER_KEY_FILE configured boolean only when ENV empty"
+    ],
+    "raw_values_returned_or_logged": false,
+    "key_hashes_returned_or_logged": false,
+    "actual_paths_returned_or_logged": false,
+    "key_environment_or_file_writes": 0,
+    "alternate_key_selection": false,
+    "normalization_used_for_native_key": false,
+    "probe_changes_only_local_copy": true,
+    "profile_or_crypto_state_mutations_added": false
+  },
+  "fresh_source_preflight": {
+    "path": "/workspace/scratch/eccd16efab1b/ap008_key_diagnosis_20261201/root_preflight/executed/AP008_FILE_COMPARISON.json",
+    "pin": {
+      "size_bytes": 2982,
+      "sha256": "84bce1ff58c4a465f5abce2fa94cbf0ba4c9d5bca0fbd5dff6402cb57394fffb"
+    },
+    "job_id": "d899168047554e9c8770275b19e802b4",
+    "status": "ALL_ENUMERATED_FILES_MATCH_KNOWN_VERSIONS",
+    "finished_at_utc": "2026-12-01T15:54:36.893149+00:00",
+    "scope": "Three enumerated public files; sequential stat/hash observations, not atomic snapshot or functional acceptance."
+  },
+  "validation_performed": {
+    "full_candidate_and_diff_review": true,
+    "exact_region_comparisons": true,
+    "php_cli_available": false,
+    "php_lint_executed": false,
+    "php_behavior_tests_executed": false,
+    "sdk_import_or_calls": 0,
+    "site_requests": 0,
+    "pdf_requests": 0,
+    "remote_writes": 0
+  },
+  "limitations": [
+    "Static source review only. PHP CLI unavailable: no syntax-lint or runtime success is claimed.",
+    "Equal pre/post ENV samples guard same-request revalidation, not an atomic OS/SAPI snapshot. local_only equality does not identify an actual provisioning file or source.",
+    "FILE fallback is deliberately not reread by the diagnostic helper; unchanged native resolver retains its existing file read when that branch is selected.",
+    "Quoted/prefixed/hex64/raw32 metadata describes appearance only. decodes32_format_only does not prove the correct historical key and does not authorize rotation, replacement or save.",
+    "Native web-PHP observation and data-preserving remediation remain separate. Installation alone is not AP008 functional acceptance."
+  ],
+  "pending_final_gate": "Root must verify exact final job bindings, manifest, review evidence and source pins before the existing protected single-write installation. This review does not execute or publish."
+}

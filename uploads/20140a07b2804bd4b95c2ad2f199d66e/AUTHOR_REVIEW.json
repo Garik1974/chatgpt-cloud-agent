@@ -1,0 +1,136 @@
+{
+  "schema": "ap008-key-diagnostic-author-review/v1",
+  "status": "PASS_STATIC_AUTHOR_REVIEW_PHP_NOT_EXECUTED",
+  "all_checks_passed": true,
+  "required_fixes": 0,
+  "target": "lib/owner/VsOwnerProfile.php",
+  "source_commit": "bae644dd22f63b9dbd40e3a8020cad792b05826c",
+  "candidate_state": "PREPARED_NOT_PUBLISHED_NOT_INSTALLED",
+  "pins": {
+    "00-before.php": {
+      "size_bytes": 12242,
+      "sha256": "fb699acf7f19165e733943f8843abe20bc3352c259468097bd65306e37a5e89b"
+    },
+    "00-after.php": {
+      "size_bytes": 16282,
+      "sha256": "49d36f4829428c387e81a39f583d8a44e4b4d28200ff48e84d522d778a73a73a"
+    }
+  },
+  "logical_regions": [
+    "new profile-only diagnostic helper",
+    "readiness metadata and one additive key_failure_meta field"
+  ],
+  "checks": {
+    "before_matches_immutable_installed_profile": true,
+    "all_public_sources_match_immutable_git_blobs": true,
+    "only_profile_candidate_changes": true,
+    "native_key_invocation_unchanged_once": true,
+    "status_priority_expression_unchanged": true,
+    "validation_crypto_read_write_clear_suffix_exact": true,
+    "no_file_db_network_env_write_hash_crypto_trim_or_hexdecode_call_in_helper": true,
+    "local_only_read_uses_only_named_owner_key": true,
+    "before_after_equality_guard_precedes_decoder": true,
+    "file_branch_not_reread": true,
+    "wrapper_probe_never_becomes_native_key": true,
+    "every_helper_return_is_metadata_array": true,
+    "helper_never_outputs_private_copies": true,
+    "native_cli_absent_no_lint_or_runtime_claim": true
+  },
+  "source_guard_files": [
+    {
+      "path": "index.php",
+      "git_blob_sha": "bf7148c0de8e325928430eb4703c6ea22be3f5e2",
+      "url": "https://github.com/Garik1974/COPY-VikSale/blob/bae644dd22f63b9dbd40e3a8020cad792b05826c/index.php",
+      "full_bytes_locally_available": true,
+      "retrieval": "Fresh immutable fetch_file",
+      "size_bytes": 57940,
+      "sha256": "37ff2a6addeeffc2b4f997c9666a4732f8410bccac9f301d73d30fdfb2d31ba2"
+    },
+    {
+      "path": "bootstrap.php",
+      "git_blob_sha": "678aa351601b26796de0910c856e68a0639b6878",
+      "url": "https://github.com/Garik1974/COPY-VikSale/blob/bae644dd22f63b9dbd40e3a8020cad792b05826c/bootstrap.php",
+      "full_bytes_locally_available": true,
+      "retrieval": "Fresh immutable fetch_file",
+      "size_bytes": 8737,
+      "sha256": "b41f24a6737392a24e783ea776b6735e2329cf08358563ce3578cefceb574413"
+    },
+    {
+      "path": "api/v7/_lk_common.php",
+      "git_blob_sha": "6a302db0a54bf28b5a4e8cf02240653231dfe904",
+      "url": "https://github.com/Garik1974/COPY-VikSale/blob/bae644dd22f63b9dbd40e3a8020cad792b05826c/api/v7/_lk_common.php",
+      "full_bytes_locally_available": true,
+      "retrieval": "Fresh immutable fetch_file",
+      "size_bytes": 27998,
+      "sha256": "91a998cc064f2a5e99e075f64a0d060795d648fc37fcaa23324ecc91c7724bf4"
+    },
+    {
+      "path": "api/v7/lk-owner-profile.php",
+      "git_blob_sha": "4ded7b6f53a6529b668ad9e6e058934fc1fa12ff",
+      "url": "https://github.com/Garik1974/COPY-VikSale/blob/bae644dd22f63b9dbd40e3a8020cad792b05826c/api/v7/lk-owner-profile.php",
+      "full_bytes_locally_available": true,
+      "retrieval": "Fresh immutable fetch_file",
+      "size_bytes": 1991,
+      "sha256": "ab09d472a90760df3967fc7b4fba7385df87735c657b24fb60abdb43340d4f13"
+    },
+    {
+      "path": "lib/owner/VsOwnerCore.php",
+      "git_blob_sha": "b576a281ec5f26cc3fbdeb70aa8728244096ad15",
+      "url": "https://github.com/Garik1974/COPY-VikSale/blob/bae644dd22f63b9dbd40e3a8020cad792b05826c/lib/owner/VsOwnerCore.php",
+      "full_bytes_locally_available": true,
+      "retrieval": "Fresh immutable fetch_file",
+      "size_bytes": 38467,
+      "sha256": "a27daec2d20fb52512b4edec9ce01ca2d67d9dd5eabbc05376cb38096894d946"
+    }
+  ],
+  "existing_readiness_fields_preserved": [
+    "ready",
+    "status",
+    "sodium_ready",
+    "transaction_ready",
+    "key_ready",
+    "key_source_status"
+  ],
+  "new_field": "key_failure_meta",
+  "new_field_value_types": [
+    "fixed_enum_string",
+    "boolean"
+  ],
+  "key_values_hashes_numeric_lengths_or_raw_paths_exported": false,
+  "extra_secret_file_reads": 0,
+  "sdk_db_or_network_calls": 0,
+  "configuration_changes": 0,
+  "native_key_selection_crypto_or_save_behavior_changed": false,
+  "wrapper_probe": {
+    "max_outer_quote_pairs_removed_in_local_probe": 1,
+    "max_exact_base64_prefixes_removed_in_local_probe": 1,
+    "trim": false,
+    "used_as_native_key": false,
+    "proves_historical_ciphertext_compatibility": false
+  },
+  "diagnosis_scope": "Same-request revalidation of selected ENV after native CONFIG, guarded by equal pre/post ENV samples and pinned Core predicate. Core is not instrumented or altered; FILE fallback is not reread. Changed or unavailable samples stay unclassified.",
+  "php_cli_available": false,
+  "php_lint_executed": false,
+  "php_test_execution": false,
+  "native_runtime_observed": false,
+  "requires_independent_review_before_publication": true,
+  "pending_meaningful_php_vectors": [
+    "native valid32 stays ready",
+    "strict invalid character",
+    "quoted valid32 stays native CONFIG although format probe decodes32",
+    "prefix and quoted-prefix format probes",
+    "decoded31/33 bytes stay native CONFIG",
+    "hex64/raw32 appearance only, never converted",
+    "pre/post change refuses classification",
+    "FILE-configured empty ENV returns not_revalidated without file read",
+    "selected/local equality variants affect metadata only"
+  ],
+  "limitations": [
+    "The live rejection branch is not yet observed; quotes/prefixes and SAPI differences remain hypotheses until native web-PHP observation.",
+    "Equal pre/post ENV samples and pinned Core support revalidation; no atomic OS environment snapshot or actual provisioning-file origin is claimed.",
+    "selected/local equality cannot alone prove bootstrap versus OS/SAPI origin; disagreement remains metadata only.",
+    "A format-only valid32 candidate can still be the wrong historical key. No correction is performed by this diagnostic.",
+    "FILE fallback is intentionally not reread; the observed blocker is ENV-selected invalid.",
+    "PHP CLI is absent locally; these source assertions are not syntax lint or runtime execution."
+  ]
+}
