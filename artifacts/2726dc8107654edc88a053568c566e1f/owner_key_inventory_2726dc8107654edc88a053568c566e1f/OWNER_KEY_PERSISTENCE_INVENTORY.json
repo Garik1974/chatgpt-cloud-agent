@@ -1,0 +1,90 @@
+{
+  "schema": "ap008-working-key-persistence-presence/v1",
+  "job_id": "2726dc8107654edc88a053568c566e1f",
+  "source_project_commit": "281f7065de18a26eb4cf0563e44bf8e77248b5e9",
+  "started_at_utc": "2026-12-01T12:02:25.707316+00:00",
+  "status": "STOPPED_READ_ONLY_NO_RETRY",
+  "stage": "capabilities",
+  "scope_matches": {
+    "CLOUD_AGENT_JOB_ID": true,
+    "CLOUD_AGENT_STREAM_ID": true,
+    "CLOUD_AGENT_REPOSITORY": true,
+    "CLOUD_AGENT_BRANCH": true
+  },
+  "sdk_calls": {
+    "capabilities": 1,
+    "db_ping": 0,
+    "db_schema": 0,
+    "db_query": 0
+  },
+  "maximum_sdk_calls": 31,
+  "limits": {
+    "schema_pages": 20,
+    "tables_per_page": 100,
+    "queries": 9,
+    "query_rows": 1,
+    "query_bytes": 4096,
+    "deadline_seconds": 210,
+    "exists_subqueries": 23
+  },
+  "schema_complete": false,
+  "inventory_complete": false,
+  "schema_pages": [],
+  "target_metadata": {},
+  "observations": {},
+  "database_writes": 0,
+  "row_locks": 0,
+  "application_http_requests": 0,
+  "php_executions": 0,
+  "browser_actions": 0,
+  "site_file_reads": 0,
+  "site_file_writes": 0,
+  "secret_reads": 0,
+  "private_identity_values_returned": 0,
+  "identifiers_returned": 0,
+  "payload_values_returned": 0,
+  "retries": 0,
+  "key_initialization_authorized": false,
+  "errors": [
+    {
+      "code": "DETAILS_SUPPRESSED",
+      "class": "SbxError",
+      "safe_classification": {
+        "matched_categories": [
+          "unknown"
+        ],
+        "basis": "FIXED_TOKEN_MATCH_NOT_ROOT_CAUSE_PROOF",
+        "raw_details_returned": false
+      }
+    }
+  ],
+  "finished_at_utc": "2026-12-01T12:02:35.969934+00:00",
+  "elapsed_seconds": 10.263,
+  "sdk_call_total": 1,
+  "queries_completed": 0,
+  "unobserved_targets": [
+    "vs_user_prefs",
+    "vs_owner64_checks",
+    "vs_owner64_settings",
+    "vs_owner64_vault",
+    "vs_vehicle_registry",
+    "vs_owner64_badges",
+    "vs_owner64_company",
+    "vs_owner64_runs",
+    "vs_lk_audit"
+  ],
+  "limitations": [
+    "EXISTS may stop at the first match; absence can require a full underlying scan. LIMIT 1/max_rows bound returned rows, not examined rows or handler work.",
+    "The 210-second deadline is checked around calls; it cannot interrupt an in-flight SDK request. The outer job timeout remains mandatory.",
+    "Nine sequential SELECTs are not an atomic snapshot. Concurrent business changes and every omitted/unobserved target remain unknown.",
+    "Missing tables, unsupported metadata/types, malformed response, truncation, JSON query errors and call failure STOP without fallback, retries or fabricated false/zero results.",
+    "Only nine target tables metadata is retained; SQL string literals in DDL are redacted. No identifiers, FIO, phone/email, prefs, ciphertext, masks, paths or key bytes are returned by SELECTs.",
+    "Non-null/namespace markers are conservative presence evidence, not ciphertext validity, proof of which key was used, successful decryption or completeness of historical retention.",
+    "No key/config/env-secret/source execution or runtime file inventory occurs. Custom modules, database dumps, backups, external storage and orphan encrypted files are outside this current DB inventory.",
+    "Archive payload/files use a separate vault key and backup bundles a separate backup key; archive search HMACs still use VS_OWNER_KEY.",
+    "All check statuses are inspected; no native JSON parsing or active-only filter hides completed, archived or legacy checks.",
+    "An all-false result does not prove a key never existed and does not authorize initialization, replacement or rotation.",
+    "SDK counts are top-level calls and exclude transport, internal handler work and ordinary access logging.",
+    "Exception categories use bounded fixed-token matching only; no exception text/attributes/URLs are returned and categories are not proof of root cause."
+  ]
+}
