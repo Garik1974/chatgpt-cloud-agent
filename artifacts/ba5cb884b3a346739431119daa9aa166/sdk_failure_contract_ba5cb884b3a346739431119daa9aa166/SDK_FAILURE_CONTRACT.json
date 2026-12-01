@@ -1,0 +1,256 @@
+{
+  "schema": "ap008-sdk-failure-path-static-contract/v1",
+  "job_id": "ba5cb884b3a346739431119daa9aa166",
+  "status": "PASS_STATIC_SOURCE_CONTRACT",
+  "sources": {
+    "sbx.files_v2._data": {
+      "source": "    @staticmethod\n    def _data(response):\n        if not isinstance(response, dict):\n            raise SbxError(\"Site Files API returned a non-object response.\")\n        body = response.get(\"json\")\n        if not isinstance(body, dict) and isinstance(response.get(\"text\"), str):\n            try: body = json.loads(response[\"text\"])\n            except Exception: body = None\n        if not isinstance(body, dict):\n            raise SbxError(response.get(\"text\") or \"Site Files API returned an unreadable response.\")\n        if not response.get(\"ok\", False) or not body.get(\"ok\", False):\n            message = str(body.get(\"message\") or response.get(\"text\") or \"Site Files API request failed.\")\n            if body.get(\"error_code\") == \"file_not_found\":\n                raise SbxFileNotFoundError(str(body.get(\"path\") or \"\"), message)\n            raise SbxError(message)\n        fs = body.get(\"fs\")\n        if not isinstance(fs, dict):\n            raise SbxError(\"Site Files API response does not contain fs data.\")\n        return fs\n",
+      "size_bytes": 1033,
+      "sha256": "d7c16313a56d8da030eed69c201303288036c38af77c31bb74c311b7332e4de1",
+      "depth": 0,
+      "signature_without_defaults_or_annotations": [
+        {
+          "name": "response",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": true
+        }
+      ],
+      "static_call_names": [
+        [
+          "global",
+          "isinstance"
+        ],
+        [
+          "global",
+          "SbxError"
+        ],
+        [
+          "global",
+          "str"
+        ],
+        [
+          "global",
+          "SbxFileNotFoundError"
+        ]
+      ]
+    },
+    "sbx.files_v2._legacy._call": {
+      "source": "    def _call(self, payload):\n        _require_broker(\"files\")\n        if _broker_enabled():\n            try:\n                return _broker_request(\"fs\", payload, timeout_ms=30_000)\n            except _BrokerError as exc:\n                raise SbxError(str(exc)) from exc\n        cfg = _config()\n        form = {\"dch_action\": \"site_files_v1\",\n                \"payload\": json.dumps(payload, ensure_ascii=False, separators=(\",\", \":\"))}\n        req = urllib.request.Request(\n            cfg[\"url\"], data=urllib.parse.urlencode(form).encode(\"utf-8\"), method=\"POST\",\n            headers={\"Content-Type\": \"application/x-www-form-urlencoded; charset=utf-8\",\n                     \"X-Api-Key\": cfg[\"api_key\"]})\n        return _do(req, 30)\n",
+      "size_bytes": 731,
+      "sha256": "6956936d1ccc5657cfba5aba2b1a0b9d97be3f00b59224ef446bd06ce5cc8618",
+      "depth": 0,
+      "signature_without_defaults_or_annotations": [
+        {
+          "name": "self",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": true
+        },
+        {
+          "name": "payload",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": true
+        }
+      ],
+      "static_call_names": [
+        [
+          "global",
+          "_require_broker"
+        ],
+        [
+          "global",
+          "_broker_enabled"
+        ],
+        [
+          "global",
+          "_config"
+        ],
+        [
+          "global",
+          "_do"
+        ],
+        [
+          "global",
+          "_broker_request"
+        ],
+        [
+          "global",
+          "SbxError"
+        ],
+        [
+          "global",
+          "str"
+        ]
+      ]
+    },
+    "sbx._broker_request": {
+      "source": "def request(operation: str, payload: dict[str, Any] | None = None,\n            timeout_ms: int = 10_000) -> dict[str, Any]:\n    \"\"\"Send one bounded JSON request over the per-job named pipe.\"\"\"\n    operation = str(operation or \"\").strip().lower()\n    if operation not in SUPPORTED_OPERATIONS:\n        raise BrokerError(f\"Operation is not allowed: {operation or '<empty>'}\")\n    if not broker_enabled():\n        raise BrokerError(\"DEEPSEEKCHAT_BROKER_PIPE is not configured.\")\n    if payload is None:\n        payload = {}\n    _validate_payload(payload)\n    if operation == \"ping\" and payload:\n        raise BrokerError(\"Broker ping payload must be empty.\")\n    try:\n        timeout_ms = max(250, min(30_000, int(timeout_ms)))\n    except (TypeError, ValueError):\n        raise BrokerError(\"Broker timeout is invalid.\")\n    request_id = uuid.uuid4().hex\n    message = json.dumps({\n        \"version\": BROKER_VERSION,\n        \"id\": request_id,\n        \"operation\": operation,\n        \"payload\": payload,\n    }, ensure_ascii=False, separators=(\",\", \":\")).encode(\"utf-8\")\n    if not message or len(message) > MAX_MESSAGE_BYTES:\n        raise BrokerError(\"Broker request exceeds the 2 MB message limit.\")\n    frame = _encode_frame(message)\n\n    with _LOCK:\n        try:\n            handle = _get_pipe_handle(str(os.environ[\"DEEPSEEKCHAT_BROKER_PIPE\"]), timeout_ms)\n            _write_all(handle, frame)\n            header = _read_exact(handle, 4)\n            response_size = _decode_frame_header(header)\n            response = json.loads(\n                _read_exact(handle, response_size).decode(\"utf-8\", \"strict\"),\n                object_pairs_hook=_reject_duplicate_keys,\n                parse_constant=_reject_constant,\n            )\n        except BrokerError:\n            _close_handle()\n            raise\n        except Exception as exc:\n            _close_handle()\n            raise BrokerError(f\"Broker IPC failed: {type(exc).__name__}: {exc}\") from exc\n\n        if not isinstance(response, dict) or response.get(\"version\") != BROKER_VERSION:\n            _close_handle()\n            raise BrokerError(\"Broker response version or envelope is invalid.\")\n        if response.get(\"id\") != request_id:\n            _close_handle()\n            raise BrokerError(\"Broker response ID does not match the request.\")\n        if response.get(\"ok\") is True:\n            if set(response) != {\"version\", \"id\", \"ok\", \"result\"}:\n                _close_handle()\n                raise BrokerError(\"Broker success response contains unexpected fields.\")\n            result = response.get(\"result\")\n            if not isinstance(result, dict):\n                _close_handle()\n                raise BrokerError(\"Broker returned a non-object result.\")\n            return result\n        if response.get(\"ok\") is False and set(response) == {\"version\", \"id\", \"ok\", \"error\"}:\n            error = response.get(\"error\")\n            if isinstance(error, dict) and set(error) == {\"code\", \"message\"}:\n                code = str(error.get(\"code\") or \"broker_rejected\")\n                message = str(error.get(\"message\") or code)\n                if code not in {\"operation_not_enabled\", \"operation_failed\", \"credential_field_rejected\"}:\n                    _close_handle()\n                raise BrokerError(message)\n        _close_handle()\n        raise BrokerError(\"Broker error response envelope is invalid.\")\n",
+      "size_bytes": 3376,
+      "sha256": "92238e96e3cd8dc6872ba2f42754db0213333591987b35e8b0512221d3e4b260",
+      "depth": 1,
+      "signature_without_defaults_or_annotations": [
+        {
+          "name": "operation",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": true
+        },
+        {
+          "name": "payload",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": false
+        },
+        {
+          "name": "timeout_ms",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": false
+        }
+      ],
+      "static_call_names": [
+        [
+          "global",
+          "_validate_payload"
+        ],
+        [
+          "global",
+          "_encode_frame"
+        ],
+        [
+          "global",
+          "BrokerError"
+        ],
+        [
+          "global",
+          "broker_enabled"
+        ],
+        [
+          "global",
+          "max"
+        ],
+        [
+          "global",
+          "_close_handle"
+        ],
+        [
+          "global",
+          "min"
+        ],
+        [
+          "global",
+          "len"
+        ],
+        [
+          "global",
+          "_get_pipe_handle"
+        ],
+        [
+          "global",
+          "_write_all"
+        ],
+        [
+          "global",
+          "_read_exact"
+        ],
+        [
+          "global",
+          "_decode_frame_header"
+        ],
+        [
+          "global",
+          "int"
+        ],
+        [
+          "global",
+          "str"
+        ],
+        [
+          "global",
+          "isinstance"
+        ],
+        [
+          "global",
+          "set"
+        ],
+        [
+          "global",
+          "type"
+        ]
+      ]
+    },
+    "sbx._do": {
+      "source": "def _do(req, timeout):\n    t0 = time.monotonic()\n    body_truncated = False\n    try:\n        with urllib.request.urlopen(req, timeout=timeout) as resp:\n            raw, status, headers = resp.read(MAX_TEXT + 1), resp.status, dict(resp.headers)\n    except urllib.error.HTTPError as exc:       # 4xx/5xx — тоже результат, не исключение\n        try:\n            raw, status, headers = exc.read(MAX_TEXT + 1), exc.code, dict(exc.headers)\n        finally:\n            exc.close()\n    except Exception as exc:\n        raise SbxError(f\"запрос не удался: {type(exc).__name__}: {exc}\") from exc\n    if len(raw) > MAX_TEXT:\n        raw = raw[:MAX_TEXT]\n        body_truncated = True\n    text = raw.decode(\"utf-8\", errors=\"replace\")\n    if body_truncated:\n        text += f\"\\n...[ответ ограничен первыми {MAX_TEXT} байтами]...\"\n    out = {\"status\": status, \"ok\": 200 <= status < 300, \"text\": _clip(text),\n           \"seconds\": round(time.monotonic() - t0, 2), \"headers\": headers,\n           \"truncated\": body_truncated}\n    try:\n        # Do not parse an intentionally truncated JSON fragment as a valid JSON response.\n        if not body_truncated:\n            out[\"json\"] = json.loads(text)\n    except Exception:\n        pass\n    return out\n",
+      "size_bytes": 1301,
+      "sha256": "182d1229d0fb649fc6239cd4eabce92c4b3c5cbd95af8fa83326d6d0dd4cb693",
+      "depth": 1,
+      "signature_without_defaults_or_annotations": [
+        {
+          "name": "req",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": true
+        },
+        {
+          "name": "timeout",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "required": true
+        }
+      ],
+      "static_call_names": [
+        [
+          "global",
+          "len"
+        ],
+        [
+          "global",
+          "_clip"
+        ],
+        [
+          "global",
+          "round"
+        ],
+        [
+          "global",
+          "SbxError"
+        ],
+        [
+          "global",
+          "dict"
+        ],
+        [
+          "global",
+          "type"
+        ]
+      ]
+    }
+  },
+  "source_bytes": 6441,
+  "sdk_calls": 0,
+  "http_requests": 0,
+  "database_requests": 0,
+  "site_writes": 0,
+  "key_or_config_reads": 0,
+  "live_exception_inspections": 0,
+  "scope_matches": {
+    "CLOUD_AGENT_JOB_ID": true,
+    "CLOUD_AGENT_STREAM_ID": true,
+    "CLOUD_AGENT_REPOSITORY": true,
+    "CLOUD_AGENT_BRANCH": true
+  },
+  "errors": [],
+  "wrapper_count": 2,
+  "legacy_matches_public_files_alias": true,
+  "finished_at_utc": "2026-12-01T09:19:42.128921+00:00",
+  "elapsed_seconds": 0.101,
+  "limits": {
+    "wrappers": 2,
+    "wrapper_depth": 2,
+    "source_bytes": 49152,
+    "report_bytes": 65536,
+    "deadline_seconds": 30
+  },
+  "limitations": [
+    "Static SDK source/signature only; no function invocation, module-global dump, instance-field values, exception values, config or secret environment values. The previously observed _legacy object reference is used only for method type and alias identity.",
+    "Ordinary job-scope environment bindings are compared without exporting values; SDK import and inspect are local preparation.",
+    "Only selected definitions retained; inspect may internally load their module source. No source file path is exported.",
+    "Only _data and the observed _legacy._call plus its observed _broker_request/_do definitions; other routes remain unresolved.",
+    "Public error-field names are static assignments, not evidence of live values or complete inherited/dynamic fields.",
+    "Source contract may show error propagation, but cannot determine the actual prior failure cause or current bridge/handler state."
+  ]
+}
