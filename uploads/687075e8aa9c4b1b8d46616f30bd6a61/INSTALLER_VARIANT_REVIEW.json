@@ -1,0 +1,151 @@
+{
+  "schema": "ap008-profile-event39-installer-variant-review/v1",
+  "status": "PASS_EXACT_EVENT39_VARIANT",
+  "all_checks_passed": true,
+  "required_fixes": 0,
+  "reviewed_at_utc": "2026-12-01T07:58:13.814385+00:00",
+  "checks_passed": 10,
+  "checks_total": 10,
+  "checks": [
+    {
+      "name": "exact_reviewed_parent_pin",
+      "passed": true
+    },
+    {
+      "name": "exact_new_template_pin",
+      "passed": true
+    },
+    {
+      "name": "only_guard_map_and_two_target_tuples_changed",
+      "passed": true
+    },
+    {
+      "name": "full_runner_backup_preimage_readback_and_stop_logic_unchanged",
+      "passed": true
+    },
+    {
+      "name": "only_admin_checklist_replace_is_writable",
+      "passed": true
+    },
+    {
+      "name": "exact_four_installed_code_guard_pins",
+      "passed": true
+    },
+    {
+      "name": "four_guards_match_actual_install_readbacks",
+      "passed": true
+    },
+    {
+      "name": "budget_1cap_12stat_12hash_3read_1write_equals29",
+      "passed": true
+    },
+    {
+      "name": "job_and_manifest_are_inert_unbound",
+      "passed": true
+    },
+    {
+      "name": "project_stream_site_and_evidence_constraints_unchanged",
+      "passed": true
+    }
+  ],
+  "template_pin": {
+    "size_bytes": 27973,
+    "sha256": "0365a6f524ab9ab2055b756fb7c1ebb8530325c5728d24f8e34db748c8ae3861"
+  },
+  "parent_template_pin": {
+    "size_bytes": 27978,
+    "sha256": "072e45f7ae4fc1adef77c72062feacf1e3b9b894f130c779ddcb0c4188c4a5ca"
+  },
+  "scope_pin": {
+    "size_bytes": 1021,
+    "sha256": "12dc269fba6ffa99b8b4caf13837a6f954c2965a9495339a80ddbcd5cab79e47"
+  },
+  "guard_pins": {
+    "lib/owner/VsOwnerProfile.php": {
+      "size_bytes": 11560,
+      "sha256": "af8445c542f7a543242c94fb27e5b92cc026e41f7b392de672137a8b30a46253"
+    },
+    "api/v7/lk-owner-profile.php": {
+      "size_bytes": 1991,
+      "sha256": "ab09d472a90760df3967fc7b4fba7385df87735c657b24fb60abdb43340d4f13"
+    },
+    "js/vs-lk-owner-profile.js": {
+      "size_bytes": 7141,
+      "sha256": "b4593183098b3d5268dda10f0831f76f73af233ac4cca31c4fc0eb912e420bbd"
+    },
+    "templates/owner-profile-section.php": {
+      "size_bytes": 2104,
+      "sha256": "23ab32acbf2fbef463fc2801838cef591674ed85ae24a60b66cee709fc0edb66"
+    }
+  },
+  "actual_guard_readbacks": [
+    {
+      "path": "lib/owner/VsOwnerProfile.php",
+      "size_bytes": 11560,
+      "sha256": "af8445c542f7a543242c94fb27e5b92cc026e41f7b392de672137a8b30a46253",
+      "actual_readback_matches": true
+    },
+    {
+      "path": "api/v7/lk-owner-profile.php",
+      "size_bytes": 1991,
+      "sha256": "ab09d472a90760df3967fc7b4fba7385df87735c657b24fb60abdb43340d4f13",
+      "actual_readback_matches": true
+    },
+    {
+      "path": "js/vs-lk-owner-profile.js",
+      "size_bytes": 7141,
+      "sha256": "b4593183098b3d5268dda10f0831f76f73af233ac4cca31c4fc0eb912e420bbd",
+      "actual_readback_matches": true
+    },
+    {
+      "path": "templates/owner-profile-section.php",
+      "size_bytes": 2104,
+      "sha256": "23ab32acbf2fbef463fc2801838cef591674ed85ae24a60b66cee709fc0edb66",
+      "actual_readback_matches": true
+    }
+  ],
+  "dependency_receipts": [
+    {
+      "path": "ap008_profile_readiness_install/executed/MULTI_FILE_INSTALLATION.json",
+      "job_id": "9fba823953dd402c99a6f22d483023e0",
+      "pin": {
+        "size_bytes": 11214,
+        "sha256": "a72a225a94f95e44f0aee584f73252c8e540be8998ba66e0ccfd4c157cacad3f"
+      }
+    },
+    {
+      "path": "ap008_profile_cache_install/executed/MULTI_FILE_INSTALLATION.json",
+      "job_id": "94d9117b53ef40a480b43460c2e0b761",
+      "pin": {
+        "size_bytes": 7080,
+        "sha256": "e6b66072f0574bad45900b632bd1c1ade5fa984f5f30784e621545548cd9e080"
+      }
+    }
+  ],
+  "target_paths": [
+    "admin-checklist.html"
+  ],
+  "target_mode": "replace",
+  "maximum_top_level_sdk_calls": 29,
+  "method_call_limits": {
+    "capabilities": 1,
+    "stat": 12,
+    "hash": 12,
+    "read_to_file": 3,
+    "write_file": 1
+  },
+  "job_bound": false,
+  "source_project_commit": "2ca0e252fc8bbf91a88b8da5661095880e540330",
+  "limitations": [
+    "Installer source review only; Event39 candidate content and final manifest/job binding are separate pending gates.",
+    "No runtime, browser, PHP or mock tests were executed.",
+    "No claim of owner key readiness, profile save, case creation, PDF access or full AP008 acceptance."
+  ],
+  "scope_counts": {
+    "runtime_jobs_submitted": 0,
+    "SDK_calls": 0,
+    "remote_mutations": 0,
+    "browser_actions": 0,
+    "tests_run": 0
+  }
+}
