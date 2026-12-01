@@ -1,0 +1,41 @@
+{
+  "schema": "ap008-checklist-root-review/v1",
+  "status": "ROOT_REVIEW_APPROVED",
+  "all_checks_passed": true,
+  "approved_for_publication": true,
+  "review_scope": "EXACT_NEUTRAL_HTML_AND_BOUNDED_ACCESS_RETRY_INSTALLER",
+  "job_id": "f2f00ed8e1bf41ba94c57b6ccb66979b",
+  "target": "admin-checklist.html",
+  "before_sha256": "d14b71d0d8f856b0aae87f2e19d109bed981547679410ddb7cde6f6586ae2d8d",
+  "after_sha256": "867ea67b8fad5e21cbeeaee089c3c8898a4c8fc4119458ec02002053b48ecb29",
+  "normalized_installer_sha256": "9eb7a1eb4c1c2073da370c1716df56e4312901c0e6f8ffa4165812e9233af46e",
+  "normalization": "Replace only the complete JOB_ID, MANIFEST_PIN and EXPECTED_AFTER assignment lines with NAME = None followed by LF; all other bytes are fixed.",
+  "maximum_top_level_sdk_calls": 10,
+  "maximum_site_write_attempts": 1,
+  "access_maximum_attempts": 3,
+  "access_retry_delay_seconds": 10,
+  "access_retry_only_dns_errno": 11002,
+  "reconcile_after_write_error": true,
+  "authorization": "User expressly permits at most two read-only access retries after DNS11002 with ten-second pauses, then backup and one checklist update, with server-version reconciliation first after any write connection loss.",
+  "requirements": [
+    "Current manifest1.2.7, all nine document pins and applicable instructions verified at queue head dd5323f4d377f5677ddf5d7c80f2990a3ddda1b7; target stream empty.",
+    "Latest f773 terminal and primary artifact confirm failure before file operations, so no prior write needs reconciliation.",
+    "Only the native sbx.files_v2 capabilities call may repeat, only when its sanitized exception chain contains gaierror errno11002; at most three total calls, with ten-second pauses.",
+    "Each access attempt records its own UTC timestamps and sanitized result. Recovered access errors remain history and do not falsely block an otherwise verified successful installation.",
+    "Three access failures or any other access error stops before file operations. No explicit resolver/network probe, adapter or network-setting changes.",
+    "Match the current admin-checklist.html metadata and exact bytes to the reviewed Event39 preimage; export BACKUP_ADMIN_CHECKLIST.html before any site write.",
+    "At most one protected overwrite. Native SDK also backs up before commit; verify the receipt-linked SDK backup against the already exported exact preimage.",
+    "After any write attempt, including a DNS/transport exception, the next SDK call is read-only server-version reconciliation. Never retry or roll back the write.",
+    "Exact readback classifies candidate, baseline or other bytes. A lost receipt is never reported as a confirmed SDK commit.",
+    "Only three HTML regions change; preserve all39 prior events,126cards,517controls,CSS,JS and six completed keys. AP008 stays verifying.",
+    "No PHP/profile/key/database/business changes, synthetic cases, PDF GET, sign-in, messaging or AP009 work.",
+    "Installation assessment uses terminal and primary artifacts, exact backup/readback, and a subsequent rendered site check when current candidate bytes are confirmed."
+  ],
+  "limitations": [
+    "The SDK protects backup-to-commit; the caller preimage-to-SDK-backup race remains outside the available API.",
+    "If postwrite reconciliation also fails, current server state remains unresolved; there is still no second write.",
+    "An access success is one observation, not a lasting connectivity guarantee; top-level SDK counts do not enumerate internal transport requests.",
+    "The exact HTML checkpoint does not preclaim its publication result or full AP008 acceptance."
+  ],
+  "reviewed_at_msk": "2026-12-01T17:16:59.347060+03:00"
+}

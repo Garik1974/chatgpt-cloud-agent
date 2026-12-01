@@ -1,0 +1,138 @@
+{
+  "schema": "ap008-checklist-installer-retry-independent-review/v1",
+  "status": "PASS_INDEPENDENT_BOUNDED_RETRY_RECONCILIATION_REVIEW",
+  "all_checks_passed": true,
+  "required_fixes": [],
+  "target": "admin-checklist.html",
+  "intended_final_job_id": "f2f00ed8e1bf41ba94c57b6ccb66979b",
+  "source_normalization": "UTF-8 source bytes; replace only complete line spans of the three top-level AST Assign nodes JOB_ID, MANIFEST_PIN and EXPECTED_AFTER with NAME = None followed by LF. Preserve all other bytes.",
+  "excluded_final_binding_names": [
+    "JOB_ID",
+    "MANIFEST_PIN",
+    "EXPECTED_AFTER"
+  ],
+  "normalized_source": {
+    "size_bytes": 27198,
+    "sha256": "9eb7a1eb4c1c2073da370c1716df56e4312901c0e6f8ffa4165812e9233af46e"
+  },
+  "final_bindings_must_be_reviewed_separately": true,
+  "static_delta_checks": {
+    "full_delta_read_and_bound_source_compiled": true,
+    "manifest_binds_retry_policy3attempts10seconds11002only": true,
+    "only_capabilities_retried_with_at_most_two_delays": true,
+    "non_dns_error_or_third_dns_error_raises_without_other_sdk_work": true,
+    "recovered_access_errors_retained_in_attempt_history_not_fatal_errors": true,
+    "each_attempt_and_fatal_error_has_utc_timestamp": true,
+    "max10sdk_cap3_stat2_hash2_read2_write1": true,
+    "exact_server_preimage_backup_exported_and_reread_before_write": true,
+    "sdk_receipt_backup_compared_to_prewrite_export": true,
+    "at_most_one_write_attempt_and_no_retry_or_rollback": true,
+    "after_write_transport_error_first_sdk_work_is_readonly_version_check": true,
+    "candidate_and_baseline_reconciled_statuses_distinct_from_fully_confirmed_install": true,
+    "local_gethostname_does_not_run_an_explicit_dns_probe": true,
+    "no_custom_transport_or_os_or_product_or_db_changes": true
+  },
+  "offline_delta_checks": {
+    "case_count": 3,
+    "scenarios": [
+      {
+        "scenario": "dns11002_twice_then_success",
+        "passed": true,
+        "status": "INSTALLED_EXACT_SDK_READBACK",
+        "return_code": 0,
+        "sdk_call_sequence": [
+          "capabilities",
+          "capabilities",
+          "capabilities",
+          "stat",
+          "hash",
+          "read_to_file",
+          "write_file",
+          "stat",
+          "hash",
+          "read_to_file"
+        ],
+        "sdk_calls": 10,
+        "access_retry_delays_seconds": [
+          10,
+          10
+        ],
+        "site_write_attempts": 1,
+        "backup_existed_before_write": true,
+        "postwrite_readonly_reconciliation_attempted": true,
+        "secret_sentinel_absent_from_output": true
+      },
+      {
+        "scenario": "dns11002_three_times",
+        "passed": true,
+        "status": "FAILED_BEFORE_WRITE",
+        "return_code": 2,
+        "sdk_call_sequence": [
+          "capabilities",
+          "capabilities",
+          "capabilities"
+        ],
+        "sdk_calls": 3,
+        "access_retry_delays_seconds": [
+          10,
+          10
+        ],
+        "site_write_attempts": 0,
+        "backup_existed_before_write": false,
+        "postwrite_readonly_reconciliation_attempted": false,
+        "secret_sentinel_absent_from_output": true
+      },
+      {
+        "scenario": "write_commits_then_dns_error",
+        "passed": true,
+        "status": "CANDIDATE_VERIFIED_AFTER_WRITE_ERROR",
+        "return_code": 2,
+        "sdk_call_sequence": [
+          "capabilities",
+          "stat",
+          "hash",
+          "read_to_file",
+          "write_file",
+          "stat",
+          "hash",
+          "read_to_file"
+        ],
+        "sdk_calls": 8,
+        "access_retry_delays_seconds": [],
+        "site_write_attempts": 1,
+        "backup_existed_before_write": true,
+        "postwrite_readonly_reconciliation_attempted": true,
+        "secret_sentinel_absent_from_output": true
+      }
+    ],
+    "clock_scope": "Virtual clock replaces only the offline harness time/datetime; asserted two exact10-second sleep arguments and virtual intervals. No real sleeps needed.",
+    "live_sdk_calls": 0,
+    "network_calls": 0,
+    "fixture_before": {
+      "size_bytes": 535392,
+      "sha256": "d14b71d0d8f856b0aae87f2e19d109bed981547679410ddb7cde6f6586ae2d8d"
+    },
+    "fixture_after": {
+      "size_bytes": 546695,
+      "sha256": "867ea67b8fad5e21cbeeaee089c3c8898a4c8fc4119458ec02002053b48ecb29"
+    },
+    "scope": "Three new retry/reconciliation risks only, using synthetic fake SDK and isolated temporary files. Prior7/2 scenarios were not rerun."
+  },
+  "reused_unchanged_code_review": {
+    "path": "/workspace/scratch/eccd16efab1b/ap008_checklist_resume/INSTALLER_DELTA_REVIEW.json",
+    "pin": {
+      "size_bytes": 4198,
+      "sha256": "375afcc6718f8554e1f9a0f3efc44a41e34d613598655c842ddf2f3d7238d663"
+    },
+    "rerun": false,
+    "scope": "Unchanged input/scope/receipt/redaction portions only. Prior no-SDK-after-DNS behavior is explicitly superseded by the newly authorized access retries and read-only postwrite reconciliation."
+  },
+  "limitations": [
+    "Final JOB_ID, manifest pin, EXPECTED_AFTER, actual evidence pins and embedded job source still require independent exact binding verification.",
+    "Only safe_error metadata with gaierror errno11002 permits retry; other transport/HTTP/configuration failures stop immediately.",
+    "After uncertain write, candidate/baseline verification does not reconstruct a missing SDK commit/backup receipt; these outcomes return a non-success exit code and never trigger another write.",
+    "Known caller-preimage-to-SDK-backup race remains; SDK CAS protects its own backup-to-commit phase.",
+    "Local deadline cannot interrupt in-flight SDK calls, and an exhausted deadline may prevent completing read-only reconciliation; unresolved state must remain unknown, with no repeat write.",
+    "This offline review establishes bounded control flow only, not current DNS connectivity, live backup availability, site installation or rendered checklist state."
+  ]
+}
