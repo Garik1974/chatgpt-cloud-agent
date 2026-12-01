@@ -1,0 +1,201 @@
+<?php
+/** AP008 private identity candidate. Load after VsOwnerCore and native bootstrap.
+ * Public users.name is a nickname and is never read or overwritten here.
+ * Uses the existing owner64 key; no new key, configuration, role or finance path.
+ */
+declare(strict_types=1);
+
+if (!function_exists('vs64ProfileNames')) {
+define('VS64_PROFILE_PREF_PATH', '$."owner64.private_profile.v1"');
+function vs64ProfileUnavailable(): VsOwnerFail {
+    return new VsOwnerFail('FACTS_UNAVAILABLE', 'Данные профиля временно недоступны');
+}
+
+/** Read-only prerequisites, not proof of a successful write or full owner verification.
+ * Fixed booleans/enums only. Resolve the existing key through its native helper;
+ * never return/log key bytes, exception details, configuration or file paths.
+ */
+function vs64ProfileReadiness(): array {
+    $sodium = is_callable('sodium_crypto_aead_xchacha20poly1305_ietf_encrypt') &&
+        is_callable('sodium_crypto_aead_xchacha20poly1305_ietf_decrypt') &&
+        is_callable('sodium_memzero') && is_callable('random_bytes') &&
+        defined('SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_NPUBBYTES') &&
+        SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_NPUBBYTES === 24 &&
+        defined('SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_ABYTES') &&
+        SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_ABYTES === 16 &&
+        defined('SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_KEYBYTES') &&
+        SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_KEYBYTES === 32;
+    $transaction = class_exists('DB', false) && is_callable(['DB', 'transaction']);
+    $key = false;
+    try { $key = is_callable('vs64Key') && strlen(@vs64Key()) === 32; }
+    catch (Throwable $e) { $key = false; }
+    $status = !$sodium ? 'crypto_unavailable' : (!$transaction ? 'transaction_unavailable' : (!$key ? 'key_unavailable' : 'ready'));
+    return ['ready' => $status === 'ready', 'status' => $status,
+        'sodium_ready' => $sodium, 'transaction_ready' => $transaction, 'key_ready' => $key];
+}
+
+/** Ordinary input validation; values are not silently truncated or transliterated. */
+function vs64ProfileNames(array $in): array {
+    $out = [];
+    foreach (['last_name', 'first_name', 'middle_name'] as $name) {
+        $v = $in[$name] ?? ($name === 'middle_name' ? '' : null);
+        if (!is_string($v) || strlen($v) > 400 || preg_match('//u', $v) !== 1) {
+            throw new VsOwnerFail('PROFILE_INPUT', 'Проверьте фамилию, имя и отчество');
+        }
+        $v = trim(preg_replace('/\s+/u', ' ', $v) ?? '');
+        if (($name !== 'middle_name' && $v === '') ||
+            ($v !== '' && (preg_match('/\A\p{L}[\p{L}\p{M}]*(?:[ \x{0027}\x{2019}-]\p{L}[\p{L}\p{M}]*)*\z/u', $v) !== 1 ||
+                preg_match_all('/./us', $v) > 100))) {
+            throw new VsOwnerFail('PROFILE_INPUT', 'Проверьте фамилию, имя и отчество');
+        }
+        $out[$name] = $v;
+    }
+    return $out;
+}
+
+function vs64ProfileEncrypt(int $uid, array $names): string {
+    if ($uid < 1) throw vs64ProfileUnavailable();
+    $data = ['schema' => 'owner64-profile-v1', 'user_id' => $uid] + vs64ProfileNames($names);
+    $plain = null;
+    try {
+        $plain = json_encode($data, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+        $nonce = random_bytes(SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_NPUBBYTES);
+        return "\x01" . $nonce . sodium_crypto_aead_xchacha20poly1305_ietf_encrypt(
+            $plain, 'owner64-profile-v1|' . $uid, $nonce, vs64Key()
+        );
+    } catch (Throwable $e) {
+        throw vs64ProfileUnavailable();
+    } finally {
+        if (is_string($plain)) sodium_memzero($plain);
+    }
+}
+
+/** Bad envelope, wrong purpose/user, corrupt data and absent key are unavailable, never "missing surname". */
+function vs64ProfileDecrypt(int $uid, string $blob): array {
+    $plain = null;
+    try {
+        $n = SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_NPUBBYTES;
+        if ($uid < 1 || strlen($blob) < 1 + $n + SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_ABYTES ||
+            strlen($blob) > 4096 || $blob[0] !== "\x01") throw vs64ProfileUnavailable();
+        $plain = sodium_crypto_aead_xchacha20poly1305_ietf_decrypt(
+            substr($blob, 1 + $n), 'owner64-profile-v1|' . $uid, substr($blob, 1, $n), vs64Key()
+        );
+        if ($plain === false) throw vs64ProfileUnavailable();
+        $data = json_decode($plain, true, 8, JSON_THROW_ON_ERROR);
+        if (!is_array($data) || ($data['schema'] ?? '') !== 'owner64-profile-v1' ||
+            ($data['user_id'] ?? null) !== $uid || count($data) !== 5) throw vs64ProfileUnavailable();
+        return vs64ProfileNames($data);
+    } catch (Throwable $e) {
+        throw vs64ProfileUnavailable();
+    } finally {
+        if (is_string($plain)) sodium_memzero($plain);
+    }
+}
+
+/** Native user fields proven by schema metadata. No public name / nonexistent booleans. */
+function vs64ProfileUser(int $uid, bool $lock = false): array {
+    if ($uid < 1) throw new VsOwnerFail('USER_UNAVAILABLE', 'Профиль недоступен');
+    try {
+        $u = vs64Q('SELECT id, status, deleted_at, phone_verified_at, email_verified_at, biz_kind, biz_inn FROM users WHERE id = ?' . ($lock ? ' FOR UPDATE' : ''), [$uid])->fetch(PDO::FETCH_ASSOC);
+    } catch (Throwable $e) { throw vs64ProfileUnavailable(); }
+    if (!$u) throw new VsOwnerFail('USER_UNAVAILABLE', 'Профиль недоступен');
+    foreach (['id', 'status', 'deleted_at', 'phone_verified_at', 'email_verified_at', 'biz_kind', 'biz_inn'] as $field) {
+        if (!array_key_exists($field, $u)) throw vs64ProfileUnavailable();
+    }
+    if ((int)$u['id'] !== $uid) throw vs64ProfileUnavailable();
+    if ($u['status'] !== 'active' || $u['deleted_at'] !== null) {
+        throw new VsOwnerFail('USER_UNAVAILABLE', 'Профиль недоступен');
+    }
+    return $u;
+}
+
+/** This upsert holds the unique user's prefs row even when it did not yet exist.
+ * Every whole-JSON writer must use the matching ensure-before-lock integration.
+ * Called only inside DB::transaction; it does not change existing preference values.
+ */
+function vs64ProfileEnsureRow(int $uid): void {
+    vs64Q('INSERT INTO vs_user_prefs (user_id, prefs, updated_at) VALUES (?, JSON_OBJECT(), UTC_TIMESTAMP()) ON DUPLICATE KEY UPDATE user_id = user_id', [$uid]);
+}
+
+/** Read only our encrypted namespace, not notification/privacy/preference values. */
+function vs64ProfileRead(int $uid, bool $lock = false): array {
+    try {
+        $row = vs64Q('SELECT JSON_EXTRACT(prefs, ?) AS profile_json, JSON_TYPE(prefs) AS prefs_type FROM vs_user_prefs WHERE user_id = ?' . ($lock ? ' FOR UPDATE' : ''), [VS64_PROFILE_PREF_PATH, $uid])->fetch(PDO::FETCH_ASSOC);
+    } catch (Throwable $e) { throw vs64ProfileUnavailable(); }
+    if (!$row) return ['present' => false, 'identity' => null, 'revision' => 0, 'updated_at' => null];
+    if (($row['prefs_type'] ?? null) !== 'OBJECT' || !array_key_exists('profile_json', $row)) throw vs64ProfileUnavailable();
+    if ($row['profile_json'] === null) return ['present' => false, 'identity' => null, 'revision' => 0, 'updated_at' => null];
+    try { $record = json_decode((string)$row['profile_json'], true, 8, JSON_THROW_ON_ERROR); }
+    catch (Throwable $e) { throw vs64ProfileUnavailable(); }
+    if (!is_array($record) || count($record) !== 4 || ($record['v'] ?? null) !== 1 ||
+        !isset($record['revision']) || !is_int($record['revision']) || $record['revision'] < 1 || $record['revision'] > 4294967295 ||
+        !array_key_exists('identity', $record) || !is_string($record['updated_at'] ?? null) ||
+        !preg_match('/\A\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\z/', $record['updated_at'])) throw vs64ProfileUnavailable();
+    $blob = null;
+    if ($record['identity'] !== null) {
+        if (!is_string($record['identity']) || strlen($record['identity']) > 5500) throw vs64ProfileUnavailable();
+        $blob = base64_decode($record['identity'], true);
+        if ($blob === false || base64_encode($blob) !== $record['identity']) throw vs64ProfileUnavailable();
+    }
+    return [
+        'present' => $blob !== null,
+        'identity' => $blob === null ? null : vs64ProfileDecrypt($uid, $blob),
+        'revision' => $record['revision'], 'updated_at' => $record['updated_at'],
+    ];
+}
+
+/** Purely separate public nickname from private owner facts. */
+function vs64ProfileFacts(int $uid): array {
+    $u = vs64ProfileUser($uid);
+    $profile = vs64ProfileRead($uid);
+    $n = $profile['identity'];
+    return [
+        'id' => $uid, 'ok' => true,
+        'phone' => !empty($u['phone_verified_at']), 'email' => !empty($u['email_verified_at']),
+        'fio' => $n === null ? '' : trim($n['last_name'] . ' ' . $n['first_name'] . ' ' . $n['middle_name']),
+        'has_surname' => $n !== null && $n['last_name'] !== '' && $n['first_name'] !== '',
+        'biz' => in_array($u['biz_kind'], ['ul', 'ip'], true), 'biz_kind' => $u['biz_kind'], 'inn' => $u['biz_inn'],
+    ];
+}
+
+/** Null names means explicit clear; revision survives clearing to reject stale saves. */
+function vs64ProfileWrite(int $uid, ?array $names, int $expectedRevision): array {
+    if ($expectedRevision < 0 || $expectedRevision >= 4294967295) {
+        throw new VsOwnerFail('PROFILE_INPUT', 'Проверьте данные профиля');
+    }
+    $canonical = $names === null ? null : vs64ProfileNames($names);
+    if (!vs64ProfileReadiness()['ready']) throw vs64ProfileUnavailable();
+    try {
+        return DB::transaction(function () use ($uid, $canonical, $expectedRevision): array {
+            // Same order as native profile deletion: user, then prefs.
+            vs64ProfileUser($uid, true);
+            vs64ProfileEnsureRow($uid);
+            $old = vs64ProfileRead($uid, true);
+            if ($old['revision'] !== $expectedRevision) {
+                throw new VsOwnerFail('PROFILE_CHANGED', 'Профиль уже изменился. Обновите страницу');
+            }
+            if ($canonical === null && !$old['present']) return $old;
+            $next = $old['revision'] + 1;
+            $record = ['v' => 1, 'revision' => $next,
+                'identity' => $canonical === null ? null : base64_encode(vs64ProfileEncrypt($uid, $canonical)),
+                'updated_at' => gmdate('Y-m-d H:i:s')];
+            $q = vs64Q("UPDATE vs_user_prefs SET prefs = JSON_SET(prefs, ?, JSON_EXTRACT(?, '$')), updated_at = UTC_TIMESTAMP() WHERE user_id = ? AND JSON_TYPE(prefs) = 'OBJECT'",
+                [VS64_PROFILE_PREF_PATH, json_encode($record, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR), $uid]);
+            if ($q->rowCount() !== 1) throw vs64ProfileUnavailable();
+            // Audit contains identity of the actor and revision only, never full names.
+            vslAudit($uid, $canonical === null ? 'owner_profile_clear' : 'owner_profile_save', ['revision' => $next]);
+            return vs64ProfileRead($uid);
+        });
+    } catch (VsOwnerFail $e) { throw $e; }
+    catch (Throwable $e) { throw vs64ProfileUnavailable(); }
+}
+
+/** Explicit native profile-erasure hook after legal_hold guard, inside its transaction.
+ * Historical owner64 cases/vault and badges are not rewritten.
+ */
+function vs64ProfilePurge(int $uid): void {
+    if ($uid < 1) throw vs64ProfileUnavailable();
+    vs64Q("UPDATE vs_user_prefs SET prefs = JSON_REMOVE(prefs, ?), updated_at = UTC_TIMESTAMP() WHERE user_id = ? AND JSON_CONTAINS_PATH(prefs, 'one', ?)",
+        [VS64_PROFILE_PREF_PATH, $uid, VS64_PROFILE_PREF_PATH]);
+}
+}
