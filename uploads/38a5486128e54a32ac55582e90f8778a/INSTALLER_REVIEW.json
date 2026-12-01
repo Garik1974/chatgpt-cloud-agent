@@ -1,0 +1,58 @@
+{
+  "schema": "ap008-event41-installer-independent-delta-review/v1",
+  "status": "PASS_INDEPENDENT_SINGLE_BASELINE_CONSTANT_DELTA",
+  "all_checks_passed": true,
+  "required_fixes": [],
+  "target": "admin-checklist.html",
+  "intended_final_job_id": "38a5486128e54a32ac55582e90f8778a",
+  "source_normalization": "UTF-8 source bytes; replace only complete line spans of the three top-level AST Assign nodes JOB_ID, MANIFEST_PIN and EXPECTED_AFTER with NAME = None followed by LF. Preserve all other bytes.",
+  "excluded_final_binding_names": [
+    "EXPECTED_AFTER",
+    "JOB_ID",
+    "MANIFEST_PIN"
+  ],
+  "normalized_source": {
+    "size_bytes": 27198,
+    "sha256": "2e3019beaf94df7ce961f2327876490b50f1590992a21b34d2e7f1bec06704f3"
+  },
+  "before": {
+    "size_bytes": 546695,
+    "sha256": "867ea67b8fad5e21cbeeaee089c3c8898a4c8fc4119458ec02002053b48ecb29"
+  },
+  "checks": {
+    "independently_normalized_ast_bindings_only": true,
+    "only_body_delta_is_EXPECTED_BEFORE": true,
+    "baseline_matches_prior_installed_readback_and_fresh_server_comparison_export": true,
+    "prepared_before_input_matches_exact_baseline": true,
+    "python_source_compiles_without_execution": true,
+    "single_known_target_and_all_retry_backup_write_reconciliation_redaction_logic_byte_identical": true,
+    "prior_review_matches_exact_normalized_source": true
+  },
+  "preserved_limits": {
+    "capabilities_max_attempts": 3,
+    "retry_errno_only": 11002,
+    "retry_delay_seconds": 10,
+    "max_top_level_sdk_calls": 10,
+    "max_site_write_attempts": 1,
+    "after_ambiguous_write": "read-only stat/hash/read reconciliation; never retry write"
+  },
+  "reused_unchanged_code_review": {
+    "path": "/workspace/scratch/eccd16efab1b/ap008_checklist_retry/INSTALLER_RETRY_REVIEW.json",
+    "pin": {
+      "size_bytes": 5942,
+      "sha256": "e17d44d22b42dc75899ebf6f135d7dc9b9c2fb59fc318bf465ebbe9b43e70432"
+    },
+    "normalized_source": {
+      "size_bytes": 27198,
+      "sha256": "9eb7a1eb4c1c2073da370c1716df56e4312901c0e6f8ffa4165812e9233af46e"
+    },
+    "offline_cases_rerun": false
+  },
+  "review_scope": "Local, read-only source/evidence comparison. No live SDK, site, browser or network operations. No prior scenarios rerun because the sole executable-code delta is the confirmed baseline pin.",
+  "final_bindings_must_be_reviewed_separately": true,
+  "limitations": [
+    "Final JOB_ID, MANIFEST_PIN, EXPECTED_AFTER and actual manifest/input/review pins remain a separate finalization gate.",
+    "This review does not assert new HTML installation, current connectivity or rendered acceptance.",
+    "Existing bounded deadline and caller-preimage-to-SDK-backup race limitations remain as recorded in the reused review."
+  ]
+}
