@@ -1,0 +1,120 @@
+{
+  "schema": "ap008-profile-readiness-installer-variant-review/v1",
+  "status": "PASS_INERT_FINITE_SCOPE_REVIEW",
+  "reviewed_at_utc": "2026-12-01T07:35:48.311046+00:00",
+  "source_template_pin": {
+    "size_bytes": 27952,
+    "sha256": "a9492a0343f7c9737b59b1caee24c465a6c80236080ea6870b633491908cc723"
+  },
+  "reviewed_template_pin": {
+    "size_bytes": 28091,
+    "sha256": "9a50df696b6ee4a7221e2cf5854d2d9a13e78a443f6bfaf5af41f6559929653b"
+  },
+  "scope_file_pin": {
+    "size_bytes": 1045,
+    "sha256": "23ce2c2de3237c7be7ae353c86fb2acdf2d38dace9572fa3c63c4943ffeee7ce"
+  },
+  "checks_passed": 10,
+  "checks_total": 10,
+  "checks": [
+    {
+      "name": "exact_parent_template_pin",
+      "pass": true
+    },
+    {
+      "name": "exact_candidate_template_pin",
+      "pass": true
+    },
+    {
+      "name": "only_five_constants_and_two_scope_functions_changed",
+      "pass": true
+    },
+    {
+      "name": "run_and_all_protected_write_backup_preimage_readback_logic_unchanged",
+      "pass": true
+    },
+    {
+      "name": "exact_three_unique_replace_only_target_paths",
+      "pass": true
+    },
+    {
+      "name": "exact_four_guard_paths_and_current_source_pins",
+      "pass": true
+    },
+    {
+      "name": "source_project_commit_bound_to_current_app",
+      "pass": true
+    },
+    {
+      "name": "job_id_and_manifest_pin_unbound",
+      "pass": true
+    },
+    {
+      "name": "top_level_sdk_formula_1_20_20_9_3_equals_53",
+      "pass": true
+    },
+    {
+      "name": "deadline_input_proof_and_reconciliation_invariants_unchanged",
+      "pass": true
+    }
+  ],
+  "changed_ast_nodes": [
+    "PROJECT_COMMIT",
+    "MAX_TARGETS",
+    "REQUIRED_UI_GUARDS",
+    "EXPECTED_MAXIMUM_SDK_CALLS",
+    "HARD_MAX_SDK_CALLS",
+    "safe_source_path",
+    "validate_manifest"
+  ],
+  "targets": [
+    "lib/owner/VsOwnerProfile.php",
+    "api/v7/lk-owner-profile.php",
+    "js/vs-lk-owner-profile.js"
+  ],
+  "guard_pins": [
+    {
+      "path": "index.php",
+      "size_bytes": 57940,
+      "sha256": "37ff2a6addeeffc2b4f997c9666a4732f8410bccac9f301d73d30fdfb2d31ba2",
+      "matches_current_source": true
+    },
+    {
+      "path": "templates/account-profile.php",
+      "size_bytes": 1410,
+      "sha256": "5731a8669b97e7b9f0205d65b76d9057b0edd4f3465d8ee42283152a6068bde3",
+      "matches_current_source": true
+    },
+    {
+      "path": "templates/owner-profile-section.php",
+      "size_bytes": 2089,
+      "sha256": "b19491b9b776e1964b1a3ccd15c4b5b725fbdd1644dc09cb8722b24d931a1535",
+      "matches_current_source": true
+    },
+    {
+      "path": "lib/owner/VsOwnerCore.php",
+      "size_bytes": 38467,
+      "sha256": "a27daec2d20fb52512b4edec9ce01ca2d67d9dd5eabbc05376cb38096894d946",
+      "matches_current_source": true
+    }
+  ],
+  "method_call_limits": {
+    "capabilities": 1,
+    "stat": 20,
+    "hash": 20,
+    "read_to_file": 9,
+    "write_file": 3
+  },
+  "maximum_top_level_sdk_calls": 53,
+  "source_project_commit": "2ca0e252fc8bbf91a88b8da5661095880e540330",
+  "job_bound": false,
+  "required_next_binding": "Candidate before/after pins, proof pins, exact input set and final job/manifest binding require the later concrete envelope review. No candidate behavioral correctness is claimed by this installer-only review.",
+  "review_scope": {
+    "offline_source_ast_and_byte_review": true,
+    "runtime_execution": false,
+    "mock_replays": 0,
+    "SDK_calls": 0,
+    "remote_mutations": 0,
+    "frozen_release_changed": false
+  }
+}

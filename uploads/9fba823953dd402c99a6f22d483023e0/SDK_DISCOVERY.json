@@ -1,0 +1,188 @@
+{
+  "schema": "ap008-profile-sdk-discovery/v1",
+  "job_id": "0dd61630440645beb87ca771ed5a64cf",
+  "source_project_commit": "2ca0e252fc8bbf91a88b8da5661095880e540330",
+  "started_at_utc": "2026-12-01T07:27:01.140899+00:00",
+  "status": "PASS_READ_ONLY_DISCOVERY",
+  "scope_matches": {
+    "CLOUD_AGENT_JOB_ID": true,
+    "CLOUD_AGENT_STREAM_ID": true,
+    "CLOUD_AGENT_REPOSITORY": true,
+    "CLOUD_AGENT_BRANCH": true
+  },
+  "source_files": [
+    {
+      "path": "api/v7/lk-owner-profile.php",
+      "size_bytes": 1809,
+      "sha256": "2c4cf45d8ee959889b89da68fd3d4929ee1d8e3f409e539ef1d1e8065aacc4da",
+      "matches_expected": true
+    },
+    {
+      "path": "lib/owner/VsOwnerProfile.php",
+      "size_bytes": 10027,
+      "sha256": "2ddbccc7bc095d9e926d3f6fe2ad406fa560e954fa0b3621e65215de2c9769bd",
+      "matches_expected": true
+    },
+    {
+      "path": "lib/owner/VsOwnerCore.php",
+      "size_bytes": 38467,
+      "sha256": "a27daec2d20fb52512b4edec9ce01ca2d67d9dd5eabbc05376cb38096894d946",
+      "matches_expected": true
+    }
+  ],
+  "sdk_calls": {
+    "capabilities": 1,
+    "stat": 3,
+    "hash": 3
+  },
+  "max_sdk_calls": 7,
+  "application_http_requests": 0,
+  "php_executions": 0,
+  "database_requests": 0,
+  "site_file_writes": 0,
+  "secret_reads": 0,
+  "browser_actions": 0,
+  "retries": 0,
+  "errors": [],
+  "capability_flags": {
+    "pagination": true,
+    "recursive_inventory": true,
+    "inventory_snapshots": true,
+    "sha256": true,
+    "resumable_upload": true,
+    "backup_list_restore": true,
+    "zip_create": true,
+    "zip_list_test_extract": true,
+    "database": true,
+    "database_export": true,
+    "database_table_backups": true,
+    "database_write": true,
+    "database_group_restore": true,
+    "database_idempotency": false
+  },
+  "sdk_methods": [
+    {
+      "surface": "sbx",
+      "public_names": [
+        "BASE",
+        "MAX_TEXT",
+        "SbxError",
+        "SbxFileNotFoundError",
+        "base64",
+        "files",
+        "files_v2",
+        "http",
+        "json",
+        "list_local_file_backups",
+        "os",
+        "pathlib",
+        "php",
+        "restore_local_file_backup",
+        "screenshot",
+        "site",
+        "time",
+        "urllib",
+        "write_local_file"
+      ],
+      "relevant_callables": [
+        {
+          "name": "php",
+          "parameters": [
+            {
+              "name": "filename",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": true
+            },
+            {
+              "name": "code",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": true
+            },
+            {
+              "name": "run",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": false
+            },
+            {
+              "name": "timeout",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": false
+            },
+            {
+              "name": "raw",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "surface": "sbx.files_v2",
+      "public_names": [
+        "backup_list",
+        "backup_restore",
+        "capabilities",
+        "db_backup_delete",
+        "db_backup_list",
+        "db_backup_restore",
+        "db_backup_restore_group",
+        "db_execute",
+        "db_export_create",
+        "db_export_to_file",
+        "db_ping",
+        "db_query",
+        "db_schema",
+        "exists",
+        "hash",
+        "list_all",
+        "read_to_file",
+        "restore_site_file_backup",
+        "site_file_backups",
+        "stat",
+        "upload_abort",
+        "upload_status",
+        "walk_all",
+        "write_file",
+        "zip_create",
+        "zip_extract",
+        "zip_list",
+        "zip_test"
+      ],
+      "relevant_callables": [
+        {
+          "name": "capabilities",
+          "parameters": []
+        },
+        {
+          "name": "db_execute",
+          "parameters": [
+            {
+              "name": "statements",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": true
+            },
+            {
+              "name": "operation_id",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "upload_status",
+          "parameters": [
+            {
+              "name": "upload_id",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "required": true
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "finished_at_utc": "2026-12-01T07:27:08.083974+00:00",
+  "elapsed_seconds": 6.943,
+  "sdk_call_total": 7
+}
