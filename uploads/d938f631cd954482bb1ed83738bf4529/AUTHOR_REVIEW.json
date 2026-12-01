@@ -1,0 +1,62 @@
+{
+  "schema": "ap008-key-provenance-author-review/v1",
+  "status": "PASS_STATIC_METADATA_ONLY_REVIEW_PHP_NOT_EXECUTED",
+  "all_checks_passed": true,
+  "required_fixes": 0,
+  "target": "lib/owner/VsOwnerProfile.php",
+  "reviewer": "/root/review_ap008_patch",
+  "reviewed_at_utc": "2026-12-01T16:11:21.638873+00:00",
+  "state": "PREPARED_NOT_PUBLISHED_NOT_INSTALLED",
+  "pins": {
+    "00-before.php": {
+      "size_bytes": 16282,
+      "sha256": "49d36f4829428c387e81a39f583d8a44e4b4d28200ff48e84d522d778a73a73a"
+    },
+    "00-after.php": {
+      "size_bytes": 17814,
+      "sha256": "3cb10b1e58a0d76002f05eb4b9e729f8587e3ef6b48b4156633b8356d23dffb5"
+    }
+  },
+  "paired_target": "bootstrap.php",
+  "checks": {
+    "exact_installed_diagnostic_profile_baseline": true,
+    "only_pure_helper_and_response_field_added": true,
+    "previous_key_failure_meta_helper_byte_exact": true,
+    "native_readiness_call_and_status_expression_unchanged": true,
+    "validation_encryption_decryption_read_write_purge_suffix_exact": true,
+    "no_env_reads_writes_file_database_crypto_in_new_helper": true,
+    "raw_metadata_never_returned": true,
+    "metadata_presence_requires_fixed_schema": true,
+    "strict_enum_allowlist_and_boolean_projection": true,
+    "bootstrap_absence_defaults_available_false": true,
+    "observation_explicitly_scoped_to_bootstrap_time": true,
+    "existing_failure_outputs_and_ready_gates_preserved": true
+  },
+  "check_count": 12,
+  "validation_performed": {
+    "source_diff_read": true,
+    "byte_preservation_checks": true,
+    "php_cli_available": false,
+    "php_lint_executed": false,
+    "php_runtime_executed": false,
+    "key_tested": false,
+    "live_sdk_calls": 0,
+    "site_requests": 0,
+    "remote_writes": 0
+  },
+  "output_contract": {
+    "observation": "bootstrap_env_loop",
+    "only_fixed_enums_and_booleans": true,
+    "key_values_hashes_fingerprints_or_raw_paths": false,
+    "new_secret_file_reads": 0,
+    "loader_selection_or_crypto_changes": false
+  },
+  "limitations": [
+    "Static source review only; PHP CLI unavailable and no PHP execution success claimed.",
+    "Provenance describes the existing bootstrap loader pass, not an atomic identity guarantee through the entire request.",
+    "A selected file class is not key provenance when a preexisting environment value prevented import.",
+    "File check exists means the existing is_file branch was entered; it does not claim a successful file read.",
+    "Hex-64 shape and encoding rejection do not prove historical key identity or ciphertext compatibility.",
+    "No key/configuration correction, rotation, new key, business write or AP008 completion is authorized by this review."
+  ]
+}

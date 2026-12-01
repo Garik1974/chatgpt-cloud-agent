@@ -1,0 +1,120 @@
+{
+  "schema": "ap008-key-provenance-independent-candidate-review/v1",
+  "status": "PASS_INDEPENDENT_STATIC_METADATA_PROVENANCE_REVIEW",
+  "all_checks_passed": true,
+  "required_fixes": 0,
+  "target": "lib/owner/VsOwnerProfile.php",
+  "reviewer": "/root/read_handoff",
+  "reviewed_at_utc": "2026-12-01T16:14:54.705884+00:00",
+  "pins": {
+    "00-before.php": {
+      "size_bytes": 16282,
+      "sha256": "49d36f4829428c387e81a39f583d8a44e4b4d28200ff48e84d522d778a73a73a"
+    },
+    "00-after.php": {
+      "size_bytes": 17814,
+      "sha256": "3cb10b1e58a0d76002f05eb4b9e729f8587e3ef6b48b4156633b8356d23dffb5"
+    }
+  },
+  "git_blobs": {
+    "00-before.php": "e3f98af7fdb6aa83a2bcbe541731d14723844342",
+    "00-after.php": "ef8c39b288323730bbeecd23f26642065a32cea5"
+  },
+  "author_review_pin": {
+    "size_bytes": 2690,
+    "sha256": "bf9b40286b53fd79bcaeee285e593d57f59b0e7ebb7d983338c8a375834b9d46"
+  },
+  "paired_candidate": {
+    "target": "bootstrap.php",
+    "before": {
+      "size_bytes": 8737,
+      "sha256": "b41f24a6737392a24e783ea776b6735e2329cf08358563ce3578cefceb574413"
+    },
+    "after": {
+      "size_bytes": 10736,
+      "sha256": "b57da7e02330d71da829a05a48aed8ba81c39030af9d91121c2c12e566b068d7"
+    }
+  },
+  "checks": {
+    "frozen_before_after_author_pins_exact": true,
+    "before_equals_confirmed_current_preimage": true,
+    "only_pure_helper_and_additive_response_field_changed": true,
+    "existing_key_failure_diagnostics_unchanged": true,
+    "native_readiness_and_gate_byte_exact_after_response_projection": true,
+    "validation_crypto_save_transaction_revision_audit_purge_suffix_byte_exact": true,
+    "no_env_file_database_crypto_network_or_write_calls_added": true,
+    "only_named_metadata_global_read": true,
+    "fixed_schema_gate_required": true,
+    "raw_metadata_never_returned": true,
+    "boolean_projection_strict_true": true,
+    "enum_projection_strict_string_allowlist": true,
+    "unknown_fields_never_projected": true,
+    "no_key_value_hash_path_or_exception_text_export": true,
+    "bootstrap_absence_returns_available_false": true,
+    "output_never_used_as_native_key_or_readiness_gate": true,
+    "observation_explicitly_bootstrap_time": true,
+    "bootstrap_new_profile_old_compatible_by_source": true,
+    "no_historical_ciphertext_compatibility_claim": true,
+    "php_runtime_and_lint_not_executed": true
+  },
+  "check_count": 20,
+  "metadata_output_contract": {
+    "observation": [
+      "bootstrap_env_loop"
+    ],
+    "available": "boolean",
+    "loader_completed": "boolean",
+    "env_at_entry": [
+      "not_observed",
+      "absent",
+      "present"
+    ],
+    "loader_file_class": [
+      "not_observed",
+      "private_dir_override",
+      "site_root_private",
+      "parent_root_private"
+    ],
+    "loader_file_check": [
+      "not_observed",
+      "exists",
+      "missing"
+    ],
+    "owner_key_line_seen": "boolean",
+    "owner_key_import": [
+      "not_observed",
+      "not_attempted",
+      "selected_matches_imported_line",
+      "selected_absent_after_assignment",
+      "selected_differs_from_imported_line",
+      "observation_unavailable"
+    ]
+  },
+  "partial_deployment_review": {
+    "bootstrap_new_profile_old": "PASS_STATIC: loader predicates and native assignments retained; old Profile ignores metadata global.",
+    "bootstrap_old_profile_new": "PASS_STATIC: absent metadata returns available=false defaults; native readiness unchanged.",
+    "runtime_execution_performed": false
+  },
+  "validation_performed": {
+    "full_diff_and_changed_source_read": true,
+    "exact_source_projection_and_pins": true,
+    "php_cli_available": false,
+    "php_lint_executed": false,
+    "php_runtime_tests_executed": false,
+    "key_tested": false,
+    "sdk_calls": 0,
+    "site_requests": 0,
+    "pdf_gets": 0,
+    "remote_writes": 0
+  },
+  "limitations": [
+    "Static source review only; PHP CLI unavailable, no PHP lint/runtime/key tests or site success claimed.",
+    "Metadata describes the existing bootstrap loader pass, not an atomic guarantee that later code left ENV unchanged until readiness.",
+    "env_at_entry=present includes empty strings. Selected file class alone does not identify the key source when existing ENV prevents import.",
+    "loader_file_check=exists records the existing is_file branch, not successful file reading; loader_completed means control reached the post-loop statement.",
+    "owner_key_import describes a post-assignment observation, not the actual putenv return value or historical key identity.",
+    "available=true means the expected metadata schema exists; each value is still strictly projected to an allowlist/default.",
+    "No key/configuration correction, new key, rotation, historical decryption compatibility, profile save or AP008 acceptance is established."
+  ],
+  "pending_final_gate": "Exact root-approved target-specific bindings, manifest, reviews and protected one-file install; final binding review separate."
+}
