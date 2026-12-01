@@ -1,0 +1,100 @@
+{
+  "schema": "ap008-checklist-installer-delta-independent-review/v1",
+  "status": "PASS_INDEPENDENT_BOUNDED_INSTALLER_DELTA_REVIEW",
+  "all_checks_passed": true,
+  "required_fixes": [],
+  "target": "admin-checklist.html",
+  "intended_final_job_id": "f773fcad2b014a6b8dee80844198de26",
+  "source_normalization": "UTF-8 source bytes; replace only the complete line spans of the three top-level AST Assign nodes JOB_ID, MANIFEST_PIN and EXPECTED_AFTER with NAME = None followed by LF. Preserve every other byte.",
+  "excluded_final_binding_names": [
+    "JOB_ID",
+    "MANIFEST_PIN",
+    "EXPECTED_AFTER"
+  ],
+  "normalized_source": {
+    "size_bytes": 22503,
+    "sha256": "ff1bc2cc59075072408f63bb6e844aef7198454d15e12c90d2f9fc1c6cb6c18c"
+  },
+  "final_bindings_must_be_reviewed_separately": true,
+  "static_delta_checks": {
+    "full_diff_and_current_source_read": true,
+    "backup_export_uses_current_receipt_linked_verified_preimage": true,
+    "backup_export_exclusive_and_exact_rechecked": true,
+    "errors_have_utc_observation_timestamp": true,
+    "observed_gaierror_sets_stop_before_write_finally_reconciliation": true,
+    "sdk_call_guard_also_disallows_later_calls_after_observed_dns": true,
+    "eight_top_level_calls_maximum_and_one_overwrite_unchanged": true,
+    "no_retry_rollback_adapter_or_explicit_dns_probe_added": true
+  },
+  "offline_delta_checks": {
+    "case_count": 2,
+    "scenarios": [
+      {
+        "scenario": "success_exports_exact_backup",
+        "passed": true,
+        "status": "INSTALLED_EXACT_SDK_READBACK",
+        "return_code": 0,
+        "sdk_call_sequence": [
+          "capabilities",
+          "stat",
+          "hash",
+          "read_to_file",
+          "write_file",
+          "stat",
+          "hash",
+          "read_to_file"
+        ],
+        "sdk_calls": 8,
+        "site_write_attempts": 1,
+        "dns_error_observed": false,
+        "post_dns_sdk_calls": null,
+        "secret_sentinel_absent_from_all_outputs": true
+      },
+      {
+        "scenario": "ambiguous_commit_then_dns",
+        "passed": true,
+        "status": "WRITE_ATTEMPTED_RECONCILIATION_REQUIRED",
+        "return_code": 2,
+        "sdk_call_sequence": [
+          "capabilities",
+          "stat",
+          "hash",
+          "read_to_file",
+          "write_file"
+        ],
+        "sdk_calls": 5,
+        "site_write_attempts": 1,
+        "dns_error_observed": true,
+        "post_dns_sdk_calls": 0,
+        "secret_sentinel_absent_from_all_outputs": true
+      }
+    ],
+    "live_sdk_calls": 0,
+    "network_calls": 0,
+    "fixture_before": {
+      "size_bytes": 535392,
+      "sha256": "d14b71d0d8f856b0aae87f2e19d109bed981547679410ddb7cde6f6586ae2d8d"
+    },
+    "fixture_after": {
+      "size_bytes": 542857,
+      "sha256": "7c6a99dbd18e339d45200ee7ca1f0ab8dacd95832ed44b6730468acbf17923ec"
+    },
+    "scope": "Two local fake-SDK cases with isolated temporary files and historical HTML fixture bytes; only three excluded binding globals replaced in the test module. No new candidate HTML correctness, live SDK behavior, live backup, server state or rendered UI is claimed."
+  },
+  "reused_prior_evidence": {
+    "path": "/workspace/scratch/eccd16efab1b/ap008_checklist_install/INSTALLER_INDEPENDENT_REVIEW.json",
+    "pin": {
+      "size_bytes": 5348,
+      "sha256": "03b7115e095c7b2501f284bd0945d52810d0d7728444204212cd7d30a2aeb2d5"
+    },
+    "scenario_count": 7,
+    "rerun": false,
+    "scope": "Prior review is evidence for unchanged scope/input/receipt/backup/limits/redaction code. Its old ambiguous-DNS reconciliation behavior is superseded by this delta review."
+  },
+  "limitations": [
+    "Exact final JOB_ID, MANIFEST_PIN, EXPECTED_AFTER, all input/evidence pins and job code still require final binding review.",
+    "DNS classification uses the existing bounded sanitized exception chain; the tested and observed SDK chain is SbxError -> URLError -> gaierror(11002).",
+    "After an ambiguous write with DNS, committed server state remains unknown and no follow-up SDK call is allowed in that job.",
+    "Unchanged SDK CAS/preimage race and in-flight timeout limits remain; actual receipt/readback and browser verification are required."
+  ]
+}
