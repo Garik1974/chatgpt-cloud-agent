@@ -1,0 +1,141 @@
+{
+  "schema": "ap008-mango-mode-prerequisite/v1",
+  "job_id": "a8278bc32b594099b5070ae449940a53",
+  "source_project_commit": "306224bf5b3f22aaf1f84c33f93cb719540dc7e2",
+  "started_at_utc": "2026-12-01T20:32:40.960049+00:00",
+  "status": "PASS_READ_ONLY_MANGO_MODE",
+  "stage": "complete",
+  "scope_matches": {
+    "CLOUD_AGENT_JOB_ID": true,
+    "CLOUD_AGENT_STREAM_ID": true,
+    "CLOUD_AGENT_REPOSITORY": true,
+    "CLOUD_AGENT_BRANCH": true
+  },
+  "sdk_calls": {
+    "capabilities": 1,
+    "stat": 2,
+    "hash": 2,
+    "db_ping": 1,
+    "db_schema": 7,
+    "db_query": 1
+  },
+  "maximum_sdk_calls": 27,
+  "schema_pages": [
+    {
+      "cursor": 0,
+      "table_count": 100,
+      "has_more": true
+    },
+    {
+      "cursor": 100,
+      "table_count": 100,
+      "has_more": true
+    },
+    {
+      "cursor": 200,
+      "table_count": 100,
+      "has_more": true
+    },
+    {
+      "cursor": 300,
+      "table_count": 100,
+      "has_more": true
+    },
+    {
+      "cursor": 400,
+      "table_count": 100,
+      "has_more": true
+    },
+    {
+      "cursor": 500,
+      "table_count": 100,
+      "has_more": true
+    },
+    {
+      "cursor": 600,
+      "table_count": 57,
+      "has_more": false
+    }
+  ],
+  "target_metadata": {
+    "vs_tel_conf": {
+      "create_sql_literals_redacted": "CREATE TABLE `vs_tel_conf` (\n  `k` varchar(48) NOT NULL,\n  `v` text,\n  `enc` varbinary(512) DEFAULT NULL,\n  `mask` varchar(16) DEFAULT NULL,\n  `updated_by` bigint unsigned DEFAULT NULL,\n  `updated_at` datetime NOT NULL,\n  PRIMARY KEY (`k`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci",
+      "columns": {
+        "k": "varchar(48) NOT NULL",
+        "v": "text",
+        "enc": "varbinary(512) DEFAULT NULL",
+        "mask": "varchar(16) DEFAULT NULL",
+        "updated_by": "bigint unsigned DEFAULT NULL",
+        "updated_at": "datetime NOT NULL"
+      },
+      "unique_keys": [
+        {
+          "primary": true,
+          "columns": [
+            "k"
+          ]
+        }
+      ],
+      "foreign_keys": [],
+      "engine": "InnoDB",
+      "size_metadata": null,
+      "trigger_metadata": {
+        "provided": false,
+        "count": null,
+        "names": null
+      }
+    }
+  },
+  "inbound_foreign_keys": [],
+  "schema_entries_without_create_sql": [],
+  "database_writes": 0,
+  "row_locks": 0,
+  "browser_actions": 0,
+  "application_requests": 0,
+  "site_file_reads": 0,
+  "site_file_writes": 0,
+  "otp_or_hash_values_read": 0,
+  "actor_binding": "Not needed for a global nonsecret configuration enum; current owner Finance access already confirmed.",
+  "retries": 0,
+  "errors": [],
+  "capabilities": {
+    "database": true,
+    "sha256": true
+  },
+  "source_validation": [
+    {
+      "path": "lib/telephony/VsTel.php",
+      "observed": {
+        "size_bytes": 84903,
+        "sha256": "a869676194aa40e1400adbeb355f14b59fa79580e6113e9b6fac40e4c2ebb09c"
+      },
+      "matches": true
+    },
+    {
+      "path": "api/v7/lk-profile-phone.php",
+      "observed": {
+        "size_bytes": 9950,
+        "sha256": "5e120e16c1dee36de782711bb382bb895476ad4f4f4efc93dd9c1756da2a6b31"
+      },
+      "matches": true
+    }
+  ],
+  "database_ping_connected": true,
+  "schema_complete": true,
+  "schema_table_count": 657,
+  "mango_mode": {
+    "row_present": false,
+    "effective_mode": "off",
+    "reason": "native_default_for_missing_row"
+  },
+  "mode_off_blocks_sms_ready": true,
+  "finished_at_utc": "2026-12-01T20:32:42.377275+00:00",
+  "sdk_call_total": 14,
+  "limitations": [
+    "One exact nonsecret key mango.mode only; no v/enc/mask or other setting values returned.",
+    "The two live source pins must match before DB reads; mode inference follows those sources.",
+    "No provider request, SMS, email, application endpoint, key presence or decryption check, configuration change or DML.",
+    "Off is a sufficient prerequisite blocker, not a diagnosis of keys, balances or actual delivery.",
+    "Sequential reads, not a transaction snapshot. Missing trigger/size metadata stays unknown."
+  ]
+}
