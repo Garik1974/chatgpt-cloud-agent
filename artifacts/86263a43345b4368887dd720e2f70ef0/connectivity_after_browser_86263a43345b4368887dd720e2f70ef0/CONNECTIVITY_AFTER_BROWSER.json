@@ -1,0 +1,48 @@
+{
+  "schema": "ap008-connectivity-after-local-browser/v1",
+  "job_id": "86263a43345b4368887dd720e2f70ef0",
+  "status": "DNS_AND_SDK_SUCCEEDED",
+  "stage": "sdk",
+  "os_resolver_calls": 1,
+  "sdk_calls": 1,
+  "dns_resolved": true,
+  "dns_record_count": 1,
+  "capabilities_returned_dict": true,
+  "scope_matches": {
+    "CLOUD_AGENT_JOB_ID": true,
+    "CLOUD_AGENT_STREAM_ID": true,
+    "CLOUD_AGENT_REPOSITORY": true,
+    "CLOUD_AGENT_BRANCH": true
+  },
+  "guard_code": null,
+  "sdk_patched": false,
+  "database_requests": 0,
+  "site_file_requests": 0,
+  "site_writes": 0,
+  "business_posts": 0,
+  "synthetic_cases": 0,
+  "pdf_gets": 0,
+  "retries": 0,
+  "secret_values_returned": 0,
+  "dns_finished_at_utc": "2026-12-01T11:57:41.807979+00:00",
+  "finished_at_utc": "2026-12-01T11:57:42.057210+00:00",
+  "elapsed_seconds": 10.403,
+  "sdk_finished_at_utc": "2026-12-01T11:57:42.057210+00:00",
+  "limits": {
+    "os_resolver_calls": 1,
+    "sdk_calls": 1,
+    "outer_timeout_seconds": 90,
+    "pre_sdk_deadline_seconds": 55
+  },
+  "limitations": [
+    "One OS resolver API call, not one DNS packet. SDK is imported/called only after that lookup returns validated nonempty records.",
+    "DNS success alone does not establish SDK recovery; only DNS_AND_SDK_SUCCEEDED confirms the current public capabilities path.",
+    "The calls are sequential observations; resolver cache or a temporary change may affect results. No proxy/DoH cause is inferred.",
+    "Capabilities payload fields, IP/canonical names, exception text/repr/args/messages, URLs, headers, body, cookies and secret/config values are not returned.",
+    "Only ordinary job-scope bindings/output directory are read; no resolver/hosts/cache or SDK settings are changed.",
+    "Bounded standard exception graph is unchanged from the reviewed transport probe; unknown types/reasons remain unknown.",
+    "SDK _do normally converts HTTPError into a response; no HTTP code in the graph does not prove no HTTP error.",
+    "Success is not private-profile key readiness, DB inventory or AP008 acceptance. There are no retries or business operations.",
+    "SDK counts are top-level calls; internal transport/logging is outside them. External90-second timeout is mandatory."
+  ]
+}
