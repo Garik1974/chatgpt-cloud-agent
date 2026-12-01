@@ -1,0 +1,10 @@
+{
+  "schema": "chat-cloud-job/v2",
+  "job_id": "a7bcaccadbb9494992dd364c6d4a3a97",
+  "stream_id": "stream_224b355297",
+  "operation": "python",
+  "filename": "php_contract.py",
+  "timeout_seconds": 60,
+  "input_files": [],
+  "python_code": "\"\"\"Read source contract of two public local SDK functions; no calls/network/config reads.\"\"\"\nimport contextlib,inspect,json,os\nfrom pathlib import Path\nJOB_ID = 'a7bcaccadbb9494992dd364c6d4a3a97'\nclass Quiet:\n def write(self,s): return len(s)\n def flush(self): pass\nroot=Path(os.environ['CLOUD_AGENT_OUTPUT_DIR'])\nassert root.is_absolute() and root.is_dir() and not root.is_symlink()\nfor k,v in {'CLOUD_AGENT_JOB_ID':JOB_ID,'CLOUD_AGENT_STREAM_ID':'stream_224b355297','CLOUD_AGENT_REPOSITORY':'Garik1974/chatgpt-cloud-agent','CLOUD_AGENT_BRANCH':'main'}.items():\n assert os.environ.get(k)==v,'SCOPE_MISMATCH'\nwith contextlib.redirect_stdout(Quiet()),contextlib.redirect_stderr(Quiet()):\n import sbx\nresult={'schema':'ap008-sdk-php-source-contract/v1','job_id':JOB_ID,'sdk_calls':0,'application_requests':0,'php_executions':0,'database_requests':0,'site_writes':0,'key_or_config_reads':0,'sources':{}}\nfor name in ['php','site']:\n obj=getattr(sbx,name)\n assert inspect.isfunction(obj),'EXPECTED_PYTHON_FUNCTION'\n src=inspect.getsource(obj)\n assert len(src.encode())<=32768,'SOURCE_LIMIT'\n result['sources'][name]={'source':src,'doc':inspect.getdoc(obj)}\nout=root/('php_contract_'+JOB_ID)\nout.mkdir(exist_ok=False)\n(out/'SDK_PHP_CONTRACT.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\\n',encoding='utf-8')\nprint(json.dumps({'job_id':JOB_ID,'status':'SOURCE_CONTRACT_READ','functions':list(result['sources']),'sdk_calls':0}))\n"
+}
