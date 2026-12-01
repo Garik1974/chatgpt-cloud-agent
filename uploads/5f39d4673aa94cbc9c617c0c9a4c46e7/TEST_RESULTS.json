@@ -1,0 +1,1626 @@
+{
+  "schema": "ap008-key-format-executable-tests/v1",
+  "created_at_utc": "2026-12-01T18:17:08.215237+00:00",
+  "all_checks_passed": true,
+  "runtime_version": "PHP 8.2.36 native CLI with ext-sodium; PHP 8.5.2 CGI in WebAssembly",
+  "candidate_pins": [
+    {
+      "path": "lib/owner/VsOwnerCore.php",
+      "before": {
+        "size_bytes": 38467,
+        "sha256": "a27daec2d20fb52512b4edec9ce01ca2d67d9dd5eabbc05376cb38096894d946"
+      },
+      "after": {
+        "size_bytes": 39088,
+        "sha256": "8771213a6c3bb7a3fae2dc5e995ec5624f19e0bbf3d3e3bd15f232743621b5d7"
+      }
+    },
+    {
+      "path": "lib/owner/VsOwnerProfile.php",
+      "before": {
+        "size_bytes": 17814,
+        "sha256": "3cb10b1e58a0d76002f05eb4b9e729f8587e3ef6b48b4156633b8356d23dffb5"
+      },
+      "after": {
+        "size_bytes": 18102,
+        "sha256": "2827a012c69a00ee57a8f6551a701604a6861f13021344cbaec53707fd205859"
+      }
+    }
+  ],
+  "candidate_pin_verification": [
+    {
+      "path": "lib/owner/VsOwnerCore.php",
+      "expected": {
+        "size_bytes": 39088,
+        "sha256": "8771213a6c3bb7a3fae2dc5e995ec5624f19e0bbf3d3e3bd15f232743621b5d7"
+      },
+      "actual": {
+        "size_bytes": 39088,
+        "sha256": "8771213a6c3bb7a3fae2dc5e995ec5624f19e0bbf3d3e3bd15f232743621b5d7"
+      },
+      "passed": true
+    },
+    {
+      "path": "lib/owner/VsOwnerProfile.php",
+      "expected": {
+        "size_bytes": 18102,
+        "sha256": "2827a012c69a00ee57a8f6551a701604a6861f13021344cbaec53707fd205859"
+      },
+      "actual": {
+        "size_bytes": 18102,
+        "sha256": "2827a012c69a00ee57a8f6551a701604a6861f13021344cbaec53707fd205859"
+      },
+      "passed": true
+    }
+  ],
+  "gates": {
+    "candidate_pins_match": true,
+    "native_lint_passed": true,
+    "native_php_all_cases_passed": true,
+    "php85_all_cases_passed": true,
+    "required_native_sodium_cases_executed": true,
+    "partial_deployment_passed_both_runtimes": true
+  },
+  "counts": {
+    "native_cases": 22,
+    "wasm_cases": 13,
+    "cases": 35,
+    "case_failures": 0,
+    "assertions": 230,
+    "assertion_failures": 0,
+    "native_lints": 3
+  },
+  "lint": [
+    {
+      "file": "source/candidate/VsOwnerCore.php",
+      "passed": true,
+      "process_exit_code": 0,
+      "stdout": "No syntax errors detected in /workspace/scratch/83408069c788/ap008_key_fix/tests/source/candidate/VsOwnerCore.php",
+      "stderr": ""
+    },
+    {
+      "file": "source/candidate/VsOwnerProfile.php",
+      "passed": true,
+      "process_exit_code": 0,
+      "stdout": "No syntax errors detected in /workspace/scratch/83408069c788/ap008_key_fix/tests/source/candidate/VsOwnerProfile.php",
+      "stderr": ""
+    },
+    {
+      "file": "harness.php",
+      "passed": true,
+      "process_exit_code": 0,
+      "stdout": "No syntax errors detected in /workspace/scratch/83408069c788/ap008_key_fix/tests/harness.php",
+      "stderr": ""
+    }
+  ],
+  "native_results": [
+    {
+      "case": "old_fixture",
+      "source": "baseline",
+      "passed": true,
+      "runtime": {
+        "version": "8.2.36",
+        "sapi": "cli",
+        "sodium_extension": true,
+        "sodium_aead": true,
+        "pdo": true
+      },
+      "assertions": [
+        {
+          "name": "native Sodium present for cross-version fixtures",
+          "passed": true
+        },
+        {
+          "name": "fixtures created by unchanged baseline Core/Profile/Vault",
+          "passed": true
+        }
+      ],
+      "process_exit_code": 0,
+      "stderr": ""
+    },
+    {
+      "case": "probe",
+      "source": "candidate",
+      "passed": true,
+      "runtime": {
+        "version": "8.2.36",
+        "sapi": "cli",
+        "sodium_extension": true,
+        "sodium_aead": true,
+        "pdo": true
+      },
+      "assertions": [
+        {
+          "name": "PHP source files parse and load",
+          "passed": true
+        }
+      ],
+      "process_exit_code": 0,
+      "stderr": ""
+    },
+    {
+      "case": "decoder",
+      "source": "candidate",
+      "passed": true,
+      "runtime": {
+        "version": "8.2.36",
+        "sapi": "cli",
+        "sodium_extension": true,
+        "sodium_aead": true,
+        "pdo": true
+      },
+      "assertions": [
+        {
+          "name": "fixed Base64 known-answer fixture",
+          "passed": true
+        },
+        {
+          "name": "legacy accepted fixture 0/padded",
+          "passed": true
+        },
+        {
+          "name": "preserve previous Base64 bytes 0/padded",
+          "passed": true
+        },
+        {
+          "name": "legacy accepted fixture 0/unpadded",
+          "passed": true
+        },
+        {
+          "name": "preserve previous Base64 bytes 0/unpadded",
+          "passed": true
+        },
+        {
+          "name": "legacy accepted fixture 0/space",
+          "passed": true
+        },
+        {
+          "name": "preserve previous Base64 bytes 0/space",
+          "passed": true
+        },
+        {
+          "name": "legacy accepted fixture 0/lf",
+          "passed": true
+        },
+        {
+          "name": "preserve previous Base64 bytes 0/lf",
+          "passed": true
+        },
+        {
+          "name": "legacy accepted fixture 0/crlf",
+          "passed": true
+        },
+        {
+          "name": "preserve previous Base64 bytes 0/crlf",
+          "passed": true
+        },
+        {
+          "name": "legacy accepted fixture 0/tab",
+          "passed": true
+        },
+        {
+          "name": "preserve previous Base64 bytes 0/tab",
+          "passed": true
+        },
+        {
+          "name": "exact lower hex 0",
+          "passed": true
+        },
+        {
+          "name": "exact upper hex 0",
+          "passed": true
+        },
+        {
+          "name": "legacy accepted fixture 1/padded",
+          "passed": true
+        },
+        {
+          "name": "preserve previous Base64 bytes 1/padded",
+          "passed": true
+        },
+        {
+          "name": "legacy accepted fixture 1/unpadded",
+          "passed": true
+        },
+        {
+          "name": "preserve previous Base64 bytes 1/unpadded",
+          "passed": true
+        },
+        {
+          "name": "legacy accepted fixture 1/space",
+          "passed": true
+        },
+        {
+          "name": "preserve previous Base64 bytes 1/space",
+          "passed": true
+        },
+        {
+          "name": "legacy accepted fixture 1/lf",
+          "passed": true
+        },
+        {
+          "name": "preserve previous Base64 bytes 1/lf",
+          "passed": true
+        },
+        {
+          "name": "legacy accepted fixture 1/crlf",
+          "passed": true
+        },
+        {
+          "name": "preserve previous Base64 bytes 1/crlf",
+          "passed": true
+        },
+        {
+          "name": "legacy accepted fixture 1/tab",
+          "passed": true
+        },
+        {
+          "name": "preserve previous Base64 bytes 1/tab",
+          "passed": true
+        },
+        {
+          "name": "exact lower hex 1",
+          "passed": true
+        },
+        {
+          "name": "exact upper hex 1",
+          "passed": true
+        },
+        {
+          "name": "legacy accepted fixture 2/padded",
+          "passed": true
+        },
+        {
+          "name": "preserve previous Base64 bytes 2/padded",
+          "passed": true
+        },
+        {
+          "name": "legacy accepted fixture 2/unpadded",
+          "passed": true
+        },
+        {
+          "name": "preserve previous Base64 bytes 2/unpadded",
+          "passed": true
+        },
+        {
+          "name": "legacy accepted fixture 2/space",
+          "passed": true
+        },
+        {
+          "name": "preserve previous Base64 bytes 2/space",
+          "passed": true
+        },
+        {
+          "name": "legacy accepted fixture 2/lf",
+          "passed": true
+        },
+        {
+          "name": "preserve previous Base64 bytes 2/lf",
+          "passed": true
+        },
+        {
+          "name": "legacy accepted fixture 2/crlf",
+          "passed": true
+        },
+        {
+          "name": "preserve previous Base64 bytes 2/crlf",
+          "passed": true
+        },
+        {
+          "name": "legacy accepted fixture 2/tab",
+          "passed": true
+        },
+        {
+          "name": "preserve previous Base64 bytes 2/tab",
+          "passed": true
+        },
+        {
+          "name": "exact lower hex 2",
+          "passed": true
+        },
+        {
+          "name": "exact upper hex 2",
+          "passed": true
+        },
+        {
+          "name": "reject unsupported empty",
+          "passed": true
+        },
+        {
+          "name": "reject unsupported hex63",
+          "passed": true
+        },
+        {
+          "name": "reject unsupported hex65",
+          "passed": true
+        },
+        {
+          "name": "reject unsupported nonhex64",
+          "passed": true
+        },
+        {
+          "name": "reject unsupported hex_lf",
+          "passed": true
+        },
+        {
+          "name": "reject unsupported hex_crlf",
+          "passed": true
+        },
+        {
+          "name": "reject unsupported hex_leading_space",
+          "passed": true
+        },
+        {
+          "name": "reject unsupported hex_embedded_space",
+          "passed": true
+        },
+        {
+          "name": "reject unsupported hex_quotes",
+          "passed": true
+        },
+        {
+          "name": "reject unsupported b64_quotes",
+          "passed": true
+        },
+        {
+          "name": "reject unsupported prefix",
+          "passed": true
+        },
+        {
+          "name": "reject unsupported hexprefix",
+          "passed": true
+        },
+        {
+          "name": "reject unsupported raw32",
+          "passed": true
+        },
+        {
+          "name": "reject unsupported raw_ascii32",
+          "passed": true
+        },
+        {
+          "name": "reject unsupported nul",
+          "passed": true
+        },
+        {
+          "name": "reject unsupported b64_badchar",
+          "passed": true
+        },
+        {
+          "name": "reject unsupported b64_31bytes",
+          "passed": true
+        },
+        {
+          "name": "reject unsupported b64_33bytes",
+          "passed": true
+        },
+        {
+          "name": "reject unsupported b64_48_nonhex",
+          "passed": true
+        },
+        {
+          "name": "reject unsupported unicode_hex_lookalike",
+          "passed": true
+        },
+        {
+          "name": "exact64hex never satisfied former Base6432 predicate",
+          "passed": true
+        }
+      ],
+      "process_exit_code": 0,
+      "stderr": ""
+    },
+    {
+      "case": "env_precedence",
+      "source": "candidate",
+      "passed": true,
+      "runtime": {
+        "version": "8.2.36",
+        "sapi": "cli",
+        "sodium_extension": true,
+        "sodium_aead": true,
+        "pdo": true
+      },
+      "assertions": [
+        {
+          "name": "valid ENV remains preferred over different FILE",
+          "passed": true
+        }
+      ],
+      "process_exit_code": 0,
+      "stderr": ""
+    },
+    {
+      "case": "env_invalid_no_fallback",
+      "source": "candidate",
+      "passed": true,
+      "runtime": {
+        "version": "8.2.36",
+        "sapi": "cli",
+        "sodium_extension": true,
+        "sodium_aead": true,
+        "pdo": true
+      },
+      "assertions": [
+        {
+          "name": "invalid nonempty ENV does not fall back to valid FILE",
+          "passed": true
+        }
+      ],
+      "process_exit_code": 0,
+      "stderr": ""
+    },
+    {
+      "case": "env_empty_file",
+      "source": "candidate",
+      "passed": true,
+      "runtime": {
+        "version": "8.2.36",
+        "sapi": "cli",
+        "sodium_extension": true,
+        "sodium_aead": true,
+        "pdo": true
+      },
+      "assertions": [
+        {
+          "name": "empty ENV keeps FILE fallback",
+          "passed": true
+        }
+      ],
+      "process_exit_code": 0,
+      "stderr": ""
+    },
+    {
+      "case": "env_absent_file",
+      "source": "candidate",
+      "passed": true,
+      "runtime": {
+        "version": "8.2.36",
+        "sapi": "cli",
+        "sodium_extension": true,
+        "sodium_aead": true,
+        "pdo": true
+      },
+      "assertions": [
+        {
+          "name": "absent ENV keeps FILE fallback",
+          "passed": true
+        }
+      ],
+      "process_exit_code": 0,
+      "stderr": ""
+    },
+    {
+      "case": "env_file_trim",
+      "source": "candidate",
+      "passed": true,
+      "runtime": {
+        "version": "8.2.36",
+        "sapi": "cli",
+        "sodium_extension": true,
+        "sodium_aead": true,
+        "pdo": true
+      },
+      "assertions": [
+        {
+          "name": "existing FILE trim behavior preserved before exact decode",
+          "passed": true
+        }
+      ],
+      "process_exit_code": 0,
+      "stderr": ""
+    },
+    {
+      "case": "env_success_cache",
+      "source": "candidate",
+      "passed": true,
+      "runtime": {
+        "version": "8.2.36",
+        "sapi": "cli",
+        "sodium_extension": true,
+        "sodium_aead": true,
+        "pdo": true
+      },
+      "assertions": [
+        {
+          "name": "successful key retains request-local static cache",
+          "passed": true
+        }
+      ],
+      "process_exit_code": 0,
+      "stderr": ""
+    },
+    {
+      "case": "env_failure_not_cached",
+      "source": "candidate",
+      "passed": true,
+      "runtime": {
+        "version": "8.2.36",
+        "sapi": "cli",
+        "sodium_extension": true,
+        "sodium_aead": true,
+        "pdo": true
+      },
+      "assertions": [
+        {
+          "name": "first invalid input rejected",
+          "passed": true
+        },
+        {
+          "name": "failed decode does not poison cache",
+          "passed": true
+        }
+      ],
+      "process_exit_code": 0,
+      "stderr": ""
+    },
+    {
+      "case": "env_missing_all",
+      "source": "candidate",
+      "passed": true,
+      "runtime": {
+        "version": "8.2.36",
+        "sapi": "cli",
+        "sodium_extension": true,
+        "sodium_aead": true,
+        "pdo": true
+      },
+      "assertions": [
+        {
+          "name": "missing both sources fails closed",
+          "passed": true
+        }
+      ],
+      "process_exit_code": 0,
+      "stderr": ""
+    },
+    {
+      "case": "candidate_metadata",
+      "source": "candidate",
+      "passed": true,
+      "runtime": {
+        "version": "8.2.36",
+        "sapi": "cli",
+        "sodium_extension": true,
+        "sodium_aead": true,
+        "pdo": true
+      },
+      "assertions": [
+        {
+          "name": "new Core resolver enables exact64hex key",
+          "passed": true
+        },
+        {
+          "name": "new Profile reports successful native decode",
+          "passed": true
+        },
+        {
+          "name": "diagnostic helper mirrors candidate decoder",
+          "passed": true
+        }
+      ],
+      "process_exit_code": 0,
+      "stderr": ""
+    },
+    {
+      "case": "vault_hex_rejected",
+      "source": "candidate",
+      "passed": true,
+      "runtime": {
+        "version": "8.2.36",
+        "sapi": "cli",
+        "sodium_extension": true,
+        "sodium_aead": true,
+        "pdo": true
+      },
+      "assertions": [
+        {
+          "name": "owner exacthex succeeds independently",
+          "passed": true
+        },
+        {
+          "name": "vault resolver still rejects hex",
+          "passed": true
+        }
+      ],
+      "process_exit_code": 0,
+      "stderr": ""
+    },
+    {
+      "case": "crypto_base64",
+      "source": "candidate",
+      "passed": true,
+      "runtime": {
+        "version": "8.2.36",
+        "sapi": "cli",
+        "sodium_extension": true,
+        "sodium_aead": true,
+        "pdo": true
+      },
+      "assertions": [
+        {
+          "name": "native Sodium loaded for crypto assertions",
+          "passed": true
+        },
+        {
+          "name": "baseline owner ciphertext remains readable",
+          "passed": true
+        },
+        {
+          "name": "baseline bound profile ciphertext remains readable",
+          "passed": true
+        },
+        {
+          "name": "HMAC unchanged for fio",
+          "passed": true
+        },
+        {
+          "name": "HMAC unchanged for vin",
+          "passed": true
+        },
+        {
+          "name": "HMAC unchanged for cad",
+          "passed": true
+        },
+        {
+          "name": "HMAC unchanged for inn",
+          "passed": true
+        },
+        {
+          "name": "separate vault payload remains readable",
+          "passed": true
+        },
+        {
+          "name": "separate vault original secretstream bytes unchanged",
+          "passed": true
+        },
+        {
+          "name": "owner ciphertext wrong AAD rejected",
+          "passed": true
+        },
+        {
+          "name": "owner ciphertext wrong key rejected",
+          "passed": true
+        },
+        {
+          "name": "owner ciphertext modified authentication tag rejected",
+          "passed": true
+        },
+        {
+          "name": "profile wrong actual UID/AAD rejected",
+          "passed": true
+        },
+        {
+          "name": "profile modified tag rejected",
+          "passed": true
+        },
+        {
+          "name": "authenticated profile wrong schema rejected",
+          "passed": true
+        },
+        {
+          "name": "candidate profile readiness with native Sodium and transaction capability",
+          "passed": true
+        }
+      ],
+      "process_exit_code": 0,
+      "stderr": ""
+    },
+    {
+      "case": "crypto_hex",
+      "source": "candidate",
+      "passed": true,
+      "runtime": {
+        "version": "8.2.36",
+        "sapi": "cli",
+        "sodium_extension": true,
+        "sodium_aead": true,
+        "pdo": true
+      },
+      "assertions": [
+        {
+          "name": "native Sodium loaded for crypto assertions",
+          "passed": true
+        },
+        {
+          "name": "baseline owner ciphertext remains readable",
+          "passed": true
+        },
+        {
+          "name": "baseline bound profile ciphertext remains readable",
+          "passed": true
+        },
+        {
+          "name": "HMAC unchanged for fio",
+          "passed": true
+        },
+        {
+          "name": "HMAC unchanged for vin",
+          "passed": true
+        },
+        {
+          "name": "HMAC unchanged for cad",
+          "passed": true
+        },
+        {
+          "name": "HMAC unchanged for inn",
+          "passed": true
+        },
+        {
+          "name": "separate vault payload remains readable",
+          "passed": true
+        },
+        {
+          "name": "separate vault original secretstream bytes unchanged",
+          "passed": true
+        },
+        {
+          "name": "owner ciphertext wrong AAD rejected",
+          "passed": true
+        },
+        {
+          "name": "owner ciphertext wrong key rejected",
+          "passed": true
+        },
+        {
+          "name": "owner ciphertext modified authentication tag rejected",
+          "passed": true
+        },
+        {
+          "name": "profile wrong actual UID/AAD rejected",
+          "passed": true
+        },
+        {
+          "name": "profile modified tag rejected",
+          "passed": true
+        },
+        {
+          "name": "authenticated profile wrong schema rejected",
+          "passed": true
+        },
+        {
+          "name": "candidate profile readiness with native Sodium and transaction capability",
+          "passed": true
+        }
+      ],
+      "process_exit_code": 0,
+      "stderr": ""
+    },
+    {
+      "case": "profile_wrongkey_save",
+      "source": "candidate",
+      "passed": true,
+      "runtime": {
+        "version": "8.2.36",
+        "sapi": "cli",
+        "sodium_extension": true,
+        "sodium_aead": true,
+        "pdo": true
+      },
+      "assertions": [
+        {
+          "name": "native Sodium present for profile transaction behavior",
+          "passed": true
+        },
+        {
+          "name": "unreadable existing profile rejects save",
+          "passed": true
+        },
+        {
+          "name": "unreadable record stops before JSON_SET",
+          "passed": true
+        },
+        {
+          "name": "unreadable record preserved byte for byte",
+          "passed": true
+        },
+        {
+          "name": "unreadable profile rolls back transaction",
+          "passed": true
+        },
+        {
+          "name": "failed save adds no success audit",
+          "passed": true
+        }
+      ],
+      "process_exit_code": 0,
+      "stderr": ""
+    },
+    {
+      "case": "profile_wrongkey_clear",
+      "source": "candidate",
+      "passed": true,
+      "runtime": {
+        "version": "8.2.36",
+        "sapi": "cli",
+        "sodium_extension": true,
+        "sodium_aead": true,
+        "pdo": true
+      },
+      "assertions": [
+        {
+          "name": "native Sodium present for profile transaction behavior",
+          "passed": true
+        },
+        {
+          "name": "unreadable existing profile rejects clear",
+          "passed": true
+        },
+        {
+          "name": "unreadable record stops before JSON_SET",
+          "passed": true
+        },
+        {
+          "name": "unreadable record preserved byte for byte",
+          "passed": true
+        },
+        {
+          "name": "unreadable profile rolls back transaction",
+          "passed": true
+        },
+        {
+          "name": "failed save adds no success audit",
+          "passed": true
+        }
+      ],
+      "process_exit_code": 0,
+      "stderr": ""
+    },
+    {
+      "case": "profile_badtag_save",
+      "source": "candidate",
+      "passed": true,
+      "runtime": {
+        "version": "8.2.36",
+        "sapi": "cli",
+        "sodium_extension": true,
+        "sodium_aead": true,
+        "pdo": true
+      },
+      "assertions": [
+        {
+          "name": "native Sodium present for profile transaction behavior",
+          "passed": true
+        },
+        {
+          "name": "unreadable existing profile rejects save",
+          "passed": true
+        },
+        {
+          "name": "unreadable record stops before JSON_SET",
+          "passed": true
+        },
+        {
+          "name": "unreadable record preserved byte for byte",
+          "passed": true
+        },
+        {
+          "name": "unreadable profile rolls back transaction",
+          "passed": true
+        },
+        {
+          "name": "failed save adds no success audit",
+          "passed": true
+        }
+      ],
+      "process_exit_code": 0,
+      "stderr": ""
+    },
+    {
+      "case": "profile_badtag_clear",
+      "source": "candidate",
+      "passed": true,
+      "runtime": {
+        "version": "8.2.36",
+        "sapi": "cli",
+        "sodium_extension": true,
+        "sodium_aead": true,
+        "pdo": true
+      },
+      "assertions": [
+        {
+          "name": "native Sodium present for profile transaction behavior",
+          "passed": true
+        },
+        {
+          "name": "unreadable existing profile rejects clear",
+          "passed": true
+        },
+        {
+          "name": "unreadable record stops before JSON_SET",
+          "passed": true
+        },
+        {
+          "name": "unreadable record preserved byte for byte",
+          "passed": true
+        },
+        {
+          "name": "unreadable profile rolls back transaction",
+          "passed": true
+        },
+        {
+          "name": "failed save adds no success audit",
+          "passed": true
+        }
+      ],
+      "process_exit_code": 0,
+      "stderr": ""
+    },
+    {
+      "case": "profile_valid_save",
+      "source": "candidate",
+      "passed": true,
+      "runtime": {
+        "version": "8.2.36",
+        "sapi": "cli",
+        "sodium_extension": true,
+        "sodium_aead": true,
+        "pdo": true
+      },
+      "assertions": [
+        {
+          "name": "native Sodium present for profile transaction behavior",
+          "passed": true
+        },
+        {
+          "name": "valid legacy profile saves and reads back with next revision",
+          "passed": true
+        },
+        {
+          "name": "valid save commits once",
+          "passed": true
+        }
+      ],
+      "process_exit_code": 0,
+      "stderr": ""
+    },
+    {
+      "case": "profile_stale_revision",
+      "source": "candidate",
+      "passed": true,
+      "runtime": {
+        "version": "8.2.36",
+        "sapi": "cli",
+        "sodium_extension": true,
+        "sodium_aead": true,
+        "pdo": true
+      },
+      "assertions": [
+        {
+          "name": "native Sodium present for profile transaction behavior",
+          "passed": true
+        },
+        {
+          "name": "stale revision rejected",
+          "passed": true
+        },
+        {
+          "name": "stale revision does not replace ciphertext",
+          "passed": true
+        }
+      ],
+      "process_exit_code": 0,
+      "stderr": ""
+    },
+    {
+      "case": "partial_metadata",
+      "source": "partial",
+      "passed": true,
+      "runtime": {
+        "version": "8.2.36",
+        "sapi": "cli",
+        "sodium_extension": true,
+        "sodium_aead": true,
+        "pdo": true
+      },
+      "assertions": [
+        {
+          "name": "new Profile with old Core keeps hex unavailable",
+          "passed": true
+        },
+        {
+          "name": "partial deployment reports old Core rejection",
+          "passed": true
+        },
+        {
+          "name": "partial deployment shape metadata remains accurate",
+          "passed": true
+        },
+        {
+          "name": "partial deployment actually loaded old Core",
+          "passed": true
+        }
+      ],
+      "process_exit_code": 0,
+      "stderr": ""
+    }
+  ],
+  "php85_wasm_results": [
+    {
+      "case": "probe",
+      "source": "candidate",
+      "passed": true,
+      "runtime": {
+        "version": "8.5.2",
+        "sapi": "cgi-fcgi",
+        "sodium_extension": false,
+        "sodium_aead": false,
+        "pdo": true
+      },
+      "assertions": [
+        {
+          "name": "PHP source files parse and load",
+          "passed": true
+        }
+      ],
+      "http_status": 200
+    },
+    {
+      "case": "decoder",
+      "source": "candidate",
+      "passed": true,
+      "runtime": {
+        "version": "8.5.2",
+        "sapi": "cgi-fcgi",
+        "sodium_extension": false,
+        "sodium_aead": false,
+        "pdo": true
+      },
+      "assertions": [
+        {
+          "name": "fixed Base64 known-answer fixture",
+          "passed": true
+        },
+        {
+          "name": "legacy accepted fixture 0/padded",
+          "passed": true
+        },
+        {
+          "name": "preserve previous Base64 bytes 0/padded",
+          "passed": true
+        },
+        {
+          "name": "legacy accepted fixture 0/unpadded",
+          "passed": true
+        },
+        {
+          "name": "preserve previous Base64 bytes 0/unpadded",
+          "passed": true
+        },
+        {
+          "name": "legacy accepted fixture 0/space",
+          "passed": true
+        },
+        {
+          "name": "preserve previous Base64 bytes 0/space",
+          "passed": true
+        },
+        {
+          "name": "legacy accepted fixture 0/lf",
+          "passed": true
+        },
+        {
+          "name": "preserve previous Base64 bytes 0/lf",
+          "passed": true
+        },
+        {
+          "name": "legacy accepted fixture 0/crlf",
+          "passed": true
+        },
+        {
+          "name": "preserve previous Base64 bytes 0/crlf",
+          "passed": true
+        },
+        {
+          "name": "legacy accepted fixture 0/tab",
+          "passed": true
+        },
+        {
+          "name": "preserve previous Base64 bytes 0/tab",
+          "passed": true
+        },
+        {
+          "name": "exact lower hex 0",
+          "passed": true
+        },
+        {
+          "name": "exact upper hex 0",
+          "passed": true
+        },
+        {
+          "name": "legacy accepted fixture 1/padded",
+          "passed": true
+        },
+        {
+          "name": "preserve previous Base64 bytes 1/padded",
+          "passed": true
+        },
+        {
+          "name": "legacy accepted fixture 1/unpadded",
+          "passed": true
+        },
+        {
+          "name": "preserve previous Base64 bytes 1/unpadded",
+          "passed": true
+        },
+        {
+          "name": "legacy accepted fixture 1/space",
+          "passed": true
+        },
+        {
+          "name": "preserve previous Base64 bytes 1/space",
+          "passed": true
+        },
+        {
+          "name": "legacy accepted fixture 1/lf",
+          "passed": true
+        },
+        {
+          "name": "preserve previous Base64 bytes 1/lf",
+          "passed": true
+        },
+        {
+          "name": "legacy accepted fixture 1/crlf",
+          "passed": true
+        },
+        {
+          "name": "preserve previous Base64 bytes 1/crlf",
+          "passed": true
+        },
+        {
+          "name": "legacy accepted fixture 1/tab",
+          "passed": true
+        },
+        {
+          "name": "preserve previous Base64 bytes 1/tab",
+          "passed": true
+        },
+        {
+          "name": "exact lower hex 1",
+          "passed": true
+        },
+        {
+          "name": "exact upper hex 1",
+          "passed": true
+        },
+        {
+          "name": "legacy accepted fixture 2/padded",
+          "passed": true
+        },
+        {
+          "name": "preserve previous Base64 bytes 2/padded",
+          "passed": true
+        },
+        {
+          "name": "legacy accepted fixture 2/unpadded",
+          "passed": true
+        },
+        {
+          "name": "preserve previous Base64 bytes 2/unpadded",
+          "passed": true
+        },
+        {
+          "name": "legacy accepted fixture 2/space",
+          "passed": true
+        },
+        {
+          "name": "preserve previous Base64 bytes 2/space",
+          "passed": true
+        },
+        {
+          "name": "legacy accepted fixture 2/lf",
+          "passed": true
+        },
+        {
+          "name": "preserve previous Base64 bytes 2/lf",
+          "passed": true
+        },
+        {
+          "name": "legacy accepted fixture 2/crlf",
+          "passed": true
+        },
+        {
+          "name": "preserve previous Base64 bytes 2/crlf",
+          "passed": true
+        },
+        {
+          "name": "legacy accepted fixture 2/tab",
+          "passed": true
+        },
+        {
+          "name": "preserve previous Base64 bytes 2/tab",
+          "passed": true
+        },
+        {
+          "name": "exact lower hex 2",
+          "passed": true
+        },
+        {
+          "name": "exact upper hex 2",
+          "passed": true
+        },
+        {
+          "name": "reject unsupported empty",
+          "passed": true
+        },
+        {
+          "name": "reject unsupported hex63",
+          "passed": true
+        },
+        {
+          "name": "reject unsupported hex65",
+          "passed": true
+        },
+        {
+          "name": "reject unsupported nonhex64",
+          "passed": true
+        },
+        {
+          "name": "reject unsupported hex_lf",
+          "passed": true
+        },
+        {
+          "name": "reject unsupported hex_crlf",
+          "passed": true
+        },
+        {
+          "name": "reject unsupported hex_leading_space",
+          "passed": true
+        },
+        {
+          "name": "reject unsupported hex_embedded_space",
+          "passed": true
+        },
+        {
+          "name": "reject unsupported hex_quotes",
+          "passed": true
+        },
+        {
+          "name": "reject unsupported b64_quotes",
+          "passed": true
+        },
+        {
+          "name": "reject unsupported prefix",
+          "passed": true
+        },
+        {
+          "name": "reject unsupported hexprefix",
+          "passed": true
+        },
+        {
+          "name": "reject unsupported raw32",
+          "passed": true
+        },
+        {
+          "name": "reject unsupported raw_ascii32",
+          "passed": true
+        },
+        {
+          "name": "reject unsupported nul",
+          "passed": true
+        },
+        {
+          "name": "reject unsupported b64_badchar",
+          "passed": true
+        },
+        {
+          "name": "reject unsupported b64_31bytes",
+          "passed": true
+        },
+        {
+          "name": "reject unsupported b64_33bytes",
+          "passed": true
+        },
+        {
+          "name": "reject unsupported b64_48_nonhex",
+          "passed": true
+        },
+        {
+          "name": "reject unsupported unicode_hex_lookalike",
+          "passed": true
+        },
+        {
+          "name": "exact64hex never satisfied former Base6432 predicate",
+          "passed": true
+        }
+      ],
+      "http_status": 200
+    },
+    {
+      "case": "env_precedence",
+      "source": "candidate",
+      "passed": true,
+      "runtime": {
+        "version": "8.5.2",
+        "sapi": "cgi-fcgi",
+        "sodium_extension": false,
+        "sodium_aead": false,
+        "pdo": true
+      },
+      "assertions": [
+        {
+          "name": "valid ENV remains preferred over different FILE",
+          "passed": true
+        }
+      ],
+      "http_status": 200
+    },
+    {
+      "case": "env_invalid_no_fallback",
+      "source": "candidate",
+      "passed": true,
+      "runtime": {
+        "version": "8.5.2",
+        "sapi": "cgi-fcgi",
+        "sodium_extension": false,
+        "sodium_aead": false,
+        "pdo": true
+      },
+      "assertions": [
+        {
+          "name": "invalid nonempty ENV does not fall back to valid FILE",
+          "passed": true
+        }
+      ],
+      "http_status": 200
+    },
+    {
+      "case": "env_empty_file",
+      "source": "candidate",
+      "passed": true,
+      "runtime": {
+        "version": "8.5.2",
+        "sapi": "cgi-fcgi",
+        "sodium_extension": false,
+        "sodium_aead": false,
+        "pdo": true
+      },
+      "assertions": [
+        {
+          "name": "empty ENV keeps FILE fallback",
+          "passed": true
+        }
+      ],
+      "http_status": 200
+    },
+    {
+      "case": "env_absent_file",
+      "source": "candidate",
+      "passed": true,
+      "runtime": {
+        "version": "8.5.2",
+        "sapi": "cgi-fcgi",
+        "sodium_extension": false,
+        "sodium_aead": false,
+        "pdo": true
+      },
+      "assertions": [
+        {
+          "name": "absent ENV keeps FILE fallback",
+          "passed": true
+        }
+      ],
+      "http_status": 200
+    },
+    {
+      "case": "env_file_trim",
+      "source": "candidate",
+      "passed": true,
+      "runtime": {
+        "version": "8.5.2",
+        "sapi": "cgi-fcgi",
+        "sodium_extension": false,
+        "sodium_aead": false,
+        "pdo": true
+      },
+      "assertions": [
+        {
+          "name": "existing FILE trim behavior preserved before exact decode",
+          "passed": true
+        }
+      ],
+      "http_status": 200
+    },
+    {
+      "case": "env_success_cache",
+      "source": "candidate",
+      "passed": true,
+      "runtime": {
+        "version": "8.5.2",
+        "sapi": "cgi-fcgi",
+        "sodium_extension": false,
+        "sodium_aead": false,
+        "pdo": true
+      },
+      "assertions": [
+        {
+          "name": "successful key retains request-local static cache",
+          "passed": true
+        }
+      ],
+      "http_status": 200
+    },
+    {
+      "case": "env_failure_not_cached",
+      "source": "candidate",
+      "passed": true,
+      "runtime": {
+        "version": "8.5.2",
+        "sapi": "cgi-fcgi",
+        "sodium_extension": false,
+        "sodium_aead": false,
+        "pdo": true
+      },
+      "assertions": [
+        {
+          "name": "first invalid input rejected",
+          "passed": true
+        },
+        {
+          "name": "failed decode does not poison cache",
+          "passed": true
+        }
+      ],
+      "http_status": 200
+    },
+    {
+      "case": "env_missing_all",
+      "source": "candidate",
+      "passed": true,
+      "runtime": {
+        "version": "8.5.2",
+        "sapi": "cgi-fcgi",
+        "sodium_extension": false,
+        "sodium_aead": false,
+        "pdo": true
+      },
+      "assertions": [
+        {
+          "name": "missing both sources fails closed",
+          "passed": true
+        }
+      ],
+      "http_status": 200
+    },
+    {
+      "case": "candidate_metadata",
+      "source": "candidate",
+      "passed": true,
+      "runtime": {
+        "version": "8.5.2",
+        "sapi": "cgi-fcgi",
+        "sodium_extension": false,
+        "sodium_aead": false,
+        "pdo": true
+      },
+      "assertions": [
+        {
+          "name": "new Core resolver enables exact64hex key",
+          "passed": true
+        },
+        {
+          "name": "new Profile reports successful native decode",
+          "passed": true
+        },
+        {
+          "name": "diagnostic helper mirrors candidate decoder",
+          "passed": true
+        }
+      ],
+      "http_status": 200
+    },
+    {
+      "case": "vault_hex_rejected",
+      "source": "candidate",
+      "passed": true,
+      "runtime": {
+        "version": "8.5.2",
+        "sapi": "cgi-fcgi",
+        "sodium_extension": false,
+        "sodium_aead": false,
+        "pdo": true
+      },
+      "assertions": [
+        {
+          "name": "owner exacthex succeeds independently",
+          "passed": true
+        },
+        {
+          "name": "vault resolver still rejects hex",
+          "passed": true
+        }
+      ],
+      "http_status": 200
+    },
+    {
+      "case": "partial_metadata",
+      "source": "partial",
+      "passed": true,
+      "runtime": {
+        "version": "8.5.2",
+        "sapi": "cgi-fcgi",
+        "sodium_extension": false,
+        "sodium_aead": false,
+        "pdo": true
+      },
+      "assertions": [
+        {
+          "name": "new Profile with old Core keeps hex unavailable",
+          "passed": true
+        },
+        {
+          "name": "partial deployment reports old Core rejection",
+          "passed": true
+        },
+        {
+          "name": "partial deployment shape metadata remains accurate",
+          "passed": true
+        },
+        {
+          "name": "partial deployment actually loaded old Core",
+          "passed": true
+        }
+      ],
+      "http_status": 200
+    }
+  ],
+  "limitations": [
+    "All cryptographic material and profile records are synthetic TEST ONLY fixtures.",
+    "This proves software compatibility with baseline ciphertext for the same represented key bytes; unknown historical production key identity is not proven.",
+    "Native cryptographic calls ran in PHP8.2.36 with real ext-sodium. PHP8.5.2 WASM lacks ext-sodium and covers parsing, decoding, HMAC-independent guards and source/cache behavior only.",
+    "Profile rollback tests execute actual profile code against in-memory PDO transaction stubs; they do not establish MySQL durability or production SAPI readiness.",
+    "No production requests, secret-file reads, key/configuration writes, real profile saves or original-PDF GETs were performed."
+  ],
+  "runtime_packages": {
+    "debian": [
+      {
+        "Package": "php8.2-cli",
+        "Source": "php8.2",
+        "Version": "8.2.36-1~deb12u1",
+        "Installed-Size": "5637",
+        "Maintainer": "Debian PHP Maintainers <team+pkg-php@tracker.debian.org>",
+        "Architecture": "amd64",
+        "Provides": "php-cli, php-json, php8.2-json, phpapi-20220829",
+        "Depends": "libedit2 (>= 2.11-20080614-4), libmagic1, media-types | mime-support, php8.2-common (= 8.2.36-1~deb12u1), php8.2-opcache, php8.2-readline, tzdata, ucf, libargon2-1 (>= 0~20171227), libc6 (>= 2.35), libpcre2-8-0 (>= 10.32), libsodium23 (>= 1.0.18), libssl3 (>= 3.0.0), libxml2 (>= 2.8.0), zlib1g (>= 1:1.1.4)",
+        "Suggests": "php-pear",
+        "Description": "command-line interpreter for the PHP scripting language",
+        "Homepage": "http://www.php.net/",
+        "Description-md5": "863ef0577392567b18d4d0fe134613e6",
+        "Section": "php",
+        "Priority": "optional",
+        "Filename": "pool/updates/main/p/php8.2/php8.2-cli_8.2.36-1~deb12u1_amd64.deb",
+        "Size": "1756464",
+        "SHA256": "a9a57edd7ea11c1e702e2b189c3f2427df8e0d5f3c00e380def5283f2c150b7c"
+      },
+      {
+        "Package": "php8.2-common",
+        "Source": "php8.2",
+        "Version": "8.2.36-1~deb12u1",
+        "Installed-Size": "8456",
+        "Maintainer": "Debian PHP Maintainers <team+pkg-php@tracker.debian.org>",
+        "Architecture": "amd64",
+        "Provides": "php-calendar, php-ctype, php-exif, php-ffi, php-fileinfo, php-ftp, php-iconv, php-pdo, php-phar, php-posix, php-shmop, php-sockets, php-sysvmsg, php-sysvsem, php-sysvshm, php-tokenizer, php8.2-calendar, php8.2-ctype, php8.2-exif, php8.2-ffi, php8.2-fileinfo, php8.2-ftp, php8.2-gettext, php8.2-iconv, php8.2-pdo, php8.2-phar, php8.2-posix, php8.2-shmop, php8.2-sockets, php8.2-sysvmsg, php8.2-sysvsem, php8.2-sysvshm, php8.2-tokenizer",
+        "Depends": "php-common (>= 1:81~), ucf, libc6 (>= 2.34), libffi8 (>= 3.4), libssl3 (>= 3.0.0)",
+        "Breaks": "gforge-common (<< 6), php7.0-curl (<< 7.0.33-1~), php7.2-sodium (<< 7.2.12~)",
+        "Description": "documentation, examples and common module for PHP",
+        "Homepage": "http://www.php.net/",
+        "Description-md5": "22a3869c501657868c4eaafa1e98ce95",
+        "Section": "php",
+        "Priority": "optional",
+        "Filename": "pool/updates/main/p/php8.2/php8.2-common_8.2.36-1~deb12u1_amd64.deb",
+        "Size": "694264",
+        "SHA256": "605d2e226045c58158722332806f5e87d66d6a2220b23c7158133c1b1c118ae2"
+      }
+    ],
+    "argon2": {
+      "url": "https://deb.debian.org/debian/pool/main/a/argon2/libargon2-1_0~20171227-0.3+deb12u1_amd64.deb",
+      "bytes": 19432,
+      "sha256": "4a8155b06270b88eed34d132acfc8ccc0b85499e1c4bfd7f31f8b199af42b1de"
+    },
+    "npm": {
+      "name": "php-cgi-wasm",
+      "version": "0.2.0",
+      "integrity": "sha512-BMytY9wVhtgZmgXyi8LLcyQ2e+h8cJXf6DbnKKIqx52DXX5y9RuDbmtYshDmXNYseLGv4lc+H1NlLmajZHjJKA=="
+    }
+  }
+}

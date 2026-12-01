@@ -1,0 +1,108 @@
+{
+  "schema": "ap008-key-decoder-independent-review/v1",
+  "reviewer": "verify_current_instructions",
+  "reviewed_at_utc": "2026-12-01T18:11:50.848873+00:00",
+  "status": "APPROVED_STATIC_REVIEW_TEST_GATES_REQUIRED",
+  "blockers": [],
+  "files": [
+    {
+      "path": "lib/owner/VsOwnerCore.php",
+      "before": {
+        "size_bytes": 38467,
+        "sha256": "a27daec2d20fb52512b4edec9ce01ca2d67d9dd5eabbc05376cb38096894d946"
+      },
+      "after": {
+        "size_bytes": 39088,
+        "sha256": "8771213a6c3bb7a3fae2dc5e995ec5624f19e0bbf3d3e3bd15f232743621b5d7"
+      }
+    },
+    {
+      "path": "lib/owner/VsOwnerProfile.php",
+      "before": {
+        "size_bytes": 17814,
+        "sha256": "3cb10b1e58a0d76002f05eb4b9e729f8587e3ef6b48b4156633b8356d23dffb5"
+      },
+      "after": {
+        "size_bytes": 18102,
+        "sha256": "2827a012c69a00ee57a8f6551a701604a6861f13021344cbaec53707fd205859"
+      }
+    }
+  ],
+  "checks": [
+    {
+      "id": "exact_reviewed_pins",
+      "result": "PASS",
+      "evidence": "Both baseline and candidate sizes/SHA-256 match frozen CANDIDATE_PINS.json."
+    },
+    {
+      "id": "core_scope_exact",
+      "result": "PASS",
+      "evidence": "Removing the new pure decoder and reverting only its invocation/error text reconstructs original Core bytes exactly."
+    },
+    {
+      "id": "legacy_base64_precedence",
+      "result": "PASS",
+      "evidence": "New helper first uses the exact former base64_decode(raw,true) then length===32 predicate and returns its bytes unchanged."
+    },
+    {
+      "id": "strict_additional_hex_form",
+      "result": "PASS",
+      "evidence": "Only regex \\A[0-9A-Fa-f]{64}\\z precedes hex2bin; result must be exactly32 bytes. No trim, wrappers, prefixes, encoding guesses, KDF or generated key."
+    },
+    {
+      "id": "selection_and_cache_preserved",
+      "result": "PASS",
+      "evidence": "Environment selection, nonemptyENV priority, emptyENV file fallback with existing trim, and static successful-key cache remain byte-identical."
+    },
+    {
+      "id": "vault_and_crypto_unchanged",
+      "result": "PASS",
+      "evidence": "All Core code outside decoder, resolver call and generic error text is byte-identical, including vs64VaultKey, encryption/decryption/AAD/nonces and HMAC."
+    },
+    {
+      "id": "profile_runtime_logic_unchanged",
+      "result": "PASS",
+      "evidence": "Everything from key-environment provenance through readiness, AEAD decode, read, write, clear, transaction and revision behavior is byte-identical."
+    },
+    {
+      "id": "profile_failure_metadata_only",
+      "result": "PASS",
+      "evidence": "Updated CONFIG-failure diagnostic calls pure helper only when available, otherwise retains exact former Base64 predicate. Returned fields remain fixed booleans/enums; nativeDecoded is unset."
+    },
+    {
+      "id": "profile_preservation_guard",
+      "result": "PASS_STATIC",
+      "evidence": "Existing vs64ProfileWrite obtains locked row and calls authenticated vs64ProfileRead before clear/JSON_SET/update; unreadable ciphertext raises unavailable. Transactional behavior requires focused test evidence."
+    },
+    {
+      "id": "no_new_sources_or_secret_output",
+      "result": "PASS",
+      "evidence": "Diff adds no file/environment/network reads, putenv/config writes, logging, hashes of key data, return of key outside existing internal helper contracts, or migration."
+    }
+  ],
+  "new_scope_decision": "New code-only exacthex64 format compatibility patch under current owner continuation; not a previously uninstalled package and not a claim that actual historical key identity was established.",
+  "required_before_deployment": [
+    "Focused actual-PHP compatibility/fail-closed tests and PHP lint pass against these exact frozen pins.",
+    "Native preimage pins still match; backup is verified; two files only."
+  ],
+  "deployment_recipe": [
+    "Use existing authorized Cloud Agent stream_224b355297 for cc131013.tw1.ru, same native sbx.files_v2 route.",
+    "Prefer Profile first, then Core: new Profile explicitly supports old Core during partial deployment.",
+    "Before each mutation verify exact old size/SHA-256 and backup; write_file(overwrite=True) must preserve SDK CAS and linked verified local backup.",
+    "After each single write attempt reconcile actual bytes with read_to_file/hash; do not retry/rollback blindly after transport ambiguity.",
+    "No config/secret changes, vault writes, historical ciphertext migrations, OPcache changes or broader application deployment.",
+    "After installation obtain native fresh-request readiness; static/file equality does not prove served PHP or full AP008 acceptance."
+  ],
+  "acceptance_limits": [
+    "Synthetic compatibility tests cannot prove identity of every real historical key/ciphertext.",
+    "Current key representation and source remain unchanged; no generated key or alternate source.",
+    "Retain AP008 verifying until authorized profile save/readback and both original PDF checks actually pass.",
+    "PDF request budget remains owner/main then accountant/side2, at most2, no retries, after bindings."
+  ],
+  "documentation_required": [
+    "Record the new no-configuration format-compatibility decision and why legacy Base64 mappings are unchanged.",
+    "Update CURRENT_ACTIONS, CURRENT_STATE, WORK_LOG and dated stage/evidence after actual results; preserve old diagnosis/history with dated superseding decision."
+  ],
+  "production_or_remote_actions_performed": false,
+  "actual_php_tests_performed_by_this_reviewer": false
+}
