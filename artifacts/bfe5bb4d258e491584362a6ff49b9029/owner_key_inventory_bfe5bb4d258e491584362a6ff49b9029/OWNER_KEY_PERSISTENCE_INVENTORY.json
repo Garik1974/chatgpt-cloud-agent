@@ -1,0 +1,1586 @@
+{
+  "schema": "ap008-working-key-persistence-presence/v1",
+  "job_id": "bfe5bb4d258e491584362a6ff49b9029",
+  "source_project_commit": "281f7065de18a26eb4cf0563e44bf8e77248b5e9",
+  "started_at_utc": "2026-12-01T12:10:30.299120+00:00",
+  "status": "PASS_READ_ONLY_PRESENCE_INVENTORY",
+  "stage": "complete",
+  "scope_matches": {
+    "CLOUD_AGENT_JOB_ID": true,
+    "CLOUD_AGENT_STREAM_ID": true,
+    "CLOUD_AGENT_REPOSITORY": true,
+    "CLOUD_AGENT_BRANCH": true
+  },
+  "os_resolver_calls": 1,
+  "dns_resolved": true,
+  "sdk_calls": {
+    "capabilities": 1,
+    "db_ping": 1,
+    "db_schema": 7,
+    "db_query": 9
+  },
+  "maximum_sdk_calls": 31,
+  "limits": {
+    "schema_pages": 20,
+    "tables_per_page": 100,
+    "queries": 9,
+    "query_rows": 1,
+    "query_bytes": 4096,
+    "deadline_seconds": 210,
+    "exists_subqueries": 23
+  },
+  "schema_complete": true,
+  "inventory_complete": true,
+  "schema_pages": [
+    {
+      "number": 1,
+      "cursor": 0,
+      "table_count": 100,
+      "has_more": true,
+      "truncation_markers_present": []
+    },
+    {
+      "number": 2,
+      "cursor": 100,
+      "table_count": 100,
+      "has_more": true,
+      "truncation_markers_present": []
+    },
+    {
+      "number": 3,
+      "cursor": 200,
+      "table_count": 100,
+      "has_more": true,
+      "truncation_markers_present": []
+    },
+    {
+      "number": 4,
+      "cursor": 300,
+      "table_count": 100,
+      "has_more": true,
+      "truncation_markers_present": []
+    },
+    {
+      "number": 5,
+      "cursor": 400,
+      "table_count": 100,
+      "has_more": true,
+      "truncation_markers_present": []
+    },
+    {
+      "number": 6,
+      "cursor": 500,
+      "table_count": 100,
+      "has_more": true,
+      "truncation_markers_present": []
+    },
+    {
+      "number": 7,
+      "cursor": 600,
+      "table_count": 57,
+      "has_more": false,
+      "truncation_markers_present": []
+    }
+  ],
+  "target_metadata": {
+    "vs_lk_audit": {
+      "table": "vs_lk_audit",
+      "create_sql_sha256": "cc867de3ec8da4610083777dab505fde571229c6690ed0130800cfb2c98cfc06",
+      "create_sql_literals_redacted": "CREATE TABLE `vs_lk_audit` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `user_id` bigint unsigned NOT NULL,\n  `action` varchar(64) NOT NULL,\n  `meta` json DEFAULT NULL,\n  `ip` varbinary(16) DEFAULT NULL,\n  `created_at` datetime NOT NULL,\n  PRIMARY KEY (`id`),\n  KEY `by_user` (`user_id`,`created_at`),\n  KEY `by_time` (`created_at`)\n) ENGINE=InnoDB AUTO_INCREMENT=25 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci",
+      "columns": {
+        "id": {
+          "type": "bigint",
+          "unsigned": true,
+          "nullable": false,
+          "has_default": false,
+          "auto_increment": true,
+          "on_update": false,
+          "definition_sql_literals_redacted": "bigint unsigned NOT NULL AUTO_INCREMENT"
+        },
+        "user_id": {
+          "type": "bigint",
+          "unsigned": true,
+          "nullable": false,
+          "has_default": false,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "bigint unsigned NOT NULL"
+        },
+        "action": {
+          "type": "varchar",
+          "unsigned": false,
+          "nullable": false,
+          "has_default": false,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "varchar(64) NOT NULL"
+        },
+        "meta": {
+          "type": "json",
+          "unsigned": false,
+          "nullable": true,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "json DEFAULT NULL"
+        },
+        "ip": {
+          "type": "varbinary",
+          "unsigned": false,
+          "nullable": true,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "varbinary(16) DEFAULT NULL"
+        },
+        "created_at": {
+          "type": "datetime",
+          "unsigned": false,
+          "nullable": false,
+          "has_default": false,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "datetime NOT NULL"
+        }
+      },
+      "unique_keys": [
+        {
+          "primary": true,
+          "columns": [
+            "id"
+          ]
+        }
+      ],
+      "foreign_keys": [],
+      "engine": "InnoDB"
+    },
+    "vs_owner64_badges": {
+      "table": "vs_owner64_badges",
+      "create_sql_sha256": "ca31579a36539ccf2cae9bacf5d68c16becf40e2a0984621b1cc364c0470ef5c",
+      "create_sql_literals_redacted": "CREATE TABLE `vs_owner64_badges` (\n  `ad_id` bigint unsigned NOT NULL,\n  `kind` enum('<redacted_literal>','<redacted_literal>') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `check_id` bigint unsigned NOT NULL,\n  `granted_at` datetime NOT NULL,\n  `valid_until` datetime DEFAULT NULL,\n  `active` tinyint(1) NOT NULL DEFAULT '<redacted_literal>',\n  `off_reason` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<redacted_literal>',\n  PRIMARY KEY (`ad_id`),\n  KEY `idx_active` (`active`,`valid_until`),\n  KEY `idx_check` (`check_id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+      "columns": {
+        "ad_id": {
+          "type": "bigint",
+          "unsigned": true,
+          "nullable": false,
+          "has_default": false,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "bigint unsigned NOT NULL"
+        },
+        "kind": {
+          "type": "enum",
+          "unsigned": false,
+          "nullable": false,
+          "has_default": false,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "enum('<redacted_literal>','<redacted_literal>') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL"
+        },
+        "check_id": {
+          "type": "bigint",
+          "unsigned": true,
+          "nullable": false,
+          "has_default": false,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "bigint unsigned NOT NULL"
+        },
+        "granted_at": {
+          "type": "datetime",
+          "unsigned": false,
+          "nullable": false,
+          "has_default": false,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "datetime NOT NULL"
+        },
+        "valid_until": {
+          "type": "datetime",
+          "unsigned": false,
+          "nullable": true,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "datetime DEFAULT NULL"
+        },
+        "active": {
+          "type": "tinyint",
+          "unsigned": false,
+          "nullable": false,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "tinyint(1) NOT NULL DEFAULT '<redacted_literal>'"
+        },
+        "off_reason": {
+          "type": "varchar",
+          "unsigned": false,
+          "nullable": false,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<redacted_literal>'"
+        }
+      },
+      "unique_keys": [
+        {
+          "primary": true,
+          "columns": [
+            "ad_id"
+          ]
+        }
+      ],
+      "foreign_keys": [],
+      "engine": "InnoDB"
+    },
+    "vs_owner64_checks": {
+      "table": "vs_owner64_checks",
+      "create_sql_sha256": "74a185b523832d0a720420fcef3608ffef53104c973ca934dec5664587d4d705",
+      "create_sql_literals_redacted": "CREATE TABLE `vs_owner64_checks` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `kind` enum('<redacted_literal>','<redacted_literal>') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `user_id` bigint unsigned NOT NULL,\n  `ad_id` bigint unsigned DEFAULT NULL,\n  `status` enum('<redacted_literal>','<redacted_literal>','<redacted_literal>','<redacted_literal>','<redacted_literal>','<redacted_literal>','<redacted_literal>','<redacted_literal>','<redacted_literal>') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<redacted_literal>',\n  `doc_type` enum('<redacted_literal>','<redacted_literal>','<redacted_literal>','<redacted_literal>','<redacted_literal>','<redacted_literal>') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `files_json` json DEFAULT NULL,\n  `files_deleted_at` datetime DEFAULT NULL,\n  `consent_ver` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<redacted_literal>',\n  `consent_at` datetime DEFAULT NULL,\n  `fields_enc` varbinary(4096) DEFAULT NULL,\n  `fields_pub` json DEFAULT NULL,\n  `match_json` json DEFAULT NULL,\n  `score` tinyint unsigned NOT NULL DEFAULT '<redacted_literal>',\n  `fio_mask` varchar(60) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<redacted_literal>',\n  `fio_hmac` char(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `obj_hmac` char(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `obj_mask` varchar(40) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<redacted_literal>',\n  `ocr_provider` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<redacted_literal>',\n  `ocr_op` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `ocr_ms` int unsigned NOT NULL DEFAULT '<redacted_literal>',\n  `sig_state` enum('<redacted_literal>','<redacted_literal>','<redacted_literal>','<redacted_literal>') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<redacted_literal>',\n  `flags_json` json DEFAULT NULL,\n  `fast` tinyint(1) NOT NULL DEFAULT '<redacted_literal>',\n  `order_id` bigint unsigned DEFAULT NULL,\n  `hold_until` datetime DEFAULT NULL,\n  `decided_by` int unsigned DEFAULT NULL,\n  `decided_at` datetime DEFAULT NULL,\n  `reason_code` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<redacted_literal>',\n  `reason_text` varchar(300) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<redacted_literal>',\n  `appeal_text` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `appeal_at` datetime DEFAULT NULL,\n  `valid_until` datetime DEFAULT NULL,\n  `purge_at` datetime DEFAULT NULL,\n  `vault_id` bigint unsigned DEFAULT NULL,\n  `created_at` datetime NOT NULL,\n  `updated_at` datetime NOT NULL,\n  PRIMARY KEY (`id`),\n  KEY `idx_user` (`user_id`,`kind`),\n  KEY `idx_ad` (`ad_id`),\n  KEY `idx_status` (`status`,`fast`,`created_at`),\n  KEY `idx_obj` (`obj_hmac`),\n  KEY `idx_purge` (`purge_at`),\n  KEY `idx_files` (`files_deleted_at`,`status`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+      "columns": {
+        "id": {
+          "type": "bigint",
+          "unsigned": true,
+          "nullable": false,
+          "has_default": false,
+          "auto_increment": true,
+          "on_update": false,
+          "definition_sql_literals_redacted": "bigint unsigned NOT NULL AUTO_INCREMENT"
+        },
+        "kind": {
+          "type": "enum",
+          "unsigned": false,
+          "nullable": false,
+          "has_default": false,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "enum('<redacted_literal>','<redacted_literal>') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL"
+        },
+        "user_id": {
+          "type": "bigint",
+          "unsigned": true,
+          "nullable": false,
+          "has_default": false,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "bigint unsigned NOT NULL"
+        },
+        "ad_id": {
+          "type": "bigint",
+          "unsigned": true,
+          "nullable": true,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "bigint unsigned DEFAULT NULL"
+        },
+        "status": {
+          "type": "enum",
+          "unsigned": false,
+          "nullable": false,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "enum('<redacted_literal>','<redacted_literal>','<redacted_literal>','<redacted_literal>','<redacted_literal>','<redacted_literal>','<redacted_literal>','<redacted_literal>','<redacted_literal>') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<redacted_literal>'"
+        },
+        "doc_type": {
+          "type": "enum",
+          "unsigned": false,
+          "nullable": true,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "enum('<redacted_literal>','<redacted_literal>','<redacted_literal>','<redacted_literal>','<redacted_literal>','<redacted_literal>') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL"
+        },
+        "files_json": {
+          "type": "json",
+          "unsigned": false,
+          "nullable": true,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "json DEFAULT NULL"
+        },
+        "files_deleted_at": {
+          "type": "datetime",
+          "unsigned": false,
+          "nullable": true,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "datetime DEFAULT NULL"
+        },
+        "consent_ver": {
+          "type": "varchar",
+          "unsigned": false,
+          "nullable": false,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<redacted_literal>'"
+        },
+        "consent_at": {
+          "type": "datetime",
+          "unsigned": false,
+          "nullable": true,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "datetime DEFAULT NULL"
+        },
+        "fields_enc": {
+          "type": "varbinary",
+          "unsigned": false,
+          "nullable": true,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "varbinary(4096) DEFAULT NULL"
+        },
+        "fields_pub": {
+          "type": "json",
+          "unsigned": false,
+          "nullable": true,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "json DEFAULT NULL"
+        },
+        "match_json": {
+          "type": "json",
+          "unsigned": false,
+          "nullable": true,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "json DEFAULT NULL"
+        },
+        "score": {
+          "type": "tinyint",
+          "unsigned": true,
+          "nullable": false,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "tinyint unsigned NOT NULL DEFAULT '<redacted_literal>'"
+        },
+        "fio_mask": {
+          "type": "varchar",
+          "unsigned": false,
+          "nullable": false,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "varchar(60) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<redacted_literal>'"
+        },
+        "fio_hmac": {
+          "type": "char",
+          "unsigned": false,
+          "nullable": true,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "char(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL"
+        },
+        "obj_hmac": {
+          "type": "char",
+          "unsigned": false,
+          "nullable": true,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "char(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL"
+        },
+        "obj_mask": {
+          "type": "varchar",
+          "unsigned": false,
+          "nullable": false,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "varchar(40) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<redacted_literal>'"
+        },
+        "ocr_provider": {
+          "type": "varchar",
+          "unsigned": false,
+          "nullable": false,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<redacted_literal>'"
+        },
+        "ocr_op": {
+          "type": "varchar",
+          "unsigned": false,
+          "nullable": true,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL"
+        },
+        "ocr_ms": {
+          "type": "int",
+          "unsigned": true,
+          "nullable": false,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "int unsigned NOT NULL DEFAULT '<redacted_literal>'"
+        },
+        "sig_state": {
+          "type": "enum",
+          "unsigned": false,
+          "nullable": false,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "enum('<redacted_literal>','<redacted_literal>','<redacted_literal>','<redacted_literal>') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<redacted_literal>'"
+        },
+        "flags_json": {
+          "type": "json",
+          "unsigned": false,
+          "nullable": true,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "json DEFAULT NULL"
+        },
+        "fast": {
+          "type": "tinyint",
+          "unsigned": false,
+          "nullable": false,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "tinyint(1) NOT NULL DEFAULT '<redacted_literal>'"
+        },
+        "order_id": {
+          "type": "bigint",
+          "unsigned": true,
+          "nullable": true,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "bigint unsigned DEFAULT NULL"
+        },
+        "hold_until": {
+          "type": "datetime",
+          "unsigned": false,
+          "nullable": true,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "datetime DEFAULT NULL"
+        },
+        "decided_by": {
+          "type": "int",
+          "unsigned": true,
+          "nullable": true,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "int unsigned DEFAULT NULL"
+        },
+        "decided_at": {
+          "type": "datetime",
+          "unsigned": false,
+          "nullable": true,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "datetime DEFAULT NULL"
+        },
+        "reason_code": {
+          "type": "varchar",
+          "unsigned": false,
+          "nullable": false,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<redacted_literal>'"
+        },
+        "reason_text": {
+          "type": "varchar",
+          "unsigned": false,
+          "nullable": false,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "varchar(300) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<redacted_literal>'"
+        },
+        "appeal_text": {
+          "type": "varchar",
+          "unsigned": false,
+          "nullable": true,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL"
+        },
+        "appeal_at": {
+          "type": "datetime",
+          "unsigned": false,
+          "nullable": true,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "datetime DEFAULT NULL"
+        },
+        "valid_until": {
+          "type": "datetime",
+          "unsigned": false,
+          "nullable": true,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "datetime DEFAULT NULL"
+        },
+        "purge_at": {
+          "type": "datetime",
+          "unsigned": false,
+          "nullable": true,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "datetime DEFAULT NULL"
+        },
+        "vault_id": {
+          "type": "bigint",
+          "unsigned": true,
+          "nullable": true,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "bigint unsigned DEFAULT NULL"
+        },
+        "created_at": {
+          "type": "datetime",
+          "unsigned": false,
+          "nullable": false,
+          "has_default": false,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "datetime NOT NULL"
+        },
+        "updated_at": {
+          "type": "datetime",
+          "unsigned": false,
+          "nullable": false,
+          "has_default": false,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "datetime NOT NULL"
+        }
+      },
+      "unique_keys": [
+        {
+          "primary": true,
+          "columns": [
+            "id"
+          ]
+        }
+      ],
+      "foreign_keys": [],
+      "engine": "InnoDB"
+    },
+    "vs_owner64_company": {
+      "table": "vs_owner64_company",
+      "create_sql_sha256": "f33ef6aa7a361cbfd625d2cd4058d48a703a6ca0eba325d67e4e4d113117604e",
+      "create_sql_literals_redacted": "CREATE TABLE `vs_owner64_company` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `company_id` bigint unsigned NOT NULL,\n  `code` char(9) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `inn` varchar(12) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `ogrn` varchar(15) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `status` enum('<redacted_literal>','<redacted_literal>','<redacted_literal>','<redacted_literal>','<redacted_literal>','<redacted_literal>') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<redacted_literal>',\n  `issued_by` bigint unsigned NOT NULL,\n  `issued_at` datetime NOT NULL,\n  `expires_at` datetime NOT NULL,\n  `found_at` datetime DEFAULT NULL,\n  `payer_inn` varchar(12) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `payer_ogrn` varchar(15) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `doc_date` date DEFAULT NULL,\n  `sum_ok` tinyint(1) DEFAULT NULL,\n  `match_json` json DEFAULT NULL,\n  `decided_by` int unsigned DEFAULT NULL,\n  `decided_at` datetime DEFAULT NULL,\n  `reason` varchar(300) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<redacted_literal>',\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `uq_code` (`code`),\n  KEY `idx_company` (`company_id`,`status`),\n  KEY `idx_status` (`status`,`expires_at`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+      "columns": {
+        "id": {
+          "type": "bigint",
+          "unsigned": true,
+          "nullable": false,
+          "has_default": false,
+          "auto_increment": true,
+          "on_update": false,
+          "definition_sql_literals_redacted": "bigint unsigned NOT NULL AUTO_INCREMENT"
+        },
+        "company_id": {
+          "type": "bigint",
+          "unsigned": true,
+          "nullable": false,
+          "has_default": false,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "bigint unsigned NOT NULL"
+        },
+        "code": {
+          "type": "char",
+          "unsigned": false,
+          "nullable": false,
+          "has_default": false,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "char(9) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL"
+        },
+        "inn": {
+          "type": "varchar",
+          "unsigned": false,
+          "nullable": false,
+          "has_default": false,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "varchar(12) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL"
+        },
+        "ogrn": {
+          "type": "varchar",
+          "unsigned": false,
+          "nullable": true,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "varchar(15) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL"
+        },
+        "status": {
+          "type": "enum",
+          "unsigned": false,
+          "nullable": false,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "enum('<redacted_literal>','<redacted_literal>','<redacted_literal>','<redacted_literal>','<redacted_literal>','<redacted_literal>') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<redacted_literal>'"
+        },
+        "issued_by": {
+          "type": "bigint",
+          "unsigned": true,
+          "nullable": false,
+          "has_default": false,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "bigint unsigned NOT NULL"
+        },
+        "issued_at": {
+          "type": "datetime",
+          "unsigned": false,
+          "nullable": false,
+          "has_default": false,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "datetime NOT NULL"
+        },
+        "expires_at": {
+          "type": "datetime",
+          "unsigned": false,
+          "nullable": false,
+          "has_default": false,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "datetime NOT NULL"
+        },
+        "found_at": {
+          "type": "datetime",
+          "unsigned": false,
+          "nullable": true,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "datetime DEFAULT NULL"
+        },
+        "payer_inn": {
+          "type": "varchar",
+          "unsigned": false,
+          "nullable": true,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "varchar(12) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL"
+        },
+        "payer_ogrn": {
+          "type": "varchar",
+          "unsigned": false,
+          "nullable": true,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "varchar(15) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL"
+        },
+        "doc_date": {
+          "type": "date",
+          "unsigned": false,
+          "nullable": true,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "date DEFAULT NULL"
+        },
+        "sum_ok": {
+          "type": "tinyint",
+          "unsigned": false,
+          "nullable": true,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "tinyint(1) DEFAULT NULL"
+        },
+        "match_json": {
+          "type": "json",
+          "unsigned": false,
+          "nullable": true,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "json DEFAULT NULL"
+        },
+        "decided_by": {
+          "type": "int",
+          "unsigned": true,
+          "nullable": true,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "int unsigned DEFAULT NULL"
+        },
+        "decided_at": {
+          "type": "datetime",
+          "unsigned": false,
+          "nullable": true,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "datetime DEFAULT NULL"
+        },
+        "reason": {
+          "type": "varchar",
+          "unsigned": false,
+          "nullable": false,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "varchar(300) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<redacted_literal>'"
+        }
+      },
+      "unique_keys": [
+        {
+          "primary": true,
+          "columns": [
+            "id"
+          ]
+        },
+        {
+          "primary": false,
+          "columns": [
+            "code"
+          ]
+        }
+      ],
+      "foreign_keys": [],
+      "engine": "InnoDB"
+    },
+    "vs_owner64_runs": {
+      "table": "vs_owner64_runs",
+      "create_sql_sha256": "2d18864b6bb34754f50cf3b08cda61020984fdb1c6f75f2bb3972192c5265c92",
+      "create_sql_literals_redacted": "CREATE TABLE `vs_owner64_runs` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `bot` varchar(40) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `started_at` datetime NOT NULL,\n  `finished_at` datetime DEFAULT NULL,\n  `ok` tinyint(1) NOT NULL DEFAULT '<redacted_literal>',\n  `note` varchar(300) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<redacted_literal>',\n  PRIMARY KEY (`id`),\n  KEY `idx_bot` (`bot`,`started_at`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+      "columns": {
+        "id": {
+          "type": "bigint",
+          "unsigned": true,
+          "nullable": false,
+          "has_default": false,
+          "auto_increment": true,
+          "on_update": false,
+          "definition_sql_literals_redacted": "bigint unsigned NOT NULL AUTO_INCREMENT"
+        },
+        "bot": {
+          "type": "varchar",
+          "unsigned": false,
+          "nullable": false,
+          "has_default": false,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "varchar(40) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL"
+        },
+        "started_at": {
+          "type": "datetime",
+          "unsigned": false,
+          "nullable": false,
+          "has_default": false,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "datetime NOT NULL"
+        },
+        "finished_at": {
+          "type": "datetime",
+          "unsigned": false,
+          "nullable": true,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "datetime DEFAULT NULL"
+        },
+        "ok": {
+          "type": "tinyint",
+          "unsigned": false,
+          "nullable": false,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "tinyint(1) NOT NULL DEFAULT '<redacted_literal>'"
+        },
+        "note": {
+          "type": "varchar",
+          "unsigned": false,
+          "nullable": false,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "varchar(300) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<redacted_literal>'"
+        }
+      },
+      "unique_keys": [
+        {
+          "primary": true,
+          "columns": [
+            "id"
+          ]
+        }
+      ],
+      "foreign_keys": [],
+      "engine": "InnoDB"
+    },
+    "vs_owner64_settings": {
+      "table": "vs_owner64_settings",
+      "create_sql_sha256": "54b431d18c9154fdad119015c8aedf2fa60bb054f418bd6124895633ad30da37",
+      "create_sql_literals_redacted": "CREATE TABLE `vs_owner64_settings` (\n  `k` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `v` mediumtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `updated_by` int unsigned NOT NULL DEFAULT '<redacted_literal>',\n  `updated_at` datetime NOT NULL,\n  PRIMARY KEY (`k`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+      "columns": {
+        "k": {
+          "type": "varchar",
+          "unsigned": false,
+          "nullable": false,
+          "has_default": false,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL"
+        },
+        "v": {
+          "type": "mediumtext",
+          "unsigned": false,
+          "nullable": false,
+          "has_default": false,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "mediumtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL"
+        },
+        "updated_by": {
+          "type": "int",
+          "unsigned": true,
+          "nullable": false,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "int unsigned NOT NULL DEFAULT '<redacted_literal>'"
+        },
+        "updated_at": {
+          "type": "datetime",
+          "unsigned": false,
+          "nullable": false,
+          "has_default": false,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "datetime NOT NULL"
+        }
+      },
+      "unique_keys": [
+        {
+          "primary": true,
+          "columns": [
+            "k"
+          ]
+        }
+      ],
+      "foreign_keys": [],
+      "engine": "InnoDB"
+    },
+    "vs_owner64_vault": {
+      "table": "vs_owner64_vault",
+      "create_sql_sha256": "9266209df44d14dfe70679c50a40b0b4c7bd05d413cadf2391a34825777f69c5",
+      "create_sql_literals_redacted": "CREATE TABLE `vs_owner64_vault` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `case_no` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<redacted_literal>',\n  `check_id` bigint unsigned DEFAULT NULL,\n  `company_id` bigint unsigned DEFAULT NULL,\n  `kind` enum('<redacted_literal>','<redacted_literal>','<redacted_literal>') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `result` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `decided_at` datetime NOT NULL,\n  `fio_mask` varchar(60) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<redacted_literal>',\n  `fio_hmac` char(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `vin_hmac` char(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `cad_hmac` char(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `inn_hmac` char(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `files_json` json DEFAULT NULL,\n  `payload_enc` mediumblob NOT NULL,\n  `image_until` datetime DEFAULT NULL,\n  `keep_until` datetime NOT NULL,\n  `legal_hold` tinyint(1) NOT NULL DEFAULT '<redacted_literal>',\n  `hold_reason` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<redacted_literal>',\n  `created_at` datetime NOT NULL,\n  PRIMARY KEY (`id`),\n  KEY `idx_no` (`case_no`),\n  KEY `idx_check` (`check_id`),\n  KEY `idx_fio` (`fio_hmac`),\n  KEY `idx_mask` (`fio_mask`),\n  KEY `idx_vin` (`vin_hmac`),\n  KEY `idx_cad` (`cad_hmac`),\n  KEY `idx_inn` (`inn_hmac`),\n  KEY `idx_date` (`decided_at`),\n  KEY `idx_keep` (`keep_until`,`image_until`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+      "columns": {
+        "id": {
+          "type": "bigint",
+          "unsigned": true,
+          "nullable": false,
+          "has_default": false,
+          "auto_increment": true,
+          "on_update": false,
+          "definition_sql_literals_redacted": "bigint unsigned NOT NULL AUTO_INCREMENT"
+        },
+        "case_no": {
+          "type": "varchar",
+          "unsigned": false,
+          "nullable": false,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<redacted_literal>'"
+        },
+        "check_id": {
+          "type": "bigint",
+          "unsigned": true,
+          "nullable": true,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "bigint unsigned DEFAULT NULL"
+        },
+        "company_id": {
+          "type": "bigint",
+          "unsigned": true,
+          "nullable": true,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "bigint unsigned DEFAULT NULL"
+        },
+        "kind": {
+          "type": "enum",
+          "unsigned": false,
+          "nullable": false,
+          "has_default": false,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "enum('<redacted_literal>','<redacted_literal>','<redacted_literal>') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL"
+        },
+        "result": {
+          "type": "varchar",
+          "unsigned": false,
+          "nullable": false,
+          "has_default": false,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL"
+        },
+        "decided_at": {
+          "type": "datetime",
+          "unsigned": false,
+          "nullable": false,
+          "has_default": false,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "datetime NOT NULL"
+        },
+        "fio_mask": {
+          "type": "varchar",
+          "unsigned": false,
+          "nullable": false,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "varchar(60) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<redacted_literal>'"
+        },
+        "fio_hmac": {
+          "type": "char",
+          "unsigned": false,
+          "nullable": true,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "char(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL"
+        },
+        "vin_hmac": {
+          "type": "char",
+          "unsigned": false,
+          "nullable": true,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "char(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL"
+        },
+        "cad_hmac": {
+          "type": "char",
+          "unsigned": false,
+          "nullable": true,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "char(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL"
+        },
+        "inn_hmac": {
+          "type": "char",
+          "unsigned": false,
+          "nullable": true,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "char(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL"
+        },
+        "files_json": {
+          "type": "json",
+          "unsigned": false,
+          "nullable": true,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "json DEFAULT NULL"
+        },
+        "payload_enc": {
+          "type": "mediumblob",
+          "unsigned": false,
+          "nullable": false,
+          "has_default": false,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "mediumblob NOT NULL"
+        },
+        "image_until": {
+          "type": "datetime",
+          "unsigned": false,
+          "nullable": true,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "datetime DEFAULT NULL"
+        },
+        "keep_until": {
+          "type": "datetime",
+          "unsigned": false,
+          "nullable": false,
+          "has_default": false,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "datetime NOT NULL"
+        },
+        "legal_hold": {
+          "type": "tinyint",
+          "unsigned": false,
+          "nullable": false,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "tinyint(1) NOT NULL DEFAULT '<redacted_literal>'"
+        },
+        "hold_reason": {
+          "type": "varchar",
+          "unsigned": false,
+          "nullable": false,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<redacted_literal>'"
+        },
+        "created_at": {
+          "type": "datetime",
+          "unsigned": false,
+          "nullable": false,
+          "has_default": false,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "datetime NOT NULL"
+        }
+      },
+      "unique_keys": [
+        {
+          "primary": true,
+          "columns": [
+            "id"
+          ]
+        }
+      ],
+      "foreign_keys": [],
+      "engine": "InnoDB"
+    },
+    "vs_user_prefs": {
+      "table": "vs_user_prefs",
+      "create_sql_sha256": "d5cdd4548da8d15d907915fece6af6355276f8389cd882c87cbaca11d65459ed",
+      "create_sql_literals_redacted": "CREATE TABLE `vs_user_prefs` (\n  `user_id` bigint unsigned NOT NULL,\n  `prefs` json NOT NULL,\n  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  PRIMARY KEY (`user_id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci",
+      "columns": {
+        "user_id": {
+          "type": "bigint",
+          "unsigned": true,
+          "nullable": false,
+          "has_default": false,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "bigint unsigned NOT NULL"
+        },
+        "prefs": {
+          "type": "json",
+          "unsigned": false,
+          "nullable": false,
+          "has_default": false,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "json NOT NULL"
+        },
+        "updated_at": {
+          "type": "datetime",
+          "unsigned": false,
+          "nullable": false,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "datetime NOT NULL DEFAULT CURRENT_TIMESTAMP"
+        }
+      },
+      "unique_keys": [
+        {
+          "primary": true,
+          "columns": [
+            "user_id"
+          ]
+        }
+      ],
+      "foreign_keys": [],
+      "engine": "InnoDB"
+    },
+    "vs_vehicle_registry": {
+      "table": "vs_vehicle_registry",
+      "create_sql_sha256": "adb0d30e722bb513b08d5a273d0d86ef8cf9ae8c07e3243f43811f214be152b3",
+      "create_sql_literals_redacted": "CREATE TABLE `vs_vehicle_registry` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `vin_hmac` char(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `vin_prefix` char(11) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<redacted_literal>',\n  `make` varchar(60) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<redacted_literal>',\n  `model` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<redacted_literal>',\n  `year` smallint unsigned DEFAULT NULL,\n  `body` varchar(40) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<redacted_literal>',\n  `category` varchar(8) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<redacted_literal>',\n  `color` varchar(40) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<redacted_literal>',\n  `power_hp` smallint unsigned DEFAULT NULL,\n  `power_kw` smallint unsigned DEFAULT NULL,\n  `engine_cc` smallint unsigned DEFAULT NULL,\n  `eco_class` varchar(12) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<redacted_literal>',\n  `max_mass_kg` mediumint unsigned DEFAULT NULL,\n  `region_code` smallint unsigned DEFAULT NULL,\n  `source` enum('<redacted_literal>','<redacted_literal>','<redacted_literal>','<redacted_literal>') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<redacted_literal>',\n  `seen_count` int unsigned NOT NULL DEFAULT '<redacted_literal>',\n  `ads_count` int unsigned NOT NULL DEFAULT '<redacted_literal>',\n  `fixed_by` int unsigned DEFAULT NULL,\n  `first_seen` datetime NOT NULL,\n  `last_seen` datetime NOT NULL,\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `uq_vin` (`vin_hmac`),\n  KEY `idx_mm` (`make`,`model`,`year`),\n  KEY `idx_prefix` (`vin_prefix`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+      "columns": {
+        "id": {
+          "type": "bigint",
+          "unsigned": true,
+          "nullable": false,
+          "has_default": false,
+          "auto_increment": true,
+          "on_update": false,
+          "definition_sql_literals_redacted": "bigint unsigned NOT NULL AUTO_INCREMENT"
+        },
+        "vin_hmac": {
+          "type": "char",
+          "unsigned": false,
+          "nullable": false,
+          "has_default": false,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "char(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL"
+        },
+        "vin_prefix": {
+          "type": "char",
+          "unsigned": false,
+          "nullable": false,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "char(11) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<redacted_literal>'"
+        },
+        "make": {
+          "type": "varchar",
+          "unsigned": false,
+          "nullable": false,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "varchar(60) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<redacted_literal>'"
+        },
+        "model": {
+          "type": "varchar",
+          "unsigned": false,
+          "nullable": false,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<redacted_literal>'"
+        },
+        "year": {
+          "type": "smallint",
+          "unsigned": true,
+          "nullable": true,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "smallint unsigned DEFAULT NULL"
+        },
+        "body": {
+          "type": "varchar",
+          "unsigned": false,
+          "nullable": false,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "varchar(40) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<redacted_literal>'"
+        },
+        "category": {
+          "type": "varchar",
+          "unsigned": false,
+          "nullable": false,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "varchar(8) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<redacted_literal>'"
+        },
+        "color": {
+          "type": "varchar",
+          "unsigned": false,
+          "nullable": false,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "varchar(40) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<redacted_literal>'"
+        },
+        "power_hp": {
+          "type": "smallint",
+          "unsigned": true,
+          "nullable": true,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "smallint unsigned DEFAULT NULL"
+        },
+        "power_kw": {
+          "type": "smallint",
+          "unsigned": true,
+          "nullable": true,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "smallint unsigned DEFAULT NULL"
+        },
+        "engine_cc": {
+          "type": "smallint",
+          "unsigned": true,
+          "nullable": true,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "smallint unsigned DEFAULT NULL"
+        },
+        "eco_class": {
+          "type": "varchar",
+          "unsigned": false,
+          "nullable": false,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "varchar(12) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<redacted_literal>'"
+        },
+        "max_mass_kg": {
+          "type": "mediumint",
+          "unsigned": true,
+          "nullable": true,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "mediumint unsigned DEFAULT NULL"
+        },
+        "region_code": {
+          "type": "smallint",
+          "unsigned": true,
+          "nullable": true,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "smallint unsigned DEFAULT NULL"
+        },
+        "source": {
+          "type": "enum",
+          "unsigned": false,
+          "nullable": false,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "enum('<redacted_literal>','<redacted_literal>','<redacted_literal>','<redacted_literal>') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '<redacted_literal>'"
+        },
+        "seen_count": {
+          "type": "int",
+          "unsigned": true,
+          "nullable": false,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "int unsigned NOT NULL DEFAULT '<redacted_literal>'"
+        },
+        "ads_count": {
+          "type": "int",
+          "unsigned": true,
+          "nullable": false,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "int unsigned NOT NULL DEFAULT '<redacted_literal>'"
+        },
+        "fixed_by": {
+          "type": "int",
+          "unsigned": true,
+          "nullable": true,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "int unsigned DEFAULT NULL"
+        },
+        "first_seen": {
+          "type": "datetime",
+          "unsigned": false,
+          "nullable": false,
+          "has_default": false,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "datetime NOT NULL"
+        },
+        "last_seen": {
+          "type": "datetime",
+          "unsigned": false,
+          "nullable": false,
+          "has_default": false,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "datetime NOT NULL"
+        }
+      },
+      "unique_keys": [
+        {
+          "primary": true,
+          "columns": [
+            "id"
+          ]
+        },
+        {
+          "primary": false,
+          "columns": [
+            "vin_hmac"
+          ]
+        }
+      ],
+      "foreign_keys": [],
+      "engine": "InnoDB"
+    }
+  },
+  "observations": {
+    "private_profile": {
+      "table": "vs_user_prefs",
+      "complete": true,
+      "flags": {
+        "namespace_exists": false,
+        "identity_value_exists": false,
+        "malformed_namespace_exists": false
+      },
+      "query_sha256": "5c8bd44feadb5a9dea6b780b05eff5f945f377e30be3053a24fcbd8d124f179f"
+    },
+    "checks": {
+      "table": "vs_owner64_checks",
+      "complete": true,
+      "flags": {
+        "any_checks": false,
+        "working_artifact_exists": false,
+        "completed_or_archived_checks": false
+      },
+      "query_sha256": "811867de6559eaa764404158628f7581d0912c80352fee65255cc76a519d80a6"
+    },
+    "ocr_credentials": {
+      "table": "vs_owner64_settings",
+      "complete": true,
+      "flags": {
+        "key_namespace_exists": false,
+        "nonempty_key_value_exists": false,
+        "mask_namespace_exists": false
+      },
+      "query_sha256": "fff775bb8171eabaa611ebb2d8254b97b6a08869a460c97a41dafc9190ec6765"
+    },
+    "vault": {
+      "table": "vs_owner64_vault",
+      "complete": true,
+      "flags": {
+        "any_vault": false,
+        "working_hmac_exists": false,
+        "archive_cipher_exists": false,
+        "file_reference_exists": false
+      },
+      "query_sha256": "8477cb4d0c3af230829f7464e9f623f42b1be6e0bed518a699e875b42d494d48"
+    },
+    "vehicle_registry": {
+      "table": "vs_vehicle_registry",
+      "complete": true,
+      "flags": {
+        "any_registry": false,
+        "working_hmac_exists": false
+      },
+      "query_sha256": "81eeaf25362069e24741fab9fec17c987cafa58bbbf46f338960bf62d52fd262"
+    },
+    "badges": {
+      "table": "vs_owner64_badges",
+      "complete": true,
+      "flags": {
+        "any_badges": false,
+        "active_badges_exist": false
+      },
+      "query_sha256": "16b39065332ee0c538b6968a319b8e5cc7053d6a0267082ccc2d5fd942a56387"
+    },
+    "company": {
+      "table": "vs_owner64_company",
+      "complete": true,
+      "flags": {
+        "any_company_checks": false,
+        "approved_company_exists": false
+      },
+      "query_sha256": "401fa5f91f8df5491a39a46af4f5a8ce5509eaadc3449cea8c7748d5fea37295"
+    },
+    "backup_history": {
+      "table": "vs_owner64_runs",
+      "complete": true,
+      "flags": {
+        "backup_run_exists": false,
+        "successful_backup_run_exists": false
+      },
+      "query_sha256": "cdd0701e4bde45c6bb4c1c936702f743374fcf526d8f427ce0786b9a4b31b112"
+    },
+    "profile_audit": {
+      "table": "vs_lk_audit",
+      "complete": true,
+      "flags": {
+        "profile_save_audit_exists": false,
+        "profile_clear_audit_exists": false
+      },
+      "query_sha256": "ad2f12e71e3e2cd513d70bfb7660fccc59e2f89ace227b2447b11dc398ddb5db"
+    }
+  },
+  "database_writes": 0,
+  "row_locks": 0,
+  "application_http_requests": 0,
+  "php_executions": 0,
+  "browser_actions": 0,
+  "site_file_reads": 0,
+  "site_file_writes": 0,
+  "secret_reads": 0,
+  "private_identity_values_returned": 0,
+  "identifiers_returned": 0,
+  "payload_values_returned": 0,
+  "retries": 0,
+  "key_initialization_authorized": false,
+  "errors": [],
+  "last_response_shape": {
+    "type": "dict",
+    "fields": [
+      {
+        "key": "driver",
+        "type": "str"
+      },
+      {
+        "key": "rows",
+        "type": "list"
+      },
+      {
+        "key": "count",
+        "type": "int"
+      },
+      {
+        "key": "offset",
+        "type": "int"
+      },
+      {
+        "key": "next_offset",
+        "type": "NoneType"
+      },
+      {
+        "key": "has_more",
+        "type": "bool"
+      },
+      {
+        "key": "truncated",
+        "type": "bool"
+      },
+      {
+        "key": "response_bytes",
+        "type": "int"
+      }
+    ],
+    "more_fields": false
+  },
+  "database_capability": true,
+  "database_ping_connected": true,
+  "last_schema_entry_shape": {
+    "type": "dict",
+    "fields": [
+      {
+        "key": "name",
+        "type": "str"
+      },
+      {
+        "key": "type",
+        "type": "str"
+      },
+      {
+        "key": "create_sql",
+        "type": "str"
+      }
+    ],
+    "more_fields": false
+  },
+  "schema_table_count": 657,
+  "schema_proof": {
+    "private_profile": {
+      "table": "vs_user_prefs",
+      "required_columns_present": true,
+      "predicate_types_supported": true
+    },
+    "checks": {
+      "table": "vs_owner64_checks",
+      "required_columns_present": true,
+      "predicate_types_supported": true
+    },
+    "ocr_credentials": {
+      "table": "vs_owner64_settings",
+      "required_columns_present": true,
+      "predicate_types_supported": true
+    },
+    "vault": {
+      "table": "vs_owner64_vault",
+      "required_columns_present": true,
+      "predicate_types_supported": true
+    },
+    "vehicle_registry": {
+      "table": "vs_vehicle_registry",
+      "required_columns_present": true,
+      "predicate_types_supported": true
+    },
+    "badges": {
+      "table": "vs_owner64_badges",
+      "required_columns_present": true,
+      "predicate_types_supported": true
+    },
+    "company": {
+      "table": "vs_owner64_company",
+      "required_columns_present": true,
+      "predicate_types_supported": true
+    },
+    "backup_history": {
+      "table": "vs_owner64_runs",
+      "required_columns_present": true,
+      "predicate_types_supported": true
+    },
+    "profile_audit": {
+      "table": "vs_lk_audit",
+      "required_columns_present": true,
+      "predicate_types_supported": true
+    }
+  },
+  "last_row_shape": {
+    "type": "dict",
+    "fields": [
+      {
+        "key": "profile_save_audit_exists",
+        "type": "int"
+      },
+      {
+        "key": "profile_clear_audit_exists",
+        "type": "int"
+      }
+    ],
+    "more_fields": false
+  },
+  "dependency_markers_present": [],
+  "history_markers_present": [],
+  "interpretation": "NO_REFERENCED_ARTIFACT_OBSERVED_IN_CURRENT_DATABASE",
+  "finished_at_utc": "2026-12-01T12:10:34.318475+00:00",
+  "elapsed_seconds": 4.019,
+  "sdk_call_total": 18,
+  "queries_completed": 9,
+  "unobserved_targets": [],
+  "limitations": [
+    "EXISTS may stop at the first match; absence can require a full underlying scan. LIMIT 1/max_rows bound returned rows, not examined rows or handler work.",
+    "The 210-second deadline includes the single DNS lookup and every SDK call; it cannot interrupt an in-flight request. Outer timeout240 seconds is mandatory.",
+    "One OS resolver API call precedes SDK import in this process; failure stops before all SDK calls. No IP/canonical names, cache/proxy settings or DNS error text are returned, and this variant does not retry.",
+    "Nine sequential SELECTs are not an atomic snapshot. Concurrent business changes and every omitted/unobserved target remain unknown.",
+    "Missing tables, unsupported metadata/types, malformed response, truncation, JSON query errors and call failure STOP without fallback, retries or fabricated false/zero results.",
+    "Only nine target tables metadata is retained; SQL string literals in DDL are redacted. No identifiers, FIO, phone/email, prefs, ciphertext, masks, paths or key bytes are returned by SELECTs.",
+    "Non-null/namespace markers are conservative presence evidence, not ciphertext validity, proof of which key was used, successful decryption or completeness of historical retention.",
+    "No key/config/env-secret/source execution or runtime file inventory occurs. Custom modules, database dumps, backups, external storage and orphan encrypted files are outside this current DB inventory.",
+    "Archive payload/files use a separate vault key and backup bundles a separate backup key; archive search HMACs still use VS_OWNER_KEY.",
+    "All check statuses are inspected; no native JSON parsing or active-only filter hides completed, archived or legacy checks.",
+    "An all-false result does not prove a key never existed and does not authorize initialization, replacement or rotation.",
+    "SDK counts are top-level calls and exclude transport, internal handler work and ordinary access logging.",
+    "Exception categories use bounded fixed-token matching only; no exception text/attributes/URLs are returned and categories are not proof of root cause."
+  ]
+}
