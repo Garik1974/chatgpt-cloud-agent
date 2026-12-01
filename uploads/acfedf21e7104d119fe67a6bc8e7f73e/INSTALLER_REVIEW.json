@@ -1,0 +1,78 @@
+{
+  "schema": "ap008-profile-installer-independent-review/v1",
+  "status": "PASS_INDEPENDENT_SINGLE_PROFILE_INSTALLER_DELTA_REVIEW",
+  "all_checks_passed": true,
+  "required_fixes": [],
+  "target": "lib/owner/VsOwnerProfile.php",
+  "intended_final_job_id": "acfedf21e7104d119fe67a6bc8e7f73e",
+  "reviewed_at_utc": "2026-12-01T15:05:53.477951+00:00",
+  "normalized_source": {
+    "size_bytes": 27308,
+    "sha256": "9d146839dae2f1d651900ec37a280403d92acd8c4287b33c99cf0fdf2eea5696"
+  },
+  "source_at_review": {
+    "size_bytes": 27308,
+    "sha256": "9d146839dae2f1d651900ec37a280403d92acd8c4287b33c99cf0fdf2eea5696"
+  },
+  "normalization": "AST assignment spans JOB_ID, MANIFEST_PIN, EXPECTED_AFTER replaced by NAME = None plus LF; all other bytes unchanged.",
+  "before": {
+    "size_bytes": 11560,
+    "sha256": "af8445c542f7a543242c94fb27e5b92cc026e41f7b392de672137a8b30a46253"
+  },
+  "candidate": {
+    "size_bytes": 12242,
+    "sha256": "fb699acf7f19165e733943f8843abe20bc3352c259468097bd65306e37a5e89b"
+  },
+  "checks": {
+    "normalized_source_exact_expected_pin": true,
+    "syntax_compiles_without_execution": true,
+    "entire_installer_and_delta_read": true,
+    "delta_exactly_matches_reviewed_retry_ancestor": true,
+    "prior_retry_review_evidence_exact_pin": true,
+    "three_final_bindings_still_none": true,
+    "intended_job_id_exact": true,
+    "target_and_input_names_exact": true,
+    "before_and_candidate_files_exact_pins": true,
+    "nested_backup_basename_uses_path_name_only": true,
+    "receipt_remote_path_still_exact_full_target": true,
+    "current_timestamp_and_unique_receipt_linked_backup_checks_retained": true,
+    "prewrite_export_and_sdk_backup_exact_bytes_equal": true,
+    "scope_and_manifest_evidence_gates_retained": true,
+    "sdk_methods_and_limits_unchanged": true,
+    "access_retry_policy_unchanged": true,
+    "single_write_without_write_retry_or_rollback": true,
+    "after_ambiguous_write_readonly_reconciliation_retained": true,
+    "sanitized_error_chain_and_timestamps_retained": true,
+    "no_secret_configuration_database_or_custom_transport_access": true,
+    "success_requires_receipt_backup_and_exact_postread": true,
+    "partial_acceptance_limitation_explicit": true,
+    "one_offline_local_backup_contract_passed": true,
+    "old_retry_scenarios_not_repeated": true
+  },
+  "check_count": 24,
+  "offline_cases": [
+    {
+      "name": "exact_nested_profile_backup_receipt_and_export_contract",
+      "status": "PASS",
+      "scope": "Isolated validate_backup and local helper functions only; exact actual baseline bytes; temporary local SDK-shaped nested receipt; no run(), sbx, retry loops, site requests or network.",
+      "nested_remote_path": "lib/owner/VsOwnerProfile.php",
+      "backup_basename": "VsOwnerProfile.php.bak",
+      "exact_before_bytes_verified": true,
+      "receipt_linked": true,
+      "exported_backup_equal": true,
+      "windows_basename_semantics_checked": true
+    }
+  ],
+  "prior_review": {
+    "path": "/workspace/scratch/eccd16efab1b/ap008_checklist_retry/INSTALLER_RETRY_REVIEW.json",
+    "size_bytes": 5942,
+    "sha256": "e17d44d22b42dc75899ebf6f135d7dc9b9c2fb59fc318bf465ebbe9b43e70432",
+    "scope": "Existing three retry/reconciliation cases inherited unchanged in control flow; not rerun."
+  },
+  "pending_final_gate": "Review final three bindings, manifest/evidence assertions, input pins and exact job python_code separately before publication.",
+  "review_limits": [
+    "This is installer delta review and one local backup contract only; no runtime SDK import, site request, remote modification or network activity.",
+    "Candidate application behavior review and fresh live preimage comparison are separate gates.",
+    "Maximum top-level calls remain10; in-flight call bound depends on outer280s worker timeout."
+  ]
+}

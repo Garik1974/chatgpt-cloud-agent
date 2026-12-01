@@ -1,0 +1,117 @@
+{
+  "schema": "ap008-key-source-independent-candidate-review/v1",
+  "status": "PASS_INDEPENDENT_KEY_SOURCE_METADATA_CANDIDATE",
+  "all_checks_passed": true,
+  "required_fixes": 0,
+  "reviewed_at_utc": "2026-12-01T08:55:51.517139+00:00",
+  "source_project_commit": "281f7065de18a26eb4cf0563e44bf8e77248b5e9",
+  "checks_passed": 14,
+  "checks_total": 14,
+  "checks": [
+    {
+      "name": "exact_published_and_actual_readback_preimage",
+      "passed": true
+    },
+    {
+      "name": "one_target_file_and_only_readiness_function_changed",
+      "passed": true
+    },
+    {
+      "name": "existing_native_key_validation_call_unchanged",
+      "passed": true
+    },
+    {
+      "name": "unchanged_Core_source_pin_and_native_ENV_before_FILE_precedence",
+      "passed": true
+    },
+    {
+      "name": "only_two_fixed_environment_identifiers_checked",
+      "passed": true
+    },
+    {
+      "name": "presence_checks_only_after_native_VsOwnerFail_CONFIG",
+      "passed": true
+    },
+    {
+      "name": "five_fixed_enum_values_no_raw_value_path_length_hash_error_output",
+      "passed": true
+    },
+    {
+      "name": "unset_and_empty_correctly_combined",
+      "passed": true
+    },
+    {
+      "name": "unexpected_errors_and_failed_metadata_probe_remain_unknown",
+      "passed": true
+    },
+    {
+      "name": "existing_ready_boolean_and_status_priority_unchanged",
+      "passed": true
+    },
+    {
+      "name": "no_new_file_DB_network_key_generation_or_configuration_operation",
+      "passed": true
+    },
+    {
+      "name": "existing_auth_active_user_rate_save_guard_and_profile_logic_preserved",
+      "passed": true
+    },
+    {
+      "name": "compatible_additional_readiness_field_ignored_by_existing_JS_gate",
+      "passed": true
+    },
+    {
+      "name": "author_static_review_bound_to_final_candidate_pin",
+      "passed": true
+    }
+  ],
+  "files": [
+    {
+      "path": "lib/owner/VsOwnerProfile.php",
+      "before": {
+        "size_bytes": 11560,
+        "sha256": "af8445c542f7a543242c94fb27e5b92cc026e41f7b392de672137a8b30a46253"
+      },
+      "after": {
+        "size_bytes": 12242,
+        "sha256": "fb699acf7f19165e733943f8843abe20bc3352c259468097bd65306e37a5e89b"
+      }
+    }
+  ],
+  "core_guard_pin": {
+    "size_bytes": 38467,
+    "sha256": "a27daec2d20fb52512b4edec9ce01ca2d67d9dd5eabbc05376cb38096894d946"
+  },
+  "pins_file_pin": {
+    "size_bytes": 895,
+    "sha256": "ab202e292f2ca96c91fee4439319adac987592ad945eb2b0bb3223dce1bc6c59"
+  },
+  "author_static_review_pin": {
+    "size_bytes": 1060,
+    "sha256": "f0e797c4c387a5bab3f8caf80a8e01873af621bbaaa09ae00e4ab171bbab599f"
+  },
+  "new_field": "key_source_status",
+  "enum": [
+    "ready",
+    "env_selected_invalid",
+    "file_source_unusable",
+    "unset_or_empty_in_web_process",
+    "unknown"
+  ],
+  "security_assessment": "A coarse enum is returned only through the existing authenticated active-user/rate-limited native state. The native key helper remains the only file reader and validator; no key value or source path is exported to tools. Presence checks preserve the native ENV-before-FILE priority and cannot override a failed key.",
+  "scope_assessment": "Within the already authorized bounded production repair. No new blanket permission is required for this diagnostic-only field; generation, rotation and configuration changes remain outside this change.",
+  "limitations": [
+    "Static PHP and exact byte-scope review only; no PHP execution/lint, browser, SDK or server test.",
+    "Source status describes the current web process only; it does not establish that a key never existed or justify generating/replacing one.",
+    "Final installer manifest/job pins and actual server readback remain separate gates."
+  ],
+  "review_counts": {
+    "runtime_jobs_submitted": 0,
+    "SDK_calls": 0,
+    "database_requests": 0,
+    "browser_actions": 0,
+    "remote_mutations": 0,
+    "secret_values_read_by_tools": 0,
+    "tests_run": 0
+  }
+}
