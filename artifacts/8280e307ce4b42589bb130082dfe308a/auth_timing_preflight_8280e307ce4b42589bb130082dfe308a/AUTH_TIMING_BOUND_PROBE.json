@@ -1,0 +1,227 @@
+{
+  "schema": "ap008-auth-timing-preflight/v1",
+  "job_id": "8280e307ce4b42589bb130082dfe308a",
+  "source_project_commit": "306224bf5b3f22aaf1f84c33f93cb719540dc7e2",
+  "started_at_utc": "2026-12-01T20:25:05.952506+00:00",
+  "status": "PASS_READ_ONLY_BOUND_TIMING",
+  "stage": "complete",
+  "scope_matches": {
+    "CLOUD_AGENT_JOB_ID": true,
+    "CLOUD_AGENT_STREAM_ID": true,
+    "CLOUD_AGENT_REPOSITORY": true,
+    "CLOUD_AGENT_BRANCH": true
+  },
+  "sdk_calls": {
+    "capabilities": 1,
+    "stat": 5,
+    "hash": 5,
+    "db_ping": 1,
+    "db_schema": 7,
+    "db_query": 4
+  },
+  "maximum_sdk_calls": 36,
+  "schema_pages": [
+    {
+      "cursor": 0,
+      "table_count": 100,
+      "has_more": true
+    },
+    {
+      "cursor": 100,
+      "table_count": 100,
+      "has_more": true
+    },
+    {
+      "cursor": 200,
+      "table_count": 100,
+      "has_more": true
+    },
+    {
+      "cursor": 300,
+      "table_count": 100,
+      "has_more": true
+    },
+    {
+      "cursor": 400,
+      "table_count": 100,
+      "has_more": true
+    },
+    {
+      "cursor": 500,
+      "table_count": 100,
+      "has_more": true
+    },
+    {
+      "cursor": 600,
+      "table_count": 57,
+      "has_more": false
+    }
+  ],
+  "target_metadata": {
+    "vs_dash_login_codes": {
+      "create_sql_literals_redacted": "CREATE TABLE `vs_dash_login_codes` (\n  `admin_id` int unsigned NOT NULL,\n  `scope` enum('<redacted_literal>','<redacted_literal>','<redacted_literal>','<redacted_literal>','<redacted_literal>','<redacted_literal>') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `code_hash` char(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `expires_at` datetime NOT NULL,\n  `tries` tinyint unsigned NOT NULL DEFAULT '<redacted_literal>',\n  `blocked_until` datetime DEFAULT NULL,\n  `sent_at` datetime NOT NULL,\n  PRIMARY KEY (`admin_id`,`scope`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+      "columns": {
+        "admin_id": "int unsigned NOT NULL",
+        "scope": "enum('<redacted_literal>','<redacted_literal>','<redacted_literal>','<redacted_literal>','<redacted_literal>','<redacted_literal>') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL",
+        "code_hash": "char(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL",
+        "expires_at": "datetime NOT NULL",
+        "tries": "tinyint unsigned NOT NULL DEFAULT '<redacted_literal>'",
+        "blocked_until": "datetime DEFAULT NULL",
+        "sent_at": "datetime NOT NULL"
+      },
+      "unique_keys": [
+        {
+          "primary": true,
+          "columns": [
+            "admin_id",
+            "scope"
+          ]
+        }
+      ],
+      "foreign_keys": [],
+      "engine": "InnoDB",
+      "size_metadata": null,
+      "trigger_metadata": {
+        "provided": false,
+        "count": null,
+        "names": null
+      }
+    },
+    "vs_rate_hits": {
+      "create_sql_literals_redacted": "CREATE TABLE `vs_rate_hits` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `k` varchar(96) NOT NULL,\n  `at` datetime NOT NULL,\n  PRIMARY KEY (`id`),\n  KEY `k_at` (`k`,`at`)\n) ENGINE=InnoDB AUTO_INCREMENT=30060 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci",
+      "columns": {
+        "id": "bigint unsigned NOT NULL AUTO_INCREMENT",
+        "k": "varchar(96) NOT NULL",
+        "at": "datetime NOT NULL"
+      },
+      "unique_keys": [
+        {
+          "primary": true,
+          "columns": [
+            "id"
+          ]
+        }
+      ],
+      "foreign_keys": [],
+      "engine": "InnoDB",
+      "size_metadata": null,
+      "trigger_metadata": {
+        "provided": false,
+        "count": null,
+        "names": null
+      }
+    }
+  },
+  "inbound_foreign_keys": [],
+  "schema_entries_without_create_sql": [],
+  "database_writes": 0,
+  "row_locks": 0,
+  "browser_actions": 0,
+  "application_requests": 0,
+  "site_file_reads": 0,
+  "site_file_writes": 0,
+  "otp_or_hash_values_read": 0,
+  "actor_binding": {
+    "admin_id": 1,
+    "role": "owner",
+    "me": true,
+    "current_session_match_count": 1,
+    "source": "fresh native browser /admin2/api/sec?action=state",
+    "observed_at_utc": null
+  },
+  "retries": 0,
+  "errors": [],
+  "capabilities": {
+    "database": true,
+    "database_write": true,
+    "database_table_backups": true,
+    "database_idempotency": false,
+    "database_group_restore": true,
+    "sha256": true
+  },
+  "source_validation": [
+    {
+      "path": "lib/dash/VsDashAccess.php",
+      "observed": {
+        "size_bytes": 42848,
+        "sha256": "3fbd199c209d958091fc0bbab369791672210e688fdf5d6d063849b4105e34bc"
+      },
+      "matches": true
+    },
+    {
+      "path": "lib/dash/VsAdminGuard.php",
+      "observed": {
+        "size_bytes": 84770,
+        "sha256": "117fa19e601dec6baa11cd6b8270ba008217dc2bf25d4d9b3dfa03ec5ad4cf6b"
+      },
+      "matches": true
+    },
+    {
+      "path": "api/v7/admin-dash.php",
+      "observed": {
+        "size_bytes": 29974,
+        "sha256": "6137750eeba161ea53769ac4a7a90c040645ff1582e320218ad0dca195e5c9f0"
+      },
+      "matches": true
+    },
+    {
+      "path": "api/v7/_lk_common.php",
+      "observed": {
+        "size_bytes": 27998,
+        "sha256": "91a998cc064f2a5e99e075f64a0d060795d648fc37fcaa23324ecc91c7724bf4"
+      },
+      "matches": true
+    },
+    {
+      "path": "admin2/code.php",
+      "observed": {
+        "size_bytes": 2084,
+        "sha256": "6e77a3cf46900c304044150a320710314d9eb30c1cc47a3817251387a66ac5a7"
+      },
+      "matches": true
+    }
+  ],
+  "database_ping_connected": true,
+  "schema_complete": true,
+  "schema_table_count": 657,
+  "code_key_unique": true,
+  "bound_code": null,
+  "rate_metadata": [
+    {
+      "action": "dash_code_send",
+      "maximum": 3,
+      "window_seconds": 900,
+      "hits": 1,
+      "first_hit": "2026-12-01 20:18:43",
+      "last_hit": "2026-12-01 20:18:43",
+      "server_utc": "2026-12-01 20:25:09"
+    },
+    {
+      "action": "dash_code_chk",
+      "maximum": 20,
+      "window_seconds": 900,
+      "hits": 1,
+      "first_hit": "2026-12-01 20:20:18",
+      "last_hit": "2026-12-01 20:20:18",
+      "server_utc": "2026-12-01 20:25:09"
+    },
+    {
+      "action": "dash_w",
+      "maximum": 240,
+      "window_seconds": 600,
+      "hits": 2,
+      "first_hit": "2026-12-01 20:18:43",
+      "last_hit": "2026-12-01 20:20:18",
+      "server_utc": "2026-12-01 20:25:10"
+    }
+  ],
+  "finished_at_utc": "2026-12-01T20:25:09.558015+00:00",
+  "sdk_call_total": 23,
+  "limitations": [
+    "Browser self-binding supplied by root from native me=true row; no session or cookie extracted.",
+    "Sequential reads, not a transaction snapshot. Five source stat/hash pins must all match.",
+    "Missing trigger/size fields remain unknown; SHOW CREATE TABLE alone does not prove no triggers.",
+    "Inbound FK metadata is parsed from supplied canonical CREATE SQL; missing definitions leave coverage incomplete.",
+    "PASS means bounded reads completed, not that a future mutation is safe or any finance gate was unlocked."
+  ]
+}
