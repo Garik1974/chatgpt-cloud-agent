@@ -1,0 +1,554 @@
+{
+  "schema": "viksale-mango-sms-offline-validation/v1",
+  "status": "PASS",
+  "all_tests_passed": true,
+  "source_read_jobs": [
+    "e5034d9136e248c392baf5a54adc5b75",
+    "643062972457470095ba73ed6aa903f9"
+  ],
+  "candidate_pins": {
+    "lib/telephony/VsMango.php": {
+      "size_bytes": 8287,
+      "sha256": "68a009bb90d6668a9191f9d5b34063ce37182c1c64b3aa8bd6075dd2ede32934"
+    },
+    "lib/telephony/VsTel.php": {
+      "size_bytes": 85118,
+      "sha256": "114da05f7282f7ea472e03a6eca23cd99f383de9bd9e1c658b64b27463cf0d67"
+    },
+    "lib/dash/VsDashPhone.php": {
+      "size_bytes": 112266,
+      "sha256": "ad9c479271d6c62743f4b98e74debcdf59fc4f25937e7419ec274ea52f8347d5"
+    },
+    "admin2/assets/vs-dash-phone.min.js": {
+      "size_bytes": 109335,
+      "sha256": "7d5953d27653c842fdf55f9939654356aad7a97e02c5e5b37e66ac1948705d42"
+    }
+  },
+  "baseline_pins": {
+    "lib/telephony/VsMango.php": {
+      "size_bytes": 7457,
+      "sha256": "587e57793d728a52fc79bab194665c2d323917fc6852c4e43af0185732c03460"
+    },
+    "lib/dash/VsDashPhone.php": {
+      "size_bytes": 107393,
+      "sha256": "c27c705032bb6f9e55f9bda27f8c1bf4c6437f349407040f6a0d6cc165490044"
+    },
+    "admin2/assets/vs-dash-phone.min.js": {
+      "size_bytes": 108844,
+      "sha256": "a9638691c52344f30296d641fa48c32e6ae0c51533794f433b47c4f6ad90bfa4"
+    },
+    "lib/telephony/VsTel.php": {
+      "size_bytes": 85097,
+      "sha256": "a342011b295d91a27bb9ed143f8f75a80d95b4e63a95d543204884ef9b9a18b6"
+    }
+  },
+  "scope": {
+    "synthetic_fixtures_only": true,
+    "site_requests": 0,
+    "provider_requests": 0,
+    "production_database_connections": 0,
+    "configuration_writes": 0,
+    "sms_sent": 0
+  },
+  "suites": [
+    {
+      "id": "sms_settings_and_keys",
+      "status": "PASS",
+      "source_report_pin": {
+        "size_bytes": 1017,
+        "sha256": "d099ca5854c6522e3ec880d124bb2a4a78cd6b2e0888f0949af70550fc18d005"
+      },
+      "runtime": {
+        "name": "php",
+        "version": "8.2.36"
+      },
+      "checks": [
+        {
+          "name": "sms_enable_exact_json_key_and_same_request_view",
+          "passed": true
+        },
+        {
+          "name": "sms_disable_retains_explicit_false_override",
+          "passed": true
+        },
+        {
+          "name": "sms_owner_extension_confirmation_guards",
+          "passed": true
+        },
+        {
+          "name": "sms_write_readback_commit_failures_and_collision",
+          "passed": true
+        },
+        {
+          "name": "sms_uncertain_commit_never_claims_unsaved",
+          "passed": true
+        },
+        {
+          "name": "sms_settings_screen_uses_same_feature_only",
+          "passed": true
+        },
+        {
+          "name": "reuse_owner_and_accountant_real_aad_reencryption",
+          "passed": true
+        },
+        {
+          "name": "reuse_rejects_non_owner_roles_and_unconfirmed_owner",
+          "passed": true
+        },
+        {
+          "name": "reuse_strict_payload_and_test_target",
+          "passed": true
+        },
+        {
+          "name": "reuse_missing_or_unreadable_pair_fails_closed",
+          "passed": true
+        },
+        {
+          "name": "reuse_second_key_or_readiness_failure_rolls_back_pair",
+          "passed": true
+        },
+        {
+          "name": "normal_manual_test_keys_contract_preserved",
+          "passed": true
+        }
+      ],
+      "assertions": 186
+    },
+    {
+      "id": "sms_target_guard",
+      "status": "PASS",
+      "source_report_pin": {
+        "size_bytes": 7309,
+        "sha256": "c0b46a99e159a1cd88928214804047c9206ae3ebc7672754cef7eda9e71e159c"
+      },
+      "runtime": {
+        "name": "php",
+        "version": "8.2.36"
+      },
+      "checks": [
+        {
+          "name": "off_denies_all_sms_families_before_keys_transport",
+          "passed": true
+        },
+        {
+          "name": "test_allows_only_normalized_whitelisted_recipient",
+          "passed": true
+        },
+        {
+          "name": "test_denies_unlisted_missing_malformed_and_empty_allowlist",
+          "passed": true
+        },
+        {
+          "name": "policy_errors_and_unknown_mode_fail_closed",
+          "passed": true
+        },
+        {
+          "name": "work_preserves_existing_transport_payload_behavior",
+          "passed": true
+        },
+        {
+          "name": "read_only_provider_methods_remain_unchanged",
+          "passed": true
+        }
+      ],
+      "assertions": 143
+    },
+    {
+      "id": "reuse_keys_ui",
+      "status": "PASS",
+      "source_report_pin": {
+        "size_bytes": 414,
+        "sha256": "76b8af8f808ce1c66123c3ea1ce0a3b5952d10c3dd61eef75ebae10ae4b3241f"
+      },
+      "runtime": {
+        "name": "node",
+        "version": "24.22.3"
+      },
+      "checks": [
+        {
+          "name": "exact_existing_action_and_two_field_payload",
+          "passed": true
+        },
+        {
+          "name": "duplicate_click_suppressed_while_native_confirmation_pending",
+          "passed": true
+        },
+        {
+          "name": "success_refreshes_existing_view",
+          "passed": true
+        },
+        {
+          "name": "confirmation_failure_uses_existing_error_handler",
+          "passed": true
+        },
+        {
+          "name": "button_reusable_after_failure",
+          "passed": true
+        },
+        {
+          "name": "native_W_confirmation_wrapper_byte_identical",
+          "passed": true
+        }
+      ]
+    }
+  ],
+  "source_reports": {
+    "sms_settings_and_keys": {
+      "status": "PASS",
+      "runtime": "8.2.36",
+      "scenarios": [
+        "sms_enable_exact_json_key_and_same_request_view",
+        "sms_disable_retains_explicit_false_override",
+        "sms_owner_extension_confirmation_guards",
+        "sms_write_readback_commit_failures_and_collision",
+        "sms_uncertain_commit_never_claims_unsaved",
+        "sms_settings_screen_uses_same_feature_only",
+        "reuse_owner_and_accountant_real_aad_reencryption",
+        "reuse_rejects_non_owner_roles_and_unconfirmed_owner",
+        "reuse_strict_payload_and_test_target",
+        "reuse_missing_or_unreadable_pair_fails_closed",
+        "reuse_second_key_or_readiness_failure_rolls_back_pair",
+        "normal_manual_test_keys_contract_preserved"
+      ],
+      "scenario_count": 12,
+      "assertions": 186,
+      "actual_database_connections": 0,
+      "provider_requests": 0,
+      "live_writes": 0,
+      "source": "Observed successful isolated PHP harness stdout; the first run exposed a missing local session directory, fixed by an in-memory session handler; the final run was warning-free."
+    },
+    "sms_target_guard": {
+      "schema": "mango-sms-recipient-guard-validation/v1",
+      "status": "PASS",
+      "source_changes": [
+        "lib/telephony/VsMango.php",
+        "lib/telephony/VsTel.php"
+      ],
+      "site_writes": 0,
+      "real_provider_requests": 0,
+      "real_database_connections": 0,
+      "real_sms_sent": 0,
+      "lint": [
+        {
+          "name": "VsMango.candidate.php",
+          "exit_code": 0,
+          "pass": true
+        },
+        {
+          "name": "VsTel.candidate.php",
+          "exit_code": 0,
+          "pass": true
+        },
+        {
+          "name": "guard_harness.php",
+          "exit_code": 0,
+          "pass": true
+        },
+        {
+          "name": "VsTel.policy.candidate.fixture.php",
+          "exit_code": 0,
+          "pass": true
+        }
+      ],
+      "pins": {
+        "/workspace/scratch/341f0089e8d9/sms_fix/VsMango.baseline.php": {
+          "size_bytes": 7457,
+          "sha256": "587e57793d728a52fc79bab194665c2d323917fc6852c4e43af0185732c03460"
+        },
+        "/workspace/scratch/341f0089e8d9/sms_fix/mango_guard/VsMango.candidate.php": {
+          "size_bytes": 8287,
+          "sha256": "68a009bb90d6668a9191f9d5b34063ce37182c1c64b3aa8bd6075dd2ede32934"
+        },
+        "/workspace/scratch/341f0089e8d9/sms_fix/ui/VsTel.baseline.php": {
+          "size_bytes": 85097,
+          "sha256": "a342011b295d91a27bb9ed143f8f75a80d95b4e63a95d543204884ef9b9a18b6"
+        },
+        "/workspace/scratch/341f0089e8d9/sms_fix/mango_guard/VsTel.candidate.php": {
+          "size_bytes": 85118,
+          "sha256": "114da05f7282f7ea472e03a6eca23cd99f383de9bd9e1c658b64b27463cf0d67"
+        }
+      },
+      "policy_fixtures_are_exact_source_functions": true,
+      "only_reviewed_changes": true,
+      "baseline_unguarded_sms": {
+        "schema": "mango-sms-recipient-guard-tests/v1",
+        "status": "FAIL",
+        "scenario_count": 6,
+        "scenarios": [
+          "off_denies_all_sms_families_before_keys_transport",
+          "test_allows_only_normalized_whitelisted_recipient",
+          "test_denies_unlisted_missing_malformed_and_empty_allowlist",
+          "policy_errors_and_unknown_mode_fail_closed",
+          "work_preserves_existing_transport_payload_behavior",
+          "read_only_provider_methods_remain_unchanged"
+        ],
+        "assertions": 143,
+        "failures": [
+          "off:vs47reg-:denied",
+          "off:vs47reg-:no_transport",
+          "off:vs47reg-:no_keys_or_db",
+          "off:vs58sms-:denied",
+          "off:vs58sms-:no_transport",
+          "off:vs58sms-:no_keys_or_db",
+          "off:vs58sec-:denied",
+          "off:vs58sec-:no_transport",
+          "off:vs58sec-:no_keys_or_db",
+          "off:vs58tst-:denied",
+          "off:vs58tst-:no_transport",
+          "off:vs58tst-:no_keys_or_db",
+          "test_deny:vs47reg-:denied",
+          "test_deny:vs47reg-:no_transport",
+          "test_deny:vs47reg-:no_keys_or_db",
+          "test_deny:vs58sms-:denied",
+          "test_deny:vs58sms-:no_transport",
+          "test_deny:vs58sms-:no_keys_or_db",
+          "test_deny:vs58sec-:denied",
+          "test_deny:vs58sec-:no_transport",
+          "test_deny:vs58sec-:no_keys_or_db",
+          "test_deny:vs58tst-:denied",
+          "test_deny:vs58tst-:no_transport",
+          "test_deny:vs58tst-:no_keys_or_db",
+          "test_bad_type_or_value:denied",
+          "test_bad_type_or_value:no_transport",
+          "test_bad_type_or_value:no_keys_or_db",
+          "test_bad_type_or_value:denied",
+          "test_bad_type_or_value:no_transport",
+          "test_bad_type_or_value:no_keys_or_db",
+          "test_bad_type_or_value:denied",
+          "test_bad_type_or_value:no_transport",
+          "test_bad_type_or_value:no_keys_or_db",
+          "test_bad_type_or_value:denied",
+          "test_bad_type_or_value:no_transport",
+          "test_bad_type_or_value:no_keys_or_db",
+          "test_bad_type_or_value:denied",
+          "test_bad_type_or_value:no_transport",
+          "test_bad_type_or_value:no_keys_or_db",
+          "test_empty_allowlist:denied",
+          "test_empty_allowlist:no_transport",
+          "test_empty_allowlist:no_keys_or_db",
+          "test_missing_recipient:denied",
+          "test_missing_recipient:no_transport",
+          "test_missing_recipient:no_keys_or_db",
+          "policy_exception:mango.mode:denied",
+          "policy_exception:mango.mode:no_transport",
+          "policy_exception:mango.mode:no_keys_or_db",
+          "policy_exception:mango.test_numbers:denied",
+          "policy_exception:mango.test_numbers:no_transport",
+          "policy_exception:mango.test_numbers:no_keys_or_db",
+          "unknown_mode:denied",
+          "unknown_mode:no_transport",
+          "unknown_mode:no_keys_or_db"
+        ],
+        "real_provider_requests": 0,
+        "real_database_connections": 0,
+        "real_sms_sent": 0,
+        "all_transport_calls_are_local_mocks": true,
+        "php_version": "8.2.36",
+        "exit_code": 1
+      },
+      "baseline_integer_phone_keys": {
+        "schema": "mango-sms-recipient-guard-tests/v1",
+        "status": "FAIL",
+        "scenario_count": 6,
+        "scenarios": [
+          "off_denies_all_sms_families_before_keys_transport",
+          "test_allows_only_normalized_whitelisted_recipient",
+          "test_denies_unlisted_missing_malformed_and_empty_allowlist",
+          "policy_errors_and_unknown_mode_fail_closed",
+          "work_preserves_existing_transport_payload_behavior",
+          "read_only_provider_methods_remain_unchanged"
+        ],
+        "assertions": 143,
+        "failures": [
+          "test_allow:vs47reg-:allowed",
+          "test_allow:vs47reg-:one_mock_request",
+          "test_allow:vs47reg-:normal_key_selection",
+          "test_allow:vs47reg-:payload_preserved",
+          "test_allow:vs58sms-:allowed",
+          "test_allow:vs58sms-:one_mock_request",
+          "test_allow:vs58sms-:normal_key_selection",
+          "test_allow:vs58sms-:payload_preserved",
+          "test_allow:vs58sec-:allowed",
+          "test_allow:vs58sec-:one_mock_request",
+          "test_allow:vs58sec-:normal_key_selection",
+          "test_allow:vs58sec-:payload_preserved",
+          "test_allow:vs58tst-:allowed",
+          "test_allow:vs58tst-:one_mock_request",
+          "test_allow:vs58tst-:normal_key_selection",
+          "test_allow:vs58tst-:payload_preserved",
+          "allowlist:all_numbers_are_strings",
+          "allowlist:normalized_duplicate_removed",
+          "allowlist:tenth_allowed_eleventh_denied"
+        ],
+        "real_provider_requests": 0,
+        "real_database_connections": 0,
+        "real_sms_sent": 0,
+        "all_transport_calls_are_local_mocks": true,
+        "php_version": "8.2.36",
+        "exit_code": 1
+      },
+      "candidate": {
+        "schema": "mango-sms-recipient-guard-tests/v1",
+        "status": "PASS",
+        "scenario_count": 6,
+        "scenarios": [
+          "off_denies_all_sms_families_before_keys_transport",
+          "test_allows_only_normalized_whitelisted_recipient",
+          "test_denies_unlisted_missing_malformed_and_empty_allowlist",
+          "policy_errors_and_unknown_mode_fail_closed",
+          "work_preserves_existing_transport_payload_behavior",
+          "read_only_provider_methods_remain_unchanged"
+        ],
+        "assertions": 143,
+        "failures": [],
+        "real_provider_requests": 0,
+        "real_database_connections": 0,
+        "real_sms_sent": 0,
+        "all_transport_calls_are_local_mocks": true,
+        "php_version": "8.2.36",
+        "exit_code": 0
+      },
+      "limitations": [
+        "Full candidates linted on PHP 8.2.36; this does not assert the hosting PHP version.",
+        "Behavior runs the actual VsMango class with synthetic curl/db/settings and exact policy functions; no real credentials, network or DB are used.",
+        "Caller payload families are exercised at their shared transport boundary; complete UI/login/profile flows are not executed.",
+        "No SMS has been sent and no site feature, mode, key or allowlist has been changed."
+      ]
+    },
+    "reuse_keys_ui": {
+      "status": "PASS",
+      "cases": [
+        "exact_existing_action_and_two_field_payload",
+        "duplicate_click_suppressed_while_native_confirmation_pending",
+        "success_refreshes_existing_view",
+        "confirmation_failure_uses_existing_error_handler",
+        "button_reusable_after_failure",
+        "native_W_confirmation_wrapper_byte_identical"
+      ],
+      "network_requests": 0,
+      "site_writes": 0,
+      "provider_requests": 0
+    }
+  },
+  "independent_source_reviews": {
+    "ui_backend": {
+      "schema": "viksale-ui-backend-source-review/v1",
+      "status": "PASS_SOURCE_REVIEW",
+      "reviewed_file": "sms_fix/ui/VsDashPhone.sms_keys.candidate.php",
+      "remote_path": "lib/dash/VsDashPhone.php",
+      "baseline": {
+        "size_bytes": 107393,
+        "sha256": "c27c705032bb6f9e55f9bda27f8c1bf4c6437f349407040f6a0d6cc165490044"
+      },
+      "candidate": {
+        "size_bytes": 112266,
+        "sha256": "ad9c479271d6c62743f4b98e74debcdf59fc4f25937e7419ec274ea52f8347d5"
+      },
+      "method": "Independent read-only comparison of complete changed hunks with baseline; checks against current live diagnostic source functions and schema. No execution of PHP or site code.",
+      "required_fixes": [],
+      "checks": {
+        "existing_owner_settings_guards_preserved": true,
+        "reuse_requires_set_test_and_boolean_true": true,
+        "reuse_owner_or_accountant_only": true,
+        "reuse_rejects_clear_and_plaintext_fields": true,
+        "native_forced_confirmation_precedes_work_ciphertext_read": true,
+        "work_pair_read_under_transaction_and_for_update": true,
+        "explicit_work_names_used_as_decryption_aad": true,
+        "test_pair_reencrypted_with_target_names": true,
+        "pair_and_test_last_reset_in_same_transaction": true,
+        "rollback_and_uncertain_storage_errors_preserved": true,
+        "plaintext_memzero_and_cache_refresh_in_finally": true,
+        "no_plaintext_in_response_or_new_logs": true,
+        "only_feature_telephony_sms_codes_written_by_new_flag_helper": true,
+        "json_boolean_and_exact_key_readback_before_commit": true,
+        "request_override_only_after_successful_commit": true,
+        "reuse_does_not_change_mode_flags_or_test_numbers": true,
+        "reuse_does_not_call_provider": true
+      },
+      "nonblocking_notes": [
+        "The SMS request override updates vsdpFlagOn only. The shared feature() static cache remains unchanged until the next request. Existing frontend refresh obtains persisted state on a new GET."
+      ],
+      "limitations": [
+        "This report is source review, not a live execution or database mutation test.",
+        "PHP syntax and isolated transaction/guard harness results are provided by the implementation agent separately.",
+        "Test mode must not be activated until the separate central SMS recipient guard has been reviewed and installed."
+      ],
+      "site_writes": 0,
+      "database_writes": 0,
+      "provider_requests": 0,
+      "jobs_published": 0
+    },
+    "runtime": {
+      "schema": "viksale-sms-guard-independent-review/v1",
+      "status": "PASS",
+      "mandatory_findings": 0,
+      "reviewer": "read_core_prompt",
+      "review_method": "Independent full candidate/diff/source inspection plus verification of supplied isolated validation evidence; no additional execution or edits to candidates.",
+      "candidates": [
+        {
+          "path": "/workspace/scratch/341f0089e8d9/sms_fix/mango_guard/VsMango.candidate.php",
+          "size_bytes": 8287,
+          "sha256": "68a009bb90d6668a9191f9d5b34063ce37182c1c64b3aa8bd6075dd2ede32934"
+        },
+        {
+          "path": "/workspace/scratch/341f0089e8d9/sms_fix/mango_guard/VsTel.candidate.php",
+          "size_bytes": 85118,
+          "sha256": "114da05f7282f7ea472e03a6eca23cd99f383de9bd9e1c658b64b27463cf0d67"
+        }
+      ],
+      "validation_evidence": {
+        "path": "/workspace/scratch/341f0089e8d9/sms_fix/mango_guard/MANGO_SMS_GUARD_VALIDATION.json",
+        "size_bytes": 7309,
+        "sha256": "c0b46a99e159a1cd88928214804047c9206ae3ebc7672754cef7eda9e71e159c"
+      },
+      "checks": {
+        "sms_policy_before_secret_resolution_and_transport": true,
+        "off_and_unknown_modes_denied": true,
+        "test_requires_string_recipient_and_existing_allowlist_policy": true,
+        "policy_absence_or_exception_fails_closed": true,
+        "work_path_preserved": true,
+        "read_methods_preserved": true,
+        "unknown_paths_rejected_before_guard": true,
+        "canonical_sms_path_is_only_sms_transport_path_in_observed_enum": true,
+        "only_guard_insertion_in_mango": true,
+        "only_array_key_string_conversion_in_tel": true,
+        "normalization_deduplication_ten_limit_and_strict_membership_preserved": true,
+        "no_values_logged_in_denials": true,
+        "no_new_flags_mode_keys_allowlist_or_provider_mutations": true
+      },
+      "validation_review": {
+        "candidate_status": "PASS",
+        "scenarios": 6,
+        "assertions": 143,
+        "lints": 4,
+        "negative_controls_demonstrate_prior_bypass_and_integer_type_failure": true
+      },
+      "limitations": [
+        "Coverage concerns the inspected VsMango::call boundary and declared path enum; it is not a whole-site security audit.",
+        "Missing-helper branches were reviewed statically; supplied runtime tests use the real extracted policy functions.",
+        "Existing validation uses PHP 8.2.36 with local transport/DB doubles and exact policy source; no hosting/runtime or provider acceptance is inferred."
+      ],
+      "reviewer_site_writes": 0,
+      "reviewer_database_calls": 0,
+      "reviewer_provider_requests": 0
+    }
+  },
+  "installer_template_review": {
+    "status": "PASS_SOURCE_REVIEW",
+    "pin": {
+      "size_bytes": 24197,
+      "sha256": "2166df68bcf7c118ae8280af960814723239b92e48296aa50adcacbef79eaa7f"
+    },
+    "required_fixes": []
+  },
+  "root_review": {
+    "status": "PASS",
+    "guards_preserved": true,
+    "minimal_existing_architecture_changes": true,
+    "all_four_candidates_exact_pins": true
+  },
+  "limitations": [
+    "Isolated PHP8.2.36 and Node tests; no live MySQL/provider delivery test.",
+    "Native UI confirmation is preserved; live readiness and one-SMS delivery remain separate steps."
+  ]
+}
