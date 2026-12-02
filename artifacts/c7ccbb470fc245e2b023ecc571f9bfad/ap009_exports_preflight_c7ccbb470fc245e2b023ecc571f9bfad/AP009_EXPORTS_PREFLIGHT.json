@@ -1,0 +1,366 @@
+{
+  "schema": "ap009-export-files-schema-preflight/v1",
+  "job_id": "c7ccbb470fc245e2b023ecc571f9bfad",
+  "stream_id": "stream_224b355297",
+  "source_project_commit": "e5137f14adac8562dcf513f3618309855e3e30d7",
+  "site_origin": "https://cc131013.tw1.ru",
+  "started_at_utc": "2026-12-02T06:26:24.724423+00:00",
+  "status": "COMPLETE_READ_ONLY",
+  "stage": "complete",
+  "files": [
+    {
+      "path": "api/v7/admin-acc.php",
+      "expected": {
+        "size_bytes": 2899,
+        "sha256": "43f0add7a3db8b725a1a95f9ebe05ecf5919e62a77d4c9e03f15a20605500de0"
+      },
+      "status": "EXPECTED_INSTALLED",
+      "observed": {
+        "size_bytes": 2899,
+        "sha256": "43f0add7a3db8b725a1a95f9ebe05ecf5919e62a77d4c9e03f15a20605500de0"
+      }
+    },
+    {
+      "path": "api/v7/_acc_lib.php",
+      "expected": {
+        "size_bytes": 69116,
+        "sha256": "e2a274839b0343d1ee7d7a21273c833aa1bb58c0a6515b78f044fe1348a099f7"
+      },
+      "status": "EXPECTED_INSTALLED",
+      "observed": {
+        "size_bytes": 69116,
+        "sha256": "e2a274839b0343d1ee7d7a21273c833aa1bb58c0a6515b78f044fe1348a099f7"
+      }
+    },
+    {
+      "path": "admin2/assets/vs-dash-acc.js",
+      "expected": {
+        "size_bytes": 26013,
+        "sha256": "c57eebcc65d0a8425e9b6bca726f0cd8c941a80b0987caedc59f8bfbf25c0f60"
+      },
+      "status": "EXPECTED_INSTALLED",
+      "observed": {
+        "size_bytes": 26013,
+        "sha256": "c57eebcc65d0a8425e9b6bca726f0cd8c941a80b0987caedc59f8bfbf25c0f60"
+      }
+    },
+    {
+      "path": "admin2/assets/vs-dash-acc.css",
+      "expected": {
+        "size_bytes": 4886,
+        "sha256": "e7161083c098aa6e1ceca1d7b39085e7dcbf924d0f4878e0be79d4e641b045b8"
+      },
+      "status": "EXPECTED_INSTALLED",
+      "observed": {
+        "size_bytes": 4886,
+        "sha256": "e7161083c098aa6e1ceca1d7b39085e7dcbf924d0f4878e0be79d4e641b045b8"
+      }
+    },
+    {
+      "path": "admin2/_layout.php",
+      "expected": {
+        "size_bytes": 16622,
+        "sha256": "1f738ed753ea85a13348595cb7714fa9012f7e6d8a4ca4c4d95a35b0355b9227"
+      },
+      "status": "EXPECTED_INSTALLED",
+      "observed": {
+        "size_bytes": 16622,
+        "sha256": "1f738ed753ea85a13348595cb7714fa9012f7e6d8a4ca4c4d95a35b0355b9227"
+      }
+    },
+    {
+      "path": "admin-checklist.html",
+      "expected": {
+        "size_bytes": 616542,
+        "sha256": "f37ee40936818915234ae2fb41f2a980253ac27a856fff797bef85bb4fa80747"
+      },
+      "status": "EXPECTED_INSTALLED",
+      "observed": {
+        "size_bytes": 616542,
+        "sha256": "f37ee40936818915234ae2fb41f2a980253ac27a856fff797bef85bb4fa80747"
+      }
+    },
+    {
+      "path": "lib/dash/VsDashAccess.php",
+      "expected": {
+        "size_bytes": 42848,
+        "sha256": "3fbd199c209d958091fc0bbab369791672210e688fdf5d6d063849b4105e34bc"
+      },
+      "status": "EXPECTED_INSTALLED",
+      "observed": {
+        "size_bytes": 42848,
+        "sha256": "3fbd199c209d958091fc0bbab369791672210e688fdf5d6d063849b4105e34bc"
+      }
+    },
+    {
+      "path": "api/v7/_lk_common.php",
+      "expected": {
+        "size_bytes": 27998,
+        "sha256": "91a998cc064f2a5e99e075f64a0d060795d648fc37fcaa23324ecc91c7724bf4"
+      },
+      "status": "EXPECTED_INSTALLED",
+      "observed": {
+        "size_bytes": 27998,
+        "sha256": "91a998cc064f2a5e99e075f64a0d060795d648fc37fcaa23324ecc91c7724bf4"
+      }
+    },
+    {
+      "path": "api/v7/_acc_export.php",
+      "expected": null,
+      "status": "EXPECTED_ABSENT",
+      "absence_evidence": "exact sbx.SbxFileNotFoundError"
+    }
+  ],
+  "target_metadata": {
+    "vs_acc_log": {
+      "table": "vs_acc_log",
+      "create_sql_sha256": "04d1c427d0107d2675f09ec9cbf11697f09837beb089ca746bbdc20ef143387c",
+      "create_sql_literals_redacted": "CREATE TABLE `vs_acc_log` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `admin_id` int unsigned NOT NULL,\n  `role` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `action` varchar(48) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `object` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `meta` json DEFAULT NULL,\n  `ip` varbinary(16) DEFAULT NULL,\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  PRIMARY KEY (`id`),\n  KEY `idx_time` (`created_at`),\n  KEY `idx_admin` (`admin_id`,`created_at`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+      "columns": {
+        "id": {
+          "type": "bigint",
+          "numeric_type_argument": null,
+          "max_characters_or_binary_bytes": null,
+          "unsigned": true,
+          "nullable": false,
+          "has_default": false,
+          "auto_increment": true,
+          "on_update": false,
+          "definition_sql_literals_redacted": "bigint unsigned NOT NULL AUTO_INCREMENT"
+        },
+        "admin_id": {
+          "type": "int",
+          "numeric_type_argument": null,
+          "max_characters_or_binary_bytes": null,
+          "unsigned": true,
+          "nullable": false,
+          "has_default": false,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "int unsigned NOT NULL"
+        },
+        "role": {
+          "type": "varchar",
+          "numeric_type_argument": 16,
+          "max_characters_or_binary_bytes": 16,
+          "unsigned": false,
+          "nullable": false,
+          "has_default": false,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL"
+        },
+        "action": {
+          "type": "varchar",
+          "numeric_type_argument": 48,
+          "max_characters_or_binary_bytes": 48,
+          "unsigned": false,
+          "nullable": false,
+          "has_default": false,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "varchar(48) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL"
+        },
+        "object": {
+          "type": "varchar",
+          "numeric_type_argument": 64,
+          "max_characters_or_binary_bytes": 64,
+          "unsigned": false,
+          "nullable": true,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL"
+        },
+        "meta": {
+          "type": "json",
+          "numeric_type_argument": null,
+          "max_characters_or_binary_bytes": null,
+          "unsigned": false,
+          "nullable": true,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "json DEFAULT NULL"
+        },
+        "ip": {
+          "type": "varbinary",
+          "numeric_type_argument": 16,
+          "max_characters_or_binary_bytes": 16,
+          "unsigned": false,
+          "nullable": true,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "varbinary(16) DEFAULT NULL"
+        },
+        "created_at": {
+          "type": "datetime",
+          "numeric_type_argument": null,
+          "max_characters_or_binary_bytes": null,
+          "unsigned": false,
+          "nullable": false,
+          "has_default": true,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "datetime NOT NULL DEFAULT CURRENT_TIMESTAMP"
+        }
+      },
+      "unique_keys": [
+        {
+          "primary": true,
+          "columns": [
+            "id"
+          ]
+        }
+      ],
+      "foreign_keys": [],
+      "engine": "InnoDB",
+      "trigger_coverage": "SHOW_CREATE_TABLE does not establish trigger absence; no separate trigger query is made."
+    },
+    "vs_rate_hits": {
+      "table": "vs_rate_hits",
+      "create_sql_sha256": "f894e85f472e63c7c8130792a95dc9fdc5c88bf30ea984d43a97440d849d18d1",
+      "create_sql_literals_redacted": "CREATE TABLE `vs_rate_hits` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `k` varchar(96) NOT NULL,\n  `at` datetime NOT NULL,\n  PRIMARY KEY (`id`),\n  KEY `k_at` (`k`,`at`)\n) ENGINE=InnoDB AUTO_INCREMENT=30604 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci",
+      "columns": {
+        "id": {
+          "type": "bigint",
+          "numeric_type_argument": null,
+          "max_characters_or_binary_bytes": null,
+          "unsigned": true,
+          "nullable": false,
+          "has_default": false,
+          "auto_increment": true,
+          "on_update": false,
+          "definition_sql_literals_redacted": "bigint unsigned NOT NULL AUTO_INCREMENT"
+        },
+        "k": {
+          "type": "varchar",
+          "numeric_type_argument": 96,
+          "max_characters_or_binary_bytes": 96,
+          "unsigned": false,
+          "nullable": false,
+          "has_default": false,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "varchar(96) NOT NULL"
+        },
+        "at": {
+          "type": "datetime",
+          "numeric_type_argument": null,
+          "max_characters_or_binary_bytes": null,
+          "unsigned": false,
+          "nullable": false,
+          "has_default": false,
+          "auto_increment": false,
+          "on_update": false,
+          "definition_sql_literals_redacted": "datetime NOT NULL"
+        }
+      },
+      "unique_keys": [
+        {
+          "primary": true,
+          "columns": [
+            "id"
+          ]
+        }
+      ],
+      "foreign_keys": [],
+      "engine": "InnoDB",
+      "trigger_coverage": "SHOW_CREATE_TABLE does not establish trigger absence; no separate trigger query is made."
+    }
+  },
+  "schema_pages": [
+    {
+      "number": 1,
+      "cursor": 0,
+      "table_count": 100,
+      "has_more": true
+    },
+    {
+      "number": 2,
+      "cursor": 100,
+      "table_count": 100,
+      "has_more": true
+    },
+    {
+      "number": 3,
+      "cursor": 200,
+      "table_count": 100,
+      "has_more": true
+    },
+    {
+      "number": 4,
+      "cursor": 300,
+      "table_count": 100,
+      "has_more": true
+    },
+    {
+      "number": 5,
+      "cursor": 400,
+      "table_count": 100,
+      "has_more": true
+    },
+    {
+      "number": 6,
+      "cursor": 500,
+      "table_count": 100,
+      "has_more": true
+    },
+    {
+      "number": 7,
+      "cursor": 600,
+      "table_count": 57,
+      "has_more": false
+    }
+  ],
+  "sdk_calls": {
+    "capabilities": 1,
+    "stat": 9,
+    "hash": 8,
+    "db_ping": 1,
+    "db_schema": 7
+  },
+  "method_limits": {
+    "capabilities": 1,
+    "stat": 9,
+    "hash": 8,
+    "db_ping": 1,
+    "db_schema": 20
+  },
+  "maximum_sdk_calls": 39,
+  "site_write_calls": 0,
+  "file_body_downloads": 0,
+  "database_query_calls": 0,
+  "database_write_calls": 0,
+  "database_export_calls": 0,
+  "financial_rows_returned": 0,
+  "business_requests": 0,
+  "provider_calls": 0,
+  "browser_calls": 0,
+  "custom_php_execution": 0,
+  "retries": 0,
+  "errors": [],
+  "verified_capabilities": {
+    "sha256": true,
+    "database": true
+  },
+  "files_match": true,
+  "schema_complete": true,
+  "schema_table_count": 657,
+  "missing_target_tables": [],
+  "finished_at_utc": "2026-12-02T06:26:27.270592+00:00",
+  "elapsed_seconds": 2.546,
+  "sdk_call_total": 26,
+  "limitations": [
+    "Only the nine reviewed file paths and two allowlisted table metadata records; not a whole-site audit.",
+    "Sequential file and schema observations are not an atomic snapshot.",
+    "All SQL string literals are redacted; only owner/accountant enum membership booleans may be retained.",
+    "SHOW CREATE TABLE does not prove absence of triggers. No separate trigger query or data query is executed.",
+    "No financial rows, OTP, hashes of credentials, sessions, cookies, provider configuration or file bodies are exported.",
+    "No settings/feature change, DB query/DML/export, business HTTP, browser or custom PHP execution.",
+    "A native missing-file exception proves absence only at that observation; no conflict is overwritten.",
+    "Top-level SDK calls exclude internal handler transport. No retries or alternate transport.",
+    "Metadata compatibility does not prove audit insertion, export generation/delivery, native Finance access or full AP009 acceptance."
+  ]
+}
