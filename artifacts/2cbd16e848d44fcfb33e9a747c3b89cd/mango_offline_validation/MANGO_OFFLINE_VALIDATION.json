@@ -1,0 +1,237 @@
+{
+  "schema": "mango_offline_validation/v1",
+  "status": "PASS",
+  "started_at_utc": "2026-12-02T07:26:11Z",
+  "scope": "Synthetic offline fixtures; no site, database, provider, keys, settings or SMS accessed.",
+  "php_archive": {
+    "url": "https://downloads.php.net/~windows/releases/archives/php-8.3.37-nts-Win32-vs16-x64.zip",
+    "expected_size": 34185054,
+    "expected_sha256": "38808a798485e1c0938dfcce7e942131415fc6c7834f83a5a85a4c4edb5539d6",
+    "verified": true
+  },
+  "inputs": [
+    {
+      "name": "VsDashPhone.candidate.php",
+      "size_bytes": 107194,
+      "sha256": "aac11f0fd803ddb00f9b2455caea1ed27831f133f16409d7ada6a821bd84a80d"
+    },
+    {
+      "name": "admin-phone.candidate.php",
+      "size_bytes": 9198,
+      "sha256": "47f86ab5cf5f4f27b82e7e591a48a8c2e9dbcba6293d7a1182b00abc7f2e96ad"
+    },
+    {
+      "name": "VsTel.baseline.php",
+      "size_bytes": 84903,
+      "sha256": "a869676194aa40e1400adbeb355f14b59fa79580e6113e9b6fac40e4c2ebb09c"
+    },
+    {
+      "name": "offline_harness.php",
+      "size_bytes": 18302,
+      "sha256": "bae6be9551487c32e10e144f3a6fcbbcf5d7757361d2c7e20497dcf54176db13"
+    }
+  ],
+  "lint": [
+    {
+      "name": "VsDashPhone.candidate.php",
+      "exit_code": 0,
+      "pass": true
+    },
+    {
+      "name": "admin-phone.candidate.php",
+      "exit_code": 0,
+      "pass": true
+    },
+    {
+      "name": "VsTel.baseline.php",
+      "exit_code": 0,
+      "pass": true
+    },
+    {
+      "name": "offline_harness.php",
+      "exit_code": 0,
+      "pass": true
+    }
+  ],
+  "scenarios": [
+    {
+      "scenario": "atomic_success",
+      "status": "PASS",
+      "assertions": 7,
+      "exit_code": 0,
+      "stderr_present": false
+    },
+    {
+      "scenario": "atomic_clear",
+      "status": "PASS",
+      "assertions": 5,
+      "exit_code": 0,
+      "stderr_present": false
+    },
+    {
+      "scenario": "atomic_second_fail",
+      "status": "PASS",
+      "assertions": 8,
+      "exit_code": 0,
+      "stderr_present": false
+    },
+    {
+      "scenario": "atomic_invalidate_fail",
+      "status": "PASS",
+      "assertions": 8,
+      "exit_code": 0,
+      "stderr_present": false
+    },
+    {
+      "scenario": "atomic_rollback_false",
+      "status": "PASS",
+      "assertions": 4,
+      "exit_code": 0,
+      "stderr_present": false
+    },
+    {
+      "scenario": "atomic_rollback_throw",
+      "status": "PASS",
+      "assertions": 4,
+      "exit_code": 0,
+      "stderr_present": false
+    },
+    {
+      "scenario": "atomic_begin_false",
+      "status": "PASS",
+      "assertions": 8,
+      "exit_code": 0,
+      "stderr_present": false
+    },
+    {
+      "scenario": "atomic_commit_false",
+      "status": "PASS",
+      "assertions": 8,
+      "exit_code": 0,
+      "stderr_present": false
+    },
+    {
+      "scenario": "atomic_no_key",
+      "status": "PASS",
+      "assertions": 4,
+      "exit_code": 0,
+      "stderr_present": false
+    },
+    {
+      "scenario": "atomic_no_sodium",
+      "status": "PASS",
+      "assertions": 4,
+      "exit_code": 0,
+      "stderr_present": false
+    },
+    {
+      "scenario": "diag_empty",
+      "status": "PASS",
+      "assertions": 13,
+      "exit_code": 0,
+      "stderr_present": false
+    },
+    {
+      "scenario": "diag_invalid_env",
+      "status": "PASS",
+      "assertions": 9,
+      "exit_code": 0,
+      "stderr_present": false
+    },
+    {
+      "scenario": "diag_file",
+      "status": "PASS",
+      "assertions": 9,
+      "exit_code": 0,
+      "stderr_present": false
+    },
+    {
+      "scenario": "diag_file_in_root",
+      "status": "PASS",
+      "assertions": 9,
+      "exit_code": 0,
+      "stderr_present": false
+    },
+    {
+      "scenario": "diag_exact_records",
+      "status": "PASS",
+      "assertions": 11,
+      "exit_code": 0,
+      "stderr_present": false
+    },
+    {
+      "scenario": "diag_storage_fail",
+      "status": "PASS",
+      "assertions": 13,
+      "exit_code": 0,
+      "stderr_present": false
+    },
+    {
+      "scenario": "diag_admin",
+      "status": "PASS",
+      "assertions": 2,
+      "exit_code": 0,
+      "stderr_present": false
+    },
+    {
+      "scenario": "diag_log",
+      "status": "PASS",
+      "assertions": 10,
+      "exit_code": 0,
+      "stderr_present": false
+    },
+    {
+      "scenario": "diag_log_external",
+      "status": "PASS",
+      "assertions": 9,
+      "exit_code": 0,
+      "stderr_present": false
+    },
+    {
+      "scenario": "diag_log_tail",
+      "status": "PASS",
+      "assertions": 11,
+      "exit_code": 0,
+      "stderr_present": false
+    },
+    {
+      "scenario": "diag_log_no_root",
+      "status": "PASS",
+      "assertions": 9,
+      "exit_code": 0,
+      "stderr_present": false
+    },
+    {
+      "scenario": "diag_log_db_excluded",
+      "status": "PASS",
+      "assertions": 9,
+      "exit_code": 0,
+      "stderr_present": false
+    },
+    {
+      "scenario": "diag_log_env_excluded",
+      "status": "PASS",
+      "assertions": 9,
+      "exit_code": 0,
+      "stderr_present": false
+    },
+    {
+      "scenario": "diag_log_key_excluded",
+      "status": "PASS",
+      "assertions": 9,
+      "exit_code": 0,
+      "stderr_present": false
+    }
+  ],
+  "all_tests_passed": true,
+  "runtime_cleanup_complete": true,
+  "temporary_runtime_directory_exported": false,
+  "php_version": "8.3.37",
+  "php_capabilities": {
+    "sodium": true,
+    "pdo": true,
+    "pdo_drivers": []
+  },
+  "assertions": 192,
+  "completed_at_utc": "2026-12-02T07:26:19Z"
+}
