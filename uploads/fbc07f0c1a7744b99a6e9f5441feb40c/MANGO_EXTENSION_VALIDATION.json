@@ -1,0 +1,343 @@
+{
+  "schema": "mango_extension_offline_validation/v1",
+  "suite": "mango_extension_1_to_6_digits/v1",
+  "job_id": "22b5ad683e634936b199451793213750",
+  "stream_id": "stream_224b355297",
+  "status": "PASS",
+  "started_at_utc": "2026-12-02T10:25:31Z",
+  "scope": {
+    "synthetic_fixtures_only": true,
+    "site_requests": 0,
+    "provider_requests": 0,
+    "production_database_connections": 0,
+    "configuration_writes": 0,
+    "sms_sent": 0
+  },
+  "expected_scenarios": 18,
+  "expected_assertions": 43,
+  "candidate_pins": {
+    "lib/dash/VsDashPhone.php": {
+      "size_bytes": 107393,
+      "sha256": "c27c705032bb6f9e55f9bda27f8c1bf4c6437f349407040f6a0d6cc165490044"
+    },
+    "admin2/assets/vs-dash-phone.min.js": {
+      "size_bytes": 108844,
+      "sha256": "a9638691c52344f30296d641fa48c32e6ae0c51533794f433b47c4f6ad90bfa4"
+    }
+  },
+  "baseline_pin": {
+    "size_bytes": 107381,
+    "sha256": "78c7df76c1438b439e523bc753987721833a909b6420a53850857f6bbe81e4a1"
+  },
+  "php_archive": {
+    "url": "https://downloads.php.net/~windows/releases/archives/php-8.3.37-nts-Win32-vs16-x64.zip",
+    "expected_size": 34185054,
+    "expected_sha256": "38808a798485e1c0938dfcce7e942131415fc6c7834f83a5a85a4c4edb5539d6",
+    "verified": true
+  },
+  "inputs": [
+    {
+      "name": "VsDashPhone.baseline.php",
+      "size_bytes": 107381,
+      "sha256": "78c7df76c1438b439e523bc753987721833a909b6420a53850857f6bbe81e4a1"
+    },
+    {
+      "name": "VsDashPhone.candidate.php",
+      "size_bytes": 107393,
+      "sha256": "c27c705032bb6f9e55f9bda27f8c1bf4c6437f349407040f6a0d6cc165490044"
+    },
+    {
+      "name": "extension_php_harness.php",
+      "size_bytes": 5030,
+      "sha256": "fc133c9d47dec22dd4be05d322eb16965d6a370445388f9d3b9ed969eff0b183"
+    },
+    {
+      "name": "extension_cases.json",
+      "size_bytes": 1348,
+      "sha256": "02fc0d4c5e4eadfa0492897acbd9b6c56d1e1e7b098ee9a4eed34b6ddf0051f1"
+    },
+    {
+      "name": "vs-dash-phone.candidate.min.js",
+      "size_bytes": 108844,
+      "sha256": "a9638691c52344f30296d641fa48c32e6ae0c51533794f433b47c4f6ad90bfa4"
+    },
+    {
+      "name": "JS_BOUNDARY_VALIDATION.json",
+      "size_bytes": 1189,
+      "sha256": "689d980b97ecb8ae5562d7ba69e08f27ee3bc1bcdb2d51c777464b3cb7e62c36"
+    }
+  ],
+  "lint": [
+    {
+      "name": "VsDashPhone.baseline.php",
+      "exit_code": 0,
+      "pass": true
+    },
+    {
+      "name": "VsDashPhone.candidate.php",
+      "exit_code": 0,
+      "pass": true
+    },
+    {
+      "name": "extension_php_harness.php",
+      "exit_code": 0,
+      "pass": true
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "one_digit",
+      "state": "PASS"
+    },
+    {
+      "name": "two_digits",
+      "state": "PASS"
+    },
+    {
+      "name": "six_digits",
+      "state": "PASS"
+    },
+    {
+      "name": "leading_zero_preserved",
+      "state": "PASS"
+    },
+    {
+      "name": "empty_keeps_clear_behavior",
+      "state": "PASS"
+    },
+    {
+      "name": "ascii_outer_whitespace_trimmed",
+      "state": "PASS"
+    },
+    {
+      "name": "ascii_whitespace_only_clears",
+      "state": "PASS"
+    },
+    {
+      "name": "seven_digits_rejected",
+      "state": "PASS"
+    },
+    {
+      "name": "arabic_digit_rejected",
+      "state": "PASS"
+    },
+    {
+      "name": "fullwidth_digit_rejected",
+      "state": "PASS"
+    },
+    {
+      "name": "internal_space_rejected",
+      "state": "PASS"
+    },
+    {
+      "name": "letters_rejected",
+      "state": "PASS"
+    },
+    {
+      "name": "internal_newline_rejected",
+      "state": "PASS"
+    },
+    {
+      "name": "existing_unicode_trim_difference",
+      "state": "PASS"
+    },
+    {
+      "name": "non_owner_rejected",
+      "state": "PASS"
+    },
+    {
+      "name": "confirmation_failure_no_write",
+      "state": "PASS"
+    },
+    {
+      "name": "staff_forward_one_digit_still_rejected",
+      "state": "PASS"
+    },
+    {
+      "name": "ivr_one_digit_still_rejected",
+      "state": "PASS"
+    }
+  ],
+  "assertions": 43,
+  "javascript_validation": {
+    "state": "PASS",
+    "proof_input": "JS_BOUNDARY_VALIDATION.json",
+    "proof_pin": {
+      "size_bytes": 1189,
+      "sha256": "689d980b97ecb8ae5562d7ba69e08f27ee3bc1bcdb2d51c777464b3cb7e62c36"
+    },
+    "schema": "mango-extension-ui-validation/v1",
+    "scenarios": 14,
+    "assertions": 52,
+    "candidate": {
+      "size_bytes": 108844,
+      "sha256": "a9638691c52344f30296d641fa48c32e6ae0c51533794f433b47c4f6ad90bfa4"
+    },
+    "fixtures": {
+      "size_bytes": 1348,
+      "sha256": "02fc0d4c5e4eadfa0492897acbd9b6c56d1e1e7b098ee9a4eed34b6ddf0051f1"
+    },
+    "harness": {
+      "size_bytes": 3065,
+      "sha256": "e9ffae2f116d9693bac0a7456c6ea23c15fef7a8906fd0a1d0242fedf5ec4bcc"
+    },
+    "tests": [
+      {
+        "name": "one_digit",
+        "state": "PASS"
+      },
+      {
+        "name": "two_digits",
+        "state": "PASS"
+      },
+      {
+        "name": "six_digits",
+        "state": "PASS"
+      },
+      {
+        "name": "leading_zero_preserved",
+        "state": "PASS"
+      },
+      {
+        "name": "empty_keeps_clear_behavior",
+        "state": "PASS"
+      },
+      {
+        "name": "ascii_outer_whitespace_trimmed",
+        "state": "PASS"
+      },
+      {
+        "name": "ascii_whitespace_only_clears",
+        "state": "PASS"
+      },
+      {
+        "name": "seven_digits_rejected",
+        "state": "PASS"
+      },
+      {
+        "name": "arabic_digit_rejected",
+        "state": "PASS"
+      },
+      {
+        "name": "fullwidth_digit_rejected",
+        "state": "PASS"
+      },
+      {
+        "name": "internal_space_rejected",
+        "state": "PASS"
+      },
+      {
+        "name": "letters_rejected",
+        "state": "PASS"
+      },
+      {
+        "name": "internal_newline_rejected",
+        "state": "PASS"
+      },
+      {
+        "name": "existing_unicode_trim_difference",
+        "state": "PASS"
+      }
+    ],
+    "runtime": {
+      "name": "node",
+      "version": "24.22.3"
+    },
+    "reexecuted_in_this_job": false
+  },
+  "all_tests_passed": true,
+  "runtime_cleanup_complete": true,
+  "temporary_runtime_directory_exported": false,
+  "php_only_extension_validation_changed": true,
+  "php_version": "8.3.37",
+  "php_capabilities": {
+    "tokenizer": true,
+    "json": true
+  },
+  "php_test_exit_code": 0,
+  "php_test_stderr_present": false,
+  "php_result": {
+    "schema": "mango-extension-php-validation/v1",
+    "state": "PASS",
+    "scenarios": 18,
+    "assertions": 43,
+    "tests": [
+      {
+        "name": "one_digit",
+        "state": "PASS"
+      },
+      {
+        "name": "two_digits",
+        "state": "PASS"
+      },
+      {
+        "name": "six_digits",
+        "state": "PASS"
+      },
+      {
+        "name": "leading_zero_preserved",
+        "state": "PASS"
+      },
+      {
+        "name": "empty_keeps_clear_behavior",
+        "state": "PASS"
+      },
+      {
+        "name": "ascii_outer_whitespace_trimmed",
+        "state": "PASS"
+      },
+      {
+        "name": "ascii_whitespace_only_clears",
+        "state": "PASS"
+      },
+      {
+        "name": "seven_digits_rejected",
+        "state": "PASS"
+      },
+      {
+        "name": "arabic_digit_rejected",
+        "state": "PASS"
+      },
+      {
+        "name": "fullwidth_digit_rejected",
+        "state": "PASS"
+      },
+      {
+        "name": "internal_space_rejected",
+        "state": "PASS"
+      },
+      {
+        "name": "letters_rejected",
+        "state": "PASS"
+      },
+      {
+        "name": "internal_newline_rejected",
+        "state": "PASS"
+      },
+      {
+        "name": "existing_unicode_trim_difference",
+        "state": "PASS"
+      },
+      {
+        "name": "non_owner_rejected",
+        "state": "PASS"
+      },
+      {
+        "name": "confirmation_failure_no_write",
+        "state": "PASS"
+      },
+      {
+        "name": "staff_forward_one_digit_still_rejected",
+        "state": "PASS"
+      },
+      {
+        "name": "ivr_one_digit_still_rejected",
+        "state": "PASS"
+      }
+    ],
+    "database_connections": 0,
+    "provider_requests": 0
+  },
+  "completed_at_utc": "2026-12-02T10:25:37Z",
+  "elapsed_seconds": 5.987
+}
