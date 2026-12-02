@@ -1,0 +1,94 @@
+{
+  "schema": "ap009-schema-job-independent-review/v1",
+  "reviewer": "/root/review_continuation_probe",
+  "reviewed_at_utc": "2026-12-02T04:52:36.033216+00:00",
+  "status": "PASS",
+  "all_checks_passed": true,
+  "job_id": "d827a4a586e54d42829ca89472dc9a6c",
+  "reviewed_files": {
+    "build_schema_job.py": {
+      "size_bytes": 8854,
+      "sha256": "ce8ea8f3e13a28c51065cfbd59eb97a9465f76116abaf2bb3304bc4b6c687740",
+      "git_blob_sha": "b08ca7fdaa84edeb01d91888efcfdec3238ba13b"
+    },
+    "ap009_schema_preflight.py": {
+      "size_bytes": 11347,
+      "sha256": "2d256bbf23a09d35baa8d96fd195791f8b36bc0b472158c70db078204e0e6224",
+      "git_blob_sha": "d22d60b608fc42dfa2b459cec3e92a416a617283"
+    },
+    "schema_job.json": {
+      "size_bytes": 11940,
+      "sha256": "86bba7f585e2c6aa4d4901470a41351ca652a9fc33b2e77cec317fa81a7e1963",
+      "git_blob_sha": "5b40fd07fa37c24363d183b3ea9ae1cc35eee10e"
+    }
+  },
+  "mandatory_findings_count": 0,
+  "mandatory_findings": [],
+  "checks_passed": {
+    "job_json_parse_and_embedded_code_exact": true,
+    "python_ast_syntax_valid": true,
+    "valid_report_json_plus_actual_LF": true,
+    "exact_job_stream_repo_branch_host_machine_scope": true,
+    "sdk_budget_23_max": true,
+    "schema_pagination_at_most_20_pages_100_each": true,
+    "schema_truncation_duplicate_cursor_incomplete_fail_closed": true,
+    "only_14_target_metadata_retained": true,
+    "normal_SQL_string_literals_redacted": true,
+    "whole_column_unique_k_required": true,
+    "one_parameterized_select_only_after_complete_schema": true,
+    "enum_only_response_no_raw_settings_or_financial_rows": true,
+    "response_count_offset_truncation_bound": true,
+    "no_DML_business_HTTP_provider_browser_or_secret_file_reads": true,
+    "no_retries": true,
+    "deadline240_before_each_call_outer_timeout280": true,
+    "output_directory_per_job_and_1MiB_cap": true,
+    "exact_binary_key_and_values": true,
+    "fixed_parameter_count_matches_two_placeholders": true,
+    "same_job_id_preserved_no_uuid_generation": true,
+    "only_authorized_runtime_source_delta": true,
+    "only_authorized_embedded_job_delta": true,
+    "builder_and_source_ast_valid": true,
+    "all_file_pins_verified": true
+  },
+  "limitations": [
+    "Static review only; no runtime execution, API calls, job publication or source mutation.",
+    "In-flight SDK calls are bounded by outer timeout, not interruptible by the local pre-call deadline.",
+    "COMPLETE_READ_ONLY means observation completed; missing target tables remain explicit and do not prove AP009 readiness.",
+    "Schema observations are sequential, not an atomic snapshot."
+  ],
+  "resolved_findings": [
+    {
+      "id": "M1_EXACT_FEATURE_KEY_AND_ENUM_COLLATION",
+      "location": "ap009_schema_preflight.py:90,152",
+      "problem": "Plain WHERE k = ? and normalized-value IN comparisons inherit database collation. A case-folded setting key or accent-insensitive value can be accepted even though bootstrap feature() uses the exact PHP array key and FILTER_VALIDATE_BOOLEAN. This can produce a false enabled diagnosis.",
+      "required_change": "Retain indexed k = ? and add BINARY k = BINARY ? with the same fixed allowlisted key twice. Use binary comparison for LOWER(TRIM(v)) enum tokens. Preserve unrecognized as unknown rather than treating it as native false. Rebuild embedded job code and pins.",
+      "source_evidence": "continue_build_20261202/source/bootstrap.php:99-108",
+      "resolution": "Exact indexed-and-binary key binding and binary enum comparisons applied; one fixed SELECT, same job id, metadata and limits preserved."
+    }
+  ],
+  "previous_review": {
+    "status": "CHANGES_REQUIRED",
+    "reviewed_files": {
+      "ap009_schema_preflight.py": {
+        "size_bytes": 11280,
+        "sha256": "60cb63f58300f93d15dc179027b335a0237bd0616a980351530699e91f15fe15",
+        "git_blob_sha": "6a86dff91e21ce78ec3858bd375c48151946ae66"
+      },
+      "schema_job.json": {
+        "size_bytes": 11873,
+        "sha256": "e50f7d687645935de8eff3e271a1cc907eebdbb8d6d0e4208a8d998faf609d91",
+        "git_blob_sha": "e9ebb7db1d851b53c80cd97917e4e8a45b4da359"
+      }
+    },
+    "mandatory_findings_count": 1
+  },
+  "review_scope": "Root-authorized minimal binary-binding remediation plus static validation; local builder only, no runtime execution or publication.",
+  "feature_sql": "SELECT CASE WHEN BINARY LOWER(TRIM(v)) IN ('1','true','on','yes') THEN 'enabled' WHEN BINARY LOWER(TRIM(v)) IN ('0','false','off','no','') THEN 'disabled' ELSE 'unrecognized' END AS flag_state FROM vs_settings WHERE k = ? AND BINARY k = BINARY ? LIMIT 1",
+  "feature_params": [
+    "feature.accountant.enabled",
+    "feature.accountant.enabled"
+  ],
+  "local_builder_executed": true,
+  "runtime_job_executed": false,
+  "external_publication_performed": false
+}
