@@ -1,0 +1,368 @@
+{
+  "schema": "viksale-clients-synthetic-php-validation/v1",
+  "job_id": "27be645d7c784968897328ce4f63c34f",
+  "status": "PASS_SYNTHETIC_PHP",
+  "input_archive": {
+    "size_bytes": 112756,
+    "sha256": "8f43b16be22b88b6c63e06666f376868697f75098d420d516d7ab9aed939ded6"
+  },
+  "input_manifest": {
+    "size_bytes": 4342,
+    "sha256": "bd2a64c2f2023e2e08f83a6e9c2aa0eb9eca7fc31773bfc7838092d568a49e14"
+  },
+  "harness_template": {
+    "size_bytes": 14373,
+    "sha256": "eb4a7a0f8a353893fb23a0496fe7c32643eb2770ead41295876a0f1f8ecec342"
+  },
+  "runtime_archive_sha256": "c1f9280588b7b6ad7b518969022f0b0175f106fab9d0639ad0e4ce7cd47ac1ed",
+  "runtime_record": {
+    "size_bytes": 13429,
+    "sha256": "83a7b1d90315668dbaeb7018d6c844945688a8e8448cd1d636b5a94f009fe6e0"
+  },
+  "runtime_file_count_verified_before": 79,
+  "runtime_file_count_verified_after": 79,
+  "input_file_count_verified_before": 13,
+  "input_file_count_verified_after": 13,
+  "lint": [
+    {
+      "path": "candidate/lib/dash/config59.php",
+      "pass": true,
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in C:\\Users\\igor_\\AppData\\Local\\Temp\\viksale_clients_php_27be645d_wj5o5ag0\\candidate\\lib\\dash\\config59.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "candidate/lib/dash/VsDash.php",
+      "pass": true,
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in C:\\Users\\igor_\\AppData\\Local\\Temp\\viksale_clients_php_27be645d_wj5o5ag0\\candidate\\lib\\dash\\VsDash.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "tests/php_case.php",
+      "pass": true,
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in C:\\Users\\igor_\\AppData\\Local\\Temp\\viksale_clients_php_27be645d_wj5o5ag0\\tests\\php_case.php\n",
+      "stderr": ""
+    }
+  ],
+  "cases": [
+    {
+      "case": "projection_values",
+      "pass": true,
+      "exit_code": 0,
+      "stderr": "",
+      "stderr_expected": null,
+      "evidence": {
+        "case": "projection_values",
+        "status": "PASS",
+        "actual_database_connections": 0,
+        "business_mutations": 0,
+        "select_count": 5
+      },
+      "stderr_policy_pass": true
+    },
+    {
+      "case": "card_values",
+      "pass": true,
+      "exit_code": 0,
+      "stderr": "",
+      "stderr_expected": null,
+      "evidence": {
+        "case": "card_values",
+        "status": "PASS",
+        "actual_database_connections": 0,
+        "business_mutations": 0,
+        "select_count": 9
+      },
+      "stderr_policy_pass": true
+    },
+    {
+      "case": "successful_zero",
+      "pass": true,
+      "exit_code": 0,
+      "stderr": "",
+      "stderr_expected": null,
+      "evidence": {
+        "case": "successful_zero",
+        "status": "PASS",
+        "actual_database_connections": 0,
+        "business_mutations": 0,
+        "select_count": 8
+      },
+      "stderr_policy_pass": true
+    },
+    {
+      "case": "db_failures",
+      "pass": true,
+      "exit_code": 0,
+      "stderr": "dash59 clients read: RuntimeException c2ca499f\ndash59 clients read: RuntimeException c2ca499f\ndash59 clients read: RuntimeException c2ca499f\ndash59 clients read: RuntimeException c2ca499f\ndash59 clients read: RuntimeException c2ca499f\ndash59 clients read: RuntimeException 0bb2ceb9\ndash59 clients read: RuntimeException 374a63f1\ndash59 clients read: RuntimeException 0ec62b09\n",
+      "stderr_expected": {
+        "pattern": "dash59 clients read: RuntimeException [0-9a-f]{8}",
+        "count": 8
+      },
+      "evidence": {
+        "case": "db_failures",
+        "status": "PASS",
+        "actual_database_connections": 0,
+        "business_mutations": 0,
+        "select_count": 4
+      },
+      "stderr_policy_pass": true
+    },
+    {
+      "case": "invalid_aggregate_values",
+      "pass": true,
+      "exit_code": 0,
+      "stderr": "",
+      "stderr_expected": null,
+      "evidence": {
+        "case": "invalid_aggregate_values",
+        "status": "PASS",
+        "actual_database_connections": 0,
+        "business_mutations": 0,
+        "select_count": 1
+      },
+      "stderr_policy_pass": true
+    },
+    {
+      "case": "max_exact_values",
+      "pass": true,
+      "exit_code": 0,
+      "stderr": "",
+      "stderr_expected": null,
+      "evidence": {
+        "case": "max_exact_values",
+        "status": "PASS",
+        "actual_database_connections": 0,
+        "business_mutations": 0,
+        "select_count": 8
+      },
+      "stderr_policy_pass": true
+    },
+    {
+      "case": "list_failure_not_empty",
+      "pass": true,
+      "exit_code": 0,
+      "stderr": "dash59 clients read: RuntimeException 4faef236\ndash59 clients read: RuntimeException 2c05da4f\ndash59 clients read: RuntimeException 25319127\n",
+      "stderr_expected": {
+        "pattern": "dash59 clients read: RuntimeException [0-9a-f]{8}",
+        "count": 3
+      },
+      "evidence": {
+        "case": "list_failure_not_empty",
+        "status": "PASS",
+        "actual_database_connections": 0,
+        "business_mutations": 0,
+        "select_count": 5
+      },
+      "stderr_policy_pass": true
+    },
+    {
+      "case": "empty_successful_list",
+      "pass": true,
+      "exit_code": 0,
+      "stderr": "",
+      "stderr_expected": null,
+      "evidence": {
+        "case": "empty_successful_list",
+        "status": "PASS",
+        "actual_database_connections": 0,
+        "business_mutations": 0,
+        "select_count": 8
+      },
+      "stderr_policy_pass": true
+    },
+    {
+      "case": "prepared_search_filters",
+      "pass": true,
+      "exit_code": 0,
+      "stderr": "",
+      "stderr_expected": null,
+      "evidence": {
+        "case": "prepared_search_filters",
+        "status": "PASS",
+        "actual_database_connections": 0,
+        "business_mutations": 0,
+        "select_count": 8
+      },
+      "stderr_policy_pass": true
+    },
+    {
+      "case": "vip_terms",
+      "pass": true,
+      "exit_code": 0,
+      "stderr": "",
+      "stderr_expected": null,
+      "evidence": {
+        "case": "vip_terms",
+        "status": "PASS",
+        "actual_database_connections": 0,
+        "business_mutations": 0,
+        "select_count": 10
+      },
+      "stderr_policy_pass": true
+    },
+    {
+      "case": "counts_and_uid_bounds",
+      "pass": true,
+      "exit_code": 0,
+      "stderr": "",
+      "stderr_expected": null,
+      "evidence": {
+        "case": "counts_and_uid_bounds",
+        "status": "PASS",
+        "actual_database_connections": 0,
+        "business_mutations": 0,
+        "select_count": 0
+      },
+      "stderr_policy_pass": true
+    },
+    {
+      "case": "name_fallback_scope",
+      "pass": true,
+      "exit_code": 0,
+      "stderr": "dash59 one: RuntimeException 2d75c48a\n",
+      "stderr_expected": {
+        "pattern": "dash59 one: RuntimeException [0-9a-f]{8}",
+        "count": 1
+      },
+      "evidence": {
+        "case": "name_fallback_scope",
+        "status": "PASS",
+        "actual_database_connections": 0,
+        "business_mutations": 0,
+        "select_count": 5
+      },
+      "stderr_policy_pass": true
+    },
+    {
+      "case": "malformed_rows",
+      "pass": true,
+      "exit_code": 0,
+      "stderr": "dash59 clients read: RuntimeException c2ca499f\ndash59 clients read: RuntimeException c2ca499f\n",
+      "stderr_expected": {
+        "pattern": "dash59 clients read: RuntimeException [0-9a-f]{8}",
+        "count": 2
+      },
+      "evidence": {
+        "case": "malformed_rows",
+        "status": "PASS",
+        "actual_database_connections": 0,
+        "business_mutations": 0,
+        "select_count": 1
+      },
+      "stderr_policy_pass": true
+    },
+    {
+      "case": "old_cache_not_read",
+      "pass": true,
+      "exit_code": 0,
+      "stderr": "",
+      "stderr_expected": null,
+      "evidence": {
+        "case": "old_cache_not_read",
+        "status": "PASS",
+        "actual_database_connections": 0,
+        "business_mutations": 0,
+        "select_count": 13
+      },
+      "stderr_policy_pass": true
+    }
+  ],
+  "errors": [],
+  "candidate_pins": [
+    {
+      "path": "lib/dash/config59.php",
+      "size_bytes": 29131,
+      "sha256": "f355abec4bcb0cb0ebb57687f9547320aba3d12bae22020de0ad9fff80c8a765"
+    },
+    {
+      "path": "lib/dash/VsDash.php",
+      "size_bytes": 63028,
+      "sha256": "81db1270fdb63747979fef29efa01cf047490a73a605a1595e6d4fae04a59d19"
+    },
+    {
+      "path": "admin2/assets/vs-dash.min.js",
+      "size_bytes": 195709,
+      "sha256": "8484ef5729114105ee0b40d1e96ee719de2d89ee65d361e09ba0ff88314a04d9"
+    }
+  ],
+  "test_pin": {
+    "size_bytes": 16619,
+    "sha256": "8fd984a0a654123dafb88c43c0520a51b0f866cbb2ce8c1137742c07622d4b4c"
+  },
+  "independent_review_pin": {
+    "size_bytes": 5815,
+    "sha256": "14d2ffb4b4f62c45505a978040cc49e4c4813c84c5d6baeaf73fc08b0dcdef0b"
+  },
+  "site_sdk_calls": 0,
+  "real_database_connections": 0,
+  "provider_requests": 0,
+  "messages": 0,
+  "browser_actions": 0,
+  "production_application_bootstrap_executed": false,
+  "production_acceptance": false,
+  "whole_production_http_request_zero_writes_claimed": false,
+  "limitations": [
+    "Only finite synthetic CLI contracts and lint are executed.",
+    "No real MySQL server; SQL grammar/optimizer and HTTP delivery are not proven by this fixture.",
+    "Exact candidate VsDash.php/config59.php are included with a synthetic PDO subclass whose parent constructor is never called; no production bootstrap/session bookkeeping is executed."
+  ],
+  "harness_file_pin": {
+    "size_bytes": 16765,
+    "sha256": "b7a32c27cbf66f53c2326d769a845e9a74264a7cb52d90ee34d5b4a972ad7706"
+  },
+  "harness_utf8_lf_pin": {
+    "size_bytes": 16539,
+    "sha256": "c0a7df5dd2ea315e0b4b270c6868ed15fdd9594fa668620e90001d4ca2470fa9"
+  },
+  "input_manifest_file_count": 13,
+  "frozen_manifest_pin": {
+    "size_bytes": 603,
+    "sha256": "a2970625a8ba5c1c45aa9e32879ddb8cfa50ca1ba4ac9053d247c21d69962499"
+  },
+  "node_render_result_pin": {
+    "size_bytes": 1475,
+    "sha256": "15aeca36a8e2af2bcbb9f1194f003a64cf54840b26a6e0f27a63392d070a053d"
+  },
+  "php_options": {
+    "no_ini": true,
+    "extension": "mbstring",
+    "open_basedir_scope": [
+      "fresh_stage",
+      "verified_runtime"
+    ],
+    "temporary_directory": "fresh_stage/tmp",
+    "disabled_functions": [
+      "exec",
+      "shell_exec",
+      "system",
+      "passthru",
+      "proc_open",
+      "popen",
+      "pcntl_exec",
+      "curl_exec",
+      "curl_multi_exec",
+      "fsockopen",
+      "pfsockopen",
+      "stream_socket_client",
+      "socket_create",
+      "socket_connect",
+      "mail"
+    ],
+    "allow_url_fopen": false,
+    "allow_url_include": false,
+    "environment_keys": [
+      "PATH",
+      "TEMP",
+      "TMP",
+      "SystemRoot",
+      "WINDIR"
+    ]
+  },
+  "input_files_unchanged": true,
+  "runtime_files_unchanged": true,
+  "elapsed_seconds": 2.246,
+  "finished_at_utc": "2026-12-02T19:23:03.353917+00:00"
+}
