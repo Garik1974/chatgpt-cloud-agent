@@ -1,0 +1,706 @@
+<!doctype html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Вход или регистрация — ВикСейл (демо)</title>
+<script src="demo-router.js"></script><!-- ТОЛЬКО ДЕМО. На сайт не ставить -->
+<style>
+:root{--bg:#15152A;--s1:#22223D;--s2:#2B2B4B;--line:rgba(233,233,245,.12);--line2:rgba(233,233,245,.2);--tx:#E9E9F5;--tx2:#B8B9D2;--mute:#A3A4BF;--acc:#A99FFF;--acc-bg:#33305C;--run1:#D77342;--run2:#8D73DE;color-scheme:dark}
+html[data-theme=light]{--bg:var(--vs-l-bg,#FFFFFF);--s1:var(--vs-l-s1,#ECE3D8);--s2:var(--vs-l-s2,#DFD3C4);--line:rgba(27,28,51,.12);--line2:rgba(27,28,51,.2);--tx:#1B1C33;--tx2:#44465F;--mute:var(--vs-l-mute,#4F5168);--acc:#5047C9;--acc-bg:#ECE9FF;color-scheme:light}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 Inter,Manrope,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow-x:hidden}
+a{color:var(--acc)}
+.top{border-bottom:1px solid var(--line);background:var(--s1)}
+.top__in{display:flex;align-items:center;gap:12px;max-width:1100px;margin:0 auto;padding:8px 16px;min-height:60px}
+.logo{display:inline-flex;min-height:44px;align-items:center}.logo img{height:32px;width:auto;display:block}
+.logo .l2{display:none}html[data-theme=light] .logo .l1{display:none}html[data-theme=light] .logo .l2{display:block}
+.sp{flex:1}
+.tbtn{position:relative;display:inline-flex;align-items:center;min-height:40px;padding:6px 12px;border:1px solid var(--line2);border-radius:12px;background:var(--s2);color:var(--tx);font:inherit;font-size:14px;cursor:pointer}
+main{max-width:480px;margin:0 auto;padding:28px 16px 40px}
+.vse-wrap{min-height:max(500px,calc(100vh - 50px))}   /* CLS 0: окно растёт вниз, а подвал и демо-строка уже ниже края экрана */
+.dm{margin-top:16px;font-size:13px;color:var(--mute);background:var(--s2);border-radius:12px;padding:10px 12px}
+.dm__r{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-top:6px}
+.dm button{position:relative;min-height:36px;padding:4px 12px;border:1px solid var(--line2);border-radius:10px;background:var(--s1);color:var(--tx);font:inherit;font-size:13px;cursor:pointer}
+.dm button[aria-pressed=true]{background:var(--acc-bg);border-color:var(--acc)}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.vse{--vse-bg:#15152A;--vse-s1:#22223D;--vse-s2:#2B2B4B;--vse-field:#1B1B33;--vse-line:rgba(233,233,245,.12);--vse-line2:rgba(233,233,245,.22);--vse-tx:#E9E9F5;--vse-tx2:#B8B9D2;--vse-mute:#A3A4BF;--vse-acc:#A99FFF;--vse-acc-bg:#33305C;--vse-cta:linear-gradient(135deg,#6C5CBC 0%,#5D4DB2 100%);--vse-ok:#8FDDB9;--vse-ok-bg:#1E3B33;--vse-warn:#FFD9C4;--vse-warn-bg:#3A2B3A;--vse-run1:var(--vs-run1,#D77342);--vse-run2:var(--vs-run2,#8D73DE);--vse-sh:0 10px 30px rgba(0,0,0,.35);box-sizing:border-box;width:100%;max-width:440px;margin:0 auto;background:var(--vse-s1);border:1px solid var(--vse-line);border-radius:20px;box-shadow:var(--vse-sh);padding:22px;color:var(--vse-tx);font:15px/1.5 Inter,Manrope,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;text-align:left}:is(body.light-theme,html.light,[data-theme=light],html[data-vs-tone=light]) .vse{--vse-bg:#FFFFFF;--vse-s1:var(--vs-l-s1,#ECE3D8);--vse-s2:var(--vs-l-s2,#DFD3C4);--vse-field:var(--vs-l-field,#F7F2EB);--vse-line:rgba(60,45,30,.16);--vse-line2:var(--vs-l-tile-line,#CBBDAC);--vse-tx:#1B1C33;--vse-tx2:#44465F;--vse-mute:var(--vs-l-mute,#4F5168);--vse-acc:#5047C9;--vse-acc-bg:#ECE9FF;--vse-ok:#0B6646;--vse-ok-bg:#E1F3EA;--vse-warn:#86340C;--vse-warn-bg:#F9DCCB;--vse-sh:0 1px 2px rgba(60,45,30,.10),0 8px 24px rgba(60,45,30,.10)}.vse *,.vse *::before,.vse *::after{box-sizing:border-box}.vse [hidden]{display:none!important}.vse a{color:var(--vse-acc)}.vse-t{font-size:20px;font-weight:var(--vs-fw-h1,490);line-height:1.25;margin:0}.vse-lead{color:var(--vse-tx2);margin:4px 0 16px;font-size:14.5px}.vse-lead b{color:var(--vse-tx);font-weight:600;word-break:break-all}.vse-lbl{display:block;font-size:13.5px;color:var(--vse-tx2);margin:0 0 6px;padding:0}.vse-lbl i,.vse-chk i{color:var(--vse-warn);font-style:normal}.vse-opt{color:var(--vse-mute)}.vse-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.vse-fld{position:relative;display:flex;align-items:center;gap:10px;min-height:54px;padding:0 6px 0 12px;border:1px solid var(--vse-line2);border-radius:14px;background:var(--vse-field);transition:border-color .15s,box-shadow .15s}.vse-fld:focus-within{border-color:var(--vse-acc);box-shadow:0 0 0 3px var(--vse-acc-bg)}.vse-fld input{flex:1;min-width:0;height:52px;border:0;background:transparent;color:var(--vse-tx);font:inherit;font-size:17px;letter-spacing:.2px;outline:none;padding:0}.vse input::placeholder{color:var(--vse-mute);opacity:1}.vse-ico{position:relative;width:24px;height:24px;flex:none;color:var(--vse-mute)}.vse-ico svg{position:absolute;inset:0;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;transition:opacity .2s,transform .2s}.vse-ico .i-ph,.vse-ico .i-em{opacity:0;transform:scale(.7)}.vse-fld.is-phone .i-any,.vse-fld.is-email .i-any{opacity:0;transform:scale(.7)}.vse-fld.is-phone .i-ph,.vse-fld.is-email .i-em{opacity:1;transform:none;color:var(--vse-acc)}.vse-hint{display:flex;align-items:center;gap:6px;min-height:22px;margin:6px 2px 0;font-size:13px;color:var(--vse-mute)}.vse-hint::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--vse-line2);flex:none;transition:background .2s}.vse-fld.is-phone+.vse-hint::before,.vse-fld.is-email+.vse-hint::before{background:var(--vse-ok)}.vse-in{display:block;width:100%;min-height:48px;padding:10px 14px;border:1px solid var(--vse-line2);border-radius:12px;background:var(--vse-field);color:var(--vse-tx);font:inherit;font-size:16px}.vse-in:focus{border-color:var(--vse-acc);outline:none;box-shadow:0 0 0 3px var(--vse-acc-bg)}.vse-select{margin-top:8px}.vse-row{margin:14px 0 0}.vse-help{margin:5px 2px 0;font-size:12.5px;color:var(--vse-mute)}.vse-sub{margin:10px 0 0;font-size:13px;color:var(--vse-tx2)}.vse-chk{position:relative;display:flex;align-items:flex-start;gap:10px;min-height:44px;margin:12px 0 0;padding:9px 10px;border-radius:12px;font-size:13.5px;color:var(--vse-tx2);cursor:pointer}.vse-chk input{width:20px;height:20px;margin:1px 0 0;flex:none;accent-color:var(--vse-acc);cursor:pointer}.vse-chk a{position:relative;z-index:2}.vse-help--chk{margin:2px 10px 0 40px}.vse-help--ok{margin:14px 2px 0;color:var(--vse-ok)}.vse-err{margin:8px 0 0;padding:8px 12px;border-radius:10px;background:var(--vse-warn-bg);color:var(--vse-warn);font-size:13.5px}.vse-note{margin:10px 0 0;padding:8px 12px;border-radius:10px;background:var(--vse-ok-bg);color:var(--vse-ok);font-size:13.5px}.vse-note--info{background:var(--vse-acc-bg);color:var(--vse-tx)}.vse-btn{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:50px;padding:10px 18px;margin:14px 0 0;border:1px solid var(--vse-line2);border-radius:14px;background:var(--vse-s2);color:var(--vse-tx);font:inherit;font-weight:var(--vs-fw-medium,460);font-size:15.5px;cursor:pointer;text-decoration:none;text-align:center}.vse-btn--main,.vse a.vse-btn--main{background:var(--vse-cta);border-color:transparent;color:#fff}.vse a.vse-btn:not(.vse-btn--main):not(.vse-btn--ghost){color:var(--vse-tx)}.vse-btn--ghost{background:transparent;border-color:transparent;color:var(--vse-acc);min-height:44px;margin-top:6px}.vse-btn--sm{width:auto;min-height:40px;margin:0;padding:6px 12px;font-size:14px}.vse-btn:disabled{opacity:.6;cursor:not-allowed}.vse-legal{margin:12px 0 0;font-size:12.5px;color:var(--vse-mute)}.vse-to{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:4px 0 14px;font-size:14.5px;color:var(--vse-tx2)}.vse-to b{color:var(--vse-tx);font-weight:600;font-variant-numeric:tabular-nums;word-break:break-all}.vse-lnk{position:relative;display:inline-flex;align-items:center;min-height:36px;padding:0 8px;border:0;border-radius:8px;background:transparent;color:var(--vse-acc);font:inherit;font-size:14px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}.vse-lnk--c{margin-top:6px}.vse-cells{position:relative;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;border-radius:12px}.vse-cells span{height:54px;border-radius:12px;border:1px solid var(--vse-line2);background:var(--vse-field);display:grid;place-items:center;font-size:22px;font-weight:var(--vs-fw-num,600);font-variant-numeric:tabular-nums;color:var(--vse-tx);transition:border-color .15s,box-shadow .15s}.vse-cells span.on{border-color:var(--vse-acc);box-shadow:0 0 0 3px var(--vse-acc-bg)}.vse-cells input{position:absolute;inset:0;z-index:2;width:100%;height:100%;opacity:0;border:0;font-size:16px;cursor:text}.vse-cells input:disabled~span{opacity:.5}.vse-call{margin:10px 0 0;padding:10px 12px;border-radius:12px;border:1px dashed var(--vse-line2);font-size:13.5px;color:var(--vse-tx2)}.vse-demo{margin:12px 0 0;padding:8px 12px;border-radius:10px;background:var(--vse-s2);font-size:12.5px;color:var(--vse-mute)}.vse-done{text-align:center}.vse-done>p{color:var(--vse-tx2);margin:6px 0 0;font-size:14.5px}.vse-ok{width:56px;height:56px;margin:0 auto 10px;border-radius:50%;display:grid;place-items:center;background:var(--vse-ok-bg);color:var(--vse-ok)}.vse-ok svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.vse-kind,.vse-forms{border:0;margin:0;padding:0;min-width:0}.vse-kind__g{display:grid;grid-template-columns:1fr 1fr;gap:8px}.vse-card{position:relative;display:flex;flex-direction:column;gap:2px;min-height:68px;padding:10px 12px 10px 38px;border:1px solid var(--vse-line2);border-radius:14px;background:var(--vse-field);cursor:pointer}.vse-card input{position:absolute;left:12px;top:13px;width:18px;height:18px;margin:0;accent-color:var(--vse-acc)}.vse-card b{font-weight:var(--vs-fw-medium,460);font-size:14.5px;color:var(--vse-tx)}.vse-card small{font-size:12.5px;color:var(--vse-mute);line-height:1.35}.vse-card:has(input:checked){border-color:var(--vse-acc);background:var(--vse-acc-bg)}.vse-biz{margin:4px 0 0}.vse-forms{margin-top:12px}.vse-fms{display:flex;flex-wrap:wrap;gap:6px}.vse-fm{position:relative;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 12px;border:1px solid var(--vse-line2);border-radius:999px;background:var(--vse-field);font-size:14px;cursor:pointer}.vse-fm input{width:16px;height:16px;margin:0;accent-color:var(--vse-acc)}.vse-fm:has(input:checked){border-color:var(--vse-acc);background:var(--vse-acc-bg)}.vse-helper{margin:14px 0 0}.vse-helper__g{display:flex;gap:8px}.vse-pick{position:relative;display:flex;align-items:center;gap:8px;flex:1;min-height:56px;padding:4px 12px 4px 10px;border:1px solid var(--vse-line2);border-radius:14px;background:var(--vse-field);cursor:pointer;overflow:hidden}.vse-pick input{width:16px;height:16px;margin:0;flex:none;accent-color:var(--vse-acc)}.vse-pick img{display:block;width:30px;height:48px;object-fit:contain;flex:none}.vse-pick:has(input:checked){border-color:var(--vse-acc);background:var(--vse-acc-bg)}.vse-ref{margin:12px 0 0}.vse-ref .vse-lnk{padding:0 2px}.vse-id{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin:14px 0 0;padding:12px;border-radius:14px;background:var(--vse-field);border:1px solid var(--vse-line);text-align:left}.vse-id span{flex:1 1 140px;font-size:13px;color:var(--vse-tx2)}.vse-id small{display:block;font-size:12px;color:var(--vse-mute)}.vse-id b{font-size:20px;font-weight:var(--vs-fw-num,600);font-variant-numeric:tabular-nums;letter-spacing:.04em}.vse-gift{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px;text-align:left}.vse-gift li{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;padding:9px 12px;border-radius:12px;background:var(--vse-field);font-size:13.5px;color:var(--vse-tx2)}.vse-gift b{color:var(--vse-tx);font-weight:var(--vs-fw-num,600)}.vse-gift span{flex:1 1 150px}.vse-gift em{font-style:normal;font-size:12px;padding:2px 9px;border-radius:999px;background:var(--vse-acc-bg);color:var(--vse-tx)}@property --vse-a{syntax:'<angle>';initial-value:0deg;inherits:false}@keyframes vse-run{to{--vse-a:360deg}}.vse{--vse-anim:vse-run 2.4s linear infinite;--vse-gap:70%}@media (hover:none){.vse{--vse-anim:vse-run .8s linear 1}}@media (prefers-reduced-motion:reduce){.vse{--vse-anim:none;--vse-gap:0%}.vse-ico svg{transition:none}}.vse :is(.vse-btn,.vse-lnk,.vse-chk,.vse-card,.vse-fm,.vse-pick,.vse-fld,.vse-cells):not(:disabled):is(:hover,:focus-visible,:focus-within,:active)::after{content:"";position:absolute;inset:0;z-index:1;border-radius:inherit;padding:1.5px;pointer-events:none;background:conic-gradient(from var(--vse-a),transparent 0 var(--vse-gap),var(--vse-run1) 80%,var(--vse-run2) 90%,transparent);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:var(--vse-anim)}.vse :focus-visible{outline:2px solid var(--vse-acc);outline-offset:2px}@media (max-width:420px){.vse{padding:18px 16px;border-radius:18px}.vse-kind__g{grid-template-columns:1fr}.vse-card{min-height:56px}}
+</style>
+</head>
+<body class="vs-bg-pattern">
+<header class="top"><div class="top__in">
+ <a class="logo" href="/" aria-label="ВикСейл — на главную"><img class="l1" src="../44_Главная — варианты дизайна/Вариант_1_Витрина/assets/img/logo-text.webp" width="108" height="32" alt="ВикСейл"><img class="l2" src="../44_Главная — варианты дизайна/Вариант_1_Витрина/assets/img/logo-text-light.webp" width="108" height="32" alt="ВикСейл"></a>
+ <span class="sp"></span>
+ <button class="tbtn" type="button" id="thBtn" aria-label="Переключить тему">Тема</button>
+</div></header>
+<main>
+ <div class="vse-wrap"><div class="vse" data-vse data-mascot-base="../54_Помощники Гарик и Ника/img/" data-agreement="/pages/agreement/" data-offer="/pages/services-agreement/" data-privacy="/pages/privacy-policy/" data-pdc="/pages/personal-data-consent/"></div></div>
+ <div class="dm" data-dm><b>Демо «Сайт в сборе»</b> — на сайте это /login и /register. Ничего не отправляется, всё хранится только в этом браузере.
+  <div class="dm__r"><span>Этот номер или почта —</span><button type="button" data-who="new" aria-pressed="true">новый</button><button type="button" data-who="known" aria-pressed="false">знакомый</button></div>
+ </div>
+</main>
+<script>/* ТОЛЬКО ДЕМО: связь окна с демо-маршрутизатором (вход, профиль, переходы) */
+(function(){'use strict';var D=document,R=window.VSDemoRouter,who='new';
+function dg(v){return String(v||'').replace(/\D/g,'').slice(-10)}
+window.VSEnterDemoCfg={
+ known:function(login){if(who==='known')return true;var p=R?R.profile():{};if(/@/.test(login))return !!p.email&&String(p.email).toLowerCase()===login;return !!p.phone&&dg(p.phone)===dg(login)},
+ login:function(p){if(R)R.login(p||{})},
+ go:function(u){if(R)R.go(u);else location.href=u},
+ call:function(){return false}};
+D.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-who]');if(!b)return;who=b.getAttribute('data-who');[].forEach.call(D.querySelectorAll('[data-who]'),function(x){x.setAttribute('aria-pressed',String(x===b))})});
+D.getElementById('thBtn').addEventListener('click',function(){var h=D.documentElement,l=h.getAttribute('data-theme')!=='light';h.setAttribute('data-theme',l?'light':'dark');D.body.classList.toggle('light-theme',l)});
+})();
+</script>
+<script>(function () {
+'use strict';
+var C = window.VSEnterDemoCfg || {}, tries = 5, last = '';
+var TERMS = { inviter_amount: 250, invitee_on_register: 250, newcomer_register: 150, newcomer_listing: 150 };
+var RU = /@((mail|bk|inbox|list|internet)\.ru|(yandex|ya)\.(ru|com|by|kz)|rambler\.ru|(lenta|autorambler|myrambler|ro)\.ru|vk\.com)$/i;
+function res(ok, data, ms) { return new Promise(function (r) { setTimeout(function () { r({ ok: ok, status: ok ? 200 : 422, data: data }); }, ms || 350); }); }
+function err(code, msg, det) { return res(false, { error: { code: code, message: msg, details: det || {} } }); }
+window.VSEnterDemo = {
+hint: 'Демо: SMS и письма не уходят. Любые 6 цифр — дальше, 000000 — «неверный код».',
+send: function (b) { if (last !== b.login) tries = 5; last = b.login; return res(true, { sent: true, ttl: 600, resend: 60, length: 6, channel: /@/.test(b.login) ? 'email' : 'sms', call: !!(C.call && C.call()) }, 450); },
+check: function (b) {
+if (b.code === '000000') { tries--; if (tries <= 0) return err('TOO_MANY_TRIES', 'Пять неверных попыток. Запросите новый код', { tries_left: 0 }); return err('BAD_CODE', 'Код не подходит', { tries_left: tries }); }
+tries = 5; var em = /@/.test(b.login);
+if (C.known && C.known(b.login)) { if (C.login) C.login({}); return res(true, { known: true, next: b.back || '/account/' }); }
+if (em && !RU.test(b.login)) return err('EMAIL_NOT_RU', 'Для регистрации нужен адрес российского почтового сервиса. Или войдите по номеру телефона.');
+return res(true, { known: false, channel: em ? 'email' : 'sms', need: em ? 'phone' : 'email', terms: TERMS, ref: null,
+flags: { business_card: true, ref_field: true, password: false, helper: true, email_required: false } });
+},
+register: function (b) {
+if (b.email && !RU.test(b.email)) return err('EMAIL_NOT_RU', 'Укажите адрес российского почтового сервиса (например, mail.ru или yandex.ru)');
+if (b.ref_code && !/^VIKSALE-?[A-Z0-9]{4}$/i.test(b.ref_code)) return err('REF_CODE_INVALID', 'Промокод не подошёл. Проверьте написание или очистите поле — аккаунт можно создать и без него.');
+var viaEmail = !!b.phone, pid = String(100000000 + Math.floor(Math.random() * 899999999));
+if (C.login) C.login({ name: b.name, phone: viaEmail ? b.phone : last, email: viaEmail ? last : b.email, kind: b.kind, helper: b.helper, pid: pid });
+return res(true, { ok: true, kind: b.kind, next: b.kind === 'business' ? '/business/?from=register' : '/account/?welcome=1', biz_status: b.kind === 'business' ? 'pending' : null,
+public_id: +pid, public_id_show: pid.replace(/(\d{3})(?=\d)/g, '$1 '), email_verified: viaEmail, phone_pending: viaEmail,
+bonus: viaEmail ? null : { amount: TERMS.newcomer_register, state: 'credited' },
+ref: { applied: !!b.ref_code, bonus: b.ref_code && !viaEmail ? { amount: TERMS.invitee_on_register - TERMS.newcomer_register, state: 'credited' } : null }, terms: TERMS }, 600);
+},
+go: function (u) { if (C.go) C.go(u); },
+step: function (s) { if (C.step) C.step(s); }
+};
+})();</script>
+<script>(function(){
+'use strict';
+var D=document,uid=0;
+var LETTER=/[A-Za-zА-Яа-яЁё@_]/;
+var EMAIL=/^[^\s@<>"'()\[\]\\,;:]{1,64}@[^\s@<>"'()\[\]\\,;:]{1,252}\.[^\s@<>"'()\[\]\\,;:.]{2,24}$/;
+var NAME=/^[A-Za-zА-Яа-яЁё]+(?:[ \-][A-Za-zА-Яа-яЁё]+)*$/;
+var FORMS=[['npd','Самозанятый'],['ip','ИП'],['ooo','ООО'],['ao','АО'],['other','Другое']];
+var OTHER=[['nko','НКО — некоммерческая организация'],['kfh','КФХ — глава крестьянского (фермерского) хозяйства'],['gov','Госучреждение, бюджетная организация'],['ul','Другая организация']];
+var INN_LEN={npd:12,ip:12,kfh:12,ooo:10,ao:10,nko:10,gov:10,ul:10};
+var ICO='<span class="vse-ico" aria-hidden="true"><svg class="i-any" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>'+
+'<svg class="i-ph" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18h2"/></svg>'+
+'<svg class="i-em" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 6.5l8.5 6.5 8.5-6.5"/></svg></span>';
+var OK='<div class="vse-ok" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg></div>';
+function digits(s){return String(s||'').replace(/\D/g,'');}
+function fmt(n){var s='+7 ';if(!n.length)return s;s+='('+n.slice(0,3);if(n.length>=3)s+=')';if(n.length>3)s+=' '+n.slice(3,6);if(n.length>6)s+='-'+n.slice(6,8);if(n.length>8)s+='-'+n.slice(8,10);return s;}
+function safePath(u,def){u=String(u||'');return u.length<=300&&/^\/(?!\/)[A-Za-z0-9\/_\-.?=&%#]*$/.test(u)?u:def;}
+function innOk(s){
+if(!/^(\d{10}|\d{12})$/.test(s))return false;
+var n=s.split('').map(Number),c=function(w){var x=0;for(var i=0;i<w.length;i++)x+=w[i]*n[i];return x%11%10;};
+if(s.length===10)return c([2,4,10,3,5,9,4,6,8])===n[9];
+return c([7,2,4,10,3,5,9,4,6,8])===n[10]&&c([3,7,2,4,10,3,5,9,4,6,8])===n[11];
+}
+function csrf(){var m=D.querySelector('meta[name="csrf-token"]');return(m&&m.content)||window.VS_CSRF||'';}
+function api(url,body){
+if(window.VSL&&window.VSL.api)return window.VSL.api(url,body);
+return fetch(url,{method:'POST',credentials:'same-origin',headers:{'Accept':'application/json','Content-Type':'application/json','X-CSRF-Token':csrf()},body:JSON.stringify(body)})
+.then(function(r){return r.json().catch(function(){return{};}).then(function(d){return{ok:r.ok,status:r.status,data:d||{}};});});
+}
+function errOf(r){var e=r&&r.data&&r.data.error;return{code:(e&&e.code)||'NET',msg:(e&&typeof e.message==='string'?e.message:''),det:(e&&e.details)||{}};}
+function pick(a){return a[Math.floor(Math.random()*a.length)];}
+function init(root){
+if(root.__vse)return;root.__vse=1;
+var p='vse'+(++uid)+'-';
+var DEMO=window.VSEnterDemo||null;
+var A={send:'/api/v7/auth/enter/send',check:'/api/v7/auth/enter/check',reg:'/api/v7/auth/enter/register'};
+var B=DEMO?{send:DEMO.send,check:DEMO.check,reg:DEMO.register}:
+{send:function(b){return api(A.send,b);},check:function(b){return api(A.check,b);},reg:function(b){return api(A.reg,b);}};
+var L={agreement:root.getAttribute('data-agreement')||'/pages/agreement/',offer:root.getAttribute('data-offer')||'/pages/services-agreement/',
+privacy:root.getAttribute('data-privacy')||'/pages/privacy-policy/',pdc:root.getAttribute('data-pdc')||'/pages/personal-data-consent/',bizInfo:'/pages/business-subscriptions/',ref:'/pages/referral-program/'};
+var back=safePath(new URLSearchParams(location.search).get('back'),'/account/');
+var mBase=root.getAttribute('data-mascot-base')||'';
+var urlRef=String(new URLSearchParams(location.search).get('ref')||'').replace(/[^A-Za-z0-9-]/g,'').slice(0,40);
+var startBiz=new URLSearchParams(location.search).get('kind')==='business';
+function go(u){if(DEMO&&DEMO.go)DEMO.go(u);else location.href=u;}
+root.innerHTML=
+'<section class="vse-s" data-s="1"><form novalidate data-f="f1">'+
+'<h2 class="vse-t">Вход или регистрация</h2>'+
+'<p class="vse-lead">Телефон или e-mail — пришлём код. Если вы у нас впервые, аккаунт создадим сразу.</p>'+
+'<label class="vse-lbl" for="'+p+'id">Телефон или e-mail</label>'+
+'<div class="vse-fld" data-f="fld">'+ICO+'<input id="'+p+'id" data-f="id" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="254" placeholder="+7 900 000-00-00 или почта" aria-describedby="'+p+'hint '+p+'e1"></div>'+
+'<div class="vse-hint" id="'+p+'hint" data-f="hint" aria-live="polite"></div>'+
+'<label class="vse-chk"><input type="checkbox" data-f="privacy" data-agree="privacy" required aria-required="true"><span>Даю <a href="'+L.pdc+'" target="_blank" rel="noopener noreferrer">согласие на обработку персональных данных</a> <i>*</i></span></label>'+
+'<p class="vse-help vse-help--chk">Отдельное согласие (152-ФЗ). Как мы храним и защищаем данные — <a href="'+L.privacy+'" target="_blank" rel="noopener noreferrer">Политика конфиденциальности</a>.</p>'+
+'<p class="vse-err" id="'+p+'e1" data-f="e1" role="alert" hidden></p>'+
+'<button class="vse-btn vse-btn--main" type="submit" data-f="go1">Получить код</button>'+
+'<p class="vse-legal">Код — только для входа: без звонков и рассылок.</p></form></section>'+
+'<section class="vse-s" data-s="2" hidden><form novalidate data-f="f2">'+
+'<h2 class="vse-t">Введите код</h2>'+
+'<div class="vse-to"><span>Код отправлен <span data-f="via"></span>: <b data-f="to"></b></span><button type="button" class="vse-lnk" data-f="change">Изменить</button></div>'+
+'<div class="vse-cells" data-f="cells"><input data-f="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-label="Код из 6 цифр" aria-describedby="'+p+'e2">'+
+'<span></span><span></span><span></span><span></span><span></span><span></span></div>'+
+'<p class="vse-err" id="'+p+'e2" data-f="e2" role="alert" hidden></p><p class="vse-note" data-f="note" role="status" hidden></p>'+
+'<button class="vse-btn vse-btn--main" type="submit" data-f="go2">Войти</button>'+
+'<button class="vse-btn vse-btn--ghost" type="button" data-f="resend" disabled>Новый код — через 1:00</button>'+
+'<button class="vse-lnk vse-lnk--c" type="button" data-f="call" hidden>Не приходит SMS? Подтвердить звонком</button>'+
+'<div class="vse-call" data-f="callbox" hidden></div>'+
+'<p class="vse-demo" data-f="demo2" hidden></p></form></section>'+
+'<section class="vse-s vse-done" data-s="k" hidden>'+OK+'<h2 class="vse-t">С возвращением!</h2><p>Вы вошли. Открываем ВикСейл…</p>'+
+'<a class="vse-btn vse-btn--main" data-f="kgo" href="/account/">Перейти</a></section>'+
+'<section class="vse-s" data-s="n" hidden><form novalidate data-f="f3">'+
+'<h2 class="vse-t">Создать аккаунт</h2>'+
+'<p class="vse-lead">Код подтверждён: <b data-f="nto"></b>. Осталось несколько полей — остальное потом, в кабинете.</p>'+
+'<fieldset class="vse-kind" data-f="kindset"><legend class="vse-lbl">Для кого аккаунт</legend><div class="vse-kind__g">'+
+'<label class="vse-card"><input type="radio" name="'+p+'kind" value="private" checked><b>Для себя</b><small>Покупаю и продаю своё</small></label>'+
+'<label class="vse-card"><input type="radio" name="'+p+'kind" value="business"><b>Я — бизнес</b><small>Магазин, услуги, Профи-профиль</small></label></div></fieldset>'+
+'<div class="vse-biz" data-f="biz" hidden>'+
+'<p class="vse-sub">Только главное: кто вы, ИНН и название. ОГРН, КПП, адрес и банк — потом, в бизнес-кабинете. <a href="'+L.bizInfo+'" target="_blank" rel="noopener">Что даёт бизнес-профиль</a></p>'+
+'<fieldset class="vse-forms"><legend class="vse-lbl">Кто вы <i>*</i></legend><div class="vse-fms">'+
+FORMS.map(function(x){return '<label class="vse-fm"><input type="radio" name="'+p+'form" value="'+x[0]+'">'+x[1]+'</label>';}).join('')+'</div>'+
+'<label class="vse-sr" for="'+p+'sub">Вид организации</label><select class="vse-in vse-select" id="'+p+'sub" data-f="sub" hidden><option value="">Выберите вид…</option>'+
+OTHER.map(function(x){return '<option value="'+x[0]+'">'+x[1]+'</option>';}).join('')+'</select>'+
+'<p class="vse-err" data-e="form" role="alert" hidden></p></fieldset>'+
+'<div class="vse-row" data-f="innrow" hidden><label class="vse-lbl" for="'+p+'inn">ИНН <i>*</i></label><input class="vse-in" id="'+p+'inn" data-f="inn" inputmode="numeric" autocomplete="off" maxlength="12">'+
+'<p class="vse-help">Сверку с ФНС сделаем после регистрации — до неё бизнес-профиль будет «На проверке».</p><p class="vse-err" data-e="inn" role="alert" hidden></p></div>'+
+'<div class="vse-row" data-f="bnrow" hidden><label class="vse-lbl" for="'+p+'bn" data-f="bnl">Краткое название <i>*</i></label><input class="vse-in" id="'+p+'bn" data-f="bn" maxlength="120" autocomplete="organization">'+
+'<p class="vse-help" data-f="bnh"></p><p class="vse-err" data-e="bn" role="alert" hidden></p></div></div>'+
+'<div class="vse-row"><label class="vse-lbl" for="'+p+'name" data-f="namel">Как к вам обращаться <i>*</i></label><input class="vse-in" id="'+p+'name" data-f="name" maxlength="40" autocomplete="given-name" placeholder="Например, Анна">'+
+'<p class="vse-err" data-e="name" role="alert" hidden></p></div>'+
+'<div class="vse-row"><label class="vse-lbl" for="'+p+'c2" data-f="c2l"></label><input class="vse-in" id="'+p+'c2" data-f="c2" maxlength="120">'+
+'<p class="vse-help" data-f="c2h"></p><p class="vse-err" data-e="c2" role="alert" hidden></p></div>'+
+'<div class="vse-pw" data-f="pw" hidden><div class="vse-row"><label class="vse-lbl" for="'+p+'pw1">Пароль <i>*</i></label><input class="vse-in" id="'+p+'pw1" data-f="pw1" type="password" autocomplete="new-password" maxlength="72"></div>'+
+'<div class="vse-row"><label class="vse-lbl" for="'+p+'pw2">Повторите пароль <i>*</i></label><input class="vse-in" id="'+p+'pw2" data-f="pw2" type="password" autocomplete="new-password" maxlength="72"></div>'+
+'<p class="vse-help">От 8 символов: буквы и цифры.</p><p class="vse-err" data-e="pw" role="alert" hidden></p></div>'+
+'<div class="vse-helper" data-f="helper" hidden><span class="vse-lbl">Кто будет вам подсказывать</span><div class="vse-helper__g">'+
+'<label class="vse-pick"><input type="radio" name="'+p+'helper" value="garik"><img alt="" width="44" height="72" data-img="garik_wave-m.webp"><span>Гарик</span></label>'+
+'<label class="vse-pick"><input type="radio" name="'+p+'helper" value="nika"><img alt="" width="44" height="72" data-img="nika_base-m.webp"><span>Ника</span></label>'+
+'</div><p class="vse-help">Выбрали случайно — можно поменять. Сменить или выключить — в «Управлении профилем».</p></div>'+
+'<div class="vse-ref" data-f="refbox" hidden><button type="button" class="vse-lnk" data-f="refopen" aria-expanded="false">Есть промокод друга?</button>'+
+'<div class="vse-row" data-f="refrow" hidden><label class="vse-lbl" for="'+p+'ref">Промокод друга <span class="vse-opt">(если есть)</span></label>'+
+'<input class="vse-in" id="'+p+'ref" data-f="ref" maxlength="60" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="VIKSALE-XXXX">'+
+'<p class="vse-help" data-f="refh"></p><p class="vse-err" data-e="ref" role="alert" hidden></p></div></div>'+
+'<p class="vse-help vse-help--ok" data-f="pdok">✓ Согласие на обработку персональных данных — дано на первом шаге.</p>'+
+'<label class="vse-chk"><input type="checkbox" data-f="terms" data-agree="terms" required aria-required="true"><span>Принимаю <a href="'+L.agreement+'" target="_blank" rel="noopener noreferrer">Пользовательское соглашение</a> и ознакомлен(а) с <a href="'+L.privacy+'" target="_blank" rel="noopener noreferrer">Политикой конфиденциальности</a> <i>*</i></span></label>'+
+'<p class="vse-help vse-help--chk">Документы открываются в новой вкладке — введённое здесь не пропадёт. Платные услуги — по желанию: их условия (<a href="'+L.offer+'" target="_blank" rel="noopener noreferrer">Оферта</a>) принимаются при оплате.</p>'+
+'<p class="vse-err" data-e="terms" role="alert" hidden></p>'+
+'<p class="vse-err" data-f="e3" role="alert" hidden></p>'+
+'<button class="vse-btn vse-btn--main" type="submit" data-f="go3">Создать аккаунт</button>'+
+'<button class="vse-btn vse-btn--ghost" type="button" data-f="restart">Это не мой номер — начать заново</button></form></section>'+
+'<section class="vse-s vse-done" data-s="d" hidden>'+OK+'<h2 class="vse-t">Аккаунт создан</h2><p data-f="dlead"></p>'+
+'<div class="vse-id" data-f="idbox" hidden><span>Ваш ВикСейл ID<small>Назовите его в поддержке вместо телефона</small></span><b class="vs-pid__n" data-f="pid" translate="no"></b>'+
+'<button type="button" class="vse-btn vse-btn--sm" data-f="copy">Скопировать</button></div>'+
+'<ul class="vse-gift" data-f="gift"></ul>'+
+'<p class="vse-note vse-note--info" data-f="dnote" hidden></p>'+
+'<a class="vse-btn vse-btn--main" data-f="d1" href="/account/add-ad"></a><a class="vse-btn vse-btn--ghost" data-f="d2" href="/account/?welcome=1"></a></section>';
+function q(n){return root.querySelector('[data-f="'+n+'"]');}
+function qe(n){return root.querySelector('[data-e="'+n+'"]');}
+function sec(n){return root.querySelector('[data-s="'+n+'"]');}
+function say(el,t){if(!el)return;el.textContent=t||'';el.hidden=!t;}
+var inp=q('id'),fld=q('fld'),hint=q('hint'),priv=q('privacy'),e1=q('e1'),go1=q('go1'),
+code=q('code'),cells=q('cells'),e2=q('e2'),note=q('note'),rs=q('resend'),spans=cells.querySelectorAll('span');
+var S={step:'1',mode:'',nat:'',lead:'',ch:'',login:'',shown:'',timer:0,left:0,busy:false,call:false,need:'',flags:{},terms:{},res:null};
+function setMode(m){
+S.mode=m;fld.classList.toggle('is-phone',m==='phone');fld.classList.toggle('is-email',m==='email');
+hint.textContent=m==='phone'?'Телефон — код придёт в SMS':m==='email'?'E-mail — код придёт на почту':'Телефон или e-mail — как вам удобнее';
+}
+inp.addEventListener('input',function(ev){
+say(e1,'');var v=inp.value,del=!!(ev.inputType&&ev.inputType.indexOf('delete')===0);
+if(LETTER.test(v)){
+if(S.mode==='phone'){var tail=v.replace(/^\s*\+7[\s(]*[\d\s()\-]*/,'');v=S.lead+S.nat+tail;}
+inp.value=v.replace(/\s+/g,'').slice(0,254);S.nat='';S.lead='';setMode('email');return;
+}
+if(!v.trim()){inp.value='';S.nat='';S.lead='';setMode('');return;}
+var n;
+if(/^\s*\+7/.test(v))n=digits(v.replace(/^\s*\+7/,''));
+else if(/^\s*\+\s*$/.test(v)){setMode('');return;}
+else{
+n=digits(v);if(!n.length){inp.value='';setMode('');return;}
+if((n[0]==='8'||n[0]==='7')&&(n.length===1||n.length===11)){S.lead=n[0];n=n.slice(1);}else if(S.mode!=='phone')S.lead='';
+}
+if(del&&S.mode==='phone'&&n.length&&n.length===S.nat.length)n=n.slice(0,-1);
+if(del&&S.mode==='phone'&&!n.length){inp.value='';S.nat='';S.lead='';setMode('');return;}
+S.nat=n.slice(0,10);inp.value=fmt(S.nat);setMode('phone');
+try{inp.setSelectionRange(inp.value.length,inp.value.length);}catch(e){}
+});
+priv.addEventListener('change',function(){if(priv.checked&&/согласие/.test(e1.textContent))say(e1,'');});
+function show(s){
+var top=root.getBoundingClientRect().top;
+if(top<0){window.scrollTo({top:Math.max(0,window.pageYOffset+top-12),behavior:'instant'});requestAnimationFrame(function(){requestAnimationFrame(function(){swap(s);});});}
+else swap(s);
+}
+function swap(s){
+S.step=s;['1','2','k','n','d'].forEach(function(x){sec(x).hidden=x!==s;});
+var f=s==='1'?inp:s==='2'?code:s==='n'?sec('n').querySelector('input[type=radio]:checked'):sec(s).querySelector('a,button');
+if(f){try{f.focus({preventScroll:true});}catch(e){f.focus();}}
+if(DEMO&&DEMO.step)DEMO.step(s);
+}
+q('f1').addEventListener('submit',function(e){
+e.preventDefault();if(S.busy)return;
+var v=inp.value.trim(),m='';
+if(!v||v==='+7'||v==='+')m='Введите телефон или e-mail — пришлём код.';
+else if(S.mode==='phone'){if(S.nat.length<10)m='В номере нужно 10 цифр после +7 — допишите, пожалуйста.';else if(S.nat[0]!=='9')m='Нужен мобильный номер — он начинается с +7 9…';}
+else if(v.length>254||!EMAIL.test(v))m='Похоже, в адресе опечатка. Пример: name@mail.ru';
+if(m){say(e1,m);inp.focus();return;}
+if(!priv.checked){say(e1,'Отметьте согласие на обработку данных — без него мы не можем отправить код.');priv.focus();return;}
+say(e1,'');
+S.ch=S.mode==='phone'?'sms':'email';S.login=S.mode==='phone'?'+7'+S.nat:v.toLowerCase();S.shown=S.mode==='phone'?fmt(S.nat):v;
+send(false);
+});
+function busy(btn,on,text){S.busy=on;btn.disabled=on;if(on){btn.setAttribute('data-t',btn.textContent);btn.textContent=text;}else if(btn.getAttribute('data-t'))btn.textContent=btn.getAttribute('data-t');}
+function send(again){
+var btn=again?rs:go1;busy(btn,true,again?'Отправляем…':'Отправляем код…');
+B.send({login:S.login,privacy:true}).then(function(r){
+busy(btn,false);
+if(r.ok){S.call=!!r.data.call;toStep2(Number(r.data.resend)||60,again?'Отправили новый код. Прежний больше не действует.':'');return;}
+var x=errOf(r);
+if(x.code==='RESEND_WAIT'){toStep2(Number(x.det.wait)||60,'Код уже отправлен — введите его.');return;}
+var t=x.code==='CHANNEL_OFF'?'Код по SMS сейчас недоступен — введите e-mail, пришлём код на почту.':
+x.code==='RATE_LIMIT'?'Слишком много кодов подряд. Попробуйте чуть позже.':
+x.code==='SEND_FAILED'?'Не получилось отправить код. Попробуйте ещё раз.':
+x.code==='NET'?'Нет связи с сайтом. Проверьте интернет и попробуйте ещё раз.':(x.msg||'Не получилось. Попробуйте ещё раз.');
+if(again)say(e2,t);else{say(e1,t);inp.focus();}
+},function(){busy(btn,false);say(again?e2:e1,'Нет связи с сайтом. Проверьте интернет и попробуйте ещё раз.');});
+}
+function toStep2(wait,msg){
+q('to').textContent=S.shown;q('via').textContent=S.ch==='sms'?'в SMS':'на почту';
+code.value='';code.disabled=false;say(e2,'');say(note,msg||'');paint();
+q('call').hidden=!(S.call&&S.ch==='sms');q('callbox').hidden=true;
+if(DEMO&&DEMO.hint)say(q('demo2'),DEMO.hint);
+show('2');timer(wait);
+}
+function paint(){var v=code.value,a=D.activeElement===code;for(var i=0;i<spans.length;i++){spans[i].textContent=v[i]||'';spans[i].classList.toggle('on',a&&i===Math.min(v.length,5));}}
+code.addEventListener('input',function(){code.value=digits(code.value).slice(0,6);say(e2,'');paint();if(code.value.length===6)check();});
+code.addEventListener('focus',paint);code.addEventListener('blur',paint);
+q('f2').addEventListener('submit',function(e){e.preventDefault();check();});
+function check(via){
+if(S.busy||code.disabled&&!via)return;
+var v=code.value;
+if(!via&&v.length<6){say(e2,'Код — 6 цифр. Он пришёл '+q('via').textContent+'.');code.focus();return;}
+var btn=q('go2');busy(btn,true,'Проверяем…');
+B.check(via?{login:S.login,via:via,back:back}:{login:S.login,code:v,back:back}).then(function(r){
+busy(btn,false);
+if(r.ok){stopTimer();after(r.data||{});return;}
+var x=errOf(r);code.value='';paint();
+if(x.code==='BAD_CODE'&&x.det.tries_left!=null)say(e2,'Код не подошёл. Осталось попыток: '+x.det.tries_left+'.');
+else if(x.code==='BAD_CODE')say(e2,'Код — 6 цифр.');
+else if(x.code==='TOO_MANY_TRIES'){code.disabled=true;say(e2,'Попытки закончились. Запросите новый код — прежний больше не действует.');timer(0);}
+else if(x.code==='CODE_EXPIRED'){code.disabled=true;say(e2,'Срок кода истёк — запросите новый.');timer(0);}
+else if(x.code==='EMAIL_NOT_RU'||x.code==='EMAIL_NOT_CONFIRMED'||x.code==='ACCOUNT_LOCKED'||x.code==='EMAIL_UNAVAILABLE'){stopTimer();show('1');say(e1,x.msg||'Этот адрес сейчас нельзя использовать.');}
+else say(e2,x.code==='NET'?'Нет связи с сайтом. Попробуйте ещё раз.':(x.msg||'Не получилось. Запросите новый код.'));
+if(!code.disabled)code.focus();
+},function(){busy(btn,false);say(e2,'Нет связи с сайтом. Попробуйте ещё раз.');});
+}
+function timer(sec){stopTimer();S.left=sec;tick();if(sec>0)S.timer=setInterval(tick,1000);}
+function stopTimer(){if(S.timer){clearInterval(S.timer);S.timer=0;}}
+function tick(){
+if(S.left<=0){stopTimer();rs.disabled=false;rs.textContent='Отправить код ещё раз';return;}
+rs.disabled=true;rs.textContent='Новый код — через '+Math.floor(S.left/60)+':'+('0'+S.left%60).slice(-2);S.left--;
+}
+rs.addEventListener('click',function(){if(!rs.disabled){say(e2,'');send(true);}});
+q('change').addEventListener('click',function(){stopTimer();show('1');});
+q('call').addEventListener('click',function(){
+var box=q('callbox'),w=D.querySelector('.vs-phone[data-purpose="register"]');
+box.hidden=false;
+if(w){box.appendChild(w);w.hidden=false;var pi=w.querySelector('input[name=phone]');if(pi){pi.value=S.shown;pi.readOnly=true;}}
+else box.textContent=DEMO?'Демо: здесь появится номер, на который нужно позвонить, — подтвердим автоматически. Показывается, только когда в админке включён выключатель «Подтверждение звонком» (по умолчанию выкл).':'Звонок сейчас недоступен — дождитесь SMS или запросите новый код.';
+});
+D.addEventListener('vs-phone:verified',function(){if(S.step==='2')check('call');});
+function after(d){
+if(d.known){var nx=safePath(d.next,back);q('kgo').setAttribute('href',nx);show('k');setTimeout(function(){go(nx);},1200);return;}
+S.need=d.need==='phone'?'phone':'email';S.flags=d.flags||{};S.terms=d.terms||{};
+buildNew(d);show('n');
+}
+q('kgo').addEventListener('click',function(e){e.preventDefault();go(q('kgo').getAttribute('href'));});
+var f3=q('f3'),name=q('name'),c2=q('c2'),inn=q('inn'),bn=q('bn'),sub=q('sub'),ref=q('ref'),c2nat='';
+function kind(){var r=f3.querySelector('input[name="'+p+'kind"]:checked');return r?r.value:'private';}
+function form(){var r=f3.querySelector('input[name="'+p+'form"]:checked');if(!r)return '';return r.value==='other'?sub.value:r.value;}
+function person(){var f=form();return f==='npd'||f==='ip'||f==='kfh';}
+function buildNew(d){
+q('nto').textContent=S.shown;
+var fl=S.flags;
+q('kindset').hidden=fl.business_card===false;
+if(startBiz&&fl.business_card!==false)f3.querySelector('input[value="business"]').checked=true;
+if(S.need==='email'){
+q('c2l').innerHTML='E-mail <i>*</i>';c2.type='email';c2.setAttribute('autocomplete','email');c2.setAttribute('inputmode','email');c2.placeholder='name@mail.ru';
+q('c2h').textContent='Российский почтовый сервис. Нужен для чеков и важных писем; подтвердить можно позже в кабинете.';
+}else{
+q('c2l').innerHTML='Номер мобильного телефона <i>*</i>';c2.type='tel';c2.setAttribute('autocomplete','tel');c2.setAttribute('inputmode','tel');c2.placeholder='+7 900 000-00-00';
+q('c2h').textContent='Подтвердите его по SMS позже в кабинете — до этого номер в объявлениях не показывается, покупатели пишут в чат.';
+}
+q('pw').hidden=!fl.password;
+q('refbox').hidden=fl.ref_field===false;
+var rc=urlRef||(d.ref?String(d.ref).replace(/[^A-Za-z0-9-]/g,'').slice(0,40):'');
+if(rc){ref.value=rc;q('refrow').hidden=false;q('refopen').hidden=true;}
+var amt=Number(S.terms.inviter_amount)||0;
+q('refh').textContent=amt?'Это не скидка: вам и другу — по '+amt+' ВикКойнов на услуги ВикСейл.':'Это не скидка: по промокоду вам и другу придут ВикКойны на услуги ВикСейл.';
+if(mBase&&fl.helper!==false){
+q('helper').hidden=false;
+[].forEach.call(q('helper').querySelectorAll('img[data-img]'),function(im){if(!im.getAttribute('src'))im.src=mBase+im.getAttribute('data-img');});
+var hv=pick(['garik','nika']);f3.querySelector('input[name="'+p+'helper"][value="'+hv+'"]').checked=true;
+}
+paintKind();
+}
+function paintKind(){
+var biz=kind()==='business',f=form(),per=person();
+q('biz').hidden=!biz;
+var o=f3.querySelector('input[name="'+p+'form"][value="other"]');sub.hidden=!(o&&o.checked);
+q('innrow').hidden=q('bnrow').hidden=!(biz&&f);
+if(f){inn.maxLength=INN_LEN[f];inn.placeholder=INN_LEN[f]===12?'12 цифр':'10 цифр';}
+q('bnl').innerHTML=(per?'ФИО':'Краткое название')+' <i>*</i>';bn.placeholder=per?'Фамилия Имя Отчество':'Например, ООО «Ромашка»';
+bn.setAttribute('autocomplete',per?'name':'organization');
+q('bnh').textContent=per?'Как в ФНС. Покупатели увидят название в бизнес-профиле.':'Как в выписке ЕГРЮЛ. Покупатели увидят его в бизнес-профиле.';
+q('namel').innerHTML=(biz?'Контактное лицо — как к вам обращаться':'Как к вам обращаться')+' <i>*</i>';
+}
+f3.addEventListener('change',function(e){
+var t=e.target;
+if(t.name===p+'kind'||t.name===p+'form'||t===sub){paintKind();say(qe('form'),'');}
+if(t.getAttribute('data-f')==='terms'&&t.checked)say(qe('terms'),'');
+});
+c2.addEventListener('input',function(ev){
+say(qe('c2'),'');if(S.need!=='phone')return;
+var v=c2.value,del=!!(ev.inputType&&ev.inputType.indexOf('delete')===0),n;
+if(/^\s*\+7/.test(v))n=digits(v.replace(/^\s*\+7/,''));else{n=digits(v);if((n[0]==='8'||n[0]==='7')&&(n.length===1||n.length===11))n=n.slice(1);}
+if(del&&n.length&&n.length===c2nat.length)n=n.slice(0,-1);
+if(!n.length&&(del||!digits(v).length)){c2.value='';c2nat='';return;}
+c2nat=n.slice(0,10);c2.value=fmt(c2nat);
+});
+inn.addEventListener('input',function(){inn.value=digits(inn.value).slice(0,12);say(qe('inn'),'');});
+[name,bn,ref].forEach(function(el){el.addEventListener('input',function(){say(qe(el===name?'name':el===bn?'bn':'ref'),'');say(q('e3'),'');});});
+q('refopen').addEventListener('click',function(){q('refrow').hidden=false;q('refopen').hidden=true;q('refopen').setAttribute('aria-expanded','true');ref.focus();});
+q('restart').addEventListener('click',function(){show('1');});
+function cleanName(v){return String(v||'').replace(/\s+/g,' ').trim();}
+function validate(){
+var bad=null,biz=kind()==='business',f=form();
+function no(k,t,el){say(qe(k),t);if(!bad)bad=el;}
+var nm=cleanName(name.value);
+if(nm.length<2||nm.length>40||!NAME.test(nm))no('name','Имя — от 2 до 40 букв; можно пробел и дефис.',name);
+if(S.need==='email'){var em=c2.value.trim().toLowerCase();if(!EMAIL.test(em))no('c2','Проверьте e-mail. Пример: name@mail.ru',c2);}
+else if(c2nat.length!==10||c2nat[0]!=='9')no('c2','Номер: +7 и 10 цифр, мобильный (начинается с 9).',c2);
+if(biz){
+if(!f)no('form','Выберите, кто вы.',f3.querySelector('input[name="'+p+'form"]'));
+else{
+var n=INN_LEN[f];
+if(!inn.value)no('inn','Укажите ИНН.',inn);
+else if(inn.value.length!==n)no('inn',n===12?'ИНН — 12 цифр.':'ИНН организации — 10 цифр.',inn);
+else if(!innOk(inn.value))no('inn','В ИНН ошибка — проверьте цифры.',inn);
+if(cleanName(bn.value).length<2)no('bn',person()?'Укажите ФИО.':'Укажите название.',bn);
+}
+}
+if(!q('pw').hidden){var a=q('pw1').value;if(a.length<8||!/\d/.test(a)||!/[A-Za-zА-Яа-яЁё]/.test(a))no('pw','Пароль — от 8 символов, есть буквы и цифры.',q('pw1'));else if(a!==q('pw2').value)no('pw','Пароли не совпадают.',q('pw2'));}
+if(ref.value.trim()&&!/^[A-Za-zА-Яа-я0-9\-\s\/:.]{3,60}$/.test(ref.value.trim()))no('ref','Промокод не подошёл. Проверьте написание или очистите поле — аккаунт можно создать и без него.',ref);
+if(!q('terms').checked)no('terms','Отметьте: принимаю Пользовательское соглашение.',q('terms'));
+if(!priv.checked){say(q('e3'),'Нет согласия на обработку персональных данных — начните заново и отметьте его.');if(!bad)bad=q('restart');}
+if(bad)bad.focus();
+return!bad;
+}
+var FIELD={BAD_NAME:'name',BAD_EMAIL:'c2',EMAIL_NOT_RU:'c2',EMAIL_UNAVAILABLE:'c2',BAD_PHONE:'c2',BIZ_FORM:'form',INN_INVALID:'inn',INN_NOT_FOUND:'inn',
+INN_INACTIVE:'inn',INN_UNAVAILABLE:'inn',BIZ_NAME:'bn',REF_CODE_INVALID:'ref',CONSENT_REQUIRED:'terms',BAD_PASSWORD:'pw',PASSWORD_MISMATCH:'pw'};
+f3.addEventListener('submit',function(e){
+e.preventDefault();if(S.busy)return;say(q('e3'),'');
+if(!validate())return;
+var biz=kind()==='business',hp=f3.querySelector('input[name="'+p+'helper"]:checked');
+var body={kind:biz?'business':'private',name:cleanName(name.value),agree_terms:q('terms').checked===true,agree_privacy:priv.checked===true,
+ref_code:ref.value.trim().replace(/[^A-Za-zА-Яа-я0-9\-]/g,'').slice(0,40)};
+if(S.need==='email')body.email=c2.value.trim().toLowerCase();else body.phone='+7'+c2nat;
+if(hp)body.helper=hp.value==='nika'?'nika':'garik';
+if(biz)body.biz={form:form(),inn:inn.value,name:cleanName(bn.value)};
+if(!q('pw').hidden){body.password=q('pw1').value;body.password2=q('pw2').value;}
+var btn=q('go3');busy(btn,true,'Создаём аккаунт…');
+B.reg(body).then(function(r){
+busy(btn,false);body.password=body.password2='';q('pw1').value=q('pw2').value='';
+if(r.ok){if(r.data.existing){after({known:true,next:r.data.next});return;}done(r.data||{});return;}
+var x=errOf(r),k=FIELD[x.code];
+if(k==='c2'&&/^EMAIL_/.test(x.code)&&S.need!=='email')k=null;
+if(x.code==='ENTER_EXPIRED'||x.code==='PHONE_NOT_VERIFIED'){show('1');say(e1,'Подтверждение устарело — получите новый код.');return;}
+if(k){say(qe(k),x.msg||'Проверьте поле.');var el=k==='c2'?c2:k==='name'?name:k==='inn'?inn:k==='bn'?bn:k==='ref'?ref:k==='terms'?q('terms'):k==='pw'?q('pw1'):null;if(el)el.focus();return;}
+say(q('e3'),x.code==='NET'?'Нет связи с сайтом. Попробуйте ещё раз.':(x.msg||'Не получилось создать аккаунт. Попробуйте ещё раз.'));
+},function(){busy(btn,false);say(q('e3'),'Нет связи с сайтом. Попробуйте ещё раз.');});
+});
+function done(r){
+S.res=r;var biz=r.kind==='business',T=r.terms||S.terms||{};
+q('dlead').textContent=biz?(r.biz_status==='fns_ok'?'Бизнес проверен по данным ФНС. Остальные реквизиты добавите в бизнес-кабинете.':'Бизнес-профиль «На проверке»: сверим ИНН с ФНС. Остальные реквизиты добавите в бизнес-кабинете.'):
+(r.phone_pending?'E-mail подтверждён. Следующий шаг — первое объявление.':'Подарок новичку уже ждёт вас. Следующий шаг — первое объявление.');
+if(r.public_id_show){q('pid').textContent=String(r.public_id_show);q('idbox').hidden=false;}
+var g=q('gift');g.textContent='';
+function row(a,t,st){var li=D.createElement('li'),b=D.createElement('b'),s=D.createElement('span'),m=D.createElement('em');if(a){b.textContent='+'+a;li.appendChild(b);}s.textContent=t;m.textContent=st;li.appendChild(s);li.appendChild(m);g.appendChild(li);}
+var b=r.bonus;
+if(b&&b.amount>0)row(b.amount,'ВикКойнов за подтверждение телефона',b.state==='review'?'На проверке':'Начислено');
+else if(r.phone_pending)row(Number(T.newcomer_register)||0,'ВикКойнов за подтверждение телефона','Ждёт номера');
+var rb=r.ref&&r.ref.bonus;if(r.ref&&r.ref.applied&&rb&&rb.amount>0)row(rb.amount,'по промокоду друга',rb.state==='review'?'На проверке':'Начислено');
+if(Number(T.newcomer_listing))row(Number(T.newcomer_listing),'за первое объявление — после модерации','Ждёт объявления');
+g.hidden=!g.children.length;
+var nt=r.phone_pending?'Номер телефона пока не подтверждён: объявления подавать можно, номер в них не показывается. Подтвердите его по SMS в кабинете, когда будет удобно.':
+(!r.email_verified?'E-mail подтвердите в кабинете, когда будет удобно: на него придут чеки и важные письма.':'');
+say(q('dnote'),nt);
+var next=safePath(r.next,biz?'/business/?from=register':'/account/?welcome=1');
+var d1=q('d1'),d2=q('d2');
+if(biz){d1.textContent='Перейти в бизнес-кабинет';d1.setAttribute('href',next);d2.textContent='Подать объявление';d2.setAttribute('href','/account/add-ad');}
+else{d1.textContent='Подать первое объявление';d1.setAttribute('href','/account/add-ad');d2.textContent='Перейти в кабинет';d2.setAttribute('href',next);}
+show('d');
+}
+[q('d1'),q('d2')].forEach(function(a){a.addEventListener('click',function(e){e.preventDefault();go(a.getAttribute('href'));});});
+q('copy').addEventListener('click',function(){
+var v=q('pid').textContent.replace(/\s/g,''),b=q('copy');
+function ok(){b.textContent='Скопировано';setTimeout(function(){b.textContent='Скопировать';},1600);}
+if(window.VSPid){VSPid.copy(v,b);return;}if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(v).then(ok,ok);else ok();
+});
+root.vseReset=function(){stopTimer();inp.value='';S.nat='';S.lead='';setMode('');priv.checked=false;say(e1,'');f3.reset();c2nat='';S.res=null;show('1');};
+setMode('');
+}
+function boot(){[].forEach.call(D.querySelectorAll('[data-vse]'),init);}
+window.VSEnter={init:init};
+if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',boot);else boot();
+})();</script>
+<style data-vs-ui>/* ВикСейл/VikSale · vs-ui.css · сжатая версия; исходник для правок — папка «Исходники_для_правок» */
+:root{--vs-fw-h1:490;--vs-fw-h2:450;--vs-fw-text:400;--vs-fw-medium:460;--vs-fw-strong:460;--vs-fw-num:600}h1,h2{font-weight:var(--vs-fw-h1,490)}h3,h4,h5,h6,legend,caption{font-weight:var(--vs-fw-h2,450)}b,strong,th,optgroup,dt{font-weight:var(--vs-fw-strong,460)}.vs-num,.vsl-num,[class*="price"] b,[class*="price"] strong,[class*="amount"] b,[class*="__num"],[class*="-num"]{font-weight:var(--vs-fw-num,600)}/* Разметка (новая):<div class="vs-tabs"><div class="vs-tabs__list" role="tablist">…кнопки…</div></div>Готовые полосы (.vsl-seg,[role=tablist],*tabs*,*chips*,*seg*) vs-ui.js оборачивает сам:wrapper .vs-tabs + стрелки. */ .vs-tabs{position:relative;display:block;min-width:0;max-width:100%}.vs-tabs__list,.vs-tabs>.vs-tabs__scroll:not(.vs-tabs__scroll--grid){display:flex!important;flex-wrap:nowrap!important}.vs-tabs__list,.vs-tabs>.vs-tabs__scroll{overflow-x:auto!important;overflow-y:hidden;-webkit-overflow-scrolling:touch;scroll-behavior:smooth;scrollbar-width:none;overscroll-behavior-x:contain;max-width:100%;min-width:0}.vs-tabs__list::-webkit-scrollbar,.vs-tabs>.vs-tabs__scroll::-webkit-scrollbar{display:none}.vs-tabs__list>*,.vs-tabs>.vs-tabs__scroll:not(.vs-tabs__scroll--grid)>*{flex:0 0 auto!important;max-width:none!important;white-space:nowrap!important;text-overflow:clip!important;overflow:visible}.vs-tabs.is-l>.vs-tabs__scroll,.vs-tabs.is-l>.vs-tabs__list{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 44px);mask-image:linear-gradient(90deg,transparent 0,#000 44px)}.vs-tabs.is-r>.vs-tabs__scroll,.vs-tabs.is-r>.vs-tabs__list{-webkit-mask-image:linear-gradient(270deg,transparent 0,#000 44px);mask-image:linear-gradient(270deg,transparent 0,#000 44px)}.vs-tabs.is-l.is-r>.vs-tabs__scroll,.vs-tabs.is-l.is-r>.vs-tabs__list{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 44px,#000 calc(100% - 44px),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 44px,#000 calc(100% - 44px),transparent 100%)}.vs-tabs__ar{position:absolute;top:50%;z-index:2;display:none;align-items:center;justify-content:center;width:30px;height:30px;margin-top:-15px;padding:0;border:1px solid var(--vs-tabs-line,rgba(233,233,245,.16));border-radius:50%;background:var(--vs-tabs-ar-bg,#2D2D4C);color:var(--vs-tabs-ar-tx,#E9E9F5);box-shadow:0 2px 8px rgba(0,0,0,.28);cursor:pointer;font:inherit;line-height:1;transition:opacity .15s}.vs-tabs__ar svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.vs-tabs__ar--l{left:2px}.vs-tabs__ar--r{right:2px}.vs-tabs.is-l>.vs-tabs__ar--l,.vs-tabs.is-r>.vs-tabs__ar--r{display:inline-flex}.vs-tabs__ar:hover{border-color:var(--vs-tabs-acc,#A99FFF)}.vs-tabs__ar:focus-visible{outline:2px solid var(--vs-tabs-acc,#A99FFF);outline-offset:2px}:is(body.light-theme,html.light,[data-theme=light],html[data-vs-tone=light]) .vs-tabs__ar,html[data-vs-tone=light] .vs-tabs__ar{--vs-tabs-ar-bg:#FFFFFF;--vs-tabs-ar-tx:#1B1C33;--vs-tabs-line:rgba(27,28,51,.16);--vs-tabs-acc:#5047C9;box-shadow:0 2px 8px rgba(27,28,51,.14)}html[data-vs-tone=dark] .vs-tabs__ar{--vs-tabs-ar-bg:#2D2D4C;--vs-tabs-ar-tx:#E9E9F5;--vs-tabs-line:rgba(233,233,245,.16);--vs-tabs-acc:#A99FFF;box-shadow:0 2px 8px rgba(0,0,0,.28)}@media (pointer:coarse){.vs-tabs__ar{display:none!important}}@media (prefers-reduced-motion:reduce){.vs-tabs__list,.vs-tabs>.vs-tabs__scroll{scroll-behavior:auto}}.vs-tabs__list>*,.vs-tabs>.vs-tabs__scroll:not(.vs-tabs__scroll--grid)>*,.vsl-seg__b{font-weight:var(--vs-fw-medium,460)!important}/* Разметка:<span class="vs-status vs-status--ok">Активно</span>. Тоны:ok | wait | off | bad | broken. vs-ui.js сам раскрашивает готовые плашки статусов по тексту (активно/на модерации/истекло…) — словарь в vs-ui.js. */ :root,html[data-vs-tone=dark]{--vss-ok-tx:#8FDDB9;--vss-ok-bg:#1E3B33;--vss-ok-ln:rgba(143,221,185,.30);--vss-wait-tx:#EDC97C;--vss-wait-bg:#3B3221;--vss-wait-ln:rgba(237,201,124,.30);--vss-off-tx:#BAC5DD;--vss-off-bg:#2B3249;--vss-off-ln:rgba(186,197,221,.26);--vss-bad-tx:#F4ABA4;--vss-bad-bg:#43232D;--vss-bad-ln:rgba(244,171,164,.32);--vss-bad-dot:#F07B70}body.light-theme,html.light,[data-theme=light],html[data-vs-tone=light]{--vss-ok-tx:#0B6646;--vss-ok-bg:#E1F3EA;--vss-ok-ln:rgba(11,102,70,.22);--vss-wait-tx:#6B4300;--vss-wait-bg:#FAE5BF;--vss-wait-ln:rgba(107,67,0,.38);--vss-off-tx:#3D4862;--vss-off-bg:#E6EBF4;--vss-off-ln:rgba(61,72,98,.20);--vss-bad-tx:#9C2C25;--vss-bad-bg:#FBE4E1;--vss-bad-ln:rgba(156,44,37,.22);--vss-bad-dot:#D2453B}html[data-vs-tone=dark] body{--vss-ok-tx:#8FDDB9;--vss-ok-bg:#1E3B33;--vss-ok-ln:rgba(143,221,185,.30);--vss-wait-tx:#EDC97C;--vss-wait-bg:#3B3221;--vss-wait-ln:rgba(237,201,124,.30);--vss-off-tx:#BAC5DD;--vss-off-bg:#2B3249;--vss-off-ln:rgba(186,197,221,.26);--vss-bad-tx:#F4ABA4;--vss-bad-bg:#43232D;--vss-bad-ln:rgba(244,171,164,.32);--vss-bad-dot:#F07B70}html[data-vs-tone=light] body{--vss-ok-tx:#0B6646;--vss-ok-bg:#E1F3EA;--vss-ok-ln:rgba(11,102,70,.22);--vss-wait-tx:#6B4300;--vss-wait-bg:#FAE5BF;--vss-wait-ln:rgba(107,67,0,.38);--vss-off-tx:#3D4862;--vss-off-bg:#E6EBF4;--vss-off-ln:rgba(61,72,98,.20);--vss-bad-tx:#9C2C25;--vss-bad-bg:#FBE4E1;--vss-bad-ln:rgba(156,44,37,.22);--vss-bad-dot:#D2453B}.vs-status{display:inline-flex!important;align-items:center;gap:6px;width:max-content;max-width:100%;padding:3px 10px!important;border-radius:999px!important;font-size:12px;font-weight:var(--vs-fw-medium,460)!important;line-height:1.35;white-space:nowrap;text-shadow:none!important;background-image:none!important}.vs-status::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:currentColor}.vs-status.vs-status--nodot::before,.vs-status:has(>svg)::before,.vs-status:has(>i)::before{display:none}.vs-status--ok{background-color:var(--vss-ok-bg)!important;color:var(--vss-ok-tx)!important;border:1px solid var(--vss-ok-ln)!important}.vs-status--wait{background-color:var(--vss-wait-bg)!important;color:var(--vss-wait-tx)!important;border:1px solid var(--vss-wait-ln)!important}.vs-status--off{background-color:var(--vss-off-bg)!important;color:var(--vss-off-tx)!important;border:1px solid var(--vss-off-ln)!important}.vs-status--bad,.vs-status--broken{background-color:var(--vss-bad-bg)!important;color:var(--vss-bad-tx)!important;border:1px solid var(--vss-bad-ln)!important}.vs-status--broken::before{background:var(--vss-bad-dot);box-shadow:0 0 0 0 var(--vss-bad-dot);animation:vsStatusBlink 1.4s ease-in-out infinite}.vs-status--broken{animation:vsStatusRing 1.4s ease-in-out infinite}@keyframes vsStatusBlink{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.25;transform:scale(.8)}}@keyframes vsStatusRing{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 0 3px var(--vss-bad-ln)}}@media (prefers-reduced-motion:reduce){.vs-status--broken,.vs-status--broken::before{animation:none!important}.vs-status--broken::before{content:"!";width:auto;height:auto;background:none;color:var(--vss-bad-tx);font-weight:var(--vs-fw-num,600)}.vs-status--broken{box-shadow:0 0 0 2px var(--vss-bad-ln)}}td>.vs-status,li>.vs-status{vertical-align:middle}:root{--vs-l-bg:#FFFFFF;--vs-l-white:#FFFFFF;--vs-l-s1:#ECE3D8;--vs-l-s2:#DFD3C4;--vs-l-line:rgba(60,45,30,.16);--vs-l-sh:0 1px 2px rgba(60,45,30,.10),0 6px 18px rgba(60,45,30,.08);--vs-l-hdr:rgba(255,255,255,.92);--vs-l-mute:#4F5168}body.light-theme,html.light body,html[data-theme=light] body,body[data-theme=light],html[data-vs-tone=light] body{background-color:var(--vs-l-bg)!important}:is(body.light-theme,html.light,[data-theme=light],html[data-vs-tone=light]) .vsl{--s0:var(--vs-l-bg);--s1:var(--vs-l-s1);--s2:var(--vs-l-s2);--line:var(--vs-l-line);--sh:var(--vs-l-sh);--mute:var(--vs-l-mute)}:root{--vs-l-tile:#E4D9CB;--vs-l-field:#F7F2EB;--vs-l-tile-line:#CBBDAC;--vs-l-tile-hover:#D9CCBC;--vs-l-tile-tx:#1B1C33;--vs-l-tile-tx2:#44465F;--vs-l-tile-mute:#4F5168;--vs-l-tile-sh:0 1px 2px rgba(60,45,30,.10);--vs-l-tile-sh-hover:0 6px 18px rgba(60,45,30,.14),0 2px 4px rgba(60,45,30,.08);--vs-l-lift:-2px}@media (prefers-reduced-motion:reduce){:root{--vs-l-lift:0px}}:is(body.light-theme,html.light,[data-theme=light],html[data-vs-tone=light]) .vsl :is(.vsl-input,.vsl-select,.vsl-textarea){background:var(--vs-l-field);border-color:var(--vs-l-tile-line)}:is(body.light-theme,html.light,[data-theme=light],html[data-vs-tone=light]) .vsl :is(.vsl-input,.vsl-select,.vsl-textarea):is(:hover,:focus){background:var(--vs-l-white)}:is(body.light-theme,html.light,[data-theme=light],html[data-vs-tone=light]) .vsl .vsl-tile,:is(body.light-theme,html.light,[data-theme=light],html[data-vs-tone=light]) .vs-tile{background:var(--vs-l-tile)!important;border-color:var(--vs-l-tile-line);box-shadow:var(--vs-l-tile-sh);transition:background-color .15s,box-shadow .15s,transform .15s}:is(body.light-theme,html.light,[data-theme=light],html[data-vs-tone=light]) .vsl .vsl-tile:is(:hover,:focus-visible),:is(body.light-theme,html.light,[data-theme=light],html[data-vs-tone=light]) .vs-tile:is(:hover,:focus-visible){background:var(--vs-l-tile-hover)!important;box-shadow:var(--vs-l-tile-sh-hover);transform:translateY(var(--vs-l-lift))}:root{--vs-l-link-on-hover:#4038B0;--vs-l-ok-on-hover:#0A5A3E}:is(body.light-theme,html.light,[data-theme=light],html[data-vs-tone=light]) :is(.vs-tile,.vsl-tile,.vsl-row,[class*="tile"],[class*="card"],[class*="chip"],[class*="pill"]):is(:hover,:focus-visible,:focus-within),:is(body.light-theme,html.light,[data-theme=light],html[data-vs-tone=light]) :is(button,a[class],[role=tab],[role=button],.key):is(:hover,:focus-visible),:is(body.light-theme,html.light,[data-theme=light],html[data-vs-tone=light]) [class*="chip"]{--acc:var(--vs-l-link-on-hover);--vss-ok-tx:var(--vs-l-ok-on-hover);--ok-tx:var(--vs-l-ok-on-hover)}:is(body.light-theme,html.light,[data-theme=light],html[data-vs-tone=light]) :is(.vs-tile,.vsl-tile,.vsl-row,[class*="tile"],[class*="card"],[class*="chip"]):is(:hover,:focus-visible,:focus-within) :is(a:not([class]),.vsl-link,.vs-link){color:var(--vs-l-link-on-hover)!important}.vsl-top>.vsl-acts,.vsl-top .vsl-acts{border-top:0;padding-top:0}html.vs-embed[data-theme=light] :is(.demo-bar,.dm-bar):not([data-vs-demo-bar]){background:var(--vs-l-s2)!important;color:var(--vs-l-tile-tx2)!important;border-bottom:1px solid var(--vs-l-tile-line)}html.vs-embed[data-theme=light] :is(.demo-bar,.dm-bar):not([data-vs-demo-bar]) :is(a,button){background:var(--vs-l-tile)!important;color:var(--vs-l-tile-tx)!important;border-color:var(--vs-l-tile-line)!important;box-shadow:var(--vs-l-tile-sh)}html.vs-embed[data-theme=light] :is(.demo-bar,.dm-bar):not([data-vs-demo-bar]) :is(a,button):is(:hover,:focus-visible){background:var(--vs-l-tile-hover)!important;box-shadow:var(--vs-l-tile-sh-hover)}html.vs-embed[data-theme=light] :is(.demo-bar,.dm-bar):not([data-vs-demo-bar]) :is(.on,[aria-pressed=true]){background:#5047C9!important;border-color:#5047C9!important;color:#fff!important}html.vs-embed[data-theme=light] .vsl-rows:not(:is(.vsl-card,.vsl-panel,.vsl-box,[class*="card"]) .vsl-rows)>.vsl-row{background:var(--vs-l-tile);border:1px solid var(--vs-l-tile-line);border-radius:12px;box-shadow:var(--vs-l-tile-sh);padding:12px 14px;margin-top:8px;transition:background-color .15s,box-shadow .15s,transform .15s}html.vs-embed[data-theme=light] .vsl-rows:not(:is(.vsl-card,.vsl-panel,.vsl-box,[class*="card"]) .vsl-rows)>.vsl-row:is(:hover,:focus-within){background:var(--vs-l-tile-hover);box-shadow:var(--vs-l-tile-sh-hover);transform:translateY(var(--vs-l-lift))}/* ── 6. Узор на фоне (Игорь 18.10.2026):только светлая тема и только на страницах с классом body.vs-bg-pattern ── Где ставить (дизайнер + маркетолог + психолог):главная,пустые состояния,вход/регистрация,«Помощь»/«О компании»,витрины магазина и бизнеса,промо. Где НЕ ставить:выдача/категория с фильтрами,объявление,сделка/оплата,чаты,подача объявления,админка. Класс ставит шаблон страницы,если в админке включён выключатель «Узор на фоне» (vsFlag('bg_pattern'),по умолчанию ВКЛ). Тайл — отдельный кешируемый файл img/brand/vs-bg-pattern.svg (7,7 КБ,gzip 2,1 КБ),прокручивается со страницей (без fixed). Карточки и плитки непрозрачные — узор виден только между ними. Пустые состояния:.vsl-empty в ЛК — сам;в любом другом разделе — класс .vs-empty-pat. */ :root{--vs-pat:url("../img/brand/vs-bg-pattern.svg")}:is(body.light-theme,html.light body,html[data-theme=light] body,body[data-theme=light],html[data-vs-tone=light] body).vs-bg-pattern{--vs-l-bg:transparent;background:#FFFFFF var(--vs-pat) repeat scroll!important}:is(body.light-theme,html.light,[data-theme=light],html[data-vs-tone=light]) :is(.vs-empty-pat,.vsl .vsl-empty){background:#FFFFFF var(--vs-pat) repeat scroll}@property --vs-ra{syntax:'<angle>';initial-value:0deg;inherits:false}@keyframes vs-run{to{--vs-ra:360deg}}:root{--vs-run-anim:vs-run 2.4s linear infinite;--vs-run-gap:70%}@media (hover:none){:root{--vs-run-anim:vs-run .8s linear 1}}@media (prefers-reduced-motion:reduce){:root{--vs-run-anim:none;--vs-run-gap:0%}}:where(:is(button,[role=button],[role=tab],[role=menuitem],[role=option],[role=link],a[href],summary,label:has(>input[type=radio],>input[type=checkbox]),[onclick],[tabindex="0"],.vs-tile,.vsl-tile,.vsl-opt):not(:disabled,[aria-disabled=true],p a,small a,.vsl-sub a,figcaption a,.vs-noglow,[data-noglow],.on,.or,.sw,.tg,.locked,.is-locked,.is-off,.is-done,.is-side,.card__ph,.ia-btn,.vd-tile--static,.vkp-coin,.vma-bub,.vsm-bub,.vs-nat__i,.vs-support,.vs-switch,.vsl-switch,.vs-vip,.vs38-pm,.vsa-mod--review,.vsc-more,.vsl-app__tr,.vsl-add-sim summary,.vkp-faq summary,.vd-team__g>summary,.tick a)){position:relative}:where(:is(button,[role=button],[role=tab],[role=menuitem],[role=option],[role=link],a[href],summary,label:has(>input[type=radio],>input[type=checkbox]),[onclick],[tabindex="0"],.vs-tile,.vsl-tile,.vsl-opt):not(:disabled,[aria-disabled=true],p a,small a,.vsl-sub a,figcaption a,.vs-noglow,[data-noglow],.on,.or,.sw,.tg,.locked,.is-locked,.is-off,.is-done,.is-side,.card__ph,.ia-btn,.vd-tile--static,.vkp-coin,.vma-bub,.vsm-bub,.vs-nat__i,.vs-support,.vs-switch,.vsl-switch,.vs-vip,.vs38-pm,.vsa-mod--review,.vsc-more,.vsl-app__tr,.vsl-add-sim summary,.vkp-faq summary,.vd-team__g>summary,.tick a)):is(:hover,:focus-visible,:active)::after{content:"";position:absolute;inset:0;z-index:1;border-radius:inherit;padding:1.5px;pointer-events:none;background:conic-gradient(from var(--vs-ra),transparent 0 var(--vs-run-gap),var(--vs-run1,#D77342) 80%,var(--vs-run2,#8D73DE) 90%,transparent);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:var(--vs-run-anim)}:where(.tick a,.vs-glow-b){position:relative}:where(.tick a,.vs-glow-b):is(:hover,:focus-visible,:active)::before{content:"";position:absolute;inset:0;z-index:1;border-radius:inherit;padding:1.5px;pointer-events:none;background:conic-gradient(from var(--vs-ra),transparent 0 var(--vs-run-gap),var(--vs-run1,#D77342) 80%,var(--vs-run2,#8D73DE) 90%,transparent);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:var(--vs-run-anim)}@media (hover:none){:where(:hover:not(:focus-visible,:active))::after,:where(.tick a,.vs-glow-b):hover:not(:focus-visible,:active)::before{content:none}}:root{--vs-pat:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22348%22 height=%22320%22 viewBox=%220 0 348 320%22%3E%3Cdefs%3E%3Cg id=%22h%22%3E%3Cpath d=%22M0 9C-15 0-10-12 0-4 10-12 15 0 0 9z%22/%3E%3C/g%3E%3Cg id=%22c%22%3E%3Ccircle cx=%220%22 cy=%220%22 r=%2210%22/%3E%3Ccircle cx=%220%22 cy=%220%22 r=%227.5%22/%3E%3Ctext y=%224%22 font-size=%2211%22 font-weight=%22700%22 fill=%22%236B5440%22 stroke=%22none%22 text-anchor=%22middle%22 font-family=%22Arial,sans-serif%22%3EВ%3C/text%3E%3C/g%3E%3Cg id=%22t%22%3E%3Cpath d=%22M1-12h11v11l-13 13-11-11zM7-7h0%22/%3E%3C/g%3E%3Cg id=%22s%22%3E%3Cpath d=%22M0-7l2 5 5 2-5 2-2 5-2-5-5-2 5-2z%22/%3E%3C/g%3E%3C/defs%3E%3Cg opacity=%22.07%22 fill=%22none%22 stroke=%22%236B5440%22 stroke-width=%221.5%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cg transform=%22translate(26 18) rotate(-5)%22%3E%3Cpath d=%22M-9 4v-11h18v11M-12 4h24l-2 3h-20z%22/%3E%3C/g%3E%3Cg transform=%22translate(85 19) rotate(-10)%22%3E%3Cpath d=%22M-5-11l-7 4 3 5 3-2v15h12v-15l3 2 3-5-7-4-5 5zM0-6v15%22/%3E%3C/g%3E%3Cg transform=%22translate(204 23) rotate(7)%22%3E%3Cpath d=%22M-8-8l-3 8 4 1M8-8l3 8-4 1M-7-9h14v8a7 7 0 0 1-14 0zM-3-3h0M3-3h0M-2 3h4l-2 2z%22/%3E%3C/g%3E%3Cuse href=%22%23t%22 transform=%22translate(261 23) rotate(12)%22/%3E%3Cg transform=%22translate(323 23)%22%3E%3Cpath d=%22M-6 3h12l-2 9h-8zM0 3v-7M0-4c-5 0-7-4-6-7 4 0 6 3 6 7zM0-6c4 0 7-3 6-6-4 0-6 2-6 6z%22/%3E%3C/g%3E%3Cg transform=%22translate(62 61) rotate(-12)%22%3E%3Cpath d=%22M-12 4v-7l4-1 2 2h3l3-4 4 1 2 4 6 2v3zM-12 4h24M-2-1l2 2M1-3l2 2%22/%3E%3C/g%3E%3Cuse href=%22%23c%22 transform=%22translate(115 62) rotate(-12)%22/%3E%3Cg transform=%22translate(177 63) rotate(-4)%22%3E%3Cpath d=%22M-11 0l11-10 11 10M-8-2v12h16v-12M-3 10v-6h6v6%22/%3E%3C/g%3E%3Cg transform=%22translate(230 63) rotate(9)%22%3E%3Ccircle cx=%220%22 cy=%22-5%22 r=%225.5%22/%3E%3Ccircle cx=%22-5%22 cy=%22-10%22 r=%222.5%22/%3E%3Ccircle cx=%225%22 cy=%22-10%22 r=%222.5%22/%3E%3Ccircle cx=%220%22 cy=%227%22 r=%226%22/%3E%3Cpath d=%22M-1-4h2%22/%3E%3C/g%3E%3Cuse href=%22%23c%22 transform=%22translate(287 58) rotate(-3)%22/%3E%3Cg transform=%22translate(4 62) rotate(1)%22%3E%3Cpath d=%22M-10 1v-6a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v6M-13 1a2 2 0 0 1 4 0v3h18v-3a2 2 0 0 1 4 0v7h-26zM-11 8v3M11 8v3%22/%3E%3C/g%3E%3Cg transform=%22translate(33 103) rotate(2)%22%3E%3Cpath d=%22M-7 6h13l3-15M6-9h5%22/%3E%3Ccircle cx=%22-9%22 cy=%226%22 r=%222.5%22/%3E%3Ccircle cx=%229%22 cy=%226%22 r=%222.5%22/%3E%3C/g%3E%3Cg transform=%22translate(89 103) rotate(-2)%22%3E%3Cpath d=%22M-12 3v-4l3-1 3-5h11l4 5 3 1v4h-3M-3 3h6M-9 3h-3%22/%3E%3Ccircle cx=%22-6%22 cy=%223%22 r=%222.5%22/%3E%3Ccircle cx=%226%22 cy=%223%22 r=%222.5%22/%3E%3C/g%3E%3Cg transform=%22translate(145 100) rotate(10)%22%3E%3Cpath d=%22M-3-12h6l1 6 6 17h-20l6-17zM-4-6h8%22/%3E%3C/g%3E%3Cg transform=%22translate(199 101) rotate(6)%22%3E%3Ccircle cx=%220%22 cy=%220%22 r=%2210%22/%3E%3Cpath d=%22M-10 0h20M0-10c-5 5-5 15 0 20M0-10c5 5 5 15 0 20%22/%3E%3C/g%3E%3Cg transform=%22translate(260 102) rotate(-8)%22%3E%3Cpath d=%22M-8 4l4-8h8l4 8M-4-4l4 8 4-8M-6-7h4M4-4l-1-4h3%22/%3E%3Ccircle cx=%22-8%22 cy=%224%22 r=%225%22/%3E%3Ccircle cx=%228%22 cy=%224%22 r=%225%22/%3E%3C/g%3E%3Cg transform=%22translate(315 97) rotate(-2)%22%3E%3Ccircle cx=%22-6%22 cy=%22-5%22 r=%225%22/%3E%3Ccircle cx=%22-6%22 cy=%22-5%22 r=%221.5%22/%3E%3Cpath d=%22M-2-1l12 12M6 7l3-3M9 10l3-3%22/%3E%3C/g%3E%3Cg transform=%22translate(59 142) rotate(-12)%22%3E%3Cpath d=%22M5-11a6 6 0 0 0-6 8l-9 9a2 2 0 0 0 3 3l9-9a6 6 0 0 0 8-6l-4 4-4-1-1-4z%22/%3E%3C/g%3E%3Cuse href=%22%23h%22 transform=%22translate(112 139) rotate(-8)%22/%3E%3Cg transform=%22translate(173 141) rotate(-10)%22%3E%3Cpath d=%22M-5-12h10l4 9h-18zM0-3v12M-6 11h12%22/%3E%3C/g%3E%3Cg transform=%22translate(233 137) rotate(-10)%22%3E%3Ccircle cx=%22-4%22 cy=%226%22 r=%226%22/%3E%3Ccircle cx=%221%22 cy=%221%22 r=%224%22/%3E%3Cpath d=%22M1 1l9-10M8-12l3 3M-5 7l2-2%22/%3E%3C/g%3E%3Cuse href=%22%23t%22 transform=%22translate(289 142) rotate(8)%22/%3E%3Cuse href=%22%23s%22 transform=%22translate(3 139) rotate(-14)%22/%3E%3Cg transform=%22translate(33 180) rotate(7)%22%3E%3Cpath d=%22M-12-5l12-6 12 6v12l-12 6-12-6zM-12-5l12 6 12-6M0 1v12M-6-8l12 6%22/%3E%3C/g%3E%3Cg transform=%22translate(91 178) rotate(-6)%22%3E%3Crect x=%22-10%22 y=%22-12%22 width=%2220%22 height=%2224%22 rx=%222%22/%3E%3Ccircle cx=%220%22 cy=%222%22 r=%226%22/%3E%3Cpath d=%22M-10-7h20M-7-10h3%22/%3E%3C/g%3E%3Cg transform=%22translate(206 181) rotate(-7)%22%3E%3Cpath d=%22M-10 5v-3a10 10 0 0 1 20 0v3M-10 3h3v8h-3zM7 3h3v8h-3z%22/%3E%3C/g%3E%3Cg transform=%22translate(261 180) rotate(-13)%22%3E%3Ccircle cx=%220%22 cy=%220%22 r=%227%22/%3E%3Cpath d=%22M-4-6l1-6h6l1 6M-4 6l1 6h6l1-6M0-3v3l2 2%22/%3E%3C/g%3E%3Cg transform=%22translate(323 181) rotate(8)%22%3E%3Cpath d=%22M-11-3h16a8 8 0 0 1-16 0zM-11-3a8 8 0 0 1 8-8v8M5-3l3-6h3%22/%3E%3Ccircle cx=%22-8%22 cy=%229%22 r=%222.5%22/%3E%3Ccircle cx=%223%22 cy=%229%22 r=%222.5%22/%3E%3C/g%3E%3Cg transform=%22translate(59 221) rotate(-13)%22%3E%3Cpath d=%22M-8 4l5-7h6l5 7M-1-3l-2-4h-3M5-3l2-4h3%22/%3E%3Ccircle cx=%22-8%22 cy=%224%22 r=%224%22/%3E%3Ccircle cx=%228%22 cy=%224%22 r=%224%22/%3E%3C/g%3E%3Cg transform=%22translate(119 219) rotate(11)%22%3E%3Crect x=%22-12%22 y=%22-8%22 width=%2224%22 height=%2216%22 rx=%222%22/%3E%3Crect x=%22-9%22 y=%22-5%22 width=%2213%22 height=%2210%22 rx=%221%22/%3E%3Cpath d=%22M8-4v0M8 0v0M8 4v0%22/%3E%3C/g%3E%3Cg transform=%22translate(174 222) rotate(5)%22%3E%3Crect x=%22-7%22 y=%22-13%22 width=%2214%22 height=%2226%22 rx=%222%22/%3E%3Cpath d=%22M-7-3h14M-4-10v4M-4 0v5%22/%3E%3C/g%3E%3Cg transform=%22translate(228 218) rotate(7)%22%3E%3Cpath d=%22M-10-11h14v6h-14zM-3-5v17M4-11c4 0 6 2 7 5%22/%3E%3C/g%3E%3Cg transform=%22translate(294 221) rotate(14)%22%3E%3Crect x=%22-12%22 y=%22-7%22 width=%2224%22 height=%2215%22 rx=%222%22/%3E%3Cpath d=%22M-5 12h10M0 8v4M-4-11l4 4 4-4%22/%3E%3C/g%3E%3Cuse href=%22%23h%22 transform=%22translate(347 217) rotate(-9)%22/%3E%3Cg transform=%22translate(29 263) rotate(-7)%22%3E%3Cpath d=%22M-10-5h20l-2 16h-16zM-5-5v-2a5 5 0 0 1 10 0v2%22/%3E%3C/g%3E%3Cg transform=%22translate(86 260) rotate(-12)%22%3E%3Cpath d=%22M-8-9h16v3h-16zM-6-6l-2 15M6-6l2 15M-7 4h14%22/%3E%3C/g%3E%3Cg transform=%22translate(149 263) rotate(-9)%22%3E%3Cpath d=%22M-7-2v-9l4 4h6l4-4v9a7 6 0 0 1-14 0zM-6 3c-3 3-4 7-3 11h18c1-4 0-8-3-11M9 14c4 0 6-2 5-6M-3-2h0M3-2h0%22/%3E%3C/g%3E%3Cg transform=%22translate(199 260) rotate(3)%22%3E%3Cpath d=%22M-11 10v-18h5v18zM-6 10v-20h5v20zM0 10l3-18 5 1-3 18zM-12 10h22%22/%3E%3C/g%3E%3Cg transform=%22translate(260 260) rotate(-12)%22%3E%3Cpath d=%22M-12 5v-12h14v12M2-2h5l4 4v3h-2M-12 5h2M-3 5h6%22/%3E%3Ccircle cx=%22-7%22 cy=%225%22 r=%222.5%22/%3E%3Ccircle cx=%226%22 cy=%225%22 r=%222.5%22/%3E%3C/g%3E%3Cuse href=%22%23s%22 transform=%22translate(322 260) rotate(-8)%22/%3E%3Cg transform=%22translate(57 303)%22%3E%3Crect x=%22-6%22 y=%22-11%22 width=%2212%22 height=%2222%22 rx=%222.5%22/%3E%3Cpath d=%22M-2 8h4%22/%3E%3C/g%3E%3Cuse href=%22%23s%22 transform=%22translate(117 302) rotate(-6)%22/%3E%3Cg transform=%22translate(176 299) rotate(-10)%22%3E%3Crect x=%22-9%22 y=%22-13%22 width=%2218%22 height=%2225%22 rx=%221%22/%3E%3Cpath d=%22M0-13v25M-3-1v2M3-1v2M-7 12v2M7 12v2%22/%3E%3C/g%3E%3Cuse href=%22%23h%22 transform=%22translate(231 300) rotate(12)%22/%3E%3Cuse href=%22%23c%22 transform=%22translate(291 302) rotate(8)%22/%3E%3Cg transform=%22translate(4 301) rotate(-6)%22%3E%3Cpath d=%22M-5-11l-6 3v19h22v-19l-6-3-5 9zM0-2v13M-5-11l2 6M5-11l-2 6%22/%3E%3C/g%3E%3Cg transform=%22translate(374 18) rotate(-5)%22%3E%3Cpath d=%22M-9 4v-11h18v11M-12 4h24l-2 3h-20z%22/%3E%3C/g%3E%3Cg transform=%22translate(-25 23)%22%3E%3Cpath d=%22M-6 3h12l-2 9h-8zM0 3v-7M0-4c-5 0-7-4-6-7 4 0 6 3 6 7zM0-6c4 0 7-3 6-6-4 0-6 2-6 6z%22/%3E%3C/g%3E%3Cg transform=%22translate(352 62) rotate(1)%22%3E%3Cpath d=%22M-10 1v-6a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v6M-13 1a2 2 0 0 1 4 0v3h18v-3a2 2 0 0 1 4 0v7h-26zM-11 8v3M11 8v3%22/%3E%3C/g%3E%3Cg transform=%22translate(381 103) rotate(2)%22%3E%3Cpath d=%22M-7 6h13l3-15M6-9h5%22/%3E%3Ccircle cx=%22-9%22 cy=%226%22 r=%222.5%22/%3E%3Ccircle cx=%229%22 cy=%226%22 r=%222.5%22/%3E%3C/g%3E%3Cg transform=%22translate(-33 97) rotate(-2)%22%3E%3Ccircle cx=%22-6%22 cy=%22-5%22 r=%225%22/%3E%3Ccircle cx=%22-6%22 cy=%22-5%22 r=%221.5%22/%3E%3Cpath d=%22M-2-1l12 12M6 7l3-3M9 10l3-3%22/%3E%3C/g%3E%3Cuse href=%22%23s%22 transform=%22translate(351 139) rotate(-14)%22/%3E%3Cg transform=%22translate(381 180) rotate(7)%22%3E%3Cpath d=%22M-12-5l12-6 12 6v12l-12 6-12-6zM-12-5l12 6 12-6M0 1v12M-6-8l12 6%22/%3E%3C/g%3E%3Cg transform=%22translate(-25 181) rotate(8)%22%3E%3Cpath d=%22M-11-3h16a8 8 0 0 1-16 0zM-11-3a8 8 0 0 1 8-8v8M5-3l3-6h3%22/%3E%3Ccircle cx=%22-8%22 cy=%229%22 r=%222.5%22/%3E%3Ccircle cx=%223%22 cy=%229%22 r=%222.5%22/%3E%3C/g%3E%3Cuse href=%22%23h%22 transform=%22translate(-1 217) rotate(-9)%22/%3E%3Cg transform=%22translate(377 263) rotate(-7)%22%3E%3Cpath d=%22M-10-5h20l-2 16h-16zM-5-5v-2a5 5 0 0 1 10 0v2%22/%3E%3C/g%3E%3Cuse href=%22%23s%22 transform=%22translate(-26 260) rotate(-8)%22/%3E%3Cg transform=%22translate(352 301) rotate(-6)%22%3E%3Cpath d=%22M-5-11l-6 3v19h22v-19l-6-3-5 9zM0-2v13M-5-11l2 6M5-11l-2 6%22/%3E%3C/g%3E%3Cg fill=%22%236B5440%22 stroke=%22none%22 font-family=%22Arial,sans-serif%22 text-anchor=%22middle%22%3E%3Ctext transform=%22translate(148 21) rotate(-4)%22 font-size=%2211%22%3EКупи · Продай%3C/text%3E%3Ctext transform=%22translate(147 182) rotate(4)%22 font-size=%2212%22 font-weight=%22700%22%3EВикСейл%3C/text%3E%3C/g%3E%3C/g%3E%3C/svg%3E")}</style><script data-vs-ui>/* ВикСейл/VikSale · vs-ui-noembed.js · сжатая версия; исходник для правок — папка «Исходники_для_правок» */
+(function(){'use strict';if(window.vsUi&&window.vsUi.v>=1)return;var D=document,H=D.documentElement;var RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;function rgb(s){var m=/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/.exec(s||'');return m&&(m[4]===undefined||+m[4]>0.5)?[+m[1],+m[2],+m[3]]:null;}
+function lum(c){return(0.2126*c[0]+0.7152*c[1]+0.0722*c[2])/255;}
+function tone(){H.removeAttribute('data-vs-tone');var c=rgb(getComputedStyle(D.body||H).backgroundColor)||rgb(getComputedStyle(H).backgroundColor);var t=c?(lum(c)>0.5?'light':'dark'):(/light/.test((D.body&&D.body.className)+' '+H.className+' '+H.getAttribute('data-theme'))?'light':'dark');if(H.getAttribute('data-vs-tone')!==t)H.setAttribute('data-vs-tone',t);}
+var TAB_SEL='.vsl-seg,[role=tablist],.vs-tabs__list,[class*="tabs"],[class*="Tabs"],[class*="chips"],[class*="-seg"],[class*="__seg"],[class*="filters"],[class*="pills"],[class*="shelf"]';var ITEM=/^(BUTTON|A|LABEL)$/;function isItem(c){return ITEM.test(c.tagName)||c.getAttribute('role')==='tab'||/(^|[\s_-])(tab|chip|seg|pill|filter)/i.test(c.className&&c.className.baseVal===undefined?c.className:'');}
+function isStrip(el){if(el.closest('.vs-tabs__ar')||el.classList.contains('vs-tabs')||el.hasAttribute('data-vs-tabs-no'))return false;var k=el.children,n=0,it=0;for(var i=0;i<k.length;i++){var c=k[i];if(c.tagName==='SCRIPT'||c.tagName==='TEMPLATE'||c.hidden)continue;n++;if(isItem(c)&&c.offsetHeight<170)it++;}
+return n>=2&&it>=Math.max(2,Math.ceil(n*0.7));}
+function overflowing(el){if(el.scrollWidth>el.clientWidth+1)return true;var k=el.children;for(var i=0;i<k.length;i++){var c=k[i];if(c.offsetWidth&&c.scrollWidth>c.clientWidth+1&&getComputedStyle(c).overflow!=='visible')return true;}
+return false;}
+var AR={l:'M15 18l-6-6 6-6',r:'M9 6l6 6-6 6'};function arrow(side){var b=D.createElement('button');b.type='button';b.className='vs-tabs__ar vs-tabs__ar--'+side;b.tabIndex=-1;b.setAttribute('aria-label',side==='l'?'Предыдущие вкладки':'Следующие вкладки');var NS='http://www.w3.org/2000/svg',s=D.createElementNS(NS,'svg'),p=D.createElementNS(NS,'path');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');p.setAttribute('d',AR[side]);s.appendChild(p);b.appendChild(s);return b;}
+function activeOf(list){var q='[aria-selected=true],[aria-current]:not([aria-current=false]),.is-active,.active,.is-on,.on,.is-cur,.cur,.sel,.selected,[aria-pressed=true],input:checked+label';try{return list.querySelector(q+',label:has(input:checked)');}catch(e){return list.querySelector(q);}}
+function reveal(list,smooth){var a=activeOf(list);if(!a||a.parentNode!==list&&!list.contains(a))return;var lr=list.getBoundingClientRect(),ar=a.getBoundingClientRect(),pad=40,dx=0;if(ar.left<lr.left+pad)dx=ar.left-lr.left-pad;else if(ar.right>lr.right-pad)dx=ar.right-lr.right+pad;if(Math.abs(dx)>1){if(list.scrollBy)list.scrollBy({left:dx,behavior:smooth&&!RM?'smooth':'auto'});else list.scrollLeft+=dx;}}
+function upd(w,list){var max=list.scrollWidth-list.clientWidth;w.classList.toggle('is-l',list.scrollLeft>2);w.classList.toggle('is-r',max>2&&list.scrollLeft<max-2);}
+function tabs(list){if(!list||list.__vsTabs)return;list.__vsTabs=1;var w=list.parentNode&&list.parentNode.classList&&list.parentNode.classList.contains('vs-tabs')?list.parentNode:null;var cs=getComputedStyle(list);if(!w){w=D.createElement('div');w.className='vs-tabs';w.style.margin=cs.marginTop+' '+cs.marginRight+' '+cs.marginBottom+' '+cs.marginLeft;if(cs.gridArea&&cs.gridArea!=='auto / auto / auto / auto'&&cs.gridArea!=='auto')w.style.gridArea=cs.gridArea;if(cs.flexGrow!=='0')w.style.flex=cs.flex;if(cs.position==='sticky'){w.style.position='sticky';w.style.top=cs.top;w.style.zIndex=cs.zIndex==='auto'?'3':cs.zIndex;}
+list.parentNode.insertBefore(w,list);w.appendChild(list);list.style.margin='0';}
+if(!list.classList.contains('vs-tabs__list'))list.classList.add('vs-tabs__scroll');if(/grid/.test(cs.display))list.classList.add('vs-tabs__scroll--grid');w.insertBefore(arrow('l'),list);w.appendChild(arrow('r'));var step=function(dir){var d=Math.max(120,list.clientWidth*0.7)*dir;if(list.scrollBy)list.scrollBy({left:d,behavior:RM?'auto':'smooth'});else list.scrollLeft+=d;};w.querySelector('.vs-tabs__ar--l').addEventListener('click',function(){step(-1);});w.querySelector('.vs-tabs__ar--r').addEventListener('click',function(){step(1);});var raf=0,u=function(){if(!raf)raf=requestAnimationFrame(function(){raf=0;upd(w,list);});};list.addEventListener('scroll',u,{passive:true});list.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('button,a,label,[role=tab]');if(t&&list.contains(t))setTimeout(function(){reveal(list,true);},30);});list.addEventListener('focusin',function(){reveal(list,true);});if(window.ResizeObserver)new ResizeObserver(u).observe(list);if(window.MutationObserver)new MutationObserver(function(){u();reveal(list,true);}).observe(list,{subtree:true,attributes:true,attributeFilter:['aria-selected','class','aria-current','aria-pressed']});upd(w,list);reveal(list,false);upd(w,list);}
+function scanTabs(root){var els=(root.querySelectorAll?root:D).querySelectorAll(TAB_SEL);for(var i=0;i<els.length;i++){var el=els[i];if(el.__vsTabs||!el.offsetParent&&getComputedStyle(el).position!=='fixed')continue;if(el.classList.contains('vs-tabs__list')||el.classList.contains('vsl-seg')){tabs(el);continue;}
+if(!isStrip(el))continue;var cs=getComputedStyle(el);if(/flex/.test(cs.display)&&cs.flexDirection.indexOf('column')===0)continue;var scroller=/auto|scroll|hidden|clip/.test(cs.overflowX);if(overflowing(el)||(scroller&&cs.flexWrap!=='wrap'))tabs(el);}}
+var DICT=[
+['broken',/^(сломан[оаы]?|не работает|авария|сбой|упал[оа]?|недоступ[ен]+[оа]?)$/],['bad',/^(истекл[оаи]?|истёк|просрочен[оаы]?|отклонен[оаы]?|отклонён|заблокирован[оаы]?|блокировк[аи]|ошибк[аи]|ошибка оплаты|не оплачен[оаы]?|не прошл[оа]|отменен[оаы]?|отменён|отказ(ано)?|удален[оаы]?|удалён|бан|забанен|спор|возврат отклонён|не доставлен[оа]?|просрочка)$/],['wait',/^(на модерации|модерация|ожида(ет|ют|ние)( оплаты| ответа| подтверждения| проверки| банк[а]?| доставки| отправки)?|на проверке|проверка|в обработке|обрабатывается|в работе|в пути|готовится к отправке|ждёт( оплаты| ответа| проверки| банк[а]?)?|ждём( банк[а]?| ответа)?|запланирован[оаы]?|по расписанию|частично|на согласовании|рассматривается|в очереди|требует внимания|скоро истечёт|истекает)$/],['off',/^(выключен[оаы]?|выкл\.?|отключен[оаы]?|отключён|черновик|черновики|в архиве|архив|архивирован[оаы]?|приостановлен[оаы]?|на паузе|пауза|скрыт[оаы]?|снят[оаы]? с публикации|снят[оаы]?|неактивн[оаы]?[ея]?|не активн[оаы]?|закрыт[оаы]?|завершен[оаы]?|завершён|продан[оаы]?|не начат[оаы]?|ключ не задан|не подключен[оаы]?|не подключён)$/],['ok',/^(актив(но|на|ен|ные|ный|ное)|работает|работают|опубликован[оаы]?|включен[оаы]?|включён|вкл\.?|онлайн|в сети|оплачен[оаы]?|оплата прошла|доставлен[оаы]?|получен[оаы]?|выполнен[оаы]?|подтвержден[оаы]?|подтверждён|проверен[оаы]?|одобрен[оаы]?|принят[оаы]?|готово|готов|подключен[оаы]?|подключён|в продаже|идёт|запущен[оаы]?|успешно|зачислен[оаы]?|вручен[оаы]?|норма|ок|ok)$/]
+];var ST_SEL='.vsl-st,.vs-status,[class*="status"],[class*="Status"],[class*="badge"],[class*="state"],[class*="pill"],[class*="chip"],[class*="tag"],[class*="-st "],[class$="-st"],[class*="__st"],[class*="-st--"],[class*="lbl"]';function norm(t){return t.replace(/[ \s]+/g,' ').replace(/^[\s●•·✓✔✕✖×!—–-]+|[\s.!…:]+$/g,'').trim().toLowerCase().replace(/ё/g,'ё');}
+function toneOf(text){var t=norm(text);if(!t||t.length>32)return'';for(var i=0;i<DICT.length;i++)if(DICT[i][1].test(t))return DICT[i][0];return'';}
+var TONES=['ok','wait','off','bad','broken'];function status(el,t){if(!t)return;var c=el.classList;for(var i=0;i<TONES.length;i++)if(TONES[i]!==t&&c.contains('vs-status--'+TONES[i]))c.remove('vs-status--'+TONES[i]);if(!c.contains('vs-status'))c.add('vs-status');if(!c.contains('vs-status--'+t))c.add('vs-status--'+t);}
+function scanStatus(root){var els=(root.querySelectorAll?root:D).querySelectorAll(ST_SEL);for(var i=0;i<els.length;i++){var el=els[i];if(el.getAttribute('data-vs-status')==='no'||el.classList.contains('vs-soon'))continue;if(/\bvs-status--/.test(el.className)&&!el.__vsSt)continue;if(/^(BUTTON|A|LABEL|INPUT|SELECT|OPTION|TEXTAREA|SVG|BODY|HTML|MAIN|SECTION|TABLE|TR|UL|OL|FORM)$/i.test(el.tagName))continue;if(el.closest('button,a,label,[role=tab],[role=tablist],.vs-tabs,select,[contenteditable=true]'))continue;if(el.querySelector('div,p,table,ul,ol,button,input,select,img'))continue;var t=toneOf(el.textContent||'');if(t){status(el,t);el.__vsSt=1;}
+else if(el.__vsSt){for(var j=0;j<TONES.length;j++)if(el.classList.contains('vs-status--'+TONES[j]))el.classList.remove('vs-status--'+TONES[j]);el.classList.remove('vs-status');el.__vsSt=0;}}}
+function scan(root){root=root||D;try{tone();scanTabs(root);scanStatus(root);}catch(e){}}
+var tmr=0;function later(){if(!tmr)tmr=setTimeout(function(){tmr=0;scan(D);},120);}
+function start(){scan(D);if(window.MutationObserver){new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var m=ms[i];if(m.type==='attributes'||m.addedNodes.length||m.type==='characterData'){later();return;}}}).observe(D.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['hidden','open','aria-hidden','aria-expanded']});new MutationObserver(later).observe(H,{attributes:true,attributeFilter:['class','data-theme','style']});new MutationObserver(later).observe(D.body,{attributes:true,attributeFilter:['class','data-theme','style']});}
+var rt=0;window.addEventListener('resize',function(){clearTimeout(rt);rt=setTimeout(function(){scan(D);},150);},{passive:true});if(window.matchMedia){var mq=matchMedia('(prefers-color-scheme: light)');if(mq.addEventListener)mq.addEventListener('change',later);}}
+window.vsUi={v:1,scan:scan,tabs:tabs,status:status,toneOf:toneOf};if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',start);else start();})();
+/* ВикСейл · vs-place v1.0 · общий слой всплывающих окон (vsUi.place); исходник — vs-ui.js */
+(function () {
+'use strict';
+var U = window.vsUi = window.vsUi || {};
+if (U.place) return;
+var D = document, L = [], raf = 0, M = 8;
+function find(pop) { for (var i = 0; i < L.length; i++) if (L[i].pop === pop) return L[i]; return null; }
+function setXY(el, x, y) {   // fixed внутри предка с transform/filter считается от предка — поправка на сдвиг
+css(el, 'left', x + 'px'); css(el, 'top', y + 'px');
+var r = el.getBoundingClientRect(), dx = r.left - x, dy = r.top - y;
+if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) { css(el, 'left', (x - dx) + 'px'); css(el, 'top', (y - dy) + 'px'); }
+}
+var KEEP = ['position', 'left', 'top', 'right', 'bottom', 'width', 'max-height', 'margin', 'transform', 'z-index', 'overflow-y', 'overscroll-behavior',
+'border-radius', 'min-width', 'max-width', 'box-shadow', 'padding-bottom'];
+function css(el, k, v) { el.style.setProperty(k, v, 'important'); }
+function shown(el) {
+if (!el.isConnected || el.hidden) return false;
+var cs = getComputedStyle(el); return cs.display !== 'none' && cs.visibility !== 'hidden';
+}
+function close(it) {
+var o = it.o, a = it.a; unplace(it.pop);
+if (o.watch) return;   // меню пакета закрывает сам пакет
+if (typeof o.close === 'function') o.close(); else { it.pop.hidden = true; if (a && a.hasAttribute('aria-expanded')) a.setAttribute('aria-expanded', 'false'); }
+}
+function put(it) {
+var pop = it.pop, a = it.a, o = it.o, W = D.documentElement.clientWidth || innerWidth, H = innerHeight, G = o.gap == null ? 6 : o.gap;
+if (!shown(pop) || !a.isConnected) { unplace(pop); return; }
+var r = a.getBoundingClientRect();
+if (r.bottom < 0 || r.top > H || (!r.width && !r.height)) { close(it); return; }
+var sheet = o.sheet !== false && W <= 600;
+pop.classList.add('vs-pop-fixed'); pop.classList.toggle('vs-pop-sheet', sheet);
+css(pop, 'position', 'fixed'); css(pop, 'right', 'auto'); css(pop, 'bottom', 'auto'); css(pop, 'margin', '0'); css(pop, 'transform', 'none');
+css(pop, 'z-index', '1200'); css(pop, 'overscroll-behavior', 'contain');
+pop.style.removeProperty('max-height'); pop.style.removeProperty('width'); pop.style.removeProperty('overflow-y');
+if (sheet) {
+if (!it.bd) {
+it.bd = D.createElement('div'); it.bd.className = 'vs-pop-bd'; it.bd.setAttribute('aria-hidden', 'true');
+css(it.bd, 'position', 'fixed'); css(it.bd, 'z-index', '1199'); css(it.bd, 'margin', '0'); css(it.bd, 'background', 'rgba(8,8,20,.5)');
+it.bd.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); close(it); });
+pop.parentNode.insertBefore(it.bd, pop.nextSibling);
+}
+it.bd.style.width = W + 'px'; it.bd.style.height = H + 'px'; setXY(it.bd, 0, 0);
+css(pop, 'width', W + 'px'); css(pop, 'min-width', '0'); css(pop, 'max-width', 'none'); css(pop, 'max-height', Math.round(H * 0.8) + 'px');
+css(pop, 'overflow-y', 'auto'); css(pop, 'border-radius', '16px 16px 0 0'); css(pop, 'box-shadow', '0 -10px 30px rgba(0,0,0,.35)');
+css(pop, 'padding-bottom', 'calc(10px + env(safe-area-inset-bottom, 0px))');
+setXY(pop, 0, H - pop.offsetHeight); return;
+}
+if (it.bd) { it.bd.remove(); it.bd = null; ['min-width', 'max-width', 'border-radius', 'box-shadow', 'padding-bottom'].forEach(function (k) { pop.style.removeProperty(k); }); }
+if (pop.offsetWidth > W - 2 * M) css(pop, 'width', (W - 2 * M) + 'px');
+var w = pop.offsetWidth, h = pop.offsetHeight, x, y;
+var endX = r.right - w, startX = r.left;
+if (o.align === 'start') x = startX + w <= W - M ? startX : (endX >= M ? endX : W - M - w);
+else x = endX >= M ? endX : (startX + w <= W - M ? startX : W - M - w);
+x = Math.max(M, Math.min(x, W - M - w));
+var below = H - r.bottom - G - M, above = r.top - G - M, down;
+if (o.up) down = !(h <= above) && (h <= below || below > above); else down = h <= below || !(h <= above) && below >= above;
+var room = down ? below : above;
+if (h > room) { css(pop, 'max-height', Math.max(room, 96) + 'px'); css(pop, 'overflow-y', 'auto'); h = pop.offsetHeight; }
+y = down ? r.bottom + G : r.top - G - h;
+y = Math.max(M, Math.min(y, H - M - h));
+setXY(pop, x, y);
+var fr = pop.getBoundingClientRect();   // контрольный замер: что-то в окне выросло после расчёта — сдвигаем внутрь экрана
+if (fr.bottom > H - M + 1 || fr.top < M - 1 || fr.right > W - M + 1 || fr.left < M - 1)
+setXY(pop, x - Math.max(0, fr.right - (W - M)) + Math.max(0, M - fr.left), y - Math.max(0, fr.bottom - (H - M)) + Math.max(0, M - fr.top));
+}
+function place(pop, anchor, o) {
+if (!pop || !anchor) return null;
+var it = find(pop);
+if (it) { it.a = anchor; it.o = o || {}; } else { it = { pop: pop, a: anchor, o: o || {}, bd: null }; L.push(it); }
+put(it); return it;
+}
+function unplace(pop) {
+var it = find(pop); if (!it) return;
+L.splice(L.indexOf(it), 1); if (it.bd) it.bd.remove();
+pop.classList.remove('vs-pop-fixed', 'vs-pop-sheet');
+KEEP.forEach(function (k) { pop.style.removeProperty(k); });
+}
+function all() { raf = 0; L.slice().forEach(put); }
+function later() { if (L.length && !raf) raf = requestAnimationFrame(all); }
+window.addEventListener('scroll', later, { passive: true, capture: true });
+window.addEventListener('resize', later, { passive: true });
+D.addEventListener('keydown', function (e) {
+if (e.key !== 'Escape') return;
+for (var i = L.length - 1; i >= 0; i--) if (!L[i].o.watch) { var it = L[i]; close(it); if (it.a && it.a.focus) it.a.focus(); return; }
+});
+D.addEventListener('click', function (e) {   // клик мимо открытого окна — закрыть (кнопка и само окно не считаются)
+if (!L.length) return;
+L.slice().forEach(function (it) { if (!it.pop.contains(e.target) && !it.a.contains(e.target) && it.o.auto) close(it); });
+}, true);
+function clipped(el) {
+var r = el.getBoundingClientRect(), W = D.documentElement.clientWidth || innerWidth, H = innerHeight;
+if (r.left < -1 || r.right > W + 1 || r.top < -1 || r.bottom > H + 1) return true;
+var pos = getComputedStyle(el).position;
+if (pos === 'fixed') return false;
+var cb = el.offsetParent;
+for (var x = el.parentElement; x && x !== D.body && x !== D.documentElement; x = x.parentElement) {
+if (pos === 'absolute' && cb && !x.contains(cb)) continue;
+var cs = getComputedStyle(x); if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue;
+var a = x.getBoundingClientRect();
+var l = a.left + x.clientLeft, t = a.top + x.clientTop, rr = l + x.clientWidth, b = t + x.clientHeight;
+if ((cs.overflowX !== 'visible' && (r.left < l - 2 || r.right > rr + 2)) || (cs.overflowY !== 'visible' && (r.top < t - 2 || r.bottom > b + 2))) return true;
+}
+return false;
+}
+function popOf(btn) {
+var id = btn.getAttribute('aria-controls'), p = id ? D.getElementById(id) : null;
+if (!p) { p = btn.nextElementSibling; if (p && !/menu|pop|drop|list|sheet|dialog|tooltip|panel/i.test((p.className && p.className.baseVal == null ? p.className : '') + ' ' + (p.getAttribute('role') || ''))) p = null; }
+return p && p !== btn && !p.contains(btn) ? p : null;
+}
+function guard() {
+L.slice().forEach(function (it) { if (!shown(it.pop) || (it.o.watch && it.a.getAttribute('aria-expanded') !== 'true')) unplace(it.pop); });
+var bs = D.querySelectorAll('[aria-expanded="true"]');
+for (var i = 0; i < bs.length; i++) {
+var p = popOf(bs[i]); if (!p || !shown(p)) continue;
+var it = find(p); if (it) { put(it); continue; }
+if (getComputedStyle(p).position !== 'absolute') continue;   // fixed-окна (подсказки ядра и т. п.) ставят себя сами
+if (clipped(p)) place(p, bs[i], { sheet: false, watch: true });
+}
+}
+D.addEventListener('click', function () { setTimeout(function () { requestAnimationFrame(guard); }, 0); }, false);
+D.addEventListener('keyup', function (e) { if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') setTimeout(guard, 0); }, false);
+var NOTE = '#vsCityGeo,[data-vs-bottom-note]', MOD = '[aria-modal="true"],dialog[open],.vs-pop-sheet,.vs-pop-bd,[role="dialog"],[role="alertdialog"],[class*="dlg"],[class*="modal"],[class*="sheet"],[class*="ovl"],[class*="overlay"],[class*="backdrop"],[class*="-win"]';
+var nt = 0;
+function bigModal(notes) {
+var ms = D.querySelectorAll(MOD), A = innerWidth * innerHeight;
+for (var i = 0; i < ms.length; i++) {
+var m = ms[i]; if (notes.some(function (n) { return n === m || n.contains(m) || m.contains(n); })) continue;
+if (!shown(m)) continue;
+var cs = getComputedStyle(m); if (cs.position !== 'fixed' && cs.position !== 'absolute' && m.tagName !== 'DIALOG') continue;
+if (+cs.opacity < 0.05) continue;
+var r = m.getBoundingClientRect(); if (r.width < 2 || r.height < 2) continue;
+if (m.getAttribute('aria-modal') === 'true' || m.tagName === 'DIALOG' || r.width * r.height >= A * 0.25) return true;
+}
+return false;
+}
+function lift(n) {   // подъём — через transform: он не сдвигает вёрстку и не даёт CLS
+var cur = +(n.getAttribute('data-vs-note-dy') || 0), r = n.getBoundingClientRect(); if (!r.height) return;
+var nt0 = r.top + cur, nb0 = r.bottom + cur;   // место плашки без подъёма
+var top = Infinity, xs = [0.08, 0.3, 0.5, 0.7, 0.92], ys = [0.25, 0.75];
+xs.forEach(function (fx) { ys.forEach(function (fy) {
+var x = r.left + r.width * fx, y = nt0 + r.height * fy; if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) return;
+(D.elementsFromPoint ? D.elementsFromPoint(x, y) : []).forEach(function (e) {
+if (n.contains(e) || e === D.body || e === D.documentElement) return;
+for (var z = e; z && z !== D.body; z = z.parentElement) {
+var p = getComputedStyle(z).position;
+if (p === 'fixed' || p === 'sticky') { if (e.closest('button,a,input,select,textarea,[role="button"]') || z.querySelector('button,a')) top = Math.min(top, z.getBoundingClientRect().top); break; }
+}
+});
+}); });
+var dy = top < Infinity && top < nb0 ? Math.round(nb0 - top + 8) : 0;
+if (dy !== cur) { n.setAttribute('data-vs-note-dy', String(dy)); if (dy) css(n, 'transform', 'translateY(-' + dy + 'px)'); else n.style.removeProperty('transform'); }
+}
+function hold(n) { if (n.hasAttribute('data-vs-note-seen')) return; n.setAttribute('data-vs-note-seen', '0'); css(n, 'visibility', 'hidden'); n.setAttribute('aria-hidden', 'true'); later2(n, 0, ''); }
+function later2(n, k, prev) {
+setTimeout(function () {
+if (!n.isConnected) return;
+var r = n.getBoundingClientRect(), key = [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)].join();
+if (key !== prev && k < 16) { later2(n, k + 1, key); return; }
+n.setAttribute('data-vs-note-seen', '1'); notes();
+}, k ? 120 : 60);
+}
+function notes() {
+nt = 0; var ns = [].slice.call(D.querySelectorAll(NOTE)); if (!ns.length) return;
+var hide = bigModal(ns);
+ns.forEach(function (n) {
+if (!n.hasAttribute('data-vs-note-seen')) { hold(n); return; }
+if (n.getAttribute('data-vs-note-seen') !== '1') return;
+css(n, 'z-index', '1000');   // ниже окон, меню и шторок (они 1100–1200)
+if (!hide && shown(n)) lift(n);
+if (hide) { css(n, 'visibility', 'hidden'); n.setAttribute('aria-hidden', 'true'); }
+else { n.style.removeProperty('visibility'); n.removeAttribute('aria-hidden'); }
+});
+}
+var FAB = '.vmd-pill,.vs38-botbtn,[data-vs-fab]', ft = 0;
+function fabOn(f) { if (!shown(f)) return false; var cs = getComputedStyle(f); return cs.position === 'fixed' && +cs.opacity > 0.3 && cs.pointerEvents !== 'none'; }
+function fabs() {
+ft = 0;
+var fs = [].slice.call(D.querySelectorAll(FAB)), placed = [];
+fs.sort(function (a, b) { return (a.matches('.vmd-pill') ? 0 : 1) - (b.matches('.vmd-pill') ? 0 : 1); });
+fs.forEach(function (f) {
+var cur = +(f.getAttribute('data-vs-fab-dy') || 0);
+if (!fabOn(f)) { if (cur) { f.removeAttribute('data-vs-fab-dy'); f.style.removeProperty('translate'); } return; }
+var q = f.getBoundingClientRect(), r = { l: q.left, r: q.right, t: q.top + cur, b: q.bottom + cur }, dy = 0;
+for (var k = 0; k < 6; k++) {
+var hit = null;
+placed.forEach(function (p) { if (r.l < p.r - 2 && r.r > p.l + 2 && r.t - dy < p.b - 2 && r.b - dy > p.t + 2) hit = p; });
+if (!hit) break; dy = Math.round(r.b - hit.t + 8);
+}
+placed.push({ l: r.l, r: r.r, t: r.t - dy, b: r.b - dy });
+if (dy !== cur) { if (dy) { f.setAttribute('data-vs-fab-dy', String(dy)); css(f, 'translate', '0 -' + dy + 'px'); } else { f.removeAttribute('data-vs-fab-dy'); f.style.removeProperty('translate'); } }
+});
+}
+function fabsLater() { if (!ft && D.querySelector(FAB)) ft = setTimeout(function () { requestAnimationFrame(fabs); }, 120); }
+function notesLater() { if (!nt) nt = setTimeout(function () { requestAnimationFrame(notes); }, 60); }
+function notesStart() {
+if (!D.body || !window.MutationObserver) return;
+new MutationObserver(function (ms) {
+fabsLater();
+var ns = D.querySelectorAll(NOTE); if (!ns.length) return;
+for (var q = 0; q < ns.length; q++) hold(ns[q]);   // новая плашка — сразу невидима, до первой отрисовки
+for (var i = 0; i < ms.length; i++) { var t = ms[i].target, own = false;   // свои правки плашки не считаем — иначе цикл
+for (var k = 0; k < ns.length; k++) if (ns[k] === t || ns[k].contains(t)) { own = true; break; }
+if (!own) { notesLater(); return; } }
+})
+.observe(D.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden', 'open', 'style', 'aria-modal', 'aria-expanded'] });
+window.addEventListener('resize', function () { notesLater(); fabsLater(); }, { passive: true });
+window.addEventListener('transitionend', fabsLater, true);
+window.addEventListener('scroll', function () { if (D.querySelector(NOTE)) notesLater(); fabsLater(); }, { passive: true });
+notesLater(); fabsLater();
+}
+if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', notesStart); else notesStart();
+U.place = place; U.unplace = unplace; U.placeAll = all; U.notes = notes; U.fabs = fabs;
+})();
+</script></body>
+</html>

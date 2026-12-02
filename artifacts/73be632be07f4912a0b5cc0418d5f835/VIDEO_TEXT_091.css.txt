@@ -1,0 +1,39 @@
+/* ВикСейл — надпись «Скоро / готовится / в разработке / сообщим» .vs-soon v1.0 (16.10.2026, Игорь).
+   Цвет: фирменный оранжевый кубика, приглушённый под спокойную палитру (выбор дизайнер + психолог 16.10; страница выбора — в архиве, Виктору не нужна).
+   Тёмная тема #FF9A62 (≥ 5,6:1 на всех фонах ЛК), светлая #963A08 (тема В2 «Капучино» 18.10: 7,2:1 на белом, ≥4,9:1 на чипах #DFD3C4). Зелёный не берём: он значит «уже работает».
+   Волна: буквы по очереди чуть приподнимаются (0,08em), цикл 4,8 с, только transform — без перерисовки, без нагрузки.
+   prefers-reduced-motion: reduce — без анимации, только цвет. Без JS — просто цвет (буквы делит vs-soon.js / ядро ЛК).
+   Разметка: <span class="vs-soon">Приложение готовится — сообщим!</span> — или класс vs-soon на готовом теге/плашке. */
+:root{--vs-soon-c:#FF9A62}
+[data-theme=dark],.dark-theme{--vs-soon-c:#FF9A62}
+[data-theme=light],.light-theme,.pre-light{--vs-soon-c:#963A08}
+@media (prefers-color-scheme:light){[data-theme=system]:not(.dark-theme),[data-theme=auto]:not(.dark-theme){--vs-soon-c:#963A08}}
+.vs-soon{color:var(--vs-soon-c)!important;font-weight:var(--vs-fw-medium,460)}
+.vs-soon__v{-webkit-user-select:none;user-select:none}
+.vs-soon__w{white-space:nowrap}
+.vs-soon__em{font-size:1.12em;font-weight:var(--vs-fw-medium,460)}
+.vs-soon__l{display:inline-block;animation:vsSoonWave 4.8s ease-in-out infinite;animation-delay:calc(var(--i,0) * 55ms)}
+@keyframes vsSoonWave{0%,34%,100%{transform:none}17%{transform:translateY(-.08em)}}
+.vs-sr{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
+@media (prefers-reduced-motion:reduce){.vs-soon__l{animation:none}}
+@media print{.vs-soon__l{animation:none}}
+/* v1.1 — строка «…готовится — сообщим!» ПОД значками магазинов: отдельной строкой во всю ширину, ничего не перекрывает. */
+.vs-soon-line{display:block;flex:1 1 100%;width:100%;max-width:100%;margin:8px 0 0;white-space:normal;overflow-wrap:anywhere;font-size:13px;line-height:1.45}
+/* значки магазинов, пока приложений нет: по клику окно «готовится — сообщим!» (vs-soon.js) */
+.vs-soon-store{cursor:pointer}
+.vs-soon-store:focus-visible{outline:2px solid var(--vs-soon-c);outline-offset:2px}
+:root,[data-theme=dark],.dark-theme{--vs-sd-bg:#25253F;--vs-sd-tx:#E9E9F5;--vs-sd-tx2:#B8B9D2;--vs-sd-line:rgba(233,233,245,.12);--vs-sd-b2:#36335F}
+[data-theme=light],.light-theme,.pre-light{--vs-sd-bg:#FFFFFF;--vs-sd-tx:#1B1C33;--vs-sd-tx2:#44465F;--vs-sd-line:rgba(27,28,51,.12);--vs-sd-b2:#ECE9FF}
+@media (prefers-color-scheme:light){[data-theme=system]:not(.dark-theme),[data-theme=auto]:not(.dark-theme){--vs-sd-bg:#FFFFFF;--vs-sd-tx:#1B1C33;--vs-sd-tx2:#44465F;--vs-sd-line:rgba(27,28,51,.12);--vs-sd-b2:#ECE9FF}}
+.vs-sd{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(10,10,25,.55)}
+.vs-sd__c{width:100%;max-width:400px;padding:20px;border-radius:16px;border:1px solid var(--vs-sd-line);background:var(--vs-sd-bg);color:var(--vs-sd-tx);box-shadow:0 12px 40px rgba(0,0,0,.35);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:left}
+.vs-sd__t{display:block;margin:0 0 8px;font-size:17px;line-height:1.3}
+.vs-sd__x{margin:0 0 16px;color:var(--vs-sd-tx2);font-size:14px}
+.vs-sd__x.is-ok{color:var(--vs-sd-tx)}
+.vs-sd__b{display:flex;flex-wrap:wrap;gap:8px}
+.vs-sd__b button{min-height:40px;padding:8px 16px;border:0;border-radius:10px;font:inherit;font-weight:var(--vs-fw-medium,460);cursor:pointer}
+.vs-sd__b button[hidden]{display:none}
+.vs-sd__ok{background:#5D4DB2;color:#fff}
+.vs-sd__no{background:var(--vs-sd-b2);color:var(--vs-sd-tx)}
+.vs-sd__b button:focus-visible{outline:2px solid var(--vs-soon-c);outline-offset:2px}
+.vs-sd__b button[disabled]{opacity:.6;cursor:default}

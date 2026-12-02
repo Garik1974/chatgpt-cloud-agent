@@ -1,0 +1,150 @@
+/* ВикСейл — ЕДИНЫЙ ИНТЕРФЕЙС v1.0 (16.10.2026, Игорь). Подключается ВЕЗДЕ: внутри ядра ЛК (метка vs-ui-begin) + отдельно vs-ui.min.css для страниц без ядра.
+   1) Вес шрифта — только токены --vs-fw-*: заголовки 490/450, текст 400, выделение/кнопки/вкладки/статусы 460 (--vs-fw-medium; системный шрифт Windows при 500 рисует полужирным — поэтому 460), цены и цифры 600. 700/800/900/bold/650/600 в тексте — запрещены.
+   2) .vs-tabs — общий компонент полос вкладок/чипов: плавная прокрутка, стрелки, тень-подсказка, активная вкладка в зоне видимости, ничего не режется.
+   3) .vs-status — статусы одного цвета на всём сайте: ok зелёный, wait янтарный, off серо-голубой, bad красный, broken красный мигающий.
+   4) Светлая тема = «В2 Капучино» (утверждено Игорем 18.10.2026) — ПО УМОЛЧАНИЮ для любой светлой темы, без атрибутов.
+   6) Узор на фоне — body.vs-bg-pattern (только светлая тема, по выключателю админки).  7) Бегущий огонёк на всём кликабельном — чистый CSS.
+   Тема: тёмная по умолчанию; светлая — body.light-theme / html.light / [data-theme=light] / html[data-vs-tone=light] (ставит vs-ui.js по фактическому фону). */
+
+/* ── 1. Вес шрифта ─────────────────────────────────────────────────────────── */
+:root{--vs-fw-h1:490;--vs-fw-h2:450;--vs-fw-text:400;--vs-fw-medium:460;--vs-fw-strong:460;--vs-fw-num:600}
+h1,h2{font-weight:var(--vs-fw-h1,490)}
+h3,h4,h5,h6,legend,caption{font-weight:var(--vs-fw-h2,450)}
+b,strong,th,optgroup,dt{font-weight:var(--vs-fw-strong,460)}
+/* цены и цифры — единственное место для 600 */
+.vs-num,.vsl-num,[class*="price"] b,[class*="price"] strong,[class*="amount"] b,[class*="__num"],[class*="-num"]{font-weight:var(--vs-fw-num,600)}
+
+/* ── 2. Вкладки .vs-tabs ───────────────────────────────────────────────────── */
+/* Разметка (новая): <div class="vs-tabs"><div class="vs-tabs__list" role="tablist">…кнопки…</div></div>
+   Готовые полосы (.vsl-seg, [role=tablist], *tabs*, *chips*, *seg*) vs-ui.js оборачивает сам: wrapper .vs-tabs + стрелки. */
+.vs-tabs{position:relative;display:block;min-width:0;max-width:100%}
+.vs-tabs__list,.vs-tabs>.vs-tabs__scroll:not(.vs-tabs__scroll--grid){display:flex!important;flex-wrap:nowrap!important}
+/* полоса-сетка (grid в одну строку, например полка категорий) — сетка сохраняется, добавляется только прокрутка и подсказки */
+.vs-tabs__list,.vs-tabs>.vs-tabs__scroll{overflow-x:auto!important;overflow-y:hidden;
+  -webkit-overflow-scrolling:touch;scroll-behavior:smooth;scrollbar-width:none;overscroll-behavior-x:contain;max-width:100%;min-width:0}
+.vs-tabs__list::-webkit-scrollbar,.vs-tabs>.vs-tabs__scroll::-webkit-scrollbar{display:none}
+.vs-tabs__list>*,.vs-tabs>.vs-tabs__scroll:not(.vs-tabs__scroll--grid)>*{flex:0 0 auto!important;max-width:none!important;white-space:nowrap!important;text-overflow:clip!important;overflow:visible}
+/* тень-подсказка: край полосы мягко растворяется там, где есть ещё вкладки (маска — работает на любом фоне) */
+.vs-tabs.is-l>.vs-tabs__scroll,.vs-tabs.is-l>.vs-tabs__list{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 44px);mask-image:linear-gradient(90deg,transparent 0,#000 44px)}
+.vs-tabs.is-r>.vs-tabs__scroll,.vs-tabs.is-r>.vs-tabs__list{-webkit-mask-image:linear-gradient(270deg,transparent 0,#000 44px);mask-image:linear-gradient(270deg,transparent 0,#000 44px)}
+.vs-tabs.is-l.is-r>.vs-tabs__scroll,.vs-tabs.is-l.is-r>.vs-tabs__list{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 44px,#000 calc(100% - 44px),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 44px,#000 calc(100% - 44px),transparent 100%)}
+.vs-tabs__ar{position:absolute;top:50%;z-index:2;display:none;align-items:center;justify-content:center;width:30px;height:30px;margin-top:-15px;padding:0;
+  border:1px solid var(--vs-tabs-line,rgba(233,233,245,.16));border-radius:50%;background:var(--vs-tabs-ar-bg,#2D2D4C);color:var(--vs-tabs-ar-tx,#E9E9F5);
+  box-shadow:0 2px 8px rgba(0,0,0,.28);cursor:pointer;font:inherit;line-height:1;transition:opacity .15s}
+.vs-tabs__ar svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.vs-tabs__ar--l{left:2px}.vs-tabs__ar--r{right:2px}
+.vs-tabs.is-l>.vs-tabs__ar--l,.vs-tabs.is-r>.vs-tabs__ar--r{display:inline-flex}
+.vs-tabs__ar:hover{border-color:var(--vs-tabs-acc,#A99FFF)}
+.vs-tabs__ar:focus-visible{outline:2px solid var(--vs-tabs-acc,#A99FFF);outline-offset:2px}
+:is(body.light-theme,html.light,[data-theme=light],html[data-vs-tone=light]) .vs-tabs__ar,html[data-vs-tone=light] .vs-tabs__ar{--vs-tabs-ar-bg:#FFFFFF;--vs-tabs-ar-tx:#1B1C33;--vs-tabs-line:rgba(27,28,51,.16);--vs-tabs-acc:#5047C9;box-shadow:0 2px 8px rgba(27,28,51,.14)}
+html[data-vs-tone=dark] .vs-tabs__ar{--vs-tabs-ar-bg:#2D2D4C;--vs-tabs-ar-tx:#E9E9F5;--vs-tabs-line:rgba(233,233,245,.16);--vs-tabs-acc:#A99FFF;box-shadow:0 2px 8px rgba(0,0,0,.28)}
+/* телефон/планшет пальцем — стрелки не нужны: листается пальцем, тень-подсказка остаётся */
+@media (pointer:coarse){.vs-tabs__ar{display:none!important}}
+@media (prefers-reduced-motion:reduce){.vs-tabs__list,.vs-tabs>.vs-tabs__scroll{scroll-behavior:auto}}
+/* вкладки — вес 500, активная не жирнее */
+.vs-tabs__list>*,.vs-tabs>.vs-tabs__scroll:not(.vs-tabs__scroll--grid)>*,.vsl-seg__b{font-weight:var(--vs-fw-medium,460)!important}
+
+/* ── 3. Статусы .vs-status ─────────────────────────────────────────────────── */
+/* Разметка: <span class="vs-status vs-status--ok">Активно</span>. Тоны: ok | wait | off | bad | broken.
+   vs-ui.js сам раскрашивает готовые плашки статусов по тексту (активно/на модерации/истекло…) — словарь в vs-ui.js. */
+:root,html[data-vs-tone=dark]{--vss-ok-tx:#8FDDB9;--vss-ok-bg:#1E3B33;--vss-ok-ln:rgba(143,221,185,.30);
+  --vss-wait-tx:#EDC97C;--vss-wait-bg:#3B3221;--vss-wait-ln:rgba(237,201,124,.30);
+  --vss-off-tx:#BAC5DD;--vss-off-bg:#2B3249;--vss-off-ln:rgba(186,197,221,.26);
+  --vss-bad-tx:#F4ABA4;--vss-bad-bg:#43232D;--vss-bad-ln:rgba(244,171,164,.32);--vss-bad-dot:#F07B70}
+body.light-theme,html.light,[data-theme=light],html[data-vs-tone=light]{--vss-ok-tx:#0B6646;--vss-ok-bg:#E1F3EA;--vss-ok-ln:rgba(11,102,70,.22);
+  --vss-wait-tx:#6B4300;--vss-wait-bg:#FAE5BF;--vss-wait-ln:rgba(107,67,0,.38);
+  --vss-off-tx:#3D4862;--vss-off-bg:#E6EBF4;--vss-off-ln:rgba(61,72,98,.20);
+  --vss-bad-tx:#9C2C25;--vss-bad-bg:#FBE4E1;--vss-bad-ln:rgba(156,44,37,.22);--vss-bad-dot:#D2453B}
+html[data-vs-tone=dark] body{--vss-ok-tx:#8FDDB9;--vss-ok-bg:#1E3B33;--vss-ok-ln:rgba(143,221,185,.30);--vss-wait-tx:#EDC97C;--vss-wait-bg:#3B3221;--vss-wait-ln:rgba(237,201,124,.30);
+  --vss-off-tx:#BAC5DD;--vss-off-bg:#2B3249;--vss-off-ln:rgba(186,197,221,.26);--vss-bad-tx:#F4ABA4;--vss-bad-bg:#43232D;--vss-bad-ln:rgba(244,171,164,.32);--vss-bad-dot:#F07B70}
+html[data-vs-tone=light] body{--vss-ok-tx:#0B6646;--vss-ok-bg:#E1F3EA;--vss-ok-ln:rgba(11,102,70,.22);--vss-wait-tx:#6B4300;--vss-wait-bg:#FAE5BF;--vss-wait-ln:rgba(107,67,0,.38);
+  --vss-off-tx:#3D4862;--vss-off-bg:#E6EBF4;--vss-off-ln:rgba(61,72,98,.20);--vss-bad-tx:#9C2C25;--vss-bad-bg:#FBE4E1;--vss-bad-ln:rgba(156,44,37,.22);--vss-bad-dot:#D2453B}
+.vs-status{display:inline-flex!important;align-items:center;gap:6px;width:max-content;max-width:100%;padding:3px 10px!important;border-radius:999px!important;
+  font-size:12px;font-weight:var(--vs-fw-medium,460)!important;line-height:1.35;white-space:nowrap;text-shadow:none!important;background-image:none!important}
+.vs-status::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:currentColor}
+.vs-status.vs-status--nodot::before,.vs-status:has(>svg)::before,.vs-status:has(>i)::before{display:none}
+.vs-status--ok{background-color:var(--vss-ok-bg)!important;color:var(--vss-ok-tx)!important;border:1px solid var(--vss-ok-ln)!important}
+.vs-status--wait{background-color:var(--vss-wait-bg)!important;color:var(--vss-wait-tx)!important;border:1px solid var(--vss-wait-ln)!important}
+.vs-status--off{background-color:var(--vss-off-bg)!important;color:var(--vss-off-tx)!important;border:1px solid var(--vss-off-ln)!important}
+.vs-status--bad,.vs-status--broken{background-color:var(--vss-bad-bg)!important;color:var(--vss-bad-tx)!important;border:1px solid var(--vss-bad-ln)!important}
+.vs-status--broken::before{background:var(--vss-bad-dot);box-shadow:0 0 0 0 var(--vss-bad-dot);animation:vsStatusBlink 1.4s ease-in-out infinite}
+.vs-status--broken{animation:vsStatusRing 1.4s ease-in-out infinite}
+@keyframes vsStatusBlink{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.25;transform:scale(.8)}}
+@keyframes vsStatusRing{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 0 3px var(--vss-bad-ln)}}
+/* «Уменьшить движение» — без мигания: точка заменяется восклицательным знаком, рамка двойная */
+@media (prefers-reduced-motion:reduce){.vs-status--broken,.vs-status--broken::before{animation:none!important}
+  .vs-status--broken::before{content:"!";width:auto;height:auto;background:none;color:var(--vss-bad-tx);font-weight:var(--vs-fw-num,600)}
+  .vs-status--broken{box-shadow:0 0 0 2px var(--vss-bad-ln)}}
+/* таблицы и строки: статус в ячейке не растягивается и не переносится посередине */
+td>.vs-status,li>.vs-status{vertical-align:middle}
+
+/* ── 4. Светлая тема = «В2 Капучино» (утверждено Игорем 18.10.2026; заменила «Б — кофе с молоком» от 17.10) ──────
+   ПО УМОЛЧАНИЮ для любой светлой темы: body.light-theme / html.light / [data-theme=light] / «как в системе» (vs-ui.js ставит html[data-vs-tone=light]).
+   Страница белая; карточки «капучино» #ECE3D8, плитки #E4D9CB, наведение #D9CCBC, чипы/вторичные кнопки #DFD3C4, поля #F7F2EB, рамка #CBBDAC.
+   Текст: основной #1B1C33, второй #44465F, приглушённый #4F5168 (≥4,5:1 на всех поверхностях, проверено 18.10). Тёмная тема не меняется.
+   --vs-l-* — ЕДИНСТВЕННЫЙ источник цветов светлой темы: в пакетах писать background:var(--vs-l-s1,#ECE3D8) и т. п., не числами. */
+:root{--vs-l-bg:#FFFFFF;--vs-l-white:#FFFFFF;--vs-l-s1:#ECE3D8;--vs-l-s2:#DFD3C4;--vs-l-line:rgba(60,45,30,.16);--vs-l-sh:0 1px 2px rgba(60,45,30,.10),0 6px 18px rgba(60,45,30,.08);--vs-l-hdr:rgba(255,255,255,.92);--vs-l-mute:#4F5168}
+body.light-theme,html.light body,html[data-theme=light] body,body[data-theme=light],html[data-vs-tone=light] body{background-color:var(--vs-l-bg)!important}
+:is(body.light-theme,html.light,[data-theme=light],html[data-vs-tone=light]) .vsl{--s0:var(--vs-l-bg);--s1:var(--vs-l-s1);--s2:var(--vs-l-s2);--line:var(--vs-l-line);--sh:var(--vs-l-sh);--mute:var(--vs-l-mute)}
+/* 4б. Плитки, чипы, поля: плитка #E4D9CB на белом и на карточке, наведение/фокус — темнее #D9CCBC, тень глубже, подъём 2px (без подъёма при «уменьшить движение»).
+   Пакеты со своими палитрами берут токены: background:var(--vs-l-tile,#E4D9CB) и т. д. */
+:root{--vs-l-tile:#E4D9CB;--vs-l-field:#F7F2EB;--vs-l-tile-line:#CBBDAC;--vs-l-tile-hover:#D9CCBC;--vs-l-tile-tx:#1B1C33;--vs-l-tile-tx2:#44465F;--vs-l-tile-mute:#4F5168;
+  --vs-l-tile-sh:0 1px 2px rgba(60,45,30,.10);--vs-l-tile-sh-hover:0 6px 18px rgba(60,45,30,.14),0 2px 4px rgba(60,45,30,.08);--vs-l-lift:-2px}
+@media (prefers-reduced-motion:reduce){:root{--vs-l-lift:0px}}
+:is(body.light-theme,html.light,[data-theme=light],html[data-vs-tone=light]) .vsl :is(.vsl-input,.vsl-select,.vsl-textarea){background:var(--vs-l-field);border-color:var(--vs-l-tile-line)}
+:is(body.light-theme,html.light,[data-theme=light],html[data-vs-tone=light]) .vsl :is(.vsl-input,.vsl-select,.vsl-textarea):is(:hover,:focus){background:var(--vs-l-white)}
+:is(body.light-theme,html.light,[data-theme=light],html[data-vs-tone=light]) .vsl .vsl-tile,:is(body.light-theme,html.light,[data-theme=light],html[data-vs-tone=light]) .vs-tile{background:var(--vs-l-tile)!important;border-color:var(--vs-l-tile-line);box-shadow:var(--vs-l-tile-sh);transition:background-color .15s,box-shadow .15s,transform .15s}
+:is(body.light-theme,html.light,[data-theme=light],html[data-vs-tone=light]) .vsl .vsl-tile:is(:hover,:focus-visible),:is(body.light-theme,html.light,[data-theme=light],html[data-vs-tone=light]) .vs-tile:is(:hover,:focus-visible){background:var(--vs-l-tile-hover)!important;box-shadow:var(--vs-l-tile-sh-hover);transform:translateY(var(--vs-l-lift))}
+
+/* 4в. Контраст на цвете наведения #D9CCBC (Игорь 18.10: ≥4,5:1 везде): внутри наведённой/выделенной плитки, карточки, чипа ссылка и «зелёный» темнее —
+   ссылка #5047C9 → #4038B0 (5,5:1 на #D9CCBC), зелёный #0F6B4B/#0B6646 → #0A5A3E (5,2:1). Оттенок тот же, только глубже. */
+:root{--vs-l-link-on-hover:#4038B0;--vs-l-ok-on-hover:#0A5A3E}
+:is(body.light-theme,html.light,[data-theme=light],html[data-vs-tone=light]) :is(.vs-tile,.vsl-tile,.vsl-row,[class*="tile"],[class*="card"],[class*="chip"],[class*="pill"]):is(:hover,:focus-visible,:focus-within),:is(body.light-theme,html.light,[data-theme=light],html[data-vs-tone=light]) :is(button,a[class],[role=tab],[role=button],.key):is(:hover,:focus-visible),:is(body.light-theme,html.light,[data-theme=light],html[data-vs-tone=light]) [class*="chip"]{--acc:var(--vs-l-link-on-hover);--vss-ok-tx:var(--vs-l-ok-on-hover);--ok-tx:var(--vs-l-ok-on-hover)}
+:is(body.light-theme,html.light,[data-theme=light],html[data-vs-tone=light]) :is(.vs-tile,.vsl-tile,.vsl-row,[class*="tile"],[class*="card"],[class*="chip"]):is(:hover,:focus-visible,:focus-within) :is(a:not([class]),.vsl-link,.vs-link){color:var(--vs-l-link-on-hover)!important}
+
+/* ── 5. Встроенный режим демо (embed, 17.10.2026): демо пакета внутри дашборда 59 (html.vs-embed ставит vs-ui.js / блок <script data-vs-embed>) ──
+   Демо-полоски [data-vs-demo-bar] скрывает сам блок embed. Здесь — светлая тема В2 для того, что остаётся видимым, на токенах ядра. Тёмная тема не меняется. */
+/* кнопки действий в шапке раздела — без лишней линии сверху (линия .vsl-acts нужна только в карточках) */
+.vsl-top>.vsl-acts,.vsl-top .vsl-acts{border-top:0;padding-top:0}
+/* оставшиеся полоски демо с навигацией/имитациями (49, 50 и др.) — светлые, а не чёрные */
+html.vs-embed[data-theme=light] :is(.demo-bar,.dm-bar):not([data-vs-demo-bar]){background:var(--vs-l-s2)!important;color:var(--vs-l-tile-tx2)!important;border-bottom:1px solid var(--vs-l-tile-line)}
+html.vs-embed[data-theme=light] :is(.demo-bar,.dm-bar):not([data-vs-demo-bar]) :is(a,button){background:var(--vs-l-tile)!important;color:var(--vs-l-tile-tx)!important;border-color:var(--vs-l-tile-line)!important;box-shadow:var(--vs-l-tile-sh)}
+html.vs-embed[data-theme=light] :is(.demo-bar,.dm-bar):not([data-vs-demo-bar]) :is(a,button):is(:hover,:focus-visible){background:var(--vs-l-tile-hover)!important;box-shadow:var(--vs-l-tile-sh-hover)}
+html.vs-embed[data-theme=light] :is(.demo-bar,.dm-bar):not([data-vs-demo-bar]) :is(.on,[aria-pressed=true]){background:#5047C9!important;border-color:#5047C9!important;color:#fff!important}
+/* списки разделов вне карточки (строки .vsl-row прямо на фоне) — плитки светлой темы В2 */
+html.vs-embed[data-theme=light] .vsl-rows:not(:is(.vsl-card,.vsl-panel,.vsl-box,[class*="card"]) .vsl-rows)>.vsl-row{background:var(--vs-l-tile);border:1px solid var(--vs-l-tile-line);border-radius:12px;box-shadow:var(--vs-l-tile-sh);padding:12px 14px;margin-top:8px;transition:background-color .15s,box-shadow .15s,transform .15s}
+html.vs-embed[data-theme=light] .vsl-rows:not(:is(.vsl-card,.vsl-panel,.vsl-box,[class*="card"]) .vsl-rows)>.vsl-row:is(:hover,:focus-within){background:var(--vs-l-tile-hover);box-shadow:var(--vs-l-tile-sh-hover);transform:translateY(var(--vs-l-lift))}
+
+/* ── 6. Узор на фоне (Игорь 18.10.2026): только светлая тема и только на страницах с классом body.vs-bg-pattern ──
+   Где ставить (дизайнер + маркетолог + психолог): главная, пустые состояния, вход/регистрация, «Помощь»/«О компании», витрины магазина и бизнеса, промо.
+   Где НЕ ставить: выдача/категория с фильтрами, объявление, сделка/оплата, чаты, подача объявления, админка. Класс ставит шаблон страницы,
+   если в админке включён выключатель «Узор на фоне» (vsFlag('bg_pattern'), по умолчанию ВКЛ). Тайл — отдельный кешируемый файл img/brand/vs-bg-pattern.svg
+   (7,7 КБ, gzip 2,1 КБ), прокручивается со страницей (без fixed). Карточки и плитки непрозрачные — узор виден только между ними.
+   Пустые состояния: .vsl-empty в ЛК — сам; в любом другом разделе — класс .vs-empty-pat. */
+:root{--vs-pat:url("../img/brand/vs-bg-pattern.svg")}
+:is(body.light-theme,html.light body,html[data-theme=light] body,body[data-theme=light],html[data-vs-tone=light] body).vs-bg-pattern{--vs-l-bg:transparent;background:#FFFFFF var(--vs-pat) repeat scroll!important}
+:is(body.light-theme,html.light,[data-theme=light],html[data-vs-tone=light]) :is(.vs-empty-pat,.vsl .vsl-empty){background:#FFFFFF var(--vs-pat) repeat scroll}
+
+/* ── 7. Фирменный бегущий огонёк на ВСЁМ кликабельном (Игорь 18.10.2026) — чистый CSS, без JS, одна общая анимация, структурно в ядре ──
+   Кнопки, ссылки-кнопки, карточки, плитки, чипы, вкладки, пункты меню ЛК и админки, значки магазинов и соцсетей, стрелки каруселей.
+   Мышь — при наведении; клавиатура — при фокусе; палец (hover:none) — коротко при касании; «уменьшить движение» — неподвижная подсветка.
+   Рамка появляется только при наведении/фокусе (в покое псевдоэлемента нет — ноль работы), absolute — CLS 0.
+   Специфичность 0 (:where): если у компонента свой ::after (свой огонёк, стрелка, хвостик) — он всегда главнее.
+   Не нужен огонёк — класс .vs-noglow или атрибут data-noglow. Свой ::after-значок на кликабельном — добавьте его класс в список :not ниже. */
+@property --vs-ra{syntax:'<angle>';initial-value:0deg;inherits:false}
+@keyframes vs-run{to{--vs-ra:360deg}}
+:root{--vs-run-anim:vs-run 2.4s linear infinite;--vs-run-gap:70%}
+@media (hover:none){:root{--vs-run-anim:vs-run .8s linear 1}}
+@media (prefers-reduced-motion:reduce){:root{--vs-run-anim:none;--vs-run-gap:0%}}
+:where(:is(button,[role=button],[role=tab],[role=menuitem],[role=option],[role=link],a[href],summary,label:has(>input[type=radio],>input[type=checkbox]),[onclick],[tabindex="0"],.vs-tile,.vsl-tile,.vsl-opt):not(:disabled,[aria-disabled=true],p a,small a,.vsl-sub a,figcaption a,.vs-noglow,[data-noglow],.on,.or,.sw,.tg,.locked,.is-locked,.is-off,.is-done,.is-side,.card__ph,.ia-btn,.vd-tile--static,.vkp-coin,.vma-bub,.vsm-bub,.vs-nat__i,.vs-support,.vs-switch,.vsl-switch,.vs-vip,.vs38-pm,.vsa-mod--review,.vsc-more,.vsl-app__tr,.vsl-add-sim summary,.vkp-faq summary,.vd-team__g>summary,.tick a)){position:relative}
+:where(:is(button,[role=button],[role=tab],[role=menuitem],[role=option],[role=link],a[href],summary,label:has(>input[type=radio],>input[type=checkbox]),[onclick],[tabindex="0"],.vs-tile,.vsl-tile,.vsl-opt):not(:disabled,[aria-disabled=true],p a,small a,.vsl-sub a,figcaption a,.vs-noglow,[data-noglow],.on,.or,.sw,.tg,.locked,.is-locked,.is-off,.is-done,.is-side,.card__ph,.ia-btn,.vd-tile--static,.vkp-coin,.vma-bub,.vsm-bub,.vs-nat__i,.vs-support,.vs-switch,.vsl-switch,.vs-vip,.vs38-pm,.vsa-mod--review,.vsc-more,.vsl-app__tr,.vsl-add-sim summary,.vkp-faq summary,.vd-team__g>summary,.tick a)):is(:hover,:focus-visible,:active)::after{
+  content:"";position:absolute;inset:0;z-index:1;border-radius:inherit;padding:1.5px;pointer-events:none;
+  background:conic-gradient(from var(--vs-ra),transparent 0 var(--vs-run-gap),var(--vs-run1,#D77342) 80%,var(--vs-run2,#8D73DE) 90%,transparent);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:var(--vs-run-anim)}
+/* кликабельные, у которых ::after уже занят своим значком (точка-разделитель бегущей строки .tick и т. п.), — огонёк на ::before; класс .vs-glow-b */
+:where(.tick a,.vs-glow-b){position:relative}
+:where(.tick a,.vs-glow-b):is(:hover,:focus-visible,:active)::before{content:"";position:absolute;inset:0;z-index:1;border-radius:inherit;padding:1.5px;pointer-events:none;
+  background:conic-gradient(from var(--vs-ra),transparent 0 var(--vs-run-gap),var(--vs-run1,#D77342) 80%,var(--vs-run2,#8D73DE) 90%,transparent);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:var(--vs-run-anim)}
+/* палец: «залипший» hover после касания огонёк не держит — только момент нажатия */
+@media (hover:none){:where(:hover:not(:focus-visible,:active))::after,:where(.tick a,.vs-glow-b):hover:not(:focus-visible,:active)::before{content:none}}

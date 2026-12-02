@@ -1,0 +1,143 @@
+/* ВикСейл — демо-страница категории (пакет 44, 17.10.2026). Подключается ПОСЛЕ home-a.min.css: берёт его цвета (тёмная / светлая Б),
+   кнопки с бегущим огоньком (.btn, .cat), шапку и подвал. Префикс .cp-  Серые ячейки = места под объявления, подписанные — места рекламы. */
+.cp{padding-bottom:8px;--cp-ph:#2E2E50;--cp-bar:rgba(233,233,245,.13)}
+html[data-theme=light] .cp{--cp-ph:#E3DBD0;--cp-bar:rgba(27,28,51,.12)}
+.cp-crumbs{margin:16px 0 0;font-size:13px;color:var(--mute)}
+.cp-crumbs ol{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;margin:0;padding:0;list-style:none}
+.cp-crumbs li{display:inline-flex;align-items:center;gap:6px;min-width:0}
+.cp-crumbs li+li::before{content:"›";color:var(--mute)}
+.cp-crumbs a{display:inline-flex;align-items:center;min-height:32px;color:var(--tx2)}
+.cp-crumbs a:hover{color:var(--acc)}
+.cp-crumbs [aria-current]{color:var(--tx)}
+
+.cp-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:8px 0 0}
+.cp-head__ic{--vs-icb:48px;--vs-ic:53px;width:var(--vs-ic);height:var(--vs-ic);margin:calc((var(--vs-icb) - var(--vs-ic))/2) calc(var(--vs-icb) - var(--vs-ic)) calc((var(--vs-icb) - var(--vs-ic))/2) 0;flex:none;object-fit:contain;filter:drop-shadow(0 4px 5px rgba(0,0,0,.25))}
+.cp-head__tx{flex:1 1 240px;min-width:0}
+.cp-head h1{font-size:22px;font-weight:var(--fw-h1);line-height:1.2;overflow-wrap:anywhere}
+.cp-head__m{margin-top:2px;color:var(--mute);font-size:13px}
+.cp-back{flex:none}
+
+/* подкатегории: плитки одного размера, иконки 56×56 */
+.cp-subs{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px;margin:0;padding:0;list-style:none}
+.cp-subs .cat{height:100%;justify-content:flex-start;padding:14px 8px 12px}
+/* 19.10 утверждено Игорем: размер иконки — --vs-ic, место в разметке — --vs-icb (плитка и подпись не меняются) */.cp-subs .cat img{--vs-icb:56px;--vs-ic:67px;width:var(--vs-ic);height:var(--vs-ic);margin:calc((var(--vs-icb) - var(--vs-ic))/2);object-fit:contain}
+.cp-subs .cat__t{overflow-wrap:break-word;-webkit-hyphens:auto;hyphens:auto}
+.cat__ic--none{display:grid;place-items:center;width:56px;height:56px;border-radius:14px;background:var(--s2);color:var(--mute);font-size:22px}
+.cp-leaf{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 14px;border:1px dashed var(--line2);border-radius:14px}
+.cp-leaf__t{flex:1 1 100%;color:var(--tx2);font-size:14px}
+.cp-leaf .chip[aria-current]{border-color:var(--acc);color:var(--tx)}
+
+/* все категории */
+.cp-all{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.cp-all__b{padding:14px;border:1px solid var(--line);border-radius:var(--r);background:var(--s0)}
+.cp-all__h{display:flex;align-items:center;gap:10px;min-height:44px;font-size:16px;font-weight:var(--fw-h2);color:var(--tx)}
+.cp-all__h img{width:40px;height:40px;object-fit:contain}
+.cp-all__h:hover{color:var(--acc)}
+.cp-all__l{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+
+/* раскладка выдачи: фильтры | выдача | реклама справа */
+.cp-lay{display:grid;grid-template-columns:240px minmax(0,1fr) 300px;gap:20px;align-items:start}
+.cp-f{position:sticky;top:88px;padding:14px;border:1px solid var(--line);border-radius:var(--r);background:var(--s0)}
+.cp-f h2{font-size:16px;margin:0 0 10px}
+.cp-f fieldset{margin:0 0 14px;padding:0;border:0;min-width:0}
+.cp-f legend{margin:0 0 6px;padding:0;color:var(--tx2);font-size:13px;font-weight:var(--vs-fw-medium,460)}
+.cp-f__row{display:flex;gap:8px}
+.cp-f input[type=text],.cp-f select,.cp-sort select,.cp-sort input.vs-pk-proxy{width:100%;min-width:0;min-height:40px;padding:6px 10px;border:1px solid var(--line2);border-radius:10px;background:var(--s1);color:var(--tx);font-size:14px}
+.cp-f label.cp-ck{display:flex;align-items:center;gap:8px;min-height:32px;color:var(--tx);font-size:14px;cursor:pointer}
+.cp-f input[type=checkbox],.cp-f input[type=radio]{width:18px;height:18px;margin:0;accent-color:var(--acc)}
+.cp-f__go{display:grid;gap:8px}
+.cp-f__go .btn{width:100%}
+.cp-spec{display:block;margin:0 0 14px;padding:10px 12px;border:1px solid var(--acc);border-radius:12px;background:var(--acc-bg);color:var(--tx);font-size:13px;line-height:1.35}
+.cp-spec b{display:block;margin-bottom:4px;color:var(--acc);font-weight:var(--vs-fw-medium,460)}
+.cp-spec a{color:var(--acc);text-decoration:underline;text-underline-offset:2px}
+
+.cp-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 12px}
+.cp-bar h2{flex:1 1 auto;font-size:18px}
+.cp-bar__n{color:var(--mute);font-size:13px;font-weight:400;margin-left:6px}
+.cp-sort{display:flex;align-items:center;gap:8px;color:var(--tx2);font-size:13px}
+.cp-sort select,.cp-sort input.vs-pk-proxy{width:auto;min-width:170px}   /* 18.10: поле-помощник вместо select сортировки — тот же вид */
+.cp-ftog{display:none}
+
+/* VIP-ряд */
+.cp-vip{margin:0 0 16px}
+.cp-vip .sec__head{margin-bottom:10px}
+.cp-vip h2{font-size:16px}
+.cp-vrail{display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 30px)/4);gap:10px;overflow-x:auto;scrollbar-width:thin;padding-bottom:4px}
+
+/* ячейки: объявление / VIP / реклама */
+.cp-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.cp-cell{position:relative;display:flex;flex-direction:column;min-width:0;border:1px solid var(--line);border-radius:14px;background:var(--s0);overflow:hidden}
+.cp-ph{position:relative;display:grid;place-items:center;aspect-ratio:4/3;background:var(--cp-ph);color:var(--mute);font-size:13px;text-align:center;padding:8px}
+.cp-ph b{font-weight:var(--vs-fw-medium,460);color:var(--tx2)}
+.cp-lines{display:grid;gap:7px;padding:12px}
+.cp-lines i{display:block;height:9px;border-radius:5px;background:var(--cp-bar)}
+.cp-lines i:nth-child(1){width:45%;height:12px}.cp-lines i:nth-child(2){width:90%}.cp-lines i:nth-child(3){width:60%}
+.cp-cell--vip{border-color:var(--vip-line)}
+.cp-cell--vip .cp-ph{background:var(--vip-bg)}
+.cp-cell--vip .cp-ph b{color:var(--vip)}
+.cp-tag{position:absolute;top:8px;left:8px;padding:2px 8px;border-radius:6px;background:var(--vip);color:#1B1C33;font-size:11px;font-weight:600}
+html[data-theme=light] .cp-tag{color:#fff}
+
+.cp-ad{display:grid;place-items:center;align-content:center;gap:4px;padding:10px;border:2px dashed var(--acc);border-radius:12px;background:var(--acc-bg);color:var(--tx);text-align:center;font-size:13px;line-height:1.35}
+.cp-ad b{font-weight:var(--vs-fw-medium,460)}
+.cp-ad small{color:var(--tx2);font-size:12px}
+.cp-cell.cp-ad--native{border:2px dashed var(--acc)}
+.cp-ad--native .cp-ph{background:var(--acc-bg);color:var(--tx)}
+.cp-ad--native .cp-lines small{color:var(--tx2);font-size:12px;line-height:1.35}
+
+.cp-side{position:sticky;top:88px;display:grid;gap:8px}
+.cp-side__l{color:var(--mute);font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+.cp-ad--pc{width:300px;height:600px}
+.cp-ad--narrow{width:240px;height:400px;display:none}
+
+.cp-more{display:grid;justify-items:center;gap:10px;margin:18px 0 0}
+.cp-more__n{color:var(--mute);font-size:13px}
+.cp-pager{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.cp-pager .btn{min-width:44px}
+.cp-pager .btn[aria-current]{border-color:var(--acc);color:var(--acc)}
+.cp-404{padding:24px;border:1px dashed var(--line2);border-radius:var(--r);text-align:center;color:var(--tx2)}
+
+/* 1001–1180: фильтры — над выдачей по кнопке, колонка справа 240×400 */
+@media (max-width:1180px){
+ .cp-lay{grid-template-columns:minmax(0,1fr) 240px}
+ .cp-f{position:static;grid-column:1/-1;display:none}
+ .cp-f.is-open{display:block}
+ .cp-f form{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:0 18px}
+ .cp-f h2,.cp-f__go,.cp-spec{grid-column:1/-1}
+ .cp-f__go{grid-template-columns:repeat(auto-fit,minmax(160px,220px))}
+ .cp-ftog{display:inline-flex}
+ .cp-ad--pc{display:none}.cp-ad--narrow{display:grid}
+ .cp-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+/* до 1000: колонки справа нет; реклама — внутри выдачи */
+@media (max-width:1000px){
+ .cp-lay{grid-template-columns:minmax(0,1fr)}
+ .cp-side{display:none}
+ .cp-vrail{grid-auto-columns:calc((100% - 20px)/3)}
+}
+@media (max-width:640px){
+ .cp-head h1{font-size:20px}
+ .cp-subs{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ .cp-subs .cat{padding:10px 4px}
+ .cp-subs .cat__t{font-size:12px}
+ .cp-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .cp-vrail{grid-auto-columns:44%}
+ .cp-sort{flex:1 1 100%}.cp-sort select,.cp-sort input.vs-pk-proxy{flex:1;min-width:0}
+ .cp-all{grid-template-columns:1fr}
+ .cp-f__go{grid-template-columns:1fr}
+}
+@media (max-width:380px){.cp-subs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:1500px){.cp-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* ===== Транспорт и Недвижимость: утверждённые фильтры 48/51 (движок vsf-*) на этой странице =====
+   vsf-base.css задаёт свои :root-цвета, шрифт body и общий вид полей ввода. Шапка, подвал, крошки и плитки остаются как на главной: */
+body.cp-vsf{background:var(--bg);font:15px/1.45 Inter,Manrope,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+body.cp-vsf :is(.top,.foot,.demo-bar,.cp-crumbs,.cp-head,#subs){--s0:#1C1C33;--s1:#22223D;--s2:#2B2B4B;--line:rgba(233,233,245,.09);--line2:rgba(233,233,245,.16);--tx:#E9E9F5;--tx2:#B8B9D2;--mute:#9898B6;--acc:#A99FFF;--acc-bg:#33305C}
+html[data-theme=light] body.cp-vsf :is(.top,.foot,.demo-bar,.cp-crumbs,.cp-head,#subs){--s0:var(--vs-l-s2,#DFD3C4);--s1:var(--vs-l-s1,#ECE3D8);--s2:var(--vs-l-s2,#DFD3C4);--line:rgba(27,28,51,.10);--line2:rgba(27,28,51,.18);--tx:#1B1C33;--tx2:#44465F;--mute:var(--vs-l-mute,#4F5168);--acc:#5047C9;--acc-bg:#ECE9FF}
+body.cp-vsf .find__q{width:auto;min-height:0;padding:0 14px;border:0;border-radius:0;background:transparent;flex:1}
+.cp-vsfapp{margin:24px 0 0;min-height:60vh}
+.cp-vsfapp.v1{padding-top:0}
+.cp-vsfapp .vsf-h1{font-size:20px;font-weight:var(--fw-h2,450)}
+@media (max-width:640px){.cp-vsfapp .vsf-h1{font-size:18px}}
+/* CLS 19.10: страницу категории достраивает скрипт (шапка, подкатегории, выдача) — до сборки main и всё ниже невидимы; снимает category.js, страховка CSS 1,5 с */
+.cp-wait main.cp,.cp-wait main.cp~*{visibility:hidden;animation:cpReveal 0s linear 1.5s forwards}@keyframes cpReveal{to{visibility:visible}}

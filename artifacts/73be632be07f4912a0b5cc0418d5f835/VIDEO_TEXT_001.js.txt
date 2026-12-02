@@ -1,0 +1,116 @@
+/* ВикСейл — ТОЛЬКО ДЕМО «Сайт в сборе» (18.10.2026). НА САЙТ НЕ СТАВИТЬ.
+   1) Подключает к демо-странице компонент ядра «Полоса ВикКойнов» (00_Ядро_ЛК…\1_Файлы_для_сайта\css|js\vs-coinbar.min.*) —
+      на сайте он стоит в общем шаблоне шапки, а у демо-файлов общего шаблона нет.
+   2) Демо-баланс вместо сервера (на сайте — только GET /api/v7/bonus/summary, единый учёт ТЗ v7):
+      регистрация (вход после формы 47) → +150 «подарок новичку»; первое поданное объявление (форма 29) → +150.
+      Баланс лежит там же, где его держит ядро ЛК, — localStorage vs_vikcoin (его же меняет демо кассы при оплате ВикКойнами).
+      «Сбросить всё» на «Сайт в сборе» стирает его вместе с остальными метками демо.
+   3) 19.10 (ВикДруг v2.3, утверждено Игорем): ВикКойны в благодарность за ВикДруга — ступени по сумме за 365 дней
+      (от 49 ₽ — 20, 99 — 30, 299 — 100 на 90 дн.; 999 — 200, 2999 — 300 на 180 дн.), начисляется разница. На сайте — через 14 дней (cron),
+      в демо «14 дней» = 14 секунд или кнопка «Прошло 14 дней». Демо-оплата — панель «ВикДруг (демо)» на «Обзоре», «ВикКойнах» и /support/.
+      Партии лежат в localStorage vsdemo_vikdrug_lots — их показывает «ВикКойны» кабинета с источником «Благодарность ВикДруга».
+   Ничего никуда не отправляет. Работает только с диска (file://) и только вместе с demo-router.js. */
+(function () {
+  'use strict';
+  var R = window.VSDemoRouter, D = document;
+  if (!R || location.protocol !== 'file:' || window.VSCoinBarDemo) return;
+  var path = decodeURIComponent(location.pathname);
+  if (/Админк|admin|\/Вход\.html$|Нет_в_демо|Сайт в сборе/i.test(path)) return;   // админка, окно входа, заглушки, страница-маршрут
+  var PUB = (R.keys && R.keys.pub) || 'vsdemo_ad_published', EVT = 'vsdemo_coin_evt';
+
+  function lg(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function ls(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function credit() {                      // начислить то, что положено по сценарию, один раз на каждое событие
+    if (!R.authed()) return null;
+    var e; try { e = JSON.parse(lg(EVT) || '{}') || {}; } catch (x) { e = {}; }
+    var raw = lg('vs_vikcoin'), b = raw === null ? 0 : Math.max(0, Math.floor(Number(raw)) || 0), ch = false;
+    if (!e.reg) { if (lg('vs_vikcoin_seen') === null) ls('vs_vikcoin_seen', String(b)); b += 150; e.reg = 1; ch = true; }
+    if (lg(PUB) === '1' && !e.ad) { b += 150; e.ad = 1; ch = true; }
+    var t = thanks(b); if (t !== b) { b = t; ch = true; }
+    if (ch) { ls('vs_vikcoin', String(b)); ls(EVT, JSON.stringify(e)); }
+    return b;
+  }
+  /* ---- ВикДруг v2.3: благодарность ВикКойнами (как cron vsSupporterThanksCoinsCron, режим 'tiers') ---- */
+  var VDP = 'vsdemo_vikdrug_pay', VDL = 'vsdemo_vikdrug_lots', DELAY = 14000;   // демо: «14 дней» = 14 секунд
+  var TIERS = [[49, 20, 90], [99, 30, 90], [299, 100, 90], [999, 200, 180], [2999, 300, 180]];
+  function rj(k) { try { return JSON.parse(lg(k) || '[]') || []; } catch (x) { return []; } }
+  function thanks(b) {
+    var pays = rj(VDP), lots = rj(VDL), now = Date.now(), ch = false, fresh = [];
+    pays.forEach(function (p, i) {
+      if (p.done || (!p.force && now - p.ts < DELAY)) return;
+      var sum = 0; pays.forEach(function (q, j) { if (j <= i) sum += q.sum; });
+      var got = 0; lots.forEach(function (l) { got += l.amount; });
+      var tier = 0, ttl = 90; TIERS.forEach(function (t) { if (sum >= t[0]) { tier = t[1]; ttl = t[2]; } });
+      var c = Math.max(0, tier - got); p.done = 1; ch = true;
+      if (c > 0) { var l = { id: 900 + lots.length, amount: c, ttl: ttl, ts: now, exp: now + ttl * 864e5, order: p.id, seen: 0 }; lots.push(l); fresh.push(l); b += c; }
+    });
+    if (ch) { ls(VDP, JSON.stringify(pays)); ls(VDL, JSON.stringify(lots)); }
+    if (fresh.length) { setTimeout(function () { note(fresh); }, 400); if (/Демо_ВикКойны/.test(path)) setTimeout(function () { location.reload(); }, 4500); }
+    return b;
+  }
+  function dt(ms) { var d = new Date(ms); return ('0' + d.getDate()).slice(-2) + '.' + ('0' + (d.getMonth() + 1)).slice(-2) + '.' + d.getFullYear(); }
+  function note(fresh) {           // уведомление на 14-й день (текст — итог спора 19.10)
+    var n = 0, exp = 0; fresh.forEach(function (l) { n += l.amount; exp = Math.max(exp, l.exp); });
+    var el = D.createElement('div'); el.setAttribute('role', 'status');
+    el.style.cssText = 'position:fixed;z-index:960;left:50%;top:16px;transform:translateX(-50%);max-width:min(440px,calc(100vw - 24px));padding:12px 16px;border-radius:12px;font:14px/1.45 Manrope,system-ui,sans-serif;background:#14203A;color:#E8ECF5;border:1px solid #2C3F68;box-shadow:0 10px 30px rgba(0,0,0,.35)';
+    if (/light/.test(D.body.className)) { el.style.background = '#FFFFFF'; el.style.color = '#1B1C33'; el.style.borderColor = '#CBBDAC'; }
+    el.textContent = 'Спасибо, что вы ВикДруг! Вам начислено ' + n + ' ВикКойнов — ими можно оплатить до 50 % цены услуг. Действуют до ' + dt(exp) + '.';
+    D.body.appendChild(el); setTimeout(function () { el.remove(); }, 9000);
+  }
+  function pay(sum) {              // демо-оплата ВикДруга (на сайте — касса 26 / ЮKassa)
+    if (!R.authed()) { alert('Демо: сначала войдите (кнопка «Войти»).'); return; }
+    var pays = rj(VDP); pays.push({ id: Date.now(), sum: sum, ts: Date.now() }); ls(VDP, JSON.stringify(pays));
+    try { localStorage.setItem('vsdemo_vikdrug_active', '1'); } catch (x) {}
+    panelMsg('Оплачено ' + sum + ' ₽ (демо). Значок «ВикДруг» — в профиле. ВикКойны придут сюрпризом через «14 дней» (в демо — 14 секунд).');
+    setTimeout(function () { bal = credit(); tell(bal); }, DELAY + 200);
+  }
+  function skip() { var pays = rj(VDP), any = false; pays.forEach(function (p) { if (!p.done) { p.force = 1; any = true; } }); ls(VDP, JSON.stringify(pays));
+    if (!any) { panelMsg('Нет оплат, ждущих благодарности. Сначала «Оплатить».'); return; } bal = credit(); tell(bal); }
+  var pmsg = null;
+  function panelMsg(t) { if (pmsg) pmsg.textContent = t; }
+  function panel() {               // только демо: «Обзор», «ВикКойны», /support/
+    if (!/Демо_Обзор|Демо_ВикКойны|Плашка_Поддержать_проект/.test(path) || !D.body) return;
+    var d = D.createElement('details'); d.style.cssText = 'position:fixed;z-index:955;left:12px;bottom:12px;max-width:min(330px,calc(100vw - 24px));padding:8px 10px;border-radius:12px;font:13px/1.4 Manrope,system-ui,sans-serif;background:#14203A;color:#E8ECF5;border:1px solid #2C3F68;box-shadow:0 8px 24px rgba(0,0,0,.3)';
+    if (/light/.test(D.body.className)) { d.style.background = '#FFFFFF'; d.style.color = '#1B1C33'; d.style.borderColor = '#CBBDAC'; }
+    var sm = D.createElement('summary'); sm.textContent = 'ВикДруг (демо): оплата и благодарность'; sm.style.cssText = 'cursor:pointer;font-weight:600;min-height:28px'; d.appendChild(sm);
+    var row = D.createElement('div'); row.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 6px';
+    [99, 299, 999, 2999].forEach(function (v) { var b = D.createElement('button'); b.type = 'button'; b.textContent = 'Оплатить ' + v + ' ₽';
+      b.style.cssText = 'min-height:36px;padding:0 10px;border-radius:8px;border:1px solid #2EF2A0;background:none;color:inherit;font:inherit;cursor:pointer'; b.onclick = function () { pay(v); }; row.appendChild(b); });
+    var sk = D.createElement('button'); sk.type = 'button'; sk.textContent = 'Прошло 14 дней →'; sk.style.cssText = 'min-height:36px;padding:0 10px;border-radius:8px;border:0;background:#047857;color:#fff;font:inherit;cursor:pointer'; sk.onclick = skip; row.appendChild(sk);
+    d.appendChild(row); pmsg = D.createElement('p'); pmsg.style.cssText = 'margin:0;font-size:12.5px;opacity:.9'; pmsg.textContent = 'Ступени: 49 ₽ → 20, 99 → 30, 299 → 100, 999 → 200, 2999 → 300 ВикКойнов (за 365 дней, начисляется разница).'; d.appendChild(pmsg);
+    D.body.appendChild(d);
+  }
+  function tell(b) {                       // ядро ЛК (плитки Обзора, Кошелёк …) и полоса берут одно и то же число
+    if (b === null) return;
+    try { D.dispatchEvent(new CustomEvent('vs:vikcoin', { detail: { balance: b, from: 'demo' } })); } catch (e) {}
+  }
+  var bal = credit();
+  // у демо пакетов свои вымышленные балансы (ядро ЛК шлёт их как vs:vikcoin from:'lk') — в «Сайте в сборе» главнее сценарий 150/+150
+  D.addEventListener('vs:vikcoin', function (e) {
+    var d = e.detail; if (!d || d.from === 'demo' || bal === null) return;
+    if (Math.floor(Number(d.balance)) !== bal) { e.stopImmediatePropagation(); ls('vs_vikcoin', String(bal)); }
+  }, true);
+
+  // как две строки в <head> общего шаблона сайта: стиль + скрипт; пока страница читается — сразу, до первой отрисовки (CLS 0)
+  var base = '00_Ядро_ЛК (ставить первым)/1_Файлы_для_сайта/';
+  var VER = '?v=20261018-50';             // 18.10: полоса −50 % по высоте (утверждено Игорем) — новая версия, чтобы браузер не взял старый стиль из кеша
+  var css = R.file(base + 'css/vs-coinbar.min.css').replace(/"/g, '%22') + VER, js = R.file(base + 'js/vs-coinbar.min.js').replace(/"/g, '%22') + VER;
+  // + vs-lk-cls.min.css — кабинет без «прыжков» при загрузке (на сайте — строкой после vs-lk-core.css в шаблоне кабинета)
+  var cls = R.file(base + 'css/vs-lk-cls.min.css').replace(/"/g, '%22');
+  if (D.readyState === 'loading') D.write('<link rel="stylesheet" href="' + css + '"><link rel="stylesheet" href="' + cls + '"><script src="' + js + '"><\/script>');
+  else {
+    var l = D.createElement('link'); l.rel = 'stylesheet'; l.href = css; D.head.appendChild(l);
+    var s = D.createElement('script'); s.src = js; D.head.appendChild(s);
+  }
+
+  // ядро ЛК рисует плитки по своим демо-данным чуть позже — повторяем число после загрузки
+  window.addEventListener('load', function () { tell(bal); setTimeout(function () { tell(credit()); }, 900); panel(); });
+  // форма подачи: «Объявление отправлено» → +150 видно сразу, без перехода
+  if (/Форма_подачи_объявления/.test(path)) {
+    var n = 0, t = setInterval(function () {
+      if (lg(PUB) === '1') { clearInterval(t); bal = credit(); tell(bal); }
+      if (++n > 900) clearInterval(t);
+    }, 1000);
+  }
+  window.VSCoinBarDemo = { v: 2, credit: credit, vikdrugPay: pay, vikdrugSkip: skip };
+})();

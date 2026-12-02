@@ -1,0 +1,159 @@
+/* ВикСейл — «ВикСейл ID» ВЕЗДЕ ОДИНАКОВО v1.0 (19.10.2026). Общий компонент ядра ЛК. Без библиотек, без eval и inline-обработчиков (CSP-safe).
+   Решение Игоря 19.10: «ID всегда виден и подписан именно как „ВикСейл ID“, с кнопкой „Скопировать“».
+   ОДИН идентификатор человека на всём сайте — users.public_id (пакет 47): 9 случайных цифр, не по порядку. Показ «482 915 307», в буфер — «482915307».
+   «Номер аккаунта VS-000048213» больше нигде не показывается (он выдавал число пользователей) — правка П7 пакета 47 включена в пакет 14 v1.1.
+
+   ГДЕ ВИДЕН (везде этот компонент — одинаковая подпись, шрифт, кнопка):
+     страница «ВикСейл ID» — крупная карточка (data-vs-pid="card"); меню профиля в шапке (data-vs-pid="menu");
+     «Обзор» — мелко под приветствием (data-vs-pid="line"); «Помощь» → «Написать в поддержку» (line); Помощник (чат поддержки) (data-vs-pid="bar");
+     окно «Аккаунт создан» — свой блок пакета 47 с той же подписью «Ваш ВикСейл ID» и тем же копированием (VSPid.copy).
+
+   ОТКУДА ID: сервер печатает вошедшему <body data-user-pid="482915307"> (только цифры, из users.public_id; гостю атрибута нет → места под ID скрыты).
+     Страница «ВикСейл ID» дополнительно получает public_id из своего API и вызывает VSPid.set() — значения совпадают (одна функция vsrPublicIdShow).
+
+   РАЗМЕТКА: <span data-vs-pid="line"></span> — компонент сам рисует «ВикСейл ID · 482 915 307 · Скопировать». Нарисовали позже скриптом — VSPid.scan(узел).
+   API: VSPid.get() → '482915307' | '';  VSPid.fmt(x) → '482 915 307';  VSPid.set(x);  VSPid.scan(root);  VSPid.copy(text, button) → Promise<boolean>.
+
+   КОПИРОВАНИЕ: navigator.clipboard.writeText (https и file:// в Chromium); не вышло — запасной способ (скрытое поле + execCommand('copy'),
+     работает и в демо с диска). На кнопке на 1,8 с — «Скопировано» (или «Выделите и скопируйте»), для чтения с экрана — aria-live.
+
+   БЕЗОПАСНОСТЬ: ID — не секрет и не ключ: по нему нельзя войти, он не содержит телефона/e-mail/даты и не идёт по порядку.
+     В разметку попадают только 9 цифр (проверка /^[1-9]\d{8}$/), всё выводится через textContent. Поддержка по одному ID ничего
+     не меняет в профиле — только находит его (действия — после входа человека в свой кабинет). */
+(function () {
+  'use strict';
+  if (window.VSPid) return;
+  var D = document, W = window, cur = '', live = null;
+  var IC_COPY = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>';
+  var IC_OK = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m5 12 5 5 9-10"/></svg>';
+
+  function digits(x) { var s = String(x == null ? '' : x).replace(/\D/g, ''); return /^[1-9]\d{8}$/.test(s) ? s : ''; }
+  function fmt(x) { var s = digits(x); return s ? s.slice(0, 3) + ' ' + s.slice(3, 6) + ' ' + s.slice(6) : ''; }
+  function get() { if (cur) return cur; var b = D.body; return b ? digits(b.getAttribute('data-user-pid')) : ''; }
+  function set(x) { var s = digits(x); if (!s) return; cur = s; if (D.body && D.body.getAttribute('data-user-pid') !== s) D.body.setAttribute('data-user-pid', s); scan(D); }
+
+  /* ---------- оформление (один раз; тёмная — по умолчанию, светлая «кофе с молоком» — по классу/атрибуту темы) ---------- */
+  function css() {
+    if (D.getElementById('vsPidCss')) return;
+    var s = D.createElement('style'); s.id = 'vsPidCss';
+    s.textContent =
+      '.vs-pid{--pid-tx:#E9E9F5;--pid-tx2:#B8B9D2;--pid-acc:#A99FFF;--pid-bg:#25253F;--pid-line:rgba(233,233,245,.16);--pid-ok:#7EDDB0;' +
+      'display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;color:var(--pid-tx);font:inherit;line-height:1.35;min-width:0}' +
+      'body.light-theme .vs-pid,html[data-theme=light] .vs-pid,.light-theme .vs-pid{--pid-tx:#1B1C33;--pid-tx2:#44465F;--pid-acc:#5047C9;--pid-bg:#F6F3EE;--pid-line:rgba(27,28,51,.14);--pid-ok:#1E7A4E}' +
+      '.vs-pid[hidden]{display:none!important}' +
+      '.vs-pid__l{color:var(--pid-tx2);font-size:13px;white-space:nowrap}' +
+      '.vs-pid__n{font-family:ui-monospace,"Cascadia Mono","Segoe UI Mono",Consolas,"Roboto Mono",Menlo,monospace;font-variant-numeric:tabular-nums;font-weight:600;letter-spacing:.04em;white-space:nowrap;color:var(--pid-tx);' +
+      '-webkit-user-select:all;user-select:all}' +
+      '.vs-pid .vs-pid__c{display:inline-flex;align-items:center;gap:6px;min-height:32px;width:auto;padding:0 10px;margin:0;border:1px solid var(--pid-line);border-radius:9px;background:transparent;color:var(--pid-acc);' +
+      'font:inherit;font-size:13px;font-weight:560;line-height:1;cursor:pointer;white-space:nowrap;text-decoration:none}' +
+      '.vs-pid .vs-pid__c:hover{border-color:var(--pid-acc)}.vs-pid .vs-pid__c:focus-visible{outline:2px solid var(--pid-acc);outline-offset:2px}' +
+      '.vs-pid .vs-pid__c svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}' +
+      '.vs-pid .vs-pid__c.is-ok{color:var(--pid-ok);border-color:var(--pid-ok)}' +
+      /* строка (Обзор, Помощь): мелко */
+      '.vs-pid--line{font-size:14px;margin:6px 0 0}.vs-pid--line .vs-pid__n{font-size:14px}' +
+      /* меню профиля в шапке: подпись сверху, номер и кнопка в строку */
+      '.vs-pid.vs-pid--menu{display:grid;grid-template-columns:auto auto;justify-content:space-between;align-items:center;min-width:250px;gap:2px 12px;padding:8px 12px 10px;margin:0 0 4px;border-bottom:1px solid var(--pid-line);color:inherit}' +
+      '.vs-pid--menu .vs-pid__l{grid-column:1/-1;font-size:12px}.vs-pid--menu .vs-pid__n{font-size:15px;align-self:center}' +
+      '.vs-pid.vs-pid--menu .vs-pid__c{display:inline-flex;width:auto;min-height:36px;padding:0 10px;border:1px solid var(--pid-line);border-radius:9px;background:transparent;color:var(--pid-acc);font-size:13px}' +
+      '.vs-pid.vs-pid--menu .vs-pid__c:hover,.vs-pid.vs-pid--menu .vs-pid__c:focus-visible{background:transparent;border-color:var(--pid-acc)}' +
+      /* полоса в окне Помощника */
+      '.vs-pid--bar{font-size:13px;padding:8px 12px;border-top:1px solid var(--pid-line)}.vs-pid--bar .vs-pid__n{font-size:14px}.vs-pid--bar .vs-pid__c{min-height:30px}' +
+      /* крупная карточка (страница «ВикСейл ID») */
+      '.vs-pid.vs-pid--card{display:block;padding:18px 20px;border:1px solid var(--pid-line);border-radius:16px;background:var(--pid-bg)}' +
+      '.vs-pid--card .vs-pid__top{display:flex;align-items:center;gap:6px;margin:0 0 6px}.vs-pid--card .vs-pid__l{font-size:14px;color:var(--pid-tx2)}' +
+      '.vs-pid--card .vs-pid__row{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}' +
+      '.vs-pid--card .vs-pid__n{font-size:28px;line-height:1.15;letter-spacing:.06em}' +
+      '.vs-pid--card .vs-pid__c{min-height:44px;padding:0 16px;font-size:15px}' +
+      '.vs-pid--card .vs-pid__h{margin:10px 0 0;font-size:13px;line-height:1.45;color:var(--pid-tx2)}' +
+      '@media (max-width:480px){.vs-pid--card{padding:14px}.vs-pid--card .vs-pid__n{font-size:24px}.vs-pid--card .vs-pid__c{width:100%;justify-content:center}}' +
+      '.vs-pid-sr{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}';
+    (D.head || D.documentElement).appendChild(s);
+  }
+
+  /* ---------- рисование ---------- */
+  function el(tag, cls, text) { var e = D.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function copyBtn(id) {
+    var b = el('button', 'vs-pid__c'); b.type = 'button'; b.setAttribute('data-vs-pid-copy', '');
+    b.setAttribute('aria-label', 'Скопировать ВикСейл ID ' + fmt(id).replace(/ /g, ' '));
+    b.innerHTML = IC_COPY + '<span>Скопировать</span>';
+    return b;
+  }
+  function render(box) {
+    if (!box || box.nodeType !== 1) return;
+    var id = get(), kind = box.getAttribute('data-vs-pid') || 'line';
+    if (!id) { if (box.__vsPid) { box.textContent = ''; box.__vsPid = ''; } box.hidden = true; return; }
+    if (box.__vsPid === id) return;                 // уже нарисовано — без перерисовки (CLS 0)
+    box.__vsPid = id; box.hidden = false; box.textContent = '';
+    box.classList.add('vs-pid', 'vs-pid--' + kind);
+    var n = el('b', 'vs-pid__n', fmt(id)); n.setAttribute('translate', 'no');
+    if (kind === 'card') {
+      var top = el('div', 'vs-pid__top'), l = el('span', 'vs-pid__l', 'Ваш ВикСейл ID');
+      top.appendChild(l);
+      var hk = box.getAttribute('data-q');          // «?» — подсказка ядра (VSL.q), если есть
+      if (hk && W.VSL && typeof W.VSL.q === 'function') top.insertAdjacentHTML('beforeend', W.VSL.q(hk, 'Зачем нужен ВикСейл ID'));
+      var row = el('div', 'vs-pid__row'); row.appendChild(n); row.appendChild(copyBtn(id));
+      box.appendChild(top); box.appendChild(row);
+      var h = box.getAttribute('data-sub'); if (h) box.appendChild(el('p', 'vs-pid__h', h));
+      return;
+    }
+    box.appendChild(el('span', 'vs-pid__l', kind === 'menu' ? 'Ваш ВикСейл ID' : 'ВикСейл ID'));
+    box.appendChild(n); box.appendChild(copyBtn(id));
+  }
+  function scan(root) {
+    root = root || D; css();
+    if (root.nodeType === 1 && root.hasAttribute('data-vs-pid')) render(root);
+    if (!root.querySelectorAll) return;
+    var l = root.querySelectorAll('[data-vs-pid]'); for (var i = 0; i < l.length; i++) render(l[i]);
+  }
+
+  /* ---------- копирование (основной способ + запасной) ---------- */
+  function legacy(t) {
+    var a = D.activeElement, ta = el('textarea'), ok = false;
+    ta.value = t; ta.setAttribute('readonly', ''); ta.setAttribute('aria-hidden', 'true'); ta.tabIndex = -1;
+    ta.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;padding:0;border:0;opacity:0;pointer-events:none';
+    (D.body || D.documentElement).appendChild(ta);
+    try { ta.select(); ta.setSelectionRange(0, t.length); ok = D.execCommand('copy'); } catch (e) { ok = false; }
+    ta.parentNode.removeChild(ta);
+    if (a && a.focus) { try { a.focus({ preventScroll: true }); } catch (e) { a.focus(); } }
+    return ok;
+  }
+  function say(t) {
+    if (!live) { live = el('span', 'vs-pid-sr'); live.setAttribute('aria-live', 'polite'); live.setAttribute('role', 'status'); (D.body || D.documentElement).appendChild(live); }
+    live.textContent = ''; setTimeout(function () { live.textContent = t; }, 30);
+  }
+  function feedback(btn, ok) {
+    if (!btn) return;
+    var s = btn.querySelector('span') || btn;
+    clearTimeout(btn.__vsPidT);
+    if (!btn.__vsPidTxt) btn.__vsPidTxt = s.textContent;
+    btn.classList.toggle('is-ok', ok);
+    s.textContent = ok ? 'Скопировано' : 'Выделите и скопируйте';
+    var svg = btn.querySelector('svg'); if (svg && ok) svg.outerHTML = IC_OK;
+    btn.__vsPidT = setTimeout(function () {
+      btn.classList.remove('is-ok'); s.textContent = btn.__vsPidTxt;
+      var g = btn.querySelector('svg'); if (g) g.outerHTML = IC_COPY;
+    }, 1800);
+  }
+  function copy(text, btn) {
+    var t = digits(text) || String(text == null ? '' : text).trim().slice(0, 64);
+    function done(ok) { feedback(btn, ok); say(ok ? 'ВикСейл ID скопирован' : 'Не удалось скопировать. Выделите номер и скопируйте вручную'); return ok; }
+    if (!t) return Promise.resolve(done(false));
+    if (navigator.clipboard && navigator.clipboard.writeText && W.isSecureContext !== false) {
+      return navigator.clipboard.writeText(t).then(function () { return done(true); }, function () { return done(legacy(t)); });
+    }
+    return Promise.resolve(done(legacy(t)));
+  }
+
+  D.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest ? e.target.closest('[data-vs-pid-copy]') : null;
+    if (!b) return;
+    e.preventDefault();
+    var own = b.getAttribute('data-vs-pid-copy');      // своё значение (окно «Аккаунт создан» до входа) или ID вошедшего
+    copy(digits(own) || get(), b);
+  });
+  D.addEventListener('vs:pid', function (e) { var p = e && e.detail && e.detail.pid; if (p) set(p); else { cur = ''; scan(D); } });
+  D.addEventListener('vs:auth', function () { cur = ''; scan(D); });
+
+  W.VSPid = { v: 1, get: get, set: set, fmt: function (x) { return fmt(x).replace(/ /g, ' '); }, digits: digits, scan: scan, render: render, copy: copy };
+  if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', function () { scan(D); }); else scan(D);
+})();

@@ -1,0 +1,407 @@
+/* ВикСейл — ТОЛЬКО ДЕМО «Сайт целиком»: тестовые данные переписки в формате API (lk-messages.php, lk-chat.php v2.1, help.php 38, «Сообщения+» 33).
+   НА САЙТ НЕ СТАВИТЬ. Один файл на всё демо: страница «Сообщения» (33/5 Демо_Сообщения_v2.html) и плавающее окно на любой демо-странице
+   (demo-msgdock.js). Переписка хранится в этом браузере (vsdemo_chat), ?reset=1 стирает. Ничего никуда не отправляет.
+   Собран 19.10 из встроенных моков демо 33/5 (сборщик scratchpad/chat/build_mock.py). Адреса: ?xss=1 — автотест защиты (тестовый чат с <script>);
+   ?demo_msg=1 — новое входящее через 2 с (уведомление); ?demo=empty / ?demo=error — пусто / ошибка. */
+if (!window.VSDemoChatMock) { window.VSDemoChatMock = 1;
+(function () {
+  'use strict';
+  var real = window.fetch.bind(window);
+  function J(d, s) { return Promise.resolve(new Response(JSON.stringify(d), { status: s || 200, headers: { 'Content-Type': 'application/json' } })); }
+  function E(s, code, msg, det) { return J({ error: { code: code, message: msg || '', details: det || {} } }, s); }
+  function delay(p, ms) { return new Promise(function (r) { setTimeout(function () { r(p); }, ms || 250); }); }
+
+  // --- орфография (мок вместо Яндекс.Спеллера) ---
+  var DICT = { 'здраствуйте': ['здравствуйте'], 'пожалуста': ['пожалуйста'], 'севодня': ['сегодня'], 'завтро': ['завтра'], 'щас': ['сейчас'],
+    'колиска': ['коляска'], 'колиску': ['коляску'], 'доставкю': ['доставку'], 'превет': ['привет'], 'спосибо': ['спасибо'], 'вобщем': ['в общем'], 'оплочу': ['оплачу'],
+    'адрисс': ['адрес'], 'товор': ['товар'], 'харошый': ['хороший'], 'продовец': ['продавец', 'продавца'], 'ответсвенный': ['ответственный'], 'обьявление': ['объявление'],
+    'расрочку': ['рассрочку'], 'вежливо': null };
+  function spell(text) {
+    var out = [], rx = /[А-Яа-яЁё]+/g, m;
+    while ((m = rx.exec(text))) { var w = m[0], s = DICT[w.toLowerCase()]; if (s) out.push({ pos: m.index, len: w.length, word: w, s: s }); }
+    return out;
+  }
+  // --- автомодератор (мок пакета 32): несколько грубых слов для проверки поведения ---
+  var BAD = /(^|[^а-яё])(дурак\w*|идиот\w*|урод\w*|тупица)/i;
+
+  // --- реакции ---
+  var RX = { 101: [{ c: 'like', n: 1, m: false }], 103: [{ c: 'heart', n: 1, m: true }, { c: 'thanks', n: 1, m: false }] };
+  // --- админка ---
+  var A = { unlocked: false, left: 5, until: null, log: [], req: [], code: '246810' };
+  function alog(action, target, reason) { A.log.unshift({ id: A.log.length + 1, admin_id: 1, role: 'owner', action: action, target: target || {}, reason: reason || '', at: now() }); }
+  function now() { var d = new Date(); function p(x) { return ('0' + x).slice(-2); } return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); }
+  var REASONS = { complaint: 'Жалоба пользователя', self: 'Обращение самого пользователя', fraud: 'Проверка мошенничества', authority: 'Запрос государственного органа', other: 'Другое' };
+  var BASIS = { ord: 'Запрос органа, осуществляющего ОРД или обеспечение безопасности (ч. 3.1 ст. 10.1 149-ФЗ)', court: 'Запрос суда, следователя, дознавателя (УПК РФ)',
+    admin: 'Запрос по делу об административном правонарушении (КоАП РФ)', other: 'Иное законное основание (указать в комментарии)' };
+  var THREADS = [
+    { channel: 'chat', thread_id: 5521, ad_id: 88123, first: '2026-10-12 18:02', last: '2026-10-14 09:40', count: 6, with_content: 6, people: [{ id: 1042, name: 'Анна К.' }, { id: 2210, name: 'Олег С.' }] },
+    { channel: 'chat', thread_id: 4870, ad_id: 87001, first: '2026-03-02 11:15', last: '2026-03-03 20:01', count: 4, with_content: 0, people: [{ id: 1042, name: 'Анна К.' }, { id: 3302, name: 'Мария Л.' }] },
+    { channel: 'support', thread_id: 311, ad_id: null, first: '2026-10-10 10:00', last: '2026-10-10 10:25', count: 3, with_content: 3, people: [{ id: 1042, name: 'Анна К.' }] }
+  ];
+  var MSGS = {
+    5521: [
+      { id: 1, at: '2026-10-12 18:02', from: { id: 2210, name: 'Олег С.' }, text: 'Здравствуйте! Коляска ещё продаётся? :vs_wave:', files: 0, purged: false },
+      { id: 2, at: '2026-10-12 18:10', from: { id: 1042, name: 'Анна К.' }, text: 'Да, продаётся :vs_smile:', files: 0, purged: false },
+      { id: 3, at: '2026-10-12 18:15', from: { id: 2210, name: 'Олег С.' }, text: 'Переведите предоплату, пришлю курьера. Мой номер +7 *** ***-**-45, почта o***@mail.ru', files: 0, purged: false },
+      { id: 4, at: '2026-10-12 18:20', from: { id: 1042, name: 'Анна К.' }, text: 'Я без предоплаты, только при встрече.', files: 0, purged: false },
+      { id: 5, at: '2026-10-12 18:21', from: { id: 2210, name: 'Олег С.' }, text: 'Тогда оплатите доставку по ссылке [ссылка]', files: 1, purged: false },
+      { id: 6, at: '2026-10-14 09:40', from: { id: 1042, name: 'Анна К.' }, text: 'Пожаловалась в поддержку.', files: 0, purged: false }],
+    4870: [1, 2, 3, 4].map(function (i) { return { id: 10 + i, at: '2026-03-0' + (i < 3 ? 2 : 3) + ' 1' + i + ':00', from: i % 2 ? { id: 3302, name: 'Мария Л.' } : { id: 1042, name: 'Анна К.' }, text: null, files: 0, purged: true }; }),
+    311: [
+      { id: 21, at: '2026-10-10 10:00', from: { id: 1042, name: 'Анна К.' }, text: 'Мне прислали ссылку на «оплату доставки», это обман?', files: 0, purged: false },
+      { id: 22, at: '2026-10-10 10:12', from: { id: 0, name: 'Поддержка ВикСейл' }, text: 'Да, это мошенничество. Не переходите по ссылке, мы проверим собеседника :vs_heart:', files: 0, purged: false },
+      { id: 23, at: '2026-10-10 10:25', from: { id: 1042, name: 'Анна К.' }, text: 'Спасибо! :vs_thanks:', files: 0, purged: false }]
+  };
+  function body(o) { try { return JSON.parse(o && o.body || '{}'); } catch (e) { return {}; } }
+  function reasonOk(b) { return REASONS[b.reason_type] && String(b.reason || '').trim().length >= 10; }
+
+  window.fetch = function (url, o) {
+    var u = String(url), b = body(o);
+    if (u.indexOf('/api/v7/lk/chatplus/config') === 0) return J({ flags: { emoji: true, reactions: true, spell: true, precheck: true, precheck_forms: true, emoji_max: 30 } });
+    if (u.indexOf('/api/v7/lk/spell') === 0) return delay(J({ enabled: true, errors: spell(String(b.text || '')) }), 180);
+    if (u.indexOf('/api/v7/lk/chatplus/precheck') === 0) {
+      return delay(BAD.test(String(b.text || '')) ? J({ decision: 'reject', message: 'В тексте есть оскорбление человека. Опишите ситуацию по фактам, без оценки личности.' }) : J({ decision: 'pass', message: '' }), 200);
+    }
+    if (u.indexOf('/api/v7/lk/chatplus/reactions') === 0) {
+      var ids = (u.split('ids=')[1] || '').split(','), it = {}; ids.forEach(function (i) { if (RX[i]) it[i] = RX[i]; }); return J({ items: it });
+    }
+    if (u.indexOf('/api/v7/lk/chatplus/react') === 0) {
+      var id = String(b.msg_id), list = (RX[id] = RX[id] || []), mine = list.filter(function (r) { return r.m; })[0];
+      if (mine) { mine.n--; mine.m = false; }
+      if (!mine || mine.c !== b.code) { var r = list.filter(function (x) { return x.c === b.code; })[0]; if (r) { r.n++; r.m = true; } else list.push({ c: b.code, n: 1, m: true }); }
+      RX[id] = list.filter(function (x) { return x.n > 0; });
+      return delay(J({ reactions: RX[id] }), 150);
+    }
+    if (u.indexOf('/api/admin/chat-archive/') === 0) {
+      var act = u.replace('/api/admin/chat-archive/', '').split('?')[0];
+      if (act === 'status') return J({ role: 'owner', unlocked: A.unlocked, until: A.until, email: 'i***@viksale.ru', can_export: true, can_all_log: true, content_days: 183, facts_days: 1096, code_ttl_min: 10, reasons: REASONS, basis: BASIS });
+      if (act === 'send-code') { A.left = 5; alog('code_sent'); setTimeout(function () { var n = document.getElementById('demoCode'); if (n) { n.hidden = false; n.textContent = 'ДЕМО: письмо «пришло» — код ' + A.code; } }, 400); return delay(J({ sent: true, to: 'i***@viksale.ru', ttl_min: 10, attempts: 5 })); }
+      if (act === 'verify') {
+        if (A.left <= 0) return E(423, 'CODE_LOCKED');
+        if (b.code === A.code) { A.unlocked = true; A.until = new Date(Date.now() + 30 * 60000).toISOString(); alog('code_ok'); var n = document.getElementById('demoCode'); if (n) n.hidden = true; return delay(J({ unlocked: true, until: A.until })); }
+        A.left--; alog(A.left ? 'code_fail' : 'code_locked'); return delay(A.left ? E(400, 'CODE_WRONG', 'Неверный код', { left: A.left }) : E(423, 'CODE_LOCKED'));
+      }
+      if (!A.unlocked && act !== 'lock') return E(403, 'LOCKED');
+      if (act === 'lock') { A.unlocked = false; alog('lock'); return J({ unlocked: false }); }
+      if (act === 'search') {
+        if (!reasonOk(b)) return E(400, 'REASON_REQUIRED');
+        var items = THREADS.filter(function (t) { return (!b.ad || String(t.ad_id) === String(b.ad)) && (!b.channel || t.channel === b.channel); });
+        if (b.who && b.by === 'id' && b.who !== '1042' && b.who !== '2210' && b.who !== '3302') items = [];
+        alog('search', { user_id: b.by === 'id' ? +b.who || null : null, ad_id: +b.ad || null, found: items.length }, REASONS[b.reason_type] + ': ' + b.reason);
+        return delay(J({ items: items, note: items.length ? '' : 'Пользователь не найден' }));
+      }
+      if (act === 'thread') {
+        if (!reasonOk(b)) return E(400, 'REASON_REQUIRED');
+        var ms = MSGS[b.thread_id]; if (!ms) return E(404, 'NOT_FOUND');
+        alog('view', { channel: b.channel, thread_id: b.thread_id, messages: ms.length }, REASONS[b.reason_type] + ': ' + b.reason);
+        return delay(J({ channel: b.channel, thread_id: b.thread_id, messages: ms }));
+      }
+      if (act === 'log') return delay(J({ items: A.log.slice(0, 50), has_more: false, page: 1 }));
+      if (act === 'requests') return delay(J({ items: A.req }));
+      if (act === 'export') {
+        if (!b.confirm || !b.req_no) return E(400, 'BAD_INPUT');
+        var sha = 'a3f1c9e07b2d4c88e1f05a6b93d2c47e0f8b1a2c3d4e5f60718293a4b5c6d7e8';
+        A.req.unshift({ id: A.req.length + 1, admin_id: 1, authority: b.authority, req_no: b.req_no, req_date: b.req_date, basis: BASIS[b.basis], count: (MSGS[b.thread_ids[0]] || []).length, sha256: sha, at: now() });
+        alog('export', { channel: b.channel, thread_ids: b.thread_ids, messages: (MSGS[b.thread_ids[0]] || []).length }, 'Запрос органа: ' + b.authority + ', № ' + b.req_no + ' от ' + b.req_date);
+        return delay(J({ file_name: 'viksale_vygruzka_' + b.req_no + '_demo.json', sha256: sha, content: { meta: { platform: 'ВикСейл (viksale.ru)', note: 'ДЕМО-файл, данные выдуманы', authority: b.authority, request_no: b.req_no, request_date: b.req_date, basis: BASIS[b.basis] }, messages: MSGS[b.thread_ids[0]] || [] } }));
+      }
+      return E(404, 'NOT_FOUND');
+    }
+    return real(url, o);
+  };
+})();
+(function () {
+  'use strict';
+  var mode = (location.search.match(/demo=(\w+)/) || [])[1] || '';
+  var R = window.VSDemoRouter, A44 = R ? R.file('44_Главная — варианты дизайна/Вариант_1_Витрина/assets/') : '';
+  var IMG = window.DEMO_IMG || (A44 ? { sofa1: A44 + 'demo/sofa1.webp', sofa2: A44 + 'demo/sofa2.webp', sofa3: A44 + 'demo/room.webp' } : {});   // 19.10: на других страницах — фото главной
+  function p2(n) { return ('0' + n).slice(-2); }
+  function fmt(d) { return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()); }
+  function ago(min) { return fmt(new Date(Date.now() - min * 60e3)); }
+  function J(d, s) { return new Promise(function (r) { setTimeout(function () { r(new Response(JSON.stringify(d), { status: s || 200, headers: { 'Content-Type': 'application/json' } })); }, 120); }); }
+  function ER(s, code, msg) { return J({ error: { code: code, message: msg || '', details: {} } }, s); }
+  function cl(o) { return JSON.parse(JSON.stringify(o)); }
+
+  /* ---------- объявления ---------- */
+  var L = {
+    sofa: { id: 704101, title: 'Диван угловой, почти новый', price: 18500, url: '/ad/704101', img: IMG.sofa1, state: 'available' },
+    bike: { id: 704201, title: 'Велосипед горный 27,5"', price: 9900, url: '/ad/704201', img: IMG.bike, state: 'available' },
+    pram: { id: 704301, title: 'Детская коляска 3 в 1', price: 12000, url: '/ad/704301', img: IMG.pram, state: 'sold' },
+    kid: { id: 704401, title: 'Велосипед детский 16"', price: 4500, url: '/ad/704401', img: IMG.bike, state: 'available' },
+    lamp: { id: 704501, title: 'Торшер с абажуром', price: 2300, url: '/ad/704501', img: null, state: 'available' }
+  };
+  var MY = [L.sofa, L.lamp, { id: 704601, title: 'Журнальный столик', price: 3500, url: '/ad/704601', img: IMG.sofa3, state: 'available' }];
+
+  /* ---------- чаты: я продавец (Марина, Денис, Аноним) и покупатель (Сергей, Ольга) ---------- */
+  function T(id, mine, min, text, x) { var m = { id: id, mine: mine, at: ago(min), kind: 'text', text: text, edited: false, deleted: false, files: [], reply: null, can_edit: mine && min < 15, can_delete_all: mine && min < 2880 }; for (var k in x || {}) m[k] = x[k]; return m; }
+  var D1 = 60 * 24;
+  var C = [
+    { id: 5001, role: 'seller', listing: L.sofa, important: false, archived: false, muted: false, blocked: false, blocked_me: false, call: true, peer_read: 107,
+      peer: { name: 'Марина К.', avatar: null, since: '2022-04-11', rating: { avg: 4.9, count: 23 }, profile_url: '/user/2210' },
+      msgs: [
+        T(101, false, D1 + 300, 'Здравствуйте! Диван ещё продаётся? :vs_wave:'),
+        T(102, true, D1 + 290, 'Здравствуйте! Да, продаётся :vs_smile:'),
+        T(103, true, D1 + 289, 'Вот ещё фото при дневном свете', { files: [{ id: 9001, kind: 'photo', url: IMG.sofa1, thumb: IMG.sofa1, w: 320, h: 240 }, { id: 9002, kind: 'photo', url: IMG.sofa2, thumb: IMG.sofa2, w: 320, h: 240 }, { id: 9003, kind: 'photo', url: IMG.sofa3, thumb: IMG.sofa3, w: 320, h: 240 }] }),
+        T(104, false, D1 + 200, 'Можно чуть дешевле? Заберу сама'),
+        T(105, true, D1 + 190, 'Небольшой торг возможен — 17 500 ₽ устроит?'),
+        T(106, false, 95, 'Да, отлично! А какие размеры?', { reply: { id: 103, mine: true, deleted: false, text: 'Вот ещё фото при дневном свете' } }),
+        T(107, true, 80, '220 × 150 см, глубина 90 см. Раскладывается.', { edited: true }),
+        T(108, true, 79, '', { deleted: true }),
+        T(109, false, 12, 'Добрый день, ещё актуально? Могу забрать в субботу'),
+        T(110, false, 11, 'Где удобно встретиться?')
+      ], unread: 2 },
+    { id: 5002, role: 'buyer', listing: L.bike, important: true, archived: false, muted: false, blocked: false, blocked_me: false, call: true, peer_read: 999,
+      peer: { name: 'Сергей Л.', avatar: null, since: '2021-09-02', rating: { avg: 4.8, count: 37 }, profile_url: '/user/3302' },
+      msgs: [
+        T(201, true, D1 * 2 + 40, 'Добрый вечер! Велосипед актуален? Интересует, был ли ремонт.'),
+        T(202, false, D1 * 2 + 30, 'Да, актуален. Ремонта не было, вот чек и гарантийный талон', { files: [{ id: 9101, kind: 'doc', name: 'Чек_и_гарантия.pdf', mime: 'application/pdf', size: 245760, url: '/demo/file/9101' }] }),
+        T(203, true, D1 * 2 + 20, 'Ещё смотрел такой — у вас тоже? https://viksale.ru/ad/704401', { preview: { url: '/ad/704401', title: L.kid.title, price: L.kid.price, img: IMG.bike } }),
+        T(204, false, D1 * 2 + 15, 'Да, тоже мой', { card: cl(L.kid) }),
+        T(205, false, 300, '', { place: { label: 'м. Площадь Ленина, у главного входа', exact: false, map: null } }),
+        T(206, true, 290, 'Хорошо, договорились :vs_deal:'),
+        T(207, false, 280, 'До встречи в 18:00 :vs_wave:')
+      ], unread: 0 },
+    { id: 5003, role: 'seller', listing: L.sofa, important: false, archived: false, muted: true, blocked: false, blocked_me: false, call: false, peer_read: 0,
+      peer: { name: 'Проверка защиты: <img src=x>', avatar: null, since: '2026-10-15', rating: null, profile_url: null },
+      msgs: [
+        T(301, false, 40, 'Здравствуйте, беру не глядя. Переведите 500 р. за доставку, звоните +7 900 000-00-00 или пишите test@example.com'),
+        T(302, false, 39, '\x3cscript>alert(1)\x3c/script> Оплата по ссылке: https://pay-bezopasno.example/x')
+      ], unread: 2 },
+    { id: 5004, role: 'buyer', listing: L.pram, important: true, archived: false, muted: false, blocked: false, blocked_me: false, call: false, peer_read: 999,
+      peer: { name: 'Ольга', avatar: null, since: '2020-01-20', rating: { avg: 5, count: 8 }, profile_url: '/user/4411' },
+      msgs: [T(401, true, D1 * 5, 'Здравствуйте, коляска ещё есть?'), T(402, false, D1 * 5 - 30, 'Спасибо за интерес, коляска уже продана')], unread: 0 },
+    { id: 5005, role: 'seller', listing: L.lamp, important: false, archived: false, muted: false, blocked: false, blocked_me: true, call: false, peer_read: 999,
+      peer: { name: 'Денис', avatar: null, since: '2024-06-01', rating: { avg: 4.2, count: 3 }, profile_url: '/user/5520' },
+      msgs: [T(501, false, D1 * 8, 'Торшер работает?'), T(502, true, D1 * 8 - 10, 'Да, лампа новая')], unread: 0 }
+  ];
+  /* 19.10: тестовый чат «Проверка защиты: <img…> <script>…» — ТОЛЬКО для автотеста безопасности (адрес с ?xss=1). Игорю в демо — обычный
+     собеседник, который просит предоплату и присылает чужую ссылку: так видно предупреждение получателю (выключатель Владельца в админке 59). */
+  var XSS = /[?&]xss=1/.test(location.search);
+  if (!XSS) C.forEach(function (c) {
+    if (c.id !== 5003) return;
+    c.peer = { name: 'Алексей', avatar: null, since: '2026-10-15', rating: null, profile_url: null };
+    c.msgs = [T(301, false, 40, 'Здравствуйте, беру не глядя. Переведите предоплату 500 ₽ за доставку, курьер привезёт сегодня.'), T(302, false, 39, 'Оплатить можно тут: pay-dostavka-bystro.site/oplata')];
+  });
+  if (mode === 'empty') C = [];
+  /* 19.10: демо-переписка сохраняется в этом браузере (vsdemo_chat), чтобы мини-окно на главной и страница «Сообщения» видели одно и то же.
+     «Начать с чистого листа» (?reset=1) её стирает. */
+  var SK = 'vsdemo_chat' + (XSS ? '_xss' : ''), extra = [];
+  function lsj(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
+  function save() {
+    var st = {}; C.forEach(function (c) { st[c.id] = { u: c.unread, a: c.archived, m: c.muted, i: c.important, b: c.blocked, r: c.replied || 0, pr: c.peer_read,
+      add: c.msgs.filter(function (m) { return m.id >= 1000; }).map(function (m) { var x = cl(m); x.files = (x.files || []).filter(function (f) { return !/^data:/.test(f.url || ''); }); return x; }),
+      del: c.msgs.filter(function (m) { return m.id < 1000 && m.deleted; }).map(function (m) { return m.id; }) }; });
+    try { localStorage.setItem(SK, JSON.stringify({ v: 2, next: nextId, st: st, extra: extra })); } catch (e) {}
+  }
+  function load() {
+    var d = lsj(SK); if (!d || d.v !== 2) return;
+    nextId = Math.max(nextId, +d.next || 0); extra = d.extra || [];
+    extra.forEach(function (x) { if (!by(x.id)) C.push({ id: x.id, role: 'buyer', listing: x.listing, important: false, archived: false, muted: false, blocked: false, blocked_me: false, call: false, peer_read: 0, peer: x.peer, msgs: [], unread: 0 }); });
+    C.forEach(function (c) { var s = d.st && d.st[c.id]; if (!s) return; c.unread = s.u; c.archived = s.a; c.muted = s.m; c.important = s.i; c.blocked = s.b; c.replied = s.r; c.peer_read = s.pr;
+      (s.del || []).forEach(function (id) { c.msgs.forEach(function (m) { if (m.id === id) { m.deleted = true; m.text = ''; m.files = []; } }); });
+      (s.add || []).forEach(function (m) { if (!c.msgs.some(function (x) { return x.id === m.id; })) c.msgs.push(m); }); });
+  }
+  /* предупреждение получателю (как vchWarn() на сервере). В демо включено, пока в админке 59 → «Переписка» не выключили (vsdemo_linkwarn = 0);
+     на сайте по умолчанию ВЫКЛЮЧЕНО — включает Владелец. */
+  function warnOf(t) {
+    var s = String(t || '').toLowerCase(); if (!s || localStorage.getItem('vsdemo_linkwarn') === '0') return null;
+    s = s.replace(/(?:https?:\/\/)?(?:www\.)?viksale\.ru\S*/g, ' ');
+    if (/\b\d{4}[\s\-]?\d{4}[\s\-]?\d{4}[\s\-]?\d{4}\b/.test(s)) return 'Осторожно: в сообщении номер карты. Не переводите предоплату вне ВикСейл — так мы не сможем защитить сделку.';
+    if (/код\S*\s+(из|с)\s+(смс|sms|сообщени)|(продиктуй|назови|скажи|пришли)\S*\s+(мне\s+)?код/.test(s)) return 'Осторожно: просят код из SMS. Никому не сообщайте коды — это вход в ваш банк или аккаунт.';
+    if (/(напиши|пиши|перейд|переходи|давай|свяжемся|добавь)\S*\s+(мне\s+)?(в|на)\s+(друг\S+\s+)?(мессенджер|личк|личные|соцсет)|(^|\s)@[a-z0-9_]{5,}/.test(s)) return 'Осторожно: зовут в другой мессенджер. Там мы не сможем защитить переписку и разобрать жалобу — общайтесь здесь.';
+    if (/(?:https?:\/\/|www\.)\S+|\b[a-z0-9\-]{2,63}\.(?:ru|рф|su|com|net|org|online|site|store|shop|pro|info|top|xyz|me|io|cc|link|click|example)\b/i.test(s)) return 'Осторожно: ссылка ведёт за пределы ВикСейл. Не вводите там данные карты и не платите вне сайта.';
+    if (/предоплат|переведи(те)?\s|перевод(ом)?\s+на\s+карт|скиньте\s+(деньги|на\s+карт)|залог\s+за\s+(доставк|бронь)|оплат\S*\s+(доставк|курьер)/.test(s)) return 'Осторожно: просят деньги заранее. ВикСейл не просит предоплату — договаривайтесь об оплате при встрече.';
+    return null;
+  }
+  function out(list) { return cl(list).map(function (m) { if (!m.mine && !m.deleted && m.text) { var w = warnOf(m.text); if (w) m.warn = w; } return m; }); }
+  function dockCfg() { var d = lsj('vsdemo_dockcfg') || {}; return { on: d.on !== false, toast: d.toast !== false, toast_sec: +d.toast_sec || 6, idle_sec: +d.idle_sec || 90, poll_sec: +d.poll_sec || 30, draft_days: d.draft_days != null ? +d.draft_days : 7, typing: d.typing !== false }; }
+  var FL = { safety_banner: true, mute: true, support: true, smart_chips: true, call: true, typing: true, draft_days: 7, voice: /voice=1/.test(location.search), video: /video=1/.test(location.search), complaint_window: false, complaint_fallback: true };
+  function by(id) { return C.filter(function (c) { return c.id === +id; })[0]; }
+  function last(c) { var m = c.msgs[c.msgs.length - 1] || {}; var k = m.files && m.files[0] ? m.files[0].kind : m.card ? 'listing' : m.place ? 'place' : 'text'; return { kind: k, text: m.text || '', mine: m.mine, at: m.at, status: m.mine && c.peer_read >= m.id ? 'read' : 'sent', deleted: !!m.deleted }; }
+  function counts() { return { all: C.filter(function (c) { return !c.archived; }).length, unread: C.filter(function (c) { return c.unread; }).length, important: C.filter(function (c) { return c.important; }).length }; }
+  function rowOf(c) { return { id: c.id, role: c.role, listing: cl(c.listing), peer: { name: c.peer.name, avatar: null }, last: last(c), important: c.important, unread: c.unread, archived: c.archived, muted: c.muted, blocked: c.blocked }; }
+  function threadOf(c) { return { id: c.id, role: c.role, archived: c.archived, muted: c.muted, important: c.important, blocked: c.blocked, blocked_me: c.blocked_me, call: c.call && FL.call, peer: cl(c.peer), listing: cl(c.listing) }; }
+  var nextId = 1000, files = {}, tpls = [{ id: 1, name: 'Актуально', text: 'Да, актуально. Посмотреть можно сегодня после 18:00.' }, { id: 2, name: 'Адрес', text: 'Встретимся у метро — пришлю точку в чате.' }];
+  var BAD = /(^|[^а-яё])(дурак\w*|идиот\w*|урод\w*)/i;
+
+  /* ---------- помощь (бот пакета 38) ---------- */
+  var BOT = [[/подня|продвин|vip|вип/i, 'Поднять объявление можно в «Мои объявления» → «Продвижение». Цена и срок видны до оплаты, оплата — через кассу ВикСейл.', [['promo', 'Как работает продвижение', '/help/promotion/']]],
+    [/верн|возврат|деньг/i, 'Если услуга не была оказана, деньги вернутся на тот же способ оплаты. Заявку на возврат можно оставить в «Кошельке» → «Операции».', [['refund', 'Возврат денег', '/help/refund/']]],
+    [/обман|мошен|предоплат/i, 'Главное: не переводите деньги заранее и не переходите по чужим ссылкам на оплату. ВикСейл никогда не просит коды из СМС.', [['scam', 'Как распознать обман', '/pages/scam-alert/']]]];
+  var logN = 70;
+
+  /* ---------- админка (жалобы на сообщения) ---------- */
+  var Q = [
+    { ref: 'R:31', reason: 'fraud', reason_title: 'Мошенничество: просит предоплату, ссылку, код', comment: 'Просит перевести деньги, номер [номер скрыт]', at: ago(35), urgent: true, msg_id: 301,
+      reporter: { id: 1, name: 'Игорь З.' }, author: { id: 7001, name: 'Аноним', warns: 1, restricted: false },
+      context: [{ from: 1, at: ago(60), text: 'Здравствуйте, диван в наличии', deleted: false }, { from: 7001, at: ago(50), text: 'Здравствуйте, беру не глядя :vs_wave:', deleted: false },
+        { from: 1, at: ago(48), text: 'Можно посмотреть в субботу', deleted: false }, { from: 7001, at: ago(45), text: 'Некогда смотреть', deleted: false }, { from: 1, at: ago(44), text: 'Тогда только при встрече', deleted: false },
+        { from: 7001, at: ago(40), text: 'Переведите 500 р. за доставку, звоните [номер скрыт] или пишите [почта скрыта]', deleted: false, reported: true }] },
+    { ref: 'A:12', reason: 'rude', reason_title: 'Оскорбление, грубость, угрозы', comment: '', at: ago(130), urgent: false, msg_id: 811,
+      reporter: { id: 2210, name: 'Марина К.' }, author: { id: 7002, name: 'Павел Р.', warns: 0, restricted: false },
+      context: [{ from: 2210, at: ago(150), text: 'Цена окончательная', deleted: false }, { from: 7002, at: ago(140), text: 'Вы что, совсем? Это грабёж', deleted: false, reported: true }] }
+  ];
+  var SANC = [{ id: 5, user: 'Виктор Н.', kind: 'mute', until: ago(-60 * 24 * 3), reason: 'Спам в чатах', at: ago(60 * 24 * 4) }], LOG = [{ mod: 1, ref: 'R:28', msg_id: 700, author: 7010, action: 'warn', days: null, note: 'Первое нарушение', at: ago(60 * 26) }];
+  var SET = [['lk_messages.support_chat', 'bool', 'Чат «Помощь ВикСейл» в списке', true], ['lk_messages.smart_chips', 'bool', 'Подсказки быстрых ответов над полем', true], ['lk_messages.call', 'bool', 'Звонок через защищённый номер', false],
+    ['lk_messages.voice', 'bool', 'Голосовые сообщения', false], ['lk_messages.video', 'bool', 'Видео в чате', false], ['lk_messages.complaint_fallback', 'bool', 'Запасное окно жалобы (пока в окне «Пожаловаться» нет сообщений)', true],
+    ['lk_messages.complaint_window', 'bool', 'Жалоба через общее окно «Пожаловаться» (включать после «Дополнения A»)', false], ['lk_messages.safety_banner', 'bool', 'Плашка «ВикСейл не просит предоплату» в чате', true],
+    ['lk_messages.mute', 'bool', 'Кнопка «Без звука» у чата', true], ['lk_messages.av_required', 'bool', 'Не принимать документы и видео, пока не подключена проверка на вирусы', true],
+    ['lk_messages.edit_minutes', 'int', 'Сколько минут можно изменять сообщение', 15], ['lk_messages.delete_all_hours', 'int', 'Сколько часов можно удалить сообщение у обоих', 48], ['lk_messages.report_daily_max', 'int', 'Жалоб в сутки от одного человека', 10],
+    ['lk_chatplus.emoji', 'bool', 'Смайлики ВикСейл', true], ['lk_chatplus.reactions', 'bool', 'Реакции на сообщения', true], ['lk_chatplus.spell', 'bool', 'Проверка орфографии', true], ['lk_chatplus.precheck', 'bool', 'Мягкая проверка перед отправкой в отзывах, жалобах, объявлениях (в чате — всегда)', true]];
+
+  var reported = {}, prev = window.fetch;
+  function readFile(f) { return new Promise(function (ok) { var r = new FileReader(); r.onload = function () { ok(String(r.result)); }; r.onerror = function () { ok(''); }; r.readAsDataURL(f); }); }
+  function peerReply(c, text, delay) {
+    setTimeout(function () { c.peer_read = 1e9; c.typUntil = Date.now() + delay; }, 900);   // 19.10: «печатает…» до ответа
+    setTimeout(function () { c.typUntil = 0; c.msgs.push(T(++nextId, false, 0, text)); if (!curOpen(c.id)) c.unread = (c.unread || 0) + 1; save(); try { document.dispatchEvent(new CustomEvent('vsdemo:msg')); } catch (e) {} }, delay);
+  }
+  var opened = 0; function curOpen(id) { return opened === id && !document.hidden; }
+  load();
+  /* 19.10: демо нового входящего — на страницах сайта (не на «Сообщениях») один раз за сеанс через 12 с; ?demo_msg=1 — через 2 с (для проверки) */
+  (function () {
+    var force = /[?&]demo_msg=1/.test(location.search); if (document.getElementById('vslMessages') && !force) return;
+    try { if (!force && sessionStorage.getItem('vsdemo_chat_ping')) return; sessionStorage.setItem('vsdemo_chat_ping', '1'); } catch (e) {}
+    setTimeout(function () { var c = by(5002); if (!c || (R && !R.authed())) return; c.msgs.push(T(++nextId, false, 0, 'Добрый вечер! Подскажите, в субботу в 12:00 удобно забрать?')); c.unread = (c.unread || 0) + 1; save();
+      try { document.dispatchEvent(new CustomEvent('vsdemo:msg')); } catch (e) {} }, force ? 2000 : 12000);
+  })();
+
+  window.fetch = function (url, o) {
+    var u = String(url), b = {}; o = o || {};
+    if (typeof o.body === 'string') try { b = JSON.parse(o.body); } catch (e) {}
+    var path = u.split('?')[0], qs = function (k) { return decodeURIComponent((u.match(new RegExp('[?&]' + k + '=([^&]*)')) || [])[1] || ''); };
+    if (/^\/api\/v7\/lk\/(messages|chat)|^\/api\/v7\/help\/bot|^\/api\/v7\/lk\/location|^\/api\/admin\/chat\//.test(path)) {
+      if (mode === 'error' && /messages$/.test(path)) return ER(500, 'SERVER');
+    } else return prev.apply(this, arguments);
+
+    /* список */
+    if (path === '/api/v7/lk/messages') {
+      var f = qs('filter') || 'all', q = qs('q').toLowerCase(), ad = +qs('ad') || 0;
+      var it = C.filter(function (c) {
+        if (q && (c.peer.name + ' ' + c.listing.title + ' ' + c.msgs.map(function (m) { return m.text; }).join(' ')).toLowerCase().indexOf(q) < 0) return false;
+        if (ad && c.listing.id !== ad) return false; if (f === 'unread') return c.unread > 0; if (f === 'important') return c.important; return !c.archived;
+      }).filter(function (c) { return c.msgs.length; }).sort(function (a, z) { return a.msgs[a.msgs.length - 1].at < z.msgs[z.msgs.length - 1].at ? 1 : -1; });   // как на сервере: чат без сообщений в списке не показывается
+      if (f === 'buy' || f === 'sell') it = it.filter(function (c) { return c.role === (f === 'buy' ? 'buyer' : 'seller'); });
+      if (f === 'archive') it = C.filter(function (c) { return c.archived && c.msgs.length; });
+      var dc2 = dockCfg(); FL.typing = dc2.typing; FL.draft_days = dc2.draft_days;
+      var hc = lsj('vsdemo_helper') || {}; FL.helper = hc.on !== false; FL.helper_smart = hc.smart !== false; FL.helper_spell = hc.spell !== false; FL.helper_soft = hc.soft !== false;   // из админки 59 демо
+      FL.helper_ai = !!hc.ai && FL.helper; FL.ai_consent = localStorage.getItem('vsdemo_ai_consent') === '1'; FL.helper_tpl = lsj('vsdemo_helper_tpl');
+      return J({ filter: f, page: 1, has_more: false, items: it.map(rowOf), counts: counts(), flags: FL });
+    }
+    if (path === '/api/v7/lk/messages/ads') return J({ items: [L.sofa, L.lamp].map(function (l) { return { id: l.id, title: l.title, n: C.filter(function (c) { return c.listing.id === l.id; }).length }; }) });
+    if (path === '/api/v7/lk/messages/counts') {   // 19.10: + последнее непрочитанное и настройки окна (как lk-messages.php v2.1)
+      var lu = null; C.forEach(function (x) { if (!x.unread || x.archived || x.muted) return; var mm = x.msgs.filter(function (m) { return !m.mine && !m.deleted; }).slice(-1)[0]; if (mm && (!lu || mm.id > lu.id)) lu = { id: mm.id, cid: x.id, name: x.peer.name, ad: x.listing && x.listing.title, text: String(mm.text || 'Вложение').replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, '[почта скрыта]').replace(/(\+?\d[\d\s\-().]{8,}\d)/g, '[номер скрыт]').slice(0, 120) }; });
+      var dc = dockCfg(); return J({ unread: counts().unread, last: lu, cfg: { on: dc.on, toast: dc.toast, toast_sec: dc.toast_sec, idle_sec: dc.idle_sec, poll_sec: dc.poll_sec }, dnd: false });
+    }
+    var c = by(b.id || qs('id'));
+    if (/\/messages\/(read|archive|mute|block|report)$/.test(path)) {
+      if (!c) return ER(404, 'NOT_FOUND');
+      var a = path.split('/').pop();
+      if (a === 'read') { c.unread = 0; opened = c.id; } else if (a === 'archive') c.archived = b.on; else if (a === 'mute') c.muted = b.on; else if (a === 'block') c.blocked = b.on;
+      else { if (reported[b.msg_id]) return ER(409, 'ALREADY'); (b.msg_ids || [b.msg_id]).forEach(function (i) { reported[i] = 1; }); }
+      save(); return J({ ok: true });
+    }
+
+    /* переписка */
+    if (path === '/api/v7/lk/chat/thread') {
+      if (!c) return ER(404, 'NOT_FOUND');
+      var bf = +qs('before') || 0, ms = c.msgs.filter(function (m) { return !bf || m.id < bf; });
+      opened = c.id; var tc = threadOf(c); tc.call = tc.call && FL.call;
+      if (c.role === 'seller') { tc.meet = ['м. Площадь Ленина', 'Центральный район']; tc.delivery = ['Почта России', 'СДЭК']; }   // демо: из «Адресов» и «Доставки» продавца
+      return J({ chat: tc, items: out(ms.slice(-40)), has_more: ms.length > 40, peer_read_id: c.peer_read });
+    }
+    if (path === '/api/v7/lk/chat/poll') { if (!c) return ER(404, 'NOT_FOUND'); var af = +qs('after') || 0; return J({ id: c.id, peer_typing: (c.typUntil || 0) > Date.now(), items: out(c.msgs.filter(function (m) { return m.id > af; })), changed: [], peer_read_id: c.peer_read }); }
+    if (path === '/api/v7/lk/chat/send') {
+      if (!c) return ER(404, 'NOT_FOUND'); if (c.blocked_me) return ER(403, 'BLOCKED');
+      var t = String(b.text || '').slice(0, 2000); if (BAD.test(t)) return ER(422, 'TEXT_REJECTED', 'В сообщении есть оскорбление. Напишите по делу — без оценок человека.');
+      var rp = b.reply_to && c.msgs.filter(function (m) { return m.id === +b.reply_to; })[0];
+      var m = T(++nextId, true, 0, t, { files: (b.files || []).map(function (id) { return files[id]; }).filter(Boolean), reply: rp ? { id: rp.id, mine: rp.mine, deleted: rp.deleted, text: rp.text.slice(0, 140) } : null, can_edit: true, can_delete_all: true });
+      if (b.listing_id) m.card = cl(MY.filter(function (l) { return l.id === +b.listing_id; })[0] || null);
+      if (b.place) m.place = { label: String(b.place.label || '').slice(0, 160), exact: !!b.place.exact, map: null };
+      var vu = t.match(/viksale\.ru\/ad\/(\d+)/); if (vu) { var pl = [L.sofa, L.bike, L.pram, L.kid, L.lamp].filter(function (l) { return l.id === +vu[1]; })[0]; if (pl) m.preview = { url: pl.url, title: pl.title, price: pl.price, img: pl.img }; }
+      c.msgs.push(m);
+      if (!c.replied && !c.blocked && !c.blocked_me) { c.replied = 1; peerReply(c, c.id === 5001 ? 'Спасибо! Тогда до субботы :vs_smile:' : c.id >= 6000 ? 'Здравствуйте! Да, ещё продаётся. Посмотреть можно сегодня после 18:00 :vs_smile:' : 'Хорошо, договорились :vs_deal:', 6000); }   // 19.10: демо-ответ в каждом чате
+      save();
+      setTimeout(function () { c.peer_read = Math.max(c.peer_read, m.id); }, 2000);
+      return J({ item: cl(m) });
+    }
+    if (path === '/api/v7/lk/chat/edit' || path === '/api/v7/lk/chat/delete') {
+      var cm = null, mm = null; C.forEach(function (x) { x.msgs.forEach(function (y) { if (y.id === +b.msg_id) { cm = x; mm = y; } }); });
+      if (!mm || !mm.mine && (path.indexOf('edit') > 0 || b.for === 'all')) return ER(404, 'NOT_FOUND');
+      if (path.indexOf('edit') > 0) { if (!mm.can_edit) return ER(409, 'EDIT_EXPIRED'); mm.text = String(b.text || '').slice(0, 2000); mm.edited = true; return J({ item: cl(mm) }); }
+      if (b.for === 'all') { if (!mm.can_delete_all) return ER(409, 'DELETE_EXPIRED'); mm.deleted = true; mm.text = ''; mm.files = []; delete mm.card; delete mm.place; delete mm.preview; }
+      else cm.msgs.splice(cm.msgs.indexOf(mm), 1);
+      save(); return J({ ok: true });
+    }
+    if (path === '/api/v7/lk/chat/important') { if (!c) return ER(404, 'NOT_FOUND'); c.important = !!b.on; save(); return J({ ok: true }); }
+    if (path === '/api/v7/lk/chat/typing') { if (!c) return ER(404, 'NOT_FOUND'); return J({ ok: true }); }
+    if (path === '/api/v7/lk/chat/helper-stat') { var hs = lsj('vsdemo_helper_stats') || {}; Object.keys(b.c || {}).forEach(function (k) { hs[k] = (hs[k] || 0) + (+b.c[k] || 0); }); localStorage.setItem('vsdemo_helper_stats', JSON.stringify(hs)); return J({ ok: true }); }   // только числа
+    if (path === '/api/v7/lk/chat/ai-consent') { localStorage.setItem('vsdemo_ai_consent', b.on ? '1' : '0'); return J({ ok: true, on: !!b.on }); }
+    if (path === '/api/v7/lk/chat/ai-suggest') { var hc2 = lsj('vsdemo_helper') || {}; if (!hc2.ai || localStorage.getItem('vsdemo_ai_consent') !== '1') return ER(503, 'NOT_AVAILABLE');
+      return J({ items: ['Здравствуйте! Да, всё в силе — жду вас', 'Могу показать по видеосвязи, если удобно'] }); }   // демо: на сайте — российская модель через сервер
+    if (path === '/api/v7/lk/chat/media') {
+      if (!c) return ER(404, 'NOT_FOUND'); var ph = [], fl = [];
+      c.msgs.forEach(function (m) { (m.files || []).forEach(function (x) { if (x.kind === 'photo') ph.push({ url: x.url, thumb: x.thumb }); else if (x.kind === 'doc') fl.push({ name: x.name, size: x.size, url: x.url }); }); });
+      return J({ photos: ph.reverse(), files: fl.reverse() });
+    }
+    if (path === '/api/v7/lk/chat/listings') { var lq = qs('q').toLowerCase(); return J({ items: cl(MY.filter(function (l) { return !lq || l.title.toLowerCase().indexOf(lq) >= 0; })) }); }
+    if (path === '/api/v7/lk/chat/templates') {
+      if (!o.method || o.method === 'GET') return J({ items: cl(tpls) });
+      var nm = String(b.name || '').trim().slice(0, 40), tx = String(b.text || '').trim().slice(0, 1000);
+      if (!nm || tx.length < 2) return ER(400, 'BAD_INPUT');
+      if (b.id) tpls.forEach(function (x) { if (x.id === +b.id) { x.name = nm; x.text = tx; } }); else { if (tpls.length >= 50) return ER(409, 'LIMIT'); tpls.push({ id: ++nextId, name: nm, text: tx }); }
+      return J({ ok: true });
+    }
+    if (path === '/api/v7/lk/chat/delete-template') { tpls = tpls.filter(function (x) { return x.id !== +b.id; }); return J({ ok: true }); }
+    if (path === '/api/v7/lk/chat/upload') {
+      var fd = o.body, file = fd && fd.get && fd.get('file'), kind = fd && fd.get && fd.get('kind');
+      if (!file) return ER(400, 'BAD_INPUT');
+      if (kind === 'doc' && file.size > 10485760) return ER(413, 'TOO_BIG');
+      return readFile(file).then(function (du) {
+        var id = ++nextId, isImg = /^data:image\/(jpeg|png|webp)/.test(du);
+        files[id] = { id: id, kind: kind, url: kind === 'photo' && isImg ? du : '/demo/file/' + id, thumb: kind === 'photo' && isImg ? du : null, name: file.name, mime: file.type, size: file.size, w: null, h: null, dur: +(fd.get('dur') || 0) };
+        return J({ file: cl(files[id]) });
+      });
+    }
+    if (path === '/api/v7/lk/chat/call') return J({ status: 'calling', message: 'Соединяем: сначала позвоним вам, затем собеседнику (демо — звонка не будет)' });
+    if (path === '/api/v7/lk/chat/open') {   // 19.10: «Написать продавцу» в демо-объявлении → чат по этому объявлению (фото и цена — из демо-данных главной)
+      var aid = +b.ad || 0; if (!aid) return ER(400, 'BAD_INPUT');
+      var ex = C.filter(function (x) { return x.listing && +x.listing.id === aid; })[0]; if (ex) return J({ id: ex.id, created: false });
+      return new Promise(function (ok) {
+        function go() {
+          var V = window.VH_DEMO || {}, ad = (V.ads || []).concat(V.vip || []).filter(function (a) { return a.id === aid; })[0];
+          var lst = ad ? { id: aid, title: ad.t, price: ad.p > 0 ? ad.p : null, url: '/ad/' + aid + '/', img: ad.ph && A44 ? A44 + 'demo/' + String(ad.ph).replace(/[^a-z0-9_-]/gi, '') + '.webp' : null, state: 'available' }
+            : { id: aid, title: 'Объявление № ' + aid, price: null, url: '/ad/' + aid + '/', img: null, state: 'available' };
+          var x = { id: 6000 + (aid % 1000), role: 'buyer', listing: lst, important: false, archived: false, muted: false, blocked: false, blocked_me: false, call: false, peer_read: 0,
+            peer: { name: 'Анна К.', avatar: null, since: '2026-01-10', rating: { avg: 4.9, count: 12 }, profile_url: '/u/48213' }, msgs: [], unread: 0 };
+          C.unshift(x); extra.push({ id: x.id, listing: lst, peer: x.peer }); save(); ok(J({ id: x.id, created: true }));
+        }
+        if (window.VH_DEMO || !A44) go(); else { var s = document.createElement('script'); s.src = A44 + 'demo-data.min.js'; s.onload = go; s.onerror = go; document.head.appendChild(s); }
+      });
+    }
+    if (path === '/api/v7/lk/location/suggest') {
+      var lqs = String(b.q || '').toLowerCase();
+      return J({ items: [{ title: 'Красный проспект, 25', subtitle: 'Новосибирск' }, { title: 'площадь Ленина, у главного входа в метро', subtitle: 'Новосибирск' }, { title: 'ТЦ «Галерея», вход со стороны парковки', subtitle: 'Новосибирск' }]
+        .filter(function (x) { return (x.title + x.subtitle).toLowerCase().indexOf(lqs.slice(0, 4)) >= 0 || lqs.length >= 3; }) });
+    }
+
+    /* помощь */
+    if (path === '/api/v7/help/bot') {
+      var hit = BOT.filter(function (r) { return r[0].test(String(b.q || '')); })[0];
+      return J(hit ? { text: hit[1], source: 'base', articles: hit[2].map(function (a) { return { slug: a[0], title: a[1], url: a[2] }; }), confident: true, log_id: ++logN, human: false }
+        : { text: 'Точного ответа в базе нет. Можно задать вопрос человеку — ответим в рабочее время (09:00–21:00 МСК).', source: 'none', articles: [], confident: false, log_id: ++logN, human: true });
+    }
+    if (path === '/api/v7/help/bot-feedback') return J({ ok: true });
+
+    /* админка */
+    if (path === '/api/admin/chat/queue') return J({ items: cl(Q) });
+    if (path === '/api/admin/chat/decide') { Q = Q.filter(function (x) { return x.ref !== b.ref; }); LOG.unshift({ mod: 1, ref: b.ref, msg_id: b.msg_id, author: 7001, action: b.action, days: b.days || null, note: b.note || '', at: ago(0) }); if (b.action === 'mute' || b.action === 'ban') SANC.unshift({ id: ++nextId, user: 'Аноним', kind: b.action, until: b.days ? ago(-b.days * 1440) : null, reason: b.note || '', at: ago(0) }); return J({ ok: true }); }
+    if (path === '/api/admin/chat/sanctions') return J({ items: cl(SANC) });
+    if (path === '/api/admin/chat/unban') { SANC = SANC.filter(function (x) { return x.id !== +b.id; }); return J({ ok: true }); }
+    if (path === '/api/admin/chat/log') return J({ items: cl(LOG), has_more: false, page: 1 });
+    if (path === '/api/admin/chat/settings') return J({ can_edit: true, items: SET.map(function (s) { return { key: s[0], type: s[1], title: s[2], value: s[3] }; }), today: { messages: 1284, files: 97, spell_calls: 3410, complaints_open: Q.length, restricted: SANC.length } });
+    if (path === '/api/admin/chat/setting') { SET.forEach(function (s) { if (s[0] === b.key) s[3] = b.value; }); return J({ ok: true, key: b.key, value: b.value }); }
+    return ER(404, 'NOT_FOUND');
+  };
+
+})();
+}

@@ -1,0 +1,83 @@
+(function(){
+'use strict';
+var V=window.VSF,CP=window.VS_CP,app=document.getElementById('vsfApp');
+if(!V||!V.ui||!CP||!app){if(app)app.textContent='Фильтры не загрузились. Обновите страницу.';return;}
+var U=V.ui,S=V.S,h=V.h,R=document.documentElement;
+function syncTheme(){document.body.classList.toggle('light-theme',R.getAttribute('data-theme')==='light');}
+syncTheme();
+new MutationObserver(syncTheme).observe(R,{attributes:true,attributeFilter:['data-theme']});
+var rs=history.replaceState;
+history.replaceState=function(st,t,url){
+if(typeof url==='string'&&url.indexOf('?')>=0){
+try{var u=new URL(url,location.href);u.searchParams.set('c',CP.slug);u.searchParams.set('theme',CP.theme());url=u.pathname + u.search + u.hash;}catch(e){}
+}
+return rs.call(history,st,t,url);
+};
+var p=new URLSearchParams(location.search),q=new URLSearchParams();
+Object.keys(CP.ctx).forEach(function(k){q.set(k,CP.ctx[k]);});
+p.forEach(function(v,k){if(k !=='c'&&k !=='theme'&&k !=='sub')q.set(k,v);});
+if(q.get('market')==='any')q.delete('market');
+V.decode(q.toString());
+var openSec={price:1,geo:1,main:1,car:1,country:1,comm:1,garage:1,rent:1},fq='',sheet=null;
+var mq=window.matchMedia('(max-width: 899px)');
+function fieldsBlock(){
+var box=h('div',{class:'v1-secs'}),qq=fq.trim().toLowerCase();
+V.sections().forEach(function(s){
+var fl=V.fields(s[0]).filter(function(f){return !qq||f.l.toLowerCase().indexOf(qq)>=0||(f.o||[]).some(function(o){return String(o[1]).toLowerCase().indexOf(qq)>=0;});});
+if(!fl.length)return;
+var n=V.activeIn(s[0]),isOpen=qq||openSec[s[0]];
+var sec=h('section',{class:'v1-sec' +(isOpen?' is-open':'')});
+sec.appendChild(h('button',{class:'v1-sec__h',type:'button','aria-expanded':isOpen?'true':'false','data-fid':'sec:' + s[0],onclick:function(){openSec[s[0]]=!openSec[s[0]];draw();}},
+[h('span',{text:s[1]}),n?h('span',{class:'v1-n',text:String(n)}):null,h('span',{class:'v1-arr','aria-hidden':'true',text:'▾'})]));
+if(isOpen){var b=h('div',{class:'v1-sec__b'});fl.forEach(function(f){if(f.k !=='price_unit')b.appendChild(U.control(f));});sec.appendChild(b);}
+box.appendChild(sec);
+});
+if(!box.childNodes.length)box.appendChild(h('p',{class:'vsf-muted',text:'Такого фильтра нет. Попробуйте другое слово.'}));
+return box;
+}
+function panel(inSheet){
+var pn=h('div',{class:'v1-panel'});
+pn.appendChild(U.ctx());
+var s=h('input',{class:'vsf-input',type:'search',placeholder:'Найти фильтр: балкон, газ, ипотека…','aria-label':'Найти фильтр','data-fid':'fq',value:fq,autocomplete:'off'});
+s.addEventListener('input',function(){fq=s.value;draw();});
+pn.appendChild(s);
+pn.appendChild(fieldsBlock());
+if(!inSheet)pn.appendChild(h('div',{class:'v1-panel__foot'},[h('span',{class:'vsf-found v1-live','aria-live':'polite',text:U.fmtN(V.total())}),h('button',{class:'vsf-linkbtn',type:'button','data-fid':'reset',text:'Сбросить',onclick:function(){V.reset();U.toast('Фильтры сброшены');}})]));
+return pn;
+}
+function resHead(){
+return h('div',{},[
+h('h2',{class:'vsf-h1 cp-vsf__h',text:V.seo().h1}),
+h('div',{class:'vsf-reshead v1-head'},[h('span',{class:'vsf-found','aria-live':'polite',text:U.fmtN(V.total())}),mq.matches?null:U.sortSel(),mq.matches?null:U.viewSeg(),h('span',{class:'vsf-top__sp'}),U.saveBtns()])
+]);
+}
+function mobileBar(){
+var n=V.active().length;
+return h('div',{class:'v1-mbar'},[h('button',{class:'vsf-btn',type:'button','data-fid':'mfilters',onclick:openSheet},[U.icon('filter'),h('span',{text:'Фильтры' +(n?' · ' + n:'')})]),U.sortSel(),U.viewSeg()]);
+}
+function openSheet(){sheet=U.sheet('Фильтры',function(){return panel(true);},function(){sheet=null;draw();});}
+function draw(soft){
+if(S.v==='auto'){if(sheet)sheet.close();V.auto.render(app,{layout:'side'},soft);return;}
+if(sheet){if(!soft)sheet.draw();else{var sb=sheet.el.querySelector('[data-fid="show"]');if(sb)sb.replaceWith(U.showBtn(sheet.close));}}
+U.keepFocus(function(){
+if(soft&&!mq.matches){
+var res=app.querySelector('.v1-res__list');if(res){res.textContent='';res.appendChild(U.results());}
+app.querySelectorAll('.vsf-found').forEach(function(e){e.textContent=U.fmtN(V.total());});
+var tg=app.querySelector('.v1-tags');if(tg){tg.textContent='';var t0=U.tags();if(t0)tg.appendChild(t0);}
+return;
+}
+app.textContent='';
+var side=mq.matches?null:h('aside',{class:'v1-side','aria-label':'Фильтры'},[panel(false)]);
+var tags=h('div',{class:'v1-tags'});var t=U.tags();if(t)tags.appendChild(t);
+var main=h('section',{class:'v1-res','aria-label':'Объявления'},[resHead(),mq.matches?mobileBar():null,tags,h('div',{class:'v1-res__list'},[U.results()]),U.seoBox()]);
+app.appendChild(h('div',{class:'v1-grid'},[side,main]));
+});
+}
+function noH1(){app.querySelectorAll('h1').forEach(function(x){var y=document.createElement('h2');y.className=x.className;y.textContent=x.textContent;x.replaceWith(y);});}
+new MutationObserver(noH1).observe(app,{childList:true,subtree:true});
+U.onSaved=function(){draw();};
+V.on(draw);
+mq.addEventListener('change',function(){if(S.v==='auto')return;if(sheet&&!mq.matches)sheet.close();draw();});
+draw();
+app.setAttribute('data-vsf',S.v);
+})();

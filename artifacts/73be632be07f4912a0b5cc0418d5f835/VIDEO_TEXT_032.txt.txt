@@ -1,0 +1,98 @@
+ЗАДАНИЕ ДЛЯ GPT: ШРИФТЫ ВИКСЕЙЛ — САМОХОСТ И УБРАТЬ GOOGLE FONTS
+
+=====
+0. ЦЕЛЬ И ПРАВИЛА
+=====
+Цель: фирменные шрифты Inter и Manrope (и JetBrains Mono для цифр) должны грузиться с НАШЕГО сервера viksale.ru. Ни одного запроса к fonts.googleapis.com, fonts.gstatic.com и другим чужим CDN шрифтов.
+Почему:
+  - сейчас на сайте шрифты в CSS указаны, но не загружаются — посетители видят Segoe UI / Arial Black / Roboto / San Francisco, сайт выглядит по-разному на разных устройствах;
+  - кабинет /account/ (по нашему протоколу раздела 01) грузит шрифты с Google и иконки с cdnjs — IP посетителя уходит за рубеж, это риск по 152-ФЗ.
+Все три шрифта под лицензией SIL OFL 1.1: бесплатно, коммерческое использование и встраивание в сайт разрешены.
+Правила:
+  - работать по этапам, после каждого этапа — проверка и короткий отчёт;
+  - перед изменениями — резервная копия (этап 1);
+  - НЕ класть на сервер файлы системных шрифтов (Segoe UI, Arial, Consolas, San Francisco, Bahnschrift) — их лицензии это запрещают;
+  - шрифты брать только с официальных источников (ниже), не с сайтов «скачать шрифты бесплатно».
+
+=====
+1. РАЗВЕДКА И РЕЗЕРВНАЯ КОПИЯ
+=====
+1.1. Найти все подключения чужих шрифтов во всём коде сайта (включая /account/, админку, шаблоны PHP):
+  grep -rnE "fonts\.googleapis|fonts\.gstatic|@import url\(.*font|typekit|fonts\.yandex|cdnjs\.cloudflare\.com" --include=*.php --include=*.html --include=*.css --include=*.js .
+1.2. Найти все @font-face и файлы шрифтов:
+  grep -rn "@font-face" --include=*.css --include=*.php .
+  find . -iname "*.woff*" -o -iname "*.ttf" -o -iname "*.otf" -o -iname "*.eot"
+1.3. Если нашлись файлы системных шрифтов Microsoft/Apple (segoe*, arial*, consola*, SF-*, bahnschrift*) — сообщить, удалить с сервера.
+1.4. Резервная копия: скопировать все изменяемые CSS/PHP-шаблоны в /backup_fonts_ДАТА/ (или git commit «до шрифтов»).
+Отчёт: список файлов со ссылками на Google/cdnjs и номера строк.
+
+=====
+2. СКАЧАТЬ ШРИФТЫ (ОФИЦИАЛЬНЫЕ ИСТОЧНИКИ)
+=====
+Inter — https://github.com/rsms/inter/releases (последний релиз, папка web или ttf), лицензия LICENSE.txt в архиве.
+Manrope — https://github.com/sharanda/manrope (или https://fonts.google.com/specimen/Manrope — кнопка Download family), лицензия OFL.txt.
+JetBrains Mono — https://github.com/JetBrains/JetBrainsMono/releases, лицензия OFL.txt.
+Проверить в каждом файле лицензии строку «Reserved Font Name». Если она есть — при урезании (этап 3) переименовать семейство (например «VS Inter») или использовать уже урезанные файлы из того же официального источника. Для Inter, Manrope, JetBrains Mono на момент проверки таких строк быть не должно — но проверить.
+Нужные начертания:
+  Inter: 400, 600, 700, 800 (статические) — или один переменный файл (wght 400–800);
+  Manrope: переменный файл (wght 600–800) — используются 600, 700, 800;
+  JetBrains Mono: 600, 800 — только если оставляем; иначе этап 4.4.
+
+=====
+3. УРЕЗАТЬ ДО КИРИЛЛИЦЫ + ЛАТИНИЦЫ, WOFF2
+=====
+Инструмент: pip install fonttools brotli
+Набор символов (латиница, кириллица, знаки, ₽, №):
+  U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2000-206F,U+20BD,U+2116,U+2122,U+2190-2193,U+2212,U+2215,U+FEFF,U+FFFD
+Команда (на каждый файл):
+  pyftsubset Inter-Regular.ttf --unicodes="<набор выше>" --layout-features="kern,liga,calt,tnum,lnum,case" --flavor=woff2 --output-file=inter-400.woff2
+Для переменного Manrope — то же, файл manrope-var.woff2.
+Ориентир по весу (проверить фактический): Inter 4 начертания ~100–120 КБ всего, Manrope переменный ~45–55 КБ, JetBrains Mono 2 начертания ~40 КБ. Если файл больше 70 КБ — проверить, что набор символов урезан.
+Положить в /fonts/ на сервере. Рядом положить OFL.txt (Manrope, JetBrains Mono) и LICENSE.txt (Inter) — это условие лицензии.
+
+=====
+4. ПОДКЛЮЧИТЬ
+=====
+4.1. Новый файл /css/fonts.css, подключить ПЕРВЫМ в <head> на всех страницах (главная, каталог, объявление, кабинет, админка):
+  /* Шрифты: SIL Open Font License 1.1, файлы лицензий в /fonts/ */
+  @font-face{font-family:'Inter';src:url('/fonts/inter-400.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
+  @font-face{font-family:'Inter';src:url('/fonts/inter-600.woff2') format('woff2');font-weight:600;font-style:normal;font-display:swap}
+  @font-face{font-family:'Inter';src:url('/fonts/inter-700.woff2') format('woff2');font-weight:700;font-style:normal;font-display:swap}
+  @font-face{font-family:'Inter';src:url('/fonts/inter-800.woff2') format('woff2');font-weight:800;font-style:normal;font-display:swap}
+  @font-face{font-family:'Manrope';src:url('/fonts/manrope-var.woff2') format('woff2');font-weight:200 800;font-style:normal;font-display:swap}
+  @font-face{font-family:'JetBrains Mono';src:url('/fonts/jbmono-600.woff2') format('woff2');font-weight:600;font-display:swap}
+  @font-face{font-family:'JetBrains Mono';src:url('/fonts/jbmono-800.woff2') format('woff2');font-weight:800;font-display:swap}
+4.2. В <head> предзагрузка только двух главных файлов:
+  <link rel="preload" href="/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/manrope-var.woff2" as="font" type="font/woff2" crossorigin>
+4.3. Удалить все <link href="https://fonts.googleapis.com/...">, <link rel="preconnect" href="https://fonts.gstatic.com">, @import url(https://fonts.googleapis.com/...) — найденные на этапе 1. Иконки с cdnjs.cloudflare.com скачать в /vendor/ и подключить локально.
+4.4. (Вариант) Отказ от JetBrains Mono: заменить в CSS 'JetBrains Mono' на var(--font-main) + font-variant-numeric:tabular-nums. Экономия ~40 КБ. Согласовать с Игорем.
+4.5. Кэш на сервере для /fonts/: Cache-Control: public, max-age=31536000, immutable; MIME font/woff2.
+4.6. Цепочки font-family в CSS не менять: 'Inter','Manrope',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif — системные шрифты остаются только запасными, по имени.
+
+=====
+5. ПРОВЕРКИ
+=====
+5.1. Chrome DevTools → Network → фильтр Font: грузятся только viksale.ru/fonts/*.woff2, статус 200, ни одного запроса к googleapis/gstatic/cdnjs. Проверить главную, категорию, объявление, вход, кабинет, админку.
+5.2. DevTools → Elements → выбрать заголовок → вкладка Computed → внизу «Rendered Fonts»: должно быть Inter / Manrope (а не Segoe UI или Arial Black).
+5.3. Кириллица, ₽, №, «ёлочки», тире — рисуются тем же шрифтом (без «прыгающих» букв).
+5.4. Вес: сумма шрифтов, загруженных на главной, ≤ 200 КБ. Lighthouse: CLS не вырос, нет ошибки «Ensure text remains visible during webfont load».
+5.5. Телефон 375 px, планшет 768 px, ноутбук 1280 px; тёмная и светлая тема — текст чёткий.
+5.6. Повторный grep этапа 1.1 — пусто.
+5.7. В /fonts/ лежат файлы лицензий.
+
+=====
+6. ОТКАТ
+=====
+Если что-то сломалось: вернуть файлы из /backup_fonts_ДАТА/ (или git revert), удалить подключение /css/fonts.css. Сайт вернётся к системным шрифтам — это безопасно, ничего не ломается. Папку /fonts/ можно оставить.
+
+=====
+7. ОТЧЁТ ИГОРЮ
+=====
+Коротко: какие файлы изменены; сколько КБ шрифтов на главной; скриншот вкладки Network (Font); подтверждение «0 запросов к Google/cdnjs»; что сделано с JetBrains Mono.
+
+=====
+8. ДОПОЛНИТЕЛЬНО (НЕ СРОЧНО)
+=====
+Обложки блога (скрипт make_covers.py) рисуются шрифтом Bahnschrift (Windows). Для чистоты заменить на Oswald или Roboto Condensed (OFL, есть кириллица) — скачать с fonts.google.com, подключить локально через @font-face в шаблоне обложки.
+Старые демо в сборках (06.09, VIP-модалки, «Коды для ВикСейл») подключают Google Fonts — если какой-то их код переносится на сайт, подключения шрифтов заменять на /css/fonts.css.

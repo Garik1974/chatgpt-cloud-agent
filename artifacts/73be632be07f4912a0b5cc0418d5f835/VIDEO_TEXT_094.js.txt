@@ -1,0 +1,207 @@
+/* ВикСейл — «ПОМОЩНИК ОРФОГРАФИИ» vs-spell v1.0 (18.10.2026). Ядро ЛК. ОДИН компонент для ВСЕХ полей свободного текста сайта:
+   «О себе», описание объявления, заголовок, отзывы и ответы на отзывы, обращения в поддержку, описание компании, подпись к фото…
+   и для ПЕРЕПИСКИ: «Помощник в переписке» (08, vs-chat-helper.js) берёт исправления отсюда (VSChatHelper.check → VsSpell.first) —
+   словарь ошибок ОДИН на весь сайт, без дублей.
+   Решение Игоря 18.10: «умный помощник орфографии во всех полях свободного текста; подчёркивание ошибок, подсказка „Исправить?“ одним
+   касанием, „Исправить всё“, подстановка слов при наборе; всё локально в браузере, быстро, текст никуда не уходит».
+
+   ЧТО ДЕЛАЕТ
+   1) Подчёркивание — сам браузер: на поле ставятся spellcheck="true" и lang="ru" (словарь русского языка браузера / системы).
+   2) Свой словарь (работает и там, где словаря браузера нет): частые ошибки («извените», «обьявление», «вообщем», «расчитать»),
+      разговорные и сленговые сокращения («щас», «ваще», «спс», «пжл»), неверная раскладка («ghbdtn» → «привет»), лишняя заглавная
+      после точки не трогаем. Под полем — «Исправить «щас» → «сейчас»?» одним касанием и «Исправить всё (N)».
+   3) Подстановка слов при наборе: с 3-й буквы — до 3 продолжений слова по частотному словарю объявлений («сост» → состояние,
+      состоянии; «доста» → доставка). Нажатие — слово дописывается, курсор после пробела.
+   4) Всё в браузере: без запросов, без хранения, текст никуда не уходит (152-ФЗ, тайна переписки). Вес: ≈ 9 КБ gzip, грузится только
+      когда человек поставил курсор в поле свободного текста (догружает движок «Подсказки при наборе» или общий шаблон).
+   Подключение: само, по фокусу — textarea (кроме data-vs-spell="off" и окна сообщений data-vs-spell="chat": там свой вид у помощника
+   переписки) и input с признаками свободного текста (о себе, описание, заголовок, отзыв, ответ, комментарий, сообщение, текст).
+   Свои слова из админки 59 («Подсказки» → «Словарь синонимов и ошибок»): window.VS_SPELL_EXTRA = {fix:{ошибка: верно}, words:[…]}.
+   API: VsSpell.check(text) → [{at, from, to, kind}] · VsSpell.first(text) → {from, to, at, layout} | null · VsSpell.fixed(text, fix)
+        VsSpell.fixAll(text) · VsSpell.complete(prefix, n) → [слова] · VsSpell.attach(field) · VsSpell.add({fix, words})
+   Безопасность: только textContent; значение поля меняется через native setter + событие input (код страниц работает как раньше). */
+(function () {
+  'use strict';
+  var W = window, D = document;
+  if (W.VsSpell) return;
+
+  /* ---------- 1. Частые ошибки (слово целиком → как правильно). Общий словарь сайта: тот же, что был в «Помощнике в переписке» 08, + новые ---------- */
+  var FIX = {};
+  function addFix(s, kind) { s.split(';').forEach(function (p) { var x = p.split('='); if (x.length === 2 && x[0] && x[1]) FIX[x[0].trim()] = { to: x[1].trim(), k: kind }; }); }
+  addFix('здраствуйте=здравствуйте;здраствуй=здравствуй;здрасте=здравствуйте;извените=извините;пожалуста=пожалуйста;пожалйста=пожалуйста;пожайлуста=пожалуйста;' +
+    'спосибо=спасибо;севодня=сегодня;сегодя=сегодня;завтро=завтра;обьявление=объявление;обявление=объявление;обьявления=объявления;обьявлении=объявлении;' +
+    'подьеду=подъеду;подьезд=подъезд;обьём=объём;обьем=объём;ихний=их;ихние=их;тоесть=то есть;какбы=как бы;вкурсе=в курсе;зделать=сделать;зделал=сделал;' +
+    'расчитать=рассчитать;расчитал=рассчитал;чтоли=что ли;незнаю=не знаю;немогу=не могу;неочень=не очень;всмысле=в смысле;втечении=в течение;' +
+    'вродебы=вроде бы;досвидания=до свидания;оплочу=оплачу;адресс=адрес;превет=привет;колличество=количество;вообщем=в общем;вобщем=в общем;' +
+    'агенство=агентство;агенства=агентства;будующий=будущий;будующем=будущем;сдесь=здесь;зделка=сделка;инциндент=инцидент;прецендент=прецедент;' +
+    'компания=компания;дермантин=дерматин;пороль=пароль;интерьвью=интервью;мобильнй=мобильный;телефн=телефон;пиджама=пижама;' +
+    'координально=кардинально;учавствовать=участвовать;учавствую=участвую;грейпфрукт=грейпфрут;ехать=ехать;едь=езжай;ехай=езжай;' +
+    'ложу=кладу;ложим=кладём;поклал=положил;одеть пальто=надеть пальто;скучаю=скучаю;светофорный=светофорный;каторый=который;каторая=которая;' +
+    'чесно=честно;ненавижу=ненавижу;грусный=грустный;опасный=опасный;сдаца=сдаться;прийдти=прийти;прийду=приду;прийдёт=придёт;прийдет=придёт;' +
+    'вкраце=вкратце;вкратце=вкратце;впринципе=в принципе;вцелом=в целом;навсякий=на всякий;пологаю=полагаю;полностю=полностью;' +
+    'нечего страшного=ничего страшного;ни чего=ничего;не чего=нечего;свободно=свободно;щитаю=считаю;щитать=считать;чуствую=чувствую;чуство=чувство;' +
+    'сдравствуйте=здравствуйте;звонить=звонить;звОнит=звонит;вобще=вообще;вообщемто=в общем-то;кароче=короче;както=как-то;кто-то=кто-то;' +
+    'чтото=что-то;гдето=где-то;когдато=когда-то;почемуто=почему-то;всетаки=всё-таки;всё таки=всё-таки;таки=таки;поидее=по идее;' +
+    'безплатно=бесплатно;безплатный=бесплатный;разсрочка=рассрочка;расрочка=рассрочка;растаможка=растаможка;мелочь=мелочь;' +
+    'офицальный=официальный;оффициальный=официальный;офис=офис;коментарий=комментарий;коментарии=комментарии;аппарат=аппарат;апарат=аппарат;' +
+    'дисплэй=дисплей;гарантиия=гарантия;гарания=гарантия;доставкя=доставка;достовка=доставка;самовыввоз=самовывоз;самовывос=самовывоз;' +
+    'состаяние=состояние;состоянеи=состоянии;отличом=отличном;отличнм=отличном;хорошм=хорошем;торк=торг;срочьно=срочно;срочна=срочно;' +
+    'продоётся=продаётся;продаеться=продаётся;продаёться=продаётся;продаеца=продаётся;продаю=продаю;прадаю=продаю;продою=продаю;' +
+    'рассмотрю=рассмотрю;росмотрю=рассмотрю;разсмотрю=рассмотрю;обмен=обмен;абмен=обмен;коробке=коробке;зарятка=зарядка;зарятное=зарядное;' +
+    'компьтер=компьютер;копьютер=компьютер;ноудбук=ноутбук;ноутбук=ноутбук;плашет=планшет;планшэт=планшет;телевизер=телевизор;тилевизор=телевизор;' +
+    'холодильнек=холодильник;халадильник=холодильник;стиралка=стиральная машина;пылисос=пылесос;пылесос=пылесос;диваан=диван;кроват=кровать;' +
+    'квартра=квартира;кваритра=квартира;комуналка=коммуналка;комунальные=коммунальные;коммуналные=коммунальные;риелтор=риелтор;риэлтор=риелтор;' +
+    'ремонт=ремонт;ремот=ремонт;автомабиль=автомобиль;автомобиль=автомобиль;машына=машина;пробек=пробег;расход=расход;резина=резина;рЕзина=резина;' +
+    'диски=диски;дискии=диски;бензин=бензин;бинзин=бензин;дизиль=дизель;дизель=дизель;коробка автомат=коробка-автомат;вариатр=вариатор;' +
+    'девушка=девушка;мущина=мужчина;женщина=женщина;женшина=женщина;ребёнок=ребёнок;ребенок=ребёнок;коляска=коляска;каляска=коляска;' +
+    'вопще=вообще;вопщем=в общем;сщас=сейчас;щас=сейчас', 'typo');
+  addFix('щас=сейчас;щяс=сейчас;щя=сейчас;ща=сейчас;ваще=вообще;вапще=вообще;чё=что;чо=что;ничё=ничего;ничо=ничего;пасиб=спасибо;пасибо=спасибо;' +
+    'спасибки=спасибо;спс=спасибо;пжл=пожалуйста;пжлст=пожалуйста;плз=пожалуйста;пож=пожалуйста;оч=очень;мб=может быть;тыщ=тысяч;тыща=тысяча;' +
+    'щас=сейчас;седня=сегодня;сёдня=сегодня;грит=говорит;тока=только;токо=только;скока=сколько;стока=столько;када=когда;кагда=когда;' +
+    'чел=человек;инфа=информация;норм=нормально;оки=хорошо;ок=хорошо;лан=ладно;збс=отлично;прив=привет;здрасьте=здравствуйте;дарова=здравствуйте', 'slang');
+  ['компания', 'ехать', 'скучаю', 'светофорный', 'ненавижу', 'опасный', 'свободно', 'звонить', 'кто-то', 'таки', 'мелочь', 'офис', 'аппарат', 'продаю', 'рассмотрю', 'обмен',
+    'коробке', 'ноутбук', 'пылесос', 'ремонт', 'автомобиль', 'расход', 'резина', 'диски', 'бензин', 'дизель', 'девушка', 'женщина', 'коляска', 'растаможка', 'вкратце'].forEach(function (w) { if (FIX[w] && FIX[w].to === w) delete FIX[w]; });
+  delete FIX['одеть пальто']; delete FIX['нечего страшного']; delete FIX['коробка автомат']; delete FIX['всё таки'];   // фразы — только словами
+  /* «норм», «ок», «стиралка» — живая речь, не ошибка: не подсказываем в переписке и отзывах (оставляем только явные ошибки и сокращения) */
+  ['норм', 'ок', 'оки', 'лан', 'стиралка', 'чел', 'збс', 'мб', 'звОнит', 'рЕзина'].forEach(function (w) { delete FIX[w]; });
+
+  /* ---------- 2. Частотный словарь для подстановки (тематика объявлений и общения) ---------- */
+  var WORDS = ('состояние состоянии отличном отличное хорошем хорошее новый новая новое новые новый оригинал оригинальный комплект комплекте полный полностью ' +
+    'продаю продаётся продам срочно торг уместен обмен рассмотрю рассмотрим доставка доставкой самовывоз отправлю отправка почтой курьером встреча встречу ' +
+    'гарантия гарантией чек чеком документы документами коробка коробке зарядка зарядное чехол наушники аккумулятор батарея батарея экран дисплей камера ' +
+    'телефон телефона смартфон планшет ноутбук компьютер монитор телевизор приставка холодильник стиральная машина пылесос микроволновка плита посудомоечная ' +
+    'диван кровать матрас шкаф стол стулья кресло комод тумба прихожая кухня кухонный гарнитур мебель детская коляска автокресло кроватка игрушки одежда ' +
+    'обувь куртка пальто платье джинсы кроссовки ботинки сапоги размер размера рост цвет чёрный белый серый синий красный зелёный бежевый коричневый ' +
+    'квартира квартиру комната комнату дом участок гараж дача этаж этаже площадь ремонт ремонтом балкон лоджия санузел раздельный совмещённый мебелью техникой ' +
+    'аренда арендую сдаю сниму собственник риелтор залог коммунальные платежи предоплата залоговая районе центре рядом метро остановка школа детский сад ' +
+    'автомобиль машина пробег пробегом владелец владельца хозяин двигатель коробка автомат механика вариатор привод полный передний задний бензин дизель ' +
+    'резина колёса диски зимняя летняя шины кузов салон кожаный климат-контроль кондиционер подогрев сигнализация птс птс оригинал сервисная книжка ' +
+    'работа вакансия зарплата график опыт опытом обязанности требования условия оформление официальное смена смены подработка удалённая удалённо ' +
+    'услуги услуга мастер ремонт установка монтаж замена выезд консультация бесплатно бесплатная недорого быстро качественно аккуратно ' +
+    'здравствуйте добрый день вечер спасибо пожалуйста подскажите актуально актуальна ещё продаётся можно посмотреть когда удобно сегодня завтра ' +
+    'договорились хорошо отлично напишите позвоните перезвоню отвечу свободен свободна адрес адреса возможна возможно возможен скидка уступлю ' +
+    'покупатель продавец покупатели отзыв отзывы рекомендую доволен довольна вежливый вежливая быстрая честный честная описанию соответствует ' +
+    'пользовался пользовалась аккуратно бережно царапины царапин потёртости дефекты дефектов скол сколы трещина работает исправно отлично новом ' +
+    'компания компании организация магазин доставляем работаем предлагаем ассортимент качество качественный выгодно оптом розница наличие наличии ' +
+    'постоянным клиентам ежедневно круглосуточно выходные праздники').split(' ');
+  var WSEEN = {}; WORDS = WORDS.filter(function (w) { if (!w || WSEEN[w]) return false; WSEEN[w] = 1; return true; });
+  function low(s) { return String(s || '').toLowerCase().replace(/ё/g, 'е'); }
+  var WL = WORDS.map(function (w, i) { return { w: w, l: low(w), r: i }; });
+
+  /* ---------- 3. Раскладка («ghbdtn» → «привет») ---------- */
+  var LAT = "qwertyuiop[]asdfghjkl;'zxcvbnm,.`", CYR = 'йцукенгшщзхъфывапролджэячсмитьбюё';
+  function layout(w) { var r = ''; for (var i = 0; i < w.length; i++) { var k = LAT.indexOf(w.charAt(i).toLowerCase()); if (k < 0) return ''; r += CYR.charAt(k); } return r; }
+  var VOW = /[аеёиоуыэюя]/g;
+  function isLayout(w) {
+    if (!/^[a-z\[\];',.`]{4,}$/i.test(w) || !/[a-z]/i.test(w)) return '';
+    if (/^(https?|www|com|ru|org|net|ok|iphone|samsung|xiaomi|honor|apple|android|wifi|usb|hdmi|bluetooth|nfc|gps|led|lcd|oled|full|hd|pro|max|mini|plus|ultra|lite|note)$/i.test(w)) return '';
+    var c = layout(w.replace(/[.,;]+$/, '')), lv = (w.match(/[aeiouy]/gi) || []).length;
+    return c && lv <= w.length / 4 && (c.match(VOW) || []).length >= c.length / 4 && !/[ъь]{2}|ё[ъь]/.test(c) ? c : '';
+  }
+  function keepCase(src, dst) { return src.charAt(0) !== src.charAt(0).toLowerCase() ? dst.charAt(0).toUpperCase() + dst.slice(1) : dst; }
+
+  /* ---------- 4. Проверка ---------- */
+  function check(text) {
+    var t = String(text || '').slice(0, 20000), out = [], m, rx = /[A-Za-zА-Яа-яЁё\[\];',.`]+/g;
+    while ((m = rx.exec(t)) && out.length < 30) {
+      var raw = m[0].replace(/[.,;]+$/, ''), w = raw.toLowerCase();
+      if (!raw) continue;
+      var f = Object.prototype.hasOwnProperty.call(FIX, w) ? FIX[w] : null;
+      if (f && f.to !== w) { out.push({ at: m.index, from: raw, to: keepCase(raw, f.to), kind: f.k }); continue; }
+      var c = isLayout(m[0]);
+      if (c) out.push({ at: m.index, from: raw, to: c, kind: 'layout' });
+    }
+    return out;
+  }
+  function first(text) { var r = check(text)[0]; return r ? { from: r.from, to: r.to, at: r.at, layout: r.kind === 'layout', kind: r.kind } : null; }
+  function fixed(text, f) { var t = String(text); return t.substr(f.at, f.from.length) === f.from ? t.slice(0, f.at) + f.to + t.slice(f.at + f.from.length) : t; }
+  function fixAll(text) { var t = String(text), L = check(t); for (var i = L.length - 1; i >= 0; i--) t = fixed(t, L[i]); return t; }
+  function complete(prefix, n) {
+    var p = low(prefix); if (p.length < 3) return [];
+    var out = []; for (var i = 0; i < WL.length && out.length < (n || 3); i++) if (WL[i].l.length > p.length && WL[i].l.lastIndexOf(p, 0) === 0) out.push(WL[i].w);
+    return out;
+  }
+  function add(o) {
+    if (!o || typeof o !== 'object') return;
+    if (o.fix && typeof o.fix === 'object') Object.keys(o.fix).slice(0, 2000).forEach(function (k) { var v = o.fix[k]; if (typeof v === 'string' && /^[а-яёa-z\- ]{2,40}$/i.test(k) && v.length <= 60) FIX[k.toLowerCase()] = { to: v, k: 'typo' }; });
+    if (Array.isArray(o.words)) o.words.slice(0, 3000).forEach(function (w) { if (typeof w === 'string' && /^[а-яё\-]{3,30}$/i.test(w) && !WSEEN[w]) { WSEEN[w] = 1; WL.push({ w: w, l: low(w), r: WL.length }); } });
+  }
+  if (W.VS_SPELL_EXTRA) add(W.VS_SPELL_EXTRA);
+
+  /* ---------- 5. Под полем: «Исправить?», «Исправить всё», продолжения слова ---------- */
+  function el(t, cls, txt) { var e = D.createElement(t); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  function dark(node) {
+    var h = D.documentElement, b = D.body;
+    if ((b && b.classList.contains('light-theme')) || h.classList.contains('light-theme') || h.classList.contains('light') || h.getAttribute('data-theme') === 'light') return false;
+    for (var n = node; n && n.nodeType === 1; n = n.parentElement) { var m = /rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/.exec(getComputedStyle(n).backgroundColor || ''); if (m && (m[4] === undefined || +m[4] > 0.5)) return (0.2126 * m[1] + 0.7152 * m[2] + 0.0722 * m[3]) / 255 < 0.45; }
+    return true;
+  }
+  function setVal(f, v, caret) {
+    var pr = Object.getOwnPropertyDescriptor(f.tagName === 'TEXTAREA' ? W.HTMLTextAreaElement.prototype : W.HTMLInputElement.prototype, 'value');
+    if (pr && pr.set) pr.set.call(f, v); else f.value = v;
+    if (caret != null) { try { f.setSelectionRange(caret, caret); } catch (e) { } }
+    f.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  function attach(f) {
+    if (!f || f.__vsSpell || !/^(TEXTAREA|INPUT)$/.test(f.tagName)) return null;
+    f.__vsSpell = 1;
+    f.setAttribute('spellcheck', 'true'); if (!f.getAttribute('lang')) f.setAttribute('lang', 'ru');
+    var bar = null, t = 0;
+    function chip(text, title, fn, cls) { var b = el('button', 'vs-spell__b' + (cls ? ' ' + cls : ''), text); b.type = 'button'; if (title) b.setAttribute('aria-label', title); b.addEventListener('mousedown', function (e) { e.preventDefault(); }); b.addEventListener('click', fn); return b; }
+    function hide() { if (bar) bar.hidden = true; }
+    function place() {   // полоса — поверх страницы прямо под полем (position:absolute): страница не сдвигается (CLS 0)
+      if (!bar) return;
+      bar.style.top = (f.offsetTop + f.offsetHeight + 4) + 'px'; bar.style.left = f.offsetLeft + 'px'; bar.style.width = f.offsetWidth + 'px';
+    }
+    function paint() {
+      var v = f.value, L = check(v), pos = f.selectionStart == null ? v.length : f.selectionStart;
+      var before = v.slice(0, pos), mw = /([А-Яа-яЁё\-]{3,})$/.exec(before), comp = mw && !/[А-Яа-яЁё]/.test(v.charAt(pos) || '') ? complete(mw[1], 3) : [];
+      comp = comp.filter(function (w) { return low(w) !== low(mw[1]); });
+      if (!L.length && !comp.length) { hide(); return; }
+      if (!bar) { bar = el('div', 'vs-spell'); bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Подсказки орфографии'); bar.setAttribute('aria-live', 'polite'); f.parentNode.insertBefore(bar, f.nextSibling); }
+      bar.textContent = ''; bar.hidden = false; place(); bar.classList.toggle('vs-spell--light', !dark(f));
+      comp.forEach(function (w) {
+        bar.appendChild(chip(w, 'Дописать слово «' + w + '»', function () {
+          var v2 = f.value, p2 = f.selectionStart == null ? v2.length : f.selectionStart, b2 = v2.slice(0, p2), m2 = /([А-Яа-яЁё\-]{1,})$/.exec(b2);
+          if (!m2) return; var ins = keepCase(m2[1], w) + (/^\s/.test(v2.slice(p2)) ? '' : ' ');
+          setVal(f, b2.slice(0, b2.length - m2[1].length) + ins + v2.slice(p2), p2 - m2[1].length + ins.length); f.focus(); paint();
+        }, 'vs-spell__b--w'));
+      });
+      if (L.length) {
+        var x = L[0];
+        bar.appendChild(chip('Исправить «' + x.from + '» → «' + x.to + '»?', x.kind === 'layout' ? 'Неверная раскладка: заменить на «' + x.to + '»' : 'Исправить на «' + x.to + '»', function () {
+          var cur = f.selectionStart; setVal(f, fixed(f.value, x), cur == null ? null : cur + (x.to.length - x.from.length)); f.focus(); paint();
+        }, 'vs-spell__b--fix'));
+        if (L.length > 1) bar.appendChild(chip('Исправить всё (' + L.length + ')', 'Исправить все ' + L.length + ' ошибки', function () { setVal(f, fixAll(f.value)); f.focus(); paint(); }, 'vs-spell__b--all'));
+      }
+    }
+    f.addEventListener('input', function (e) { if (e.isTrusted === false) return; clearTimeout(t); t = setTimeout(paint, 220); });   // ≤ 500 мс после нажатия — без «прыжков» (CLS 0)
+    f.addEventListener('focus', function () { clearTimeout(t); t = setTimeout(paint, 60); });
+    W.addEventListener('resize', function () { if (bar && !bar.hidden) place(); });
+    f.addEventListener('mouseup', function () { if (bar && !bar.hidden) place(); });   // поле растянули мышкой
+    f.addEventListener('blur', function () { clearTimeout(t); setTimeout(function () { if (D.activeElement !== f && !(bar && bar.contains(D.activeElement))) hide(); }, 150); });
+    return { paint: paint, hide: hide };
+  }
+
+  /* ---------- 6. Самоподключение ---------- */
+  var FREE = / (о себе|about|bio|описани\S*|description|заголов\S*|title|название объявлен\S*|отзыв\S*|review|ответ\S*|reply|комментар\S*|comment|сообщени\S*|message|текст\S*|text|подпис\S*|caption|что случилось|подробност\S*|пожелани\S*|достоинств\S*|недостатк\S*|вопрос\S*|предложени\S*|почему) /;
+  function hay(e) {
+    var l = e.labels && e.labels[0] ? e.labels[0].textContent : '';
+    return (' ' + [e.name, e.id, e.getAttribute('placeholder'), e.getAttribute('aria-label'), l].filter(Boolean).join(' ') + ' ').toLowerCase().replace(/ё/g, 'е').replace(/[^a-zа-я0-9]+/g, ' ');
+  }
+  function want(e) {
+    if (!e || e.__vsSpell || e.readOnly || e.disabled) return false;
+    var s = e.getAttribute('data-vs-spell');
+    if (s === 'off' || s === 'chat') return false;   // окно сообщений — свой вид у «Помощника в переписке» (исправления — отсюда же)
+    if (e.tagName === 'TEXTAREA') return true;
+    if (e.tagName !== 'INPUT' || !/^(text|)$/.test(String(e.getAttribute('type') || '').toLowerCase())) return false;   // поиск — не текст
+    if (e.__vsSg || e.__vsSgF || e.__vsPk || e.__vsCity || e.getAttribute('role') === 'combobox') return false;   // поле с подсказками — не текст
+    if (s) return true;
+    var h = hay(e);
+    return FREE.test(h) && !/ (парол\S*|password|код|code|телефон\S*|phone|e ?mail|почт\S*|сумм\S*|цен\S*|price|ссылк\S*|url|инн|номер|поиск\S*|найти|искать|search) /.test(h);
+  }
+  D.addEventListener('focusin', function (e) { if (want(e.target)) { var a = attach(e.target); if (a) a.paint(); } }, true);
+  if (D.activeElement && want(D.activeElement)) attach(D.activeElement);
+
+  W.VsSpell = { v: 1, version: '1.0', check: check, first: first, fixed: fixed, fixAll: fixAll, complete: complete, attach: attach, add: add, want: want };
+})();

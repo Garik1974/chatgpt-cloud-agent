@@ -1,0 +1,147 @@
+/* ВикСейл — ОБЩИЙ КОМПОНЕНТ ВВОДА ТЕЛЕФОНА v1.0 (17.10.2026, решение Игоря: «+7 вставляется сам: нажал 9 — сразу +7 9…; ВСЕГДА так»).
+   Подключение: ОДИН раз в общем шаблоне сайта, кабинета, старой админки и admin2/_layout.php — js/vs-phone.min.js перед </body> (можно defer).
+   Повторное подключение безопасно (второй раз не запускается).
+   Работает сам для всех полей телефона, в том числе нарисованных позже: input[type=tel], input[inputmode=tel], input[data-vs-phone].
+   Отключить для поля: data-vs-phone="off". Городские номера (Манго, переадресация): data-vs-phone="any" — разрешает +7 (495) …, +7 (3XX) … (номера 8-800 не нужны и не принимаются).
+   Поведение:
+     • маска «+7 (9XX) XXX-XX-XX»; первая цифра 9 → «+7 (9»; первые 8 или 7 → заменяются на +7 (и не попадают в номер);
+     • вставка из буфера любого вида (8-905-…, +7 905 …, 905…, 79051234567) → нормализуется в маску;
+     • курсор не прыгает (ставится после той же по счёту цифры); Backspace/Delete перед скобкой или дефисом стирает цифру, а не знак;
+     • при фокусе пустого поля появляется «+7 », при уходе из поля без цифр поле снова пустое (видна подсказка);
+     • на телефоне — цифровая клавиатура: inputmode="tel", autocomplete="tel" (если поле не просит иное, например autocomplete="off" в админке).
+   Иностранные номера не поддерживаются (переключателя страны нет — выключено решением 17.10).
+   API: window.VsPhone.format(v, any) → '+7 (905) 123-45-67' | ''; .e164(v, any) → '+79051234567' | ''; .valid(v, any) → true|false;
+        .digits(v, any) → '9051234567' (10 цифр после +7); .bind(root) — разметить поля сразу (обычно не нужно).
+   Сервер всё равно проверяет сам: vslPhone() в api/v7/_lk_common.php (ядро) — принимает любой вид, хранит E.164 +79XXXXXXXXX.
+   Без библиотек, без innerHTML, без eval; номер никуда не отправляет и нигде не запоминает. */
+(function () {
+  'use strict';
+  var W = window, D = document;
+  if (W.VsPhone) return;
+  var SEL = 'input[type="tel"],input[inputmode="tel"],input[data-vs-phone]';
+  var PH = '+7 (9XX) XXX-XX-XX', PH_ANY = '+7 (XXX) XXX-XX-XX';
+
+  function isPh(el) {
+    return !!(el && el.tagName === 'INPUT' && el.matches && el.matches(SEL) && el.getAttribute('data-vs-phone') !== 'off' && el.type !== 'search' && el.type !== 'hidden');
+  }
+  function anyOf(el) { return !!el && el.getAttribute('data-vs-phone') === 'any'; }
+
+  /* Национальная часть номера (до 10 цифр после +7). Правила зависят только от начала строки — поэтому nat(raw.slice(0, pos)) = цифры до курсора. */
+  function nat(v, any) {
+    var s = String(v == null ? '' : v).slice(0, 64), d = s.replace(/\D/g, ''), lead = s.replace(/[^\d+]/g, '');
+    if (lead.indexOf('+7') === 0) d = d.slice(1);                                   // «+7 …» — код страны
+    else if (d.charAt(0) === '8' || d.charAt(0) === '7') d = d.slice(1);            // «8 905 …», «7905…», первая нажатая 8/7 → +7
+    while (d.charAt(0) === '8' || d.charAt(0) === '7') d = d.slice(1);              // «+7 8905…» → +7 905…; у России коды 3xx/4xx/9xx — 7 и 8 в начале быть не может
+    return d.slice(0, 10);
+  }
+  function fmt(n) {
+    if (!n) return '+7 ';
+    var o = '+7 (' + n.slice(0, 3);
+    if (n.length > 3) o += ') ' + n.slice(3, 6);
+    if (n.length > 6) o += '-' + n.slice(6, 8);
+    if (n.length > 8) o += '-' + n.slice(8, 10);
+    return o;
+  }
+  /* позиция курсора сразу после k-й цифры номера (цифру «7» кода страны не считаем) */
+  function caretAt(f, k) {
+    if (k <= 0) return f.length > 4 ? 4 : f.length;
+    for (var i = 3, c = 0; i < f.length; i++) if (f.charCodeAt(i) >= 48 && f.charCodeAt(i) <= 57 && ++c === k) return i + 1;
+    return f.length;
+  }
+  function valid(v, any) { var n = nat(v, any); return n.length === 10 && (any || n.charAt(0) === '9'); }
+  function mark(el) { var ok = valid(el.value, anyOf(el)); el.setAttribute('data-vs-phone-ok', ok ? '1' : '0'); }
+  function setCaret(el, p) { if (D.activeElement !== el) return; try { el.setSelectionRange(p, p); } catch (e) { /* поле без выделения */ } }
+  function fire(el) { try { el.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) { /* очень старый браузер */ } }
+
+  /* Применить «сырое» значение raw с курсором pos: маска + курсор после той же цифры */
+  function apply(el, raw, pos, clearIfEmpty) {
+    var any = anyOf(el), n = nat(raw, any), f;
+    if (!n && clearIfEmpty) f = ''; else f = fmt(n);
+    var k = n ? nat(raw.slice(0, pos), any).length : 0;
+    if (el.value !== f) el.value = f;
+    setCaret(el, f ? caretAt(f, k) : 0);
+    mark(el);
+  }
+
+  function onInput(e) {
+    var el = e.target; if (!isPh(el) || el.readOnly || el.disabled) return;
+    var raw = el.value, pos = el.selectionStart == null ? raw.length : el.selectionStart;
+    if (raw === '') { mark(el); return; }                                          // поле очистили целиком — пусть будет пустым
+    var del = /^delete/.test(e.inputType || '');
+    apply(el, raw, pos, del);                                                      // стёрли последнюю цифру — поле пустое (без «+7»)
+  }
+  function onBefore(e) {
+    var el = e.target, t = e.inputType || ''; if (!isPh(el) || el.readOnly || el.disabled) return;
+    if (t !== 'deleteContentBackward' && t !== 'deleteContentForward') return;
+    var v = el.value, s = el.selectionStart, en = el.selectionEnd, i;
+    if (s == null || s !== en) return;                                               // выделение — стирает браузер, маска потом
+    if (t === 'deleteContentBackward') {
+      if (s > 2 && /\d/.test(v.charAt(s - 1))) return;                               // перед курсором цифра — обычное удаление
+      for (i = s - 1; i >= 3 && !/\d/.test(v.charAt(i)); i--) { /* ищем цифру слева */ }
+      e.preventDefault();
+      if (i < 3) { if (!nat(v, anyOf(el))) { el.value = ''; mark(el); fire(el); } return; }   // слева только «+7 (» — номера нет: очистить
+      apply(el, v.slice(0, i) + v.slice(i + 1), i, true); fire(el);
+    } else {
+      if (/\d/.test(v.charAt(s)) && s > 2) return;
+      for (i = Math.max(s, 3); i < v.length && !/\d/.test(v.charAt(i)); i++) { /* ищем цифру справа */ }
+      e.preventDefault();
+      if (i >= v.length) return;
+      apply(el, v.slice(0, i) + v.slice(i + 1), i, true); fire(el);
+    }
+  }
+  function onPaste(e) {
+    var el = e.target; if (!isPh(el) || el.readOnly || el.disabled) return;
+    var cd = e.clipboardData || W.clipboardData; if (!cd) return;
+    var txt = String(cd.getData('text') || '').slice(0, 64), any = anyOf(el), pn = nat(txt, any);
+    e.preventDefault();
+    var v = el.value, s = el.selectionStart == null ? v.length : el.selectionStart, en = el.selectionEnd == null ? s : el.selectionEnd;
+    var cur = nat(v, any), all = s <= 4 && en >= v.length;
+    if (pn.length >= 10 || !cur || all) { el.value = pn ? fmt(pn) : (cur ? fmt(cur) : ''); setCaret(el, el.value.length); }   // целый номер — заменить
+    else { var dg = txt.replace(/\D/g, ''); apply(el, v.slice(0, s) + dg + v.slice(en), s + dg.length); }                     // кусок цифр — вставить в место курсора
+    mark(el); fire(el);
+  }
+  function onFocus(e) {
+    var el = e.target; if (!isPh(el) || el.readOnly || el.disabled) return;
+    if (el.value === '') { el.value = '+7 '; setTimeout(function () { setCaret(el, el.value.length); }, 0); return; }
+    var n = nat(el.value, anyOf(el)); if (n && el.value !== fmt(n)) { el.value = fmt(n); mark(el); }
+  }
+  function onBlur(e) {
+    var el = e.target; if (!isPh(el) || el.readOnly || el.disabled) return;
+    if (el.value !== '' && !nat(el.value, anyOf(el))) { el.value = ''; mark(el); fire(el); }   // только «+7» — снова пусто, видна подсказка
+  }
+
+  /* Разметка полей: клавиатура, автозаполнение, длина, подсказка; уже записанный номер — в маску */
+  function prep(el) {
+    if (!isPh(el)) return;
+    var any = anyOf(el);
+    if (!el.hasAttribute('data-vs-phone-on')) {
+      el.setAttribute('data-vs-phone-on', '');
+      if (!el.getAttribute('inputmode')) el.setAttribute('inputmode', 'tel');
+      if (!el.hasAttribute('autocomplete')) el.setAttribute('autocomplete', any ? 'off' : 'tel');   // номера Манго/переадресации — не подставлять свой
+      var ml = parseInt(el.getAttribute('maxlength') || '0', 10); if (!ml || ml < 18) el.setAttribute('maxlength', '18');
+      var p = el.getAttribute('placeholder') || '';
+      if (!p || (/^\+7(\s|$)/.test(p) && !/[*•]/.test(p))) el.setAttribute('placeholder', any ? PH_ANY : PH);   // «+7 9XX …», «+7 ___ …» → единый вид; «+7 913 ***-**-67» не трогаем
+    }
+    if (D.activeElement !== el && el.value) { var n = nat(el.value, any); if (n && el.value !== fmt(n)) el.value = fmt(n); }
+    mark(el);
+  }
+  function bind(root) { var r = root && root.querySelectorAll ? root : D; Array.prototype.forEach.call(r.querySelectorAll(SEL), prep); }
+
+  D.addEventListener('input', onInput, true);
+  D.addEventListener('beforeinput', onBefore, true);
+  D.addEventListener('paste', onPaste, true);
+  D.addEventListener('focusin', onFocus, true);
+  D.addEventListener('focusout', onBlur, true);
+  var tm = 0;
+  function later() { if (tm) return; tm = setTimeout(function () { tm = 0; bind(D); }, 120); }
+  if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', function () { bind(D); }); else bind(D);
+  if (W.MutationObserver) new MutationObserver(later).observe(D.documentElement, { childList: true, subtree: true });
+
+  W.VsPhone = {
+    format: function (v, any) { var n = nat(v, any); return n ? fmt(n) : ''; },
+    e164: function (v, any) { return valid(v, any) ? '+7' + nat(v, any) : ''; },
+    valid: valid,
+    digits: function (v, any) { return nat(v, any); },
+    bind: bind
+  };
+})();

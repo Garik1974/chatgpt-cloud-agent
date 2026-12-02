@@ -1,0 +1,63 @@
+/* «Просмотр на устройствах»: index.html в рамках реальных размеров экрана (iframe + масштаб). Параметры: ?hero=a|b|b20|b40|c&theme=dark|light. Без библиотек. */
+(function () {
+ 'use strict';
+ var GROUPS = [
+  ['Телефоны', 'phone', [
+   ['Телефон маленький', 360, 740], ['iPhone SE', 375, 667], ['iPhone 15', 393, 852], ['iPhone Pro Max', 430, 932],
+   ['Android большой', 412, 915], ['Складной (раскрыт)', 673, 841]]],
+  ['Планшеты', 'tab', [
+   ['Планшет', 768, 1024], ['Планшет альбомный', 1024, 768], ['iPad Pro', 1024, 1366]]],
+  ['Ноутбуки, ПК и ТВ', 'pc', [
+   ['Ноутбук', 1280, 800], ['Ноутбук', 1366, 768], ['Ноутбук / монитор', 1440, 900], ['ПК Full HD', 1920, 1080],
+   ['Монитор 2K', 2560, 1440], ['Монитор 4K', 3840, 2160], ['ТВ Full HD', 1920, 1080]]]
+ ];
+ /* ширина рамки на экране (px) — по виду устройства */
+ var VIEW = {phone: 250, tab: 330, pc: 560};
+ var p = new URLSearchParams(location.search);
+ var st = {hero: /^(a|b|b20|b40|c)$/.test(p.get('hero') || '') ? p.get('hero') : 'b40', theme: p.get('theme') === 'light' ? 'light' : 'dark'};
+ var root = document.getElementById('groups'), frames = [];
+
+ function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+ function src() { return 'index.html?embed=1&hero=' + st.hero + '&theme=' + st.theme; }
+
+ GROUPS.forEach(function (g) {
+  root.appendChild(el('h2', null, g[0]));
+  var grid = el('div', 'grid'); root.appendChild(grid);
+  g[2].forEach(function (d) {
+   var fig = el('figure', 'dev dev--' + g[1]);
+   var cap = el('figcaption'); cap.appendChild(el('b', null, d[0])); cap.appendChild(el('span', null, d[1] + '×' + d[2]));
+   var sc = el('span'); cap.appendChild(sc);
+   var shell = el('div', 'shell'), scr = el('div', 'scr'), fr = document.createElement('iframe');
+   fr.width = d[1]; fr.height = d[2]; fr.loading = 'lazy'; fr.title = d[0] + ' ' + d[1] + '×' + d[2]; fr.setAttribute('tabindex', '-1');
+   fr.style.width = d[1] + 'px'; fr.style.height = d[2] + 'px';
+   scr.appendChild(fr); shell.appendChild(scr); fig.appendChild(cap); fig.appendChild(shell); grid.appendChild(fig);
+   frames.push({w: d[1], h: d[2], kind: g[1], fr: fr, scr: scr, sc: sc, shell: shell});
+  });
+ });
+
+ function fit() {
+  var avail = root.clientWidth;
+  frames.forEach(function (f) {
+   var pad = f.kind === 'phone' ? 14 : f.kind === 'pc' ? 12 : 16;
+   var target = Math.min(VIEW[f.kind], avail - pad);
+   var s = Math.min(1, target / f.w);
+   f.scr.style.width = Math.round(f.w * s) + 'px'; f.scr.style.height = Math.round(f.h * s) + 'px';
+   f.fr.style.transform = 'scale(' + s.toFixed(4) + ')';
+   f.sc.textContent = 'масштаб ' + Math.round(s * 100) + ' %';
+  });
+ }
+ function apply(push) {
+  document.documentElement.setAttribute('data-theme', st.theme);
+  Array.prototype.forEach.call(document.querySelectorAll('[data-hero]'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-hero') === st.hero)); });
+  Array.prototype.forEach.call(document.querySelectorAll('button[data-theme]'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-theme') === st.theme)); });
+  var u = src(); frames.forEach(function (f) { if (f.fr.getAttribute('src') !== u) f.fr.setAttribute('src', u); });
+  if (push) { try { history.replaceState(null, '', location.pathname + '?hero=' + st.hero + '&theme=' + st.theme); } catch (e) {} }
+ }
+ document.addEventListener('click', function (e) {
+  var b = e.target.closest && e.target.closest('button[data-hero],button[data-theme]'); if (!b) return;
+  if (b.hasAttribute('data-hero')) st.hero = b.getAttribute('data-hero'); else st.theme = b.getAttribute('data-theme');
+  apply(true);
+ });
+ var t; window.addEventListener('resize', function () { clearTimeout(t); t = setTimeout(fit, 80); });
+ fit(); apply(false);
+})();

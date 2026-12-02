@@ -1,0 +1,51 @@
+/* ВикСейл — блок «Приложение ВикСейл» внизу меню кабинета v1.0 (16.10.2026). Префикс .vsl-app-
+   Самостоятельный: свои токены палитры ядра (работает и на «Мои объявления», где ядро не подключено). Светлая тема — body.light-theme.
+   Контраст текста ≥ 4.5:1 в обеих темах. Без color-mix/:has/внешних шрифтов. */
+.vsl-app{--a-s1:#25253F;--a-s2:#2D2D4C;--a-line:rgba(233,233,245,.09);--a-tx:#E9E9F5;--a-tx2:#B8B9D2;--a-mute:#9898B6;--a-acc:#A99FFF;
+--a-soon-bg:#36335F;--a-soon-tx:#D4CCFF;--a-tr:#4A4A6E;--a-on:#7E74E6;
+--a-c1:#5A6FD8;--a-c2:#3E9B7A;--a-c3:#4F86C9;--a-c4:#C2655A;--a-c5:#8A63C9;
+display:grid;gap:10px;margin:12px 0 0;padding:14px;border:1px solid var(--a-line);border-radius:16px;
+background:linear-gradient(160deg,var(--a-soon-bg),var(--a-s1) 62%);color:var(--a-tx);font-size:13px;line-height:1.4}
+body.light-theme .vsl-app{--a-s1:var(--vs-l-s1,#ECE3D8);--a-s2:var(--vs-l-s2,#DFD3C4);--a-line:rgba(27,28,51,.10);--a-tx:#1B1C33;--a-tx2:#44465F;--a-mute:var(--vs-l-mute,#4F5168);--a-acc:#5047C9;
+--a-soon-bg:#ECE9FF;--a-soon-tx:#4A3FB8;--a-tr:#C9CBDD;--a-on:#5047C9;--a-c1:#4A5FC8;--a-c2:#2F8466;--a-c3:#3A73B5;--a-c4:#B4554A;--a-c5:#7651B8}
+.vsl-app *,.vsl-app *::before,.vsl-app *::after{box-sizing:border-box}
+.vsl-app [hidden]{display:none!important}
+.vsl-app svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.vsl-app__head{display:flex;align-items:center;gap:8px}
+.vsl-app__head b{font-size:14px;font-weight:var(--vs-fw-h2,450);color:var(--a-tx)}
+.vsl-app__ic{display:grid;place-items:center;width:28px;height:28px;border-radius:9px;background:var(--a-soon-bg);color:var(--a-acc)}
+.vsl-app__soon{margin-left:auto;padding:2px 8px;border-radius:999px;background:var(--a-soon-bg);color:var(--a-soon-tx);font-size:11px;font-weight:var(--vs-fw-medium,460);letter-spacing:.02em}
+.vsl-app__x{margin:0;color:var(--a-tx2)}
+.vsl-app__sts{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+/* Магазины — только НАСТОЯЩИЕ значки из ядра (img/stores/, Игорь 16.10): 20×20 по центру, пропорции не искажаются, без цветных подложек */
+.vsl-app__st{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:3px 10px 3px 4px;border:1px solid var(--a-line);border-radius:999px;background:var(--a-s1);color:var(--a-tx);font-size:12px;font-weight:var(--vs-fw-medium,460);line-height:1.2;white-space:nowrap}
+.vsl-app__st a{display:inline-flex;align-items:center;gap:6px;color:inherit;text-decoration:none}
+.vsl-app__st i{display:grid;place-items:center;flex:none;width:20px;height:20px}
+.vsl-app__st i img{display:block;width:20px;height:20px;object-fit:contain;object-position:center}
+/* переключатель «Сообщить мне» (настоящий checkbox role=switch — доступен с клавиатуры и читалкам) */
+.vsl-app__sw{display:flex;align-items:center;gap:10px;min-height:44px;font-size:14px;font-weight:var(--vs-fw-medium,460);color:var(--a-tx)}
+/* ПЕРЕКЛЮЧАТЕЛЬ — единственный вид (Игорь 16.10, вариант № 1 «Прямоугольная клавиша»): 52×28, квадратный ползунок, бегущий огонёк по контуру при наведении/фокусе, мягкое заполнение при включении, замок — .is-locked, reduced-motion. Логика — прежняя (checkbox role=switch). */
+@property --vsl-a{syntax:'<angle>';initial-value:0deg;inherits:false}@keyframes vsl-run{to{--vsl-a:360deg}}
+.vsl-app__sw{--sw-trk:#33335A;--sw-knob:#A3A3C0;--sw-line:rgba(233,233,245,.30);-webkit-tap-highlight-color:transparent}
+body.light-theme .vsl-app__sw{--sw-trk:#E2E4EF;--sw-knob:#6E7089;--sw-line:rgba(27,28,51,.34)}
+.vsl-app__sw{position:relative;cursor:pointer}
+.vsl-app__sw input{position:absolute;left:0;top:50%;width:52px;height:44px;margin:-22px 0 0;opacity:0;cursor:pointer;z-index:2}
+.vsl-app__sw .vsl-app__tr{position:relative;display:inline-block;flex:none;width:52px;height:28px;box-sizing:border-box;vertical-align:middle;border:1px solid var(--sw-line);border-radius:8px;background:linear-gradient(135deg,#6C5CBC 0%,#5D4DB2 100%) 0 0/0 100% no-repeat,var(--sw-trk);transition:background-size .22s ease-out,border-color .18s;pointer-events:none}
+.vsl-app__sw .vsl-app__tr::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:5px;background:var(--sw-knob) 50% 50%/12px 12px no-repeat;box-shadow:0 1px 2px rgba(0,0,0,.3);transition:transform .18s ease-out,background-color .18s}
+.vsl-app__sw input:checked+.vsl-app__tr{background-size:100% 100%;border-color:transparent}
+.vsl-app__sw input:checked+.vsl-app__tr::after{transform:translateX(24px);background-color:#fff}
+.vsl-app__sw .vsl-app__tr::before{content:"";position:absolute;top:-5px;right:-5px;bottom:-5px;left:-5px;border-radius:12px;padding:1.5px;pointer-events:none;background:conic-gradient(from var(--vsl-a),transparent 0 68%,var(--vs-run1,#D77342) 80%,var(--vs-run2,#8D73DE) 90%,transparent);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:0;transition:opacity .2s}
+.vsl-app__sw:hover input:not(:disabled)+.vsl-app__tr::before,.vsl-app__sw input:focus-visible+.vsl-app__tr::before{opacity:1;animation:vsl-run 2.4s linear infinite}
+.vsl-app__sw input:focus-visible+.vsl-app__tr{outline:2px solid var(--focus,#A99FFF);outline-offset:5px}
+.vsl-app__sw input:disabled{cursor:not-allowed}.vsl-app__sw input:disabled+.vsl-app__tr{opacity:.5}
+.vsl-app__sw.is-locked input+.vsl-app__tr::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='3' y='7' width='10' height='7' rx='1.5' fill='%2344465F'/%3E%3Cpath d='M5.5 7V5a2.5 2.5 0 015 0v2' fill='none' stroke='%2344465F' stroke-width='1.6'/%3E%3C/svg%3E")}
+@media (prefers-reduced-motion:reduce){.vsl-app__sw .vsl-app__tr,.vsl-app__sw .vsl-app__tr::after{transition:none}.vsl-app__sw:hover input+.vsl-app__tr::before,.vsl-app__sw input:focus-visible+.vsl-app__tr::before{animation:none}}
+.vsl-app__note{margin:-6px 0 0;font-size:12px;color:var(--a-tx2)}
+.vsl-app__note.is-ok{color:var(--a-tx)}
+.vsl-app__qrw{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--a-tx2)}
+.vsl-app__qr{flex:none;width:76px;height:76px;border-radius:8px}
+html body .vsl-app a.vsl-app__more{justify-self:start;color:var(--a-acc)!important;background:none!important;font-size:13px;font-weight:var(--vs-fw-medium,460);text-decoration:underline;text-underline-offset:3px}
+html body .vsl-app a.vsl-app__more:focus-visible{outline:2px solid var(--a-acc);outline-offset:2px;border-radius:4px}
+/* телефон/планшет: QR бессмыслен на том же устройстве — прячем; блок стоит в конце меню */
+@media (max-width:900px),(pointer:coarse){.vsl-app__qrw{display:none}}
+@media (prefers-reduced-motion:reduce){.vsl-app__tr,.vsl-app__tr::after{transition:none}}

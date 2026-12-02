@@ -1,0 +1,100 @@
+/* ВикСейл — АВАТАР ПРОФИЛЯ v1.0 (18.10.2026, пакет 70). Общий компонент: кружок с фото / живой аватаркой / буквой, карточка «Фото профиля»,
+   окно загрузки (кадрирование круга, поворот, живая аватарка до 5 с). Ядро vs-ui.css не меняется: цвета — свои токены --av-*,
+   значения те же, что у ядра ЛК (тёмная по умолчанию, светлая «В2 Капучино» через --vs-l-*). Бегущий огонёк на кнопках даёт vs-ui (п. 7).
+   Вес шрифта — только токены --vs-fw-* (460 — кнопки и буква). CLS 0: размер кружка задан заранее (--vsav-s). */
+.vsav,.vsav-card,.vsav-dlg,.vsav-st{--av-s1:#25253F;--av-s2:#2D2D4C;--av-line:rgba(233,233,245,.12);--av-tx:#E9E9F5;--av-tx2:#B8B9D2;--av-acc:#A99FFF;
+  --av-l-bg:#36335F;--av-l-tx:#D4CCFF;--av-wait-tx:#EBC77A;--av-wait-bg:#3A3426;--av-bad-tx:#F2A7A0;--av-bad-bg:#3D2734;--av-ok-tx:#86D9B4;--av-ok-bg:#203A3A;
+  --av-cta:var(--vs-cta,linear-gradient(135deg,#6C5CBC 0%,#5D4DB2 100%));--av-field:#1C1C33}
+:is(body.light-theme,html.light,[data-theme=light],html[data-vs-tone=light]) :is(.vsav,.vsav-card,.vsav-dlg,.vsav-st){--av-s1:var(--vs-l-s1,#ECE3D8);--av-s2:var(--vs-l-s2,#DFD3C4);
+  --av-line:var(--vs-l-line,rgba(60,45,30,.16));--av-tx:#1B1C33;--av-tx2:#44465F;--av-acc:#5047C9;--av-l-bg:#ECE9FF;--av-l-tx:#3F35A8;
+  --av-wait-tx:#6E4600;--av-wait-bg:#FAE6C2;--av-bad-tx:#9E3A33;--av-bad-bg:#FBE7E4;--av-ok-tx:#0F6B4B;--av-ok-bg:#E4F3EC;--av-field:var(--vs-l-field,#F7F2EB)}
+
+/* ── 1. Кружок ── */
+.vsav{--vsav-s:40px;position:relative;display:inline-grid;place-items:center;flex:none;width:var(--vsav-s);height:var(--vsav-s);border-radius:50%;overflow:hidden;
+  background:var(--av-l-bg);color:var(--av-l-tx);font-weight:var(--vs-fw-medium,460);font-size:calc(var(--vsav-s) * .42);line-height:1;vertical-align:middle;
+  user-select:none;-webkit-user-select:none;contain:layout paint}
+.vsav__img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}
+.vsav__l{position:relative;text-transform:uppercase}
+.vsav--pending{outline:2px dashed var(--av-wait-tx);outline-offset:-2px}
+.vsav--pending::after{content:"";position:absolute;right:6%;bottom:6%;width:22%;height:22%;min-width:8px;min-height:8px;border-radius:50%;background:var(--av-wait-tx);
+  box-shadow:0 0 0 2px var(--av-s1)}
+/* внутри чужих кружков (шапка сайта .acct__av, демо-шапка .vsdr__av) — только картинка поверх буквы */
+.vsav-in{position:relative;overflow:hidden}
+.vsav-in>.vsav__img{position:absolute;inset:0}
+
+/* ── 2. Карточка «Фото профиля» (Обзор, Управление профилем) ── */
+.vsav-card{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:0 0 16px;padding:14px 16px;border-radius:16px;background:var(--av-s1);
+  border:1px solid var(--av-line);color:var(--av-tx);min-width:0}
+.vsav-card__who{display:flex;align-items:center;gap:14px;min-width:0;flex:1 1 260px}
+.vsav-card__t{margin:0;font-size:var(--vs-fs-sub,16px);font-weight:var(--vs-fw-h2,450);line-height:1.25;color:var(--av-tx)}
+.vsav-card__s{margin:4px 0 0;font-size:13.5px;line-height:1.45;color:var(--av-tx2);overflow-wrap:anywhere}
+.vsav-card__acts{display:flex;flex-wrap:wrap;gap:8px}
+.vsav-st{display:inline-flex;align-items:center;gap:6px;padding:2px 9px;border-radius:999px;font-size:12.5px;font-weight:var(--vs-fw-medium,460);line-height:1.6}
+.vsav-st--ok{background:var(--av-ok-bg);color:var(--av-ok-tx)}.vsav-st--wait{background:var(--av-wait-bg);color:var(--av-wait-tx)}.vsav-st--bad{background:var(--av-bad-bg);color:var(--av-bad-tx)}
+
+/* кнопки — свои (страницы без ядра ЛК); внутри .vsl их перекрашивает ядро (.vsl-btn) */
+.vsav-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:8px 14px;border-radius:12px;
+  border:1px solid var(--av-line);background:var(--av-s2);color:var(--av-tx);font:inherit;font-size:14px;font-weight:var(--vs-fw-medium,460);line-height:1.2;cursor:pointer;
+  text-decoration:none;white-space:nowrap}
+.vsav-btn--main{background:var(--av-cta);border-color:transparent;color:#fff}
+.vsav-btn--ghost{background:transparent}
+.vsav-btn--bad{color:var(--av-bad-tx)}
+.vsav-btn:disabled{opacity:.55;cursor:default}
+.vsav-btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.vsav-btn:focus-visible,.vsav-dlg :focus-visible{outline:2px solid var(--av-acc);outline-offset:2px}
+
+/* ── 3. Окно загрузки ── */
+.vsav-dlg{position:fixed;inset:0;max-width:none;overflow:visible;z-index:1200;display:grid;place-items:center;padding:16px;background:rgba(12,12,28,.6);color:var(--av-tx);
+  font-family:inherit;font-size:15px;line-height:1.45}
+.vsav-dlg *,.vsav-dlg *::before,.vsav-dlg *::after{box-sizing:border-box}
+.vsav-dlg [hidden]{display:none!important}
+.vsav-dlg__box{width:min(520px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:18px 18px 16px;border-radius:20px;background:var(--av-s1);
+  border:1px solid var(--av-line);box-shadow:0 20px 50px rgba(0,0,0,.4)}
+.vsav-dlg__h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px}
+.vsav-dlg__t{margin:0;font-size:var(--vs-fs-sub,16px);font-weight:var(--vs-fw-h2,450);line-height:1.25}
+.vsav-dlg__x{width:40px;height:40px;padding:0;border-radius:12px;border:1px solid var(--av-line);background:transparent;color:var(--av-tx);cursor:pointer;font-size:20px;line-height:1}
+.vsav-tabs{display:flex;gap:6px;margin:0 0 12px;padding:4px;border-radius:12px;background:var(--av-s2)}
+.vsav-tabs button{flex:1 1 0;min-height:38px;border:0;border-radius:9px;background:transparent;color:var(--av-tx2);font:inherit;font-size:14px;font-weight:var(--vs-fw-medium,460);cursor:pointer}
+.vsav-tabs button[aria-selected=true]{background:var(--av-s1);color:var(--av-tx);box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.vsav-p{margin:0 0 10px;font-size:13.5px;line-height:1.5;color:var(--av-tx2)}
+.vsav-drop{display:grid;place-items:center;gap:8px;min-height:180px;padding:18px;border:1.5px dashed var(--av-line);border-radius:16px;text-align:center;color:var(--av-tx2);cursor:pointer}
+.vsav-drop.is-over{border-color:var(--av-acc);color:var(--av-tx)}
+.vsav-drop b{color:var(--av-tx);font-weight:var(--vs-fw-medium,460)}
+.vsav-stage{position:relative;width:min(320px,100%);aspect-ratio:1/1;margin:0 auto 12px;border-radius:14px;overflow:hidden;background:#0d0d18;touch-action:none;cursor:grab}
+.vsav-stage:active{cursor:grabbing}
+.vsav-stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.vsav-stage__mask{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle closest-side at 50% 50%,transparent 0 calc(100% - 1px),rgba(8,8,18,.58) 100%);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.vsav-stage__mask::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 1.5px rgba(255,255,255,.75)}
+.vsav-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px}
+.vsav-row label{font-size:13px;color:var(--av-tx2);min-width:64px}
+.vsav-row input[type=range]{flex:1 1 160px;min-width:0;accent-color:var(--av-acc);height:28px}
+.vsav-time{font-variant-numeric:tabular-nums;font-size:13px;color:var(--av-tx2);min-width:84px;text-align:right;white-space:nowrap}
+.vsav-note{margin:0 0 10px;padding:9px 12px;border-radius:12px;font-size:13.5px;line-height:1.45}
+.vsav-note--wait{background:var(--av-wait-bg);color:var(--av-wait-tx)}.vsav-note--bad{background:var(--av-bad-bg);color:var(--av-bad-tx)}.vsav-note--ok{background:var(--av-ok-bg);color:var(--av-ok-tx)}
+.vsav-check{display:flex;gap:10px;align-items:flex-start;margin:0 0 12px;font-size:13.5px;line-height:1.45;color:var(--av-tx2);cursor:pointer}
+.vsav-check input{width:20px;height:20px;margin:1px 0 0;flex:none;accent-color:var(--av-acc)}
+.vsav-check a{color:var(--av-acc)}
+.vsav-acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px}
+.vsav-prog{height:6px;border-radius:999px;background:var(--av-s2);overflow:hidden;margin:0 0 10px}
+.vsav-prog i{display:block;height:100%;width:0;background:var(--av-acc);transition:width .2s}
+.vsav-pv{display:flex;align-items:center;justify-content:center;gap:14px;margin:0 0 12px;flex-wrap:wrap}
+.vsav-pv figure{margin:0;display:grid;justify-items:center;gap:4px;font-size:12px;color:var(--av-tx2)}
+.vsav-sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+@media (max-width:640px){
+  .vsav-dlg{place-items:end stretch;padding:0}
+  .vsav-dlg__box{width:100%;border-radius:20px 20px 0 0;max-height:94vh;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+  .vsav-acts .vsav-btn{flex:1 1 auto}
+  .vsav-card__acts{width:100%}.vsav-card__acts .vsav-btn{flex:1 1 auto}
+}
+@media (prefers-reduced-motion:reduce){.vsav-prog i{transition:none}}
+
+/* CLS 18.10: «Обзор» — пока ждём данные аватара (html[data-vsav-wait], ставит vs-avatar.js), под заголовком держим место
+   под карточку «Фото профиля» (её высота по ширине экрана: 94 / 113 / 161 / 201 / 243 px + отступ 16). Через 3 с — в любом случае снимаем. */
+html[data-vsav-wait] #vslOverview:not(:has([data-vs-avatar-card]))>.vsl-top{--vsav-res:113px;margin-bottom:calc(32px + var(--vsav-res));animation:vsav-res-off 0s 3s forwards}
+@media (min-width:1200px){html[data-vsav-wait] #vslOverview:not(:has([data-vs-avatar-card]))>.vsl-top{--vsav-res:94px}}
+@media (max-width:639px){html[data-vsav-wait] #vslOverview:not(:has([data-vs-avatar-card]))>.vsl-top{--vsav-res:161px}}
+@media (max-width:369px){html[data-vsav-wait] #vslOverview:not(:has([data-vs-avatar-card]))>.vsl-top{--vsav-res:201px}}
+@media (max-width:349px){html[data-vsav-wait] #vslOverview:not(:has([data-vs-avatar-card]))>.vsl-top{--vsav-res:243px}}
+@keyframes vsav-res-off{to{margin-bottom:16px}}

@@ -1,0 +1,35 @@
+/* ВикСейл — ТОЛЬКО ДЕМО «Сайт целиком» (19.10.2026): плавающее окно «Сообщения» (пакет 08 v2.1, vs-lk-msgdock 3.0) на всех демо-страницах.
+   НА САЙТ НЕ СТАВИТЬ. На сайте окно подключается ОДНОЙ строкой в общем шаблоне (см. протокол 08) и берёт файлы по адресам /js/…, /css/….
+   Здесь: адреса файлов пакетов на диске, демо-данные переписки (demo-chat-mock.js), спрайт смайликов, признак «вошёл» из демо-входа.
+   Работает только с диска (file://) и только вместе с demo-router.js. Ничего никуда не отправляет. */
+(function () {
+  'use strict';
+  var D = document, W = window, R = W.VSDemoRouter;
+  if (location.protocol !== 'file:' || !R || W.VSDemoMsgDock) return;
+  W.VSDemoMsgDock = 1;
+  var p = decodeURIComponent(location.pathname);
+  // не нужно: админка, окно входа, оплата (на сайте — data-msgdock="off"), игры на весь экран, служебные страницы демо
+  if (/АДМИНКА|Админк|59_Новый|Вход\.html|Демо_Касса|Сайт в сборе|Просмотр_на_устройствах|\/45_Игра[^/]*\/(cross|cube|diff|golf|runner|word)\//.test(p)) return;
+  var ROOT = R.root, P08 = '08_Сообщения/1_Файлы_для_сайта/', P33 = '33_Сообщения — смайлики, орфография, архив/1_Файлы_для_сайта/', CORE = '00_Ядро_ЛК (ставить первым)/1_Файлы_для_сайта/';
+  function f(rel) { return R.file(rel); }
+  W.VS_BRAND_CUBE = W.VS_BRAND_CUBE || f(P08 + 'img/viksale-cube.webp');
+  W.VSMsgDockCfg = { assets: { core_js: f(CORE + 'js/vs-lk-core.min.js'), core_css: f(CORE + 'css/vs-lk-core.min.css'), plus_js: f(P33 + 'js/vs-chat-plus.js'), plus_css: f(P33 + 'css/vs-chat-plus.css'),
+    msg_js: f(P08 + 'js/vs-lk-messages.min.js'), msg_css: f(P08 + 'css/vs-lk-messages.min.css'), extras: f(P08 + 'js/vs-lk-messages-extras.min.js') } };
+  W.VSMsgAssets = { extras: f(P08 + 'js/vs-lk-messages-extras.min.js'), helper: f(P08 + 'js/vs-chat-helper.min.js') };   // + «Помощник в переписке» (19.10)
+  var BASE = f('00_Демо-маршрутизатор (НЕ ставить на сайт)/');
+  function js(u) { if (D.readyState === 'loading') { D.write('<script src="' + u.replace(/"/g, '%22') + '"><\/script>'); return; } var s = D.createElement('script'); s.src = u; s.async = false; (D.head || D.documentElement).appendChild(s); }
+  js(BASE + 'demo-emoji-sprite.js');
+  if (!/Демо_Сообщения/.test(p)) js(BASE + 'demo-chat-mock.js');   // на странице «Сообщения» мок подключён в самой странице
+  function start() {
+    if (!D.body || D.getElementById('vslMessages')) return;
+    if (!D.body.hasAttribute('data-auth')) D.body.setAttribute('data-auth', R.authed() ? '1' : '0');   // страницы без своей шапки: признак входа из демо-входа
+    var l = D.createElement('link'); l.rel = 'stylesheet'; l.href = f(P08 + 'css/vs-lk-msgdock.min.css'); D.head.appendChild(l);
+    var s = D.createElement('script'); s.src = f(P08 + 'js/vs-lk-msgdock.min.js'); D.head.appendChild(s);
+    // демо: картинки демо-пакетов лежат на диске (file://), а ядро ЛК пропускает только адреса сайта — разрешаем ТОЛЬКО картинки папки демо
+    function fix(V) { if (!V || !V.safeImg || V.safeImg.vsDemo) return; var o = V.safeImg; V.safeImg = function (u) { u = String(u || ''); return u.indexOf(ROOT) === 0 && /\.(webp|jpe?g|png)$/i.test(u) ? u : o(u); }; V.safeImg.vsDemo = 1; }
+    W.VSMsgDockCfg.onReady = function () { fix(W.VSL); };   // ядро загружено окном — до первой отрисовки чата
+    var n = 0, t = setInterval(function () { fix(W.VSL); if (++n > 900 || (W.VSL && W.VSL.safeImg && W.VSL.safeImg.vsDemo)) clearInterval(t); }, 200);   // ядро грузится при первом открытии окна
+    D.addEventListener('vsdemo:msg', function () { setTimeout(function () { if (W.VSMsgDock && W.VSMsgDock.poll) W.VSMsgDock.poll(); }, 300); });   // демо: новое входящее → проверить сразу
+  }
+  if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', start); else start();
+})();

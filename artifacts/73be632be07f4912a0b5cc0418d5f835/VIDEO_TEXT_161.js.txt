@@ -1,0 +1,28 @@
+(function(){
+'use strict';
+var D=document,dlg=null,back=null;
+function close(){if(dlg&&dlg.open)dlg.close();}
+function onClose(){if(back&&back.focus)back.focus();back=null;}
+function open(e,a){
+if(!dlg||typeof dlg.showModal !=='function')return;
+if(e.button>0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+e.preventDefault();back=a;
+try{dlg.showModal();}catch(err){location.href=a.href;return;}
+var f=dlg.querySelector('.sup__list a');if(f)f.focus();
+}
+function start(){
+dlg=D.getElementById('supDlg');
+if(dlg){
+dlg.addEventListener('close',onClose);
+dlg.addEventListener('click',function(e){
+if(e.target===dlg){close();return;}
+var x=e.target.closest?e.target.closest('[data-sup-close]'):null;if(x)close();
+});
+}
+D.addEventListener('click',function(e){
+var a=e.target&&e.target.closest?e.target.closest('a[data-vs-support]'):null;
+if(a)open(e,a);
+});
+}
+if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',start);else start();
+})();

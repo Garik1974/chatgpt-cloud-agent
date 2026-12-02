@@ -1,0 +1,294 @@
+/* ВикСейл — демо-страница категории (пакет 44, 17.10.2026). Без библиотек. Данные — assets/cat-tree.min.js (635 узлов из 36\mapping.csv).
+   category.html?c=<slug>  — раздел / подкатегория / последний уровень;  без c — «Все категории»;  &sub=<название> — чип с главной.
+   На сайте: адрес /category/<slug>/, дерево и иконки — из БД (icon = /uploads/ad_categories/icons/<файл>), выдача — сервер.
+   Места рекламы подписаны ключами раздела админки «Баннеры» (пакет 59, VSB_PLACES): category (pc/narrow — колонка справа), cat_native (пакет 53).
+   19.10: полоса между рядами №5 home_feed_inline — общий компонент vs-infeed (на сайте выводит lib/dash/VsInfeed.php); старые мобильные 300×250 и 320×100 в ленте сняты (консилиум). */
+(function () {
+ 'use strict';
+ var T = window.VS_CAT_TREE || {n: []}, D = document, R = D.documentElement;
+ /* CLS 19.10: body.cp-wait (category.html) прячет страницу, пока её достраивают скрипты; снимаем после load + 2 кадра, но не позже 1 с */
+ (function () { var done = 0; function show() { if (done) return; done = 1; if (D.body) D.body.classList.remove('cp-wait'); }
+  function soon() { requestAnimationFrame(function () { requestAnimationFrame(show); }); }
+  var t = setTimeout(show, 1000);
+  window.addEventListener('load', function () {   // демо (только file://): ждём, пока demo-catfill.js расставит объявления
+   if (window.VSDemoCatFill && !window.VSDemoCatFillDone) D.addEventListener('vsdemo:catfill', soon); else soon();
+  }); })();
+ /* ДЕМО: иконки лежат в пакете 36 (новые и существующие — в разных папках). На сайте одна папка: /uploads/ad_categories/icons/ */
+ var IC_NEW = '../../36_Иконки категорий/1_Файлы_для_сайта/icons_итог/128/', IC_OLD = '../../36_Иконки категорий/1_Файлы_для_сайта/icons_итог/128/';
+ var PER = 24, MAXB = 3;
+
+ var byId = {}, bySlug = {}, kids = {};
+ T.n.forEach(function (r) {
+  var o = {id: r[0], p: r[1], slug: r[2], t: r[3], f: r[4] || r[2] + '.webp'};
+  byId[o.id] = o; bySlug[o.slug] = o; (kids[o.p] = kids[o.p] || []).push(o);
+ });
+ function $(s, r) { return (r || D).querySelector(s); }
+ function el(t, c, x) { var e = D.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
+ function chain(o) { var a = []; while (o) { a.unshift(o); o = byId[o.p]; } return a; }
+ function kidsOf(o) { return kids[o ? o.id : 0] || []; }
+ function theme() { return R.getAttribute('data-theme') === 'light' ? 'light' : 'dark'; }
+ function href(slug) { return 'category.html?' + (slug ? 'c=' + encodeURIComponent(slug) + '&' : '') + 'theme=' + theme(); }
+ function plural(n, a, b, c) { var m = n % 10, h = n % 100; return n + ' ' + (m === 1 && h !== 11 ? a : m >= 2 && m <= 4 && (h < 12 || h > 14) ? b : c); }
+ function fmt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
+ function link(o, cls, txt) { var a = el('a', cls, txt); a.setAttribute('data-c', o ? o.slug : ''); a.href = href(o ? o.slug : ''); return a; }
+ function icon(o, size) {
+  var img = el('img'), old = /^\d\d_/.test(o.f), tries = 0;
+  img.width = size; img.height = size; img.alt = ''; img.decoding = 'async'; img.loading = 'lazy';
+  img.src = encodeURI((old ? IC_OLD : IC_NEW) + o.f);
+  img.addEventListener('error', function () {
+   tries++;
+   if (tries === 1) { img.src = encodeURI((old ? IC_NEW : IC_OLD) + o.f); return; }
+   var s = el('span', 'cat__ic--none', o.t.charAt(0)); s.setAttribute('aria-hidden', 'true'); if (img.parentNode) img.parentNode.replaceChild(s, img);
+  });
+  return img;
+ }
+ function toast(m) { var t = $('#toast'); if (!t) return; t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { t.hidden = true; }, 2600); }
+
+ /* ---------- тема (как на главной: localStorage 'vs_theme') ---------- */
+ var key = $('#themeKey');
+ function syncKey() { var l = theme() === 'light'; key.setAttribute('aria-pressed', String(l)); key.setAttribute('aria-label', l ? 'Включить тёмную тему' : 'Включить светлую тему'); key.title = l ? 'Светлая тема' : 'Тёмная тема'; }
+ if (key) { syncKey(); key.addEventListener('click', function () { var nt = theme() === 'light' ? 'dark' : 'light'; R.setAttribute('data-theme', nt); try { localStorage.setItem('vs_theme', nt); } catch (e) {} syncKey(); try { var u = new URL(location.href); u.searchParams.set('theme', nt); history.replaceState(null, '', u.pathname + u.search); } catch (e) {} }); }
+ /* ссылки получают тему в момент нажатия */
+ D.addEventListener('click', function (e) {
+  var a = e.target.closest && e.target.closest('a[data-c],a[data-home]');
+  if (!a) return;
+  a.href = a.hasAttribute('data-home') ? 'index.html?theme=' + theme() : href(a.getAttribute('data-c'));
+ }, true);
+ var form = $('.find'); if (form) form.addEventListener('submit', function (e) { e.preventDefault(); toast('Демо: поиск работает на сайте (/search/).'); });
+ /* город: тот же диалог и общий помощник ядра «Подсказка городов» (VsCity), что на главной; без ядра — простой список */
+ (function () {
+  var btn = $('#cityBtn'), dlg = $('#cityDlg'), list = $('#cityList'), filt = $('#cityFilter'), name = $('#cityName'), inp = $('#cityInput');
+  if (!btn || !dlg || !list || !filt) return;
+  var CITIES = ['Вся Россия', 'Москва', 'Санкт-Петербург', 'Новосибирск', 'Екатеринбург', 'Казань', 'Красноярск', 'Норильск', 'Нижний Новгород', 'Самара', 'Краснодар'];
+  var city = 'Вся Россия'; try { city = localStorage.getItem('vs_city') || city; } catch (e) {}
+  if (typeof city !== 'string' || city.length > 80) city = 'Вся Россия';
+  function apply() { if (name) name.textContent = city; if (inp) inp.value = city === 'Вся Россия' ? '' : city; }
+  function pick(c) { city = c; try { localStorage.setItem('vs_city', c); } catch (e) {} apply(); if (dlg.open) dlg.close(); toast('Город: ' + c); }
+  var vc = window.VsCity && window.VsCity.attach ? window.VsCity.attach(filt, {list: list, all: true, geo: true, onPick: function (c) { pick(c.all ? 'Вся Россия' : c.name); }}) : null;
+  function draw() {
+   if (vc) { vc.refresh(); return; }
+   var q = filt.value.trim().toLowerCase(); list.textContent = '';
+   CITIES.filter(function (c) { return !q || c.toLowerCase().indexOf(q) >= 0; }).forEach(function (c) {
+    var li = el('li'), b = el('button', null, c); b.type = 'button'; if (c === city) b.setAttribute('aria-current', 'true');
+    b.addEventListener('click', function () { pick(c); }); li.appendChild(b); list.appendChild(li);
+   });
+  }
+  if (!vc) filt.addEventListener('input', draw);
+  apply();
+  btn.addEventListener('click', function () { filt.value = ''; draw(); if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', ''); filt.focus(); });
+  var x = $('#cityClose'); if (x) x.addEventListener('click', function () { dlg.close(); });
+  dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
+ })();
+
+ /* ---------- какой узел открыт ---------- */
+ var P = new URLSearchParams(location.search), slug = (P.get('c') || '').toLowerCase(), sub = (P.get('sub') || '').trim();
+ var cur = slug ? bySlug[slug] || null : null, notFound = !!slug && !cur;
+ if (cur && sub) {
+  var want = sub.toLowerCase(), q = kidsOf(cur).slice(), best = null, rank = 9;
+  while (q.length) {
+   var o = q.shift(), t = o.t.toLowerCase(), r = t === want ? 0 : t.indexOf(want) === 0 ? 1 : t.indexOf(want) >= 0 ? 2 : 9;
+   if (r < rank) { rank = r; best = o; if (!r) break; }
+   q = q.concat(kidsOf(o));
+  }
+  if (best) { cur = best; try { var u = new URL(location.href); u.searchParams.delete('sub'); u.searchParams.set('c', best.slug); history.replaceState(null, '', u.pathname + u.search); } catch (e) {} }
+ }
+ var path = cur ? chain(cur) : [], top = path[0];
+
+ /* ---------- крошки и заголовок ---------- */
+ var ol = $('#crumbs');
+ function crumb(node) { var li = el('li'); li.appendChild(node); ol.appendChild(li); }
+ var home = el('a', null, 'Главная'); home.href = 'index.html?theme=' + theme(); home.setAttribute('data-home', ''); crumb(home);
+ if (cur || notFound) crumb(link(null, null, 'Все категории'));
+ path.forEach(function (o, i) { if (i < path.length - 1) crumb(link(o, null, o.t)); });
+ var last = el('span', null, cur ? cur.t : notFound ? 'Не найдено' : 'Все категории'); last.setAttribute('aria-current', 'page'); crumb(last);
+
+ var head = $('#head'), title = cur ? cur.t : notFound ? 'Категория не найдена' : 'Все категории';
+ D.title = title + ' — ВикСейл (демо категории)';
+ if (cur) head.appendChild(icon(cur, 48)).className = 'cp-head__ic';
+ var tx = el('div', 'cp-head__tx'); tx.appendChild(el('h1', null, title));
+ var ks = kidsOf(cur);
+ tx.appendChild(el('p', 'cp-head__m', !cur ? (notFound ? 'Такой категории нет в дереве (' + T.n.length + ' узлов).' : (function(){var c={};T.n.forEach(function(r){var d=chain(byId[r[0]]).length;c[d]=(c[d]||0)+1;});return c[1]+' разделов · '+c[2]+' подкатегории · '+c[3]+' под-подкатегорий'+(c[4]?' · '+c[4]+' — 4-й уровень':'');})()) :
+  (ks.length ? plural(ks.length, 'подкатегория', 'подкатегории', 'подкатегорий') + ' · уровень ' + path.length + ' из ' + (path.length - 1 + (function d(o){var m=0;kidsOf(o).forEach(function(c){m=Math.max(m,d(c));});return m+1;})(cur)) : 'Последний уровень · дальше — только объявления')));
+ head.appendChild(tx);
+ if (cur) { var par = byId[cur.p]; var bk = link(par || null, 'btn btn--sm btn--ghost cp-back', '← Назад: ' + (par ? par.t : 'все категории')); head.appendChild(bk); }
+
+ /* ---------- подкатегории ---------- */
+ var subsBox = $('#subs');
+ function tile(o) {
+  var li = el('li'), a = link(o, 'cat'); a.appendChild(icon(o, 56)); a.appendChild(el('span', 'cat__t', o.t));
+  var n = kidsOf(o).length; a.appendChild(el('span', 'cat__n', n ? plural(n, 'подраздел', 'подраздела', 'подразделов') : 'объявления →'));
+  li.appendChild(a); return li;
+ }
+ if (notFound) {
+  var nf = el('div', 'cp-404'); nf.appendChild(el('p', null, 'Похоже, ссылка устарела. ')); nf.appendChild(link(null, 'btn btn--sm', 'Открыть все категории')); subsBox.appendChild(nf);
+ } else if (!cur && window.VSAllCats) {
+  /* 19.10: «Все категории» — новая страница (allcats.js): ровная сетка / проводник, поиск по разделам, недавние. Ссылки — адреса сайта /category/<slug>/.
+     Вид — выключатель админки catalog_view (grid | rail | compact), в демо можно ?ac=… ; узор фона (светлая тема) — каталогу можно. */
+  window.VSAllCats.mount(subsBox, {icon: icon, mode: window.VS_CATALOG_VIEW || 'grid'});
+  subsBox.setAttribute('aria-label', 'Все категории');
+  D.body.classList.add('vs-bg-pattern');
+ } else if (!cur) {
+  var all = el('div', 'cp-all');
+  kidsOf(null).forEach(function (s) {
+   var b = el('section', 'cp-all__b'), h = link(s, 'cp-all__h'); h.appendChild(icon(s, 40)); h.appendChild(el('span', null, s.t)); b.appendChild(h);
+   var l = el('div', 'cp-all__l'); kidsOf(s).forEach(function (k) { l.appendChild(link(k, 'chip', k.t)); }); b.appendChild(l); all.appendChild(b);
+  });
+  subsBox.appendChild(all);
+ } else if (ks.length) {
+  var h2 = el('h2', 'vh-sr', 'Подкатегории'); subsBox.appendChild(h2);
+  var ul = el('ul', 'cp-subs'); ks.forEach(function (o) { ul.appendChild(tile(o)); }); subsBox.appendChild(ul);
+ } else {
+  var lf = el('div', 'cp-leaf'); lf.appendChild(el('p', 'cp-leaf__t', 'Это последний уровень каталога. Соседние разделы:'));
+  kidsOf(byId[cur.p]).forEach(function (o) { var c = link(o, 'chip', o.t); if (o === cur) c.setAttribute('aria-current', 'true'); lf.appendChild(c); });
+  subsBox.appendChild(lf);
+ }
+
+ /* ---------- выдача: только для открытой категории ---------- */
+ var lay = $('#lay');
+ if (!cur) { lay.hidden = true; return; }
+
+ /* ---------- ТРАНСПОРТ и НЕДВИЖИМОСТЬ: утверждённые фильтры пакетов 48 и 51 (не заглушки) ----------
+    Транспорт — пакет 48, вариант 1 «левая колонка» (утверждён 16.10): движок vsf-* и экран V.auto.render(..., {layout:'side'}).
+    Недвижимость — пакет 51 (карточки, быстрый просмотр, страница объявления) на том же движке 48, та же раскладка «слева на ПК / шторка „Фильтры“ на телефоне».
+    ДЕМО: файлы берутся прямо из папок 48 и 51 (относительные пути). На сайте — из установленных пакетов 48/51 (*.min.*), см. протокол 44. */
+ var VSF = '../../48_Фильтры недвижимости и авто — варианты/common/', V1CSS = '../../48_Фильтры недвижимости и авто — варианты/Вариант_1/v1.css';
+ var R51 = '../../51_Недвижимость — подача и страница объявления/2_Демо/';
+ /* категория (id) → раздел транспорта tr и подраздел kind пакета 48 */
+ var TR = {1: ['cars', 'all'], 2: ['cars', 'all'], 3: ['moto', 'all'], 4: ['moto', 'allterrain'], 5: ['moto', 'kart'], 6: ['moto', 'atv'], 7: ['moto', 'scooter'], 8: ['moto', 'moto'], 9: ['moto', 'snow'],
+  10: ['truck', 'all'], 11: ['truck', 'truck'], 12: ['truck', 'agri'], 13: ['truck', 'tractor'], 14: ['truck', 'trailer'], 15: ['truck', 'build'], 16: ['truck', 'bus'], 17: ['truck', 'all'], 18: ['truck', 'build'],
+  19: ['truck', 'build'], 20: ['truck', 'communal'], 21: ['truck', 'lcv'], 22: ['truck', 'attach'], 23: ['truck', 'loader'], 24: ['truck', 'build'], 25: ['truck', 'all'], 26: ['truck', 'all'],
+  38: ['water', 'all'], 39: ['water', 'boat'], 40: ['water', 'jetski'], 41: ['water', 'motorboat'], 42: ['water', 'motor']};
+ for (var ri = 27; ri <= 37; ri++) TR[ri] = ['rent', 'special'];
+ /* категория (id) → сделка deal, тип type (и рынок) пакетов 48/51 */
+ var RE = {55: ['sale', 'flat'], 56: ['sale', 'flat'], 57: ['sale', 'flat'], 58: ['sale', 'flat', 'sec'], 59: ['sale', 'flat', 'new'], 60: ['sale', 'flat', 'new'], 61: ['sale', 'house'], 62: ['sale', 'room'],
+  63: ['daily', 'flat'], 64: ['daily', 'flat'], 65: ['daily', 'house'], 66: ['daily', 'room'], 67: ['daily', 'flat'], 68: ['rent', 'flat'], 69: ['rent', 'flat'], 70: ['rent', 'house'], 71: ['rent', 'room'],
+  72: ['sale', 'comm'], 73: ['sale', 'comm'], 74: ['sale', 'comm'], 75: ['sale', 'comm'], 76: ['sale', 'comm'], 77: ['sale', 'comm'], 78: ['sale', 'land'], 79: ['sale', 'land'], 80: ['sale', 'garage']};
+ var ctx = TR[cur.id] ? {v: 'auto', tr: TR[cur.id][0], kind: TR[cur.id][1]} : RE[cur.id] ? {v: 'realty', deal: RE[cur.id][0], type: RE[cur.id][1], market: RE[cur.id][2] || 'any'} : null;
+ if (ctx) {
+  window.VS_CP = {ctx: ctx, slug: cur.slug, theme: theme, toast: toast};
+  D.body.classList.add('cp-vsf');
+  var hint = $('.demo-bar__hint'); if (hint) hint.textContent = ctx.v === 'auto' ? 'Транспорт: утверждённые фильтры пакета 48 (вариант 1) — работают как в своём демо.' : 'Недвижимость: фильтры и карточки пакета 51 на движке 48 — работают как в своём демо.';
+  lay.hidden = true;
+  var app = el('div', 'cp-vsfapp v1'); app.id = 'vsfApp'; app.setAttribute('aria-live', 'off');
+  app.appendChild(el('p', 'cp-head__m', 'Загружаем фильтры…'));
+  lay.parentNode.insertBefore(app, lay.nextSibling);
+  /* помощник выбора (ядро: vs-suggest → vs-pick → vs-veh) и мост 48 (vsf-pick-48.js), 18.10; данные справочника — частями по выбору */
+  var KJ = '../../00_Ядро_ЛК (ставить первым)/1_Файлы_для_сайта/';
+  window.VS_PICK_BASE = encodeURI('../../48_Фильтры недвижимости и авто — варианты/СПРАВОЧНИК ТС и ПОМОЩНИК ВЫБОРА 18.10/2_Демо/data/');
+  [VSF + 'vsf-base.css', VSF + 'vsf-auto.css', VSF + 'vs-gallery.css', VSF + 'vs-call.css', VSF + 'vsf-realty.css', V1CSS, KJ + 'css/vs-suggest.min.css', KJ + 'css/vs-pick.min.css', 'assets/category.min.css'].forEach(function (u) {
+   var l = el('link'); l.rel = 'stylesheet'; l.href = encodeURI(u); D.head.appendChild(l);   /* category.min.css ещё раз — последним, чтобы шапка и подвал остались как на главной */
+  });
+  ['%js/vs-suggest.min.js', '%js/vs-pick.min.js', '%js/vs-veh.min.js', 'vsf-catalog.js', 'vsf-data.js', 'vsf-auto-data.js', 'vsf-engine.js', 'vsf-ui.js', 'vs-gallery.js', 'vs-call.js', 'vsf-auto.js', 'vsf-realty.js', 'vsf-pick-48.js', '@assets/cp-vsf.min.js'].forEach(function (f) {
+   var sc = el('script'); sc.async = false;
+   sc.src = f.charAt(0) === '@' ? f.slice(1) : f.charAt(0) === '%' ? encodeURI(KJ + f.slice(1)) : encodeURI(VSF + f);
+   if (f === 'vsf-realty.js') { sc.setAttribute('data-page', R51 + 'Страница_объявления.html'); sc.setAttribute('data-add', R51 + 'Мастер_подачи.html'); }
+   D.body.appendChild(sc);
+  });
+  return;
+ }
+
+ /* общий фильтр (заглушка) — для всех остальных разделов; транспорт и недвижимость — выше, утверждённые 48/51 */
+ var subSel = $('#fSub');
+ if (ks.length) ks.forEach(function (o) { var op = el('option', null, o.t); op.value = o.slug; subSel.appendChild(op); });
+ else subSel.closest('fieldset').hidden = true;
+ subSel.addEventListener('change', function () { if (subSel.value) location.href = href(subSel.value); });
+ var F = $('#cpF');
+ $('#fForm').addEventListener('submit', function (e) { e.preventDefault(); toast('Демо: фильтры — заглушка. На сайте выдача обновится без перезагрузки.'); });
+ $('#fForm').addEventListener('reset', function () { toast('Фильтры сброшены'); });
+ var tog = $('#fTog');
+ tog.addEventListener('click', function () { var o = !F.classList.contains('is-open'); F.classList.toggle('is-open', o); tog.setAttribute('aria-expanded', String(o)); if (o) F.scrollIntoView({block: 'nearest'}); });
+ $('#sort').addEventListener('change', function () { toast('Демо: сортировка «' + this.options[this.selectedIndex].text + '» — на сайте пересоберёт выдачу.'); });
+ $('#resTitle').firstChild.nodeValue = 'Объявления в «' + cur.t + '» ';
+
+ /* помощник выбора ядра в общем фильтре (18.10, решение Игоря: «нажал поле — сразу большой список, набрал букву — сужается»):
+    все select фильтра и сортировки → VsPick.enhance; «Работа» — профессия/должность (professions) и навыки (job_specs), «Услуги» — вид услуги (services,
+    сначала — услуги своего подраздела). Выбор — коды через запятую в скрытых полях prof / skill / svc (на сайте → ?prof=…&skill=…&svc=…).
+    ДЕМО: ядро и справочники грузятся отсюда (пути 00_Ядро_ЛК и 48); на сайте ядро уже подключено в общем шаблоне — грузить не нужно. */
+ var PK = {rabota: [['prof', 'professions', 'Профессия, должность', 'Например: водитель, продавец'], ['skill', 'job_specs', 'Навыки и специализация', 'Например: права B, 1С']],
+  uslugi: [['svc', 'services', 'Вид услуги', 'Например: плитка, сантехник']]}[top.slug] || [];
+ function pickLoad(cb) {
+  if (window.VsPick) { cb(); return; }
+  var KJ = '../../00_Ядро_ЛК (ставить первым)/1_Файлы_для_сайта/';
+  if (!window.VS_PICK_BASE) window.VS_PICK_BASE = encodeURI('../../48_Фильтры недвижимости и авто — варианты/СПРАВОЧНИК ТС и ПОМОЩНИК ВЫБОРА 18.10/2_Демо/data/');
+  ['css/vs-suggest.min.css', 'css/vs-pick.min.css'].forEach(function (u) { var l = el('link'); l.rel = 'stylesheet'; l.href = encodeURI(KJ + u); D.head.appendChild(l); });
+  ['js/vs-suggest.min.js', 'js/vs-pick.min.js'].forEach(function (u) { var s = el('script'); s.async = false; s.src = encodeURI(KJ + u); if (/pick/.test(u)) s.onload = function () { if (window.VsPick) cb(); }; D.body.appendChild(s); });
+ }
+ /* коды справочника для адреса: как на сервере (search-dict-filters.php, vsdfCodes) — [a-z0-9_-]{1,60}, без повторов, не больше 20 */
+ function pkCodes(raw) { var o = []; String(raw || '').split(',').forEach(function (c) { c = c.trim(); if (/^[a-z0-9_-]{1,60}$/.test(c) && o.indexOf(c) < 0 && o.length < 20) o.push(c); }); return o; }
+ function pkUrl() {   // выбор сразу пишется в адрес (?prof=…&skill=…&svc=…): на сайте по нему же строится выдача, ссылкой можно поделиться
+  try { var u = new URL(location.href); PK.forEach(function (f) { var h = $('[name="' + f[0] + '"]'), v = h ? pkCodes(h.value).join(',') : ''; if (v) u.searchParams.set(f[0], v); else u.searchParams.delete(f[0]); }); history.replaceState(null, '', u.pathname + u.search); } catch (e) {}
+ }
+ function pickField(f, after) {
+  var fs = el('fieldset'), lg = el('legend', null, f[2]), id = 'fPk_' + f[0], lb = el('label', 'vh-sr', f[2]), inp = el('input'), hid = el('input');
+  var v0 = pkCodes(P.get(f[0]));   // 18.10: адрес ?prof=…&svc=… (ссылка «поделиться», «назад») — выбор восстанавливается
+  lb.htmlFor = id; inp.type = 'text'; inp.id = id; inp.placeholder = f[3]; inp.setAttribute('autocomplete', 'off'); hid.type = 'hidden'; hid.name = f[0]; hid.value = v0.join(',');
+  fs.appendChild(lg); fs.appendChild(lb); fs.appendChild(inp); fs.appendChild(hid); after.parentNode.insertBefore(fs, after.nextSibling);
+  var mine = cur.p ? path[1].t.toLowerCase() : '';   // подраздел услуг: его услуги — в начале списка
+  window.VsPick.attach(inp, {
+   items: function (cb) { window.VsPick.dict(f[1], function (l) { cb(f[0] !== 'svc' || !mine ? l : l.map(function (x) { return x.g && x.g.toLowerCase() === mine ? Object.assign({}, x, {p: (x.p || 0) + 3}) : x; })); }); },
+   multi: true, label: f[2], popular: 12, value: v0,
+   onChange: function (ids, its) {
+    hid.value = pkCodes(ids.join(',')).join(','); hid.dispatchEvent(new Event('change', {bubbles: true})); pkUrl();
+    inp.placeholder = its.length ? its.map(function (x) { return x.n; }).slice(0, 3).join(', ') + (its.length > 3 ? ' и ещё ' + (its.length - 3) : '') : f[3];
+   }
+  });
+  if (v0.length) window.VsPick.dict(f[1], function (l) {   // выбор из адреса — названия в подсказке поля, как после выбора руками
+   var n = (l || []).filter(function (x) { return v0.indexOf(String(x.id)) >= 0; }).map(function (x) { return x.n; });
+   if (n.length) inp.placeholder = n.slice(0, 3).join(', ') + (n.length > 3 ? ' и ещё ' + (n.length - 3) : '');
+  });
+  return fs;
+ }
+ pickLoad(function () {
+  var at = subSel.closest('fieldset');
+  PK.forEach(function (f) { at = pickField(f, at); });
+  ['#fSub', '#fGeo', '#fAge', '#sort'].forEach(function (s) {
+   var x = $(s); if (!x || x.__vsPk) return;
+   var a = window.VsPick.enhance(x), pi = a && a.input;
+   if (pi) pi.addEventListener('focus', function () { setTimeout(function () { try { if (D.activeElement === pi) pi.select(); } catch (e) {} }, 0); });   // выбранное выделено — первая же буква заменяет его и сужает список
+  });
+  $('#fForm').addEventListener('reset', function () {
+   PK.forEach(function (f) { var i = $('#fPk_' + f[0]); if (i && i.__vsPk) { i.__vsPk.set([]); i.placeholder = f[3]; } var h = $('[name="' + f[0] + '"]'); if (h) h.value = ''; });
+   pkUrl();
+   setTimeout(function () { ['#fSub', '#fGeo', '#fAge'].forEach(function (s) { var x = $(s); if (x && x.__vsPk) x.__vsPk.set(x.value ? [x.value] : []); }); }, 0);   // select сброшены формой — обновить их поля
+  });
+  $('#fForm').addEventListener('submit', function () {
+   pkUrl();
+   var q = PK.map(function (f) { var h = $('[name="' + f[0] + '"]'); return h && h.value ? f[0] + '=' + h.value : ''; }).filter(Boolean).join('&');
+   if (q) toast('Демо: на сайте выдача по ?' + q.slice(0, 120));
+  });
+ });
+
+ /* ячейки */
+ function lines(n) { var d = el('div', 'cp-lines'); for (var i = 0; i < (n || 3); i++) d.appendChild(el('i')); return d; }
+ function cell(n) { var c = el('div', 'cp-cell'), ph = el('div', 'cp-ph'); ph.appendChild(el('b', null, 'Объявление')); ph.appendChild(el('span', null, '№ ' + n)); c.appendChild(ph); c.appendChild(lines()); return c; }
+ function adText(box, place, ver, mk, scr) {
+  box.setAttribute('data-place', place); box.setAttribute('data-ver', ver); box.setAttribute('data-mk', mk);
+  box.appendChild(el('b', null, 'Реклама · место „' + place + '“ · макет ' + mk)); if (scr) box.appendChild(el('small', null, scr)); return box;
+ }
+ function native() {
+  var c = el('div', 'cp-cell cp-ad--native'), ph = el('div', 'cp-ph cp-ad');
+  ph.style.border = '0'; ph.style.borderRadius = '0';
+  adText(ph, 'cat_native', 'pc', '600×450', 'нативная карточка (пакет 53), фото 4:3');
+  c.setAttribute('data-place', 'cat_native'); c.setAttribute('data-ad', ''); c.appendChild(ph);
+  var l = el('div', 'cp-lines'); l.appendChild(el('i')); l.appendChild(el('small', null, 'Заголовок ≤ 60 · предложение ≤ 90 · «Реклама · рекламодатель · erid»')); c.appendChild(l); return c;
+ }
+ var grid = $('#grid'), shown = 0, batches = 0, TOTAL = 1240;
+ function batch() {
+  batches++;
+  /* 24 места на «страницу»: 23 объявления + 1 нативная карточка (22-е место: не в первом ряду и не ближе 2 рядов к полосе №5) */
+  for (var i = 1; i <= PER; i++) {
+   if (i === 22) { grid.appendChild(native()); continue; }   // 19.10: нативная — не ближе 2 рядов к полосе №5 (полоса после 3-го ряда)
+   shown++; grid.appendChild(cell(shown));
+  }
+  $('#moreN').textContent = 'Показано ' + shown + ' из ' + fmt(TOTAL) + ' (демо)';
+  if (batches >= MAXB) { var b = $('#more'); b.hidden = true; }
+ }
+ batch();
+ $('#more').addEventListener('click', batch);
+ Array.prototype.forEach.call(D.querySelectorAll('.cp-pager button'), function (b) { b.addEventListener('click', function () { toast('Демо: страница ' + b.textContent.trim() + ' — на сайте /category/' + cur.slug + '/?page=' + b.textContent.trim()); }); });
+ $('#resN').textContent = fmt(TOTAL) + ' (демо)';
+
+ /* VIP-ряд */
+ var vr = $('#vipRail');
+ for (var v = 1; v <= 8; v++) { var c = el('div', 'cp-cell cp-cell--vip'), ph = el('div', 'cp-ph'); ph.appendChild(el('span', 'cp-tag', 'VIP')); ph.appendChild(el('b', null, 'VIP')); ph.appendChild(el('span', null, 'место ' + v)); c.appendChild(ph); c.appendChild(lines()); vr.appendChild(c); }
+})();

@@ -1,0 +1,25 @@
+ПЕРЕНАПРАВЛЕНИЯ 301 (старые адреса кабинета → новые). Поставить в роутер сайта или .htaccess (по разведке).
+БЕЗОПАСНОСТЬ: цель — только фиксированный свой путь из этого списка (начинается с «/», без домена). Прочие параметры
+старого адреса НЕ переносить в новый (никаких back=, url=, redirect= из запроса — иначе открытый редирект).
+Неизвестное значение tab= → /account/ (не 404 и не подстановка значения в адрес).
+/account/?tab=wallet              → /account/wallet/
+/account/?tab=favorites           → /account/favorites/
+/account/?tab=all                 → /account/ads/
+/account/?tab=active              → /account/ads/?status=active
+/account/?tab=pending             → /account/ads/?status=review
+/account/?tab=rejected            → /account/ads/?status=fix
+/account/?tab=archived            → /account/ads/?status=done
+/account/?tab=drafts              → /account/ads/?status=draft
+/account/reviews                  → /account/reviews/   (если адрес без слэша уже работает — оставить оба)
+/account/notifications            → /account/notifications/
+Страницы кабинета закрыть от поисковиков: <meta name="robots" content="noindex,nofollow"> в шаблоне кабинета.
+/account/bonuses                  → /account/vikcoins/   (монета в шапке)
+
+СТРАНИЦА МАГАЗИНА (решение Игоря 16.10): канонический адрес /shop/<название-латиницей>-<id>/ (выдаёт vslbShopUrl, пакет 19).
+Делает роутер через vslbShopRoute() (api/lk-pro-sitelink.php пакета 19) — НЕ правилами .htaccess (нужно название из БД):
+/shop/<id>/                       → 301 /shop/<slug>-<id>/
+/shop/<любой-другой-slug>-<id>/   → 301 /shop/<slug>-<id>/   (сменили название — старые ссылки работают)
+/shop/<slug>-<id>  (без «/»), ВЕРХНИЙ регистр → 301 на канонический
+/shop/<короткое-имя>/  (право подписки short_url) → 301 /shop/<slug>-<id>/
+Параметры запроса не переносятся, кроме ?page=<число>. Несуществующий id → 404. На странице — <link rel="canonical">.
+/go/?u=<id>  — страница «Вы уходите с ВикСейл» (пакет 19, api/lk-pro-go.php). Только id одобренной и оплаченной ссылки, иначе 404; не редирект.

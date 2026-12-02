@@ -1,0 +1,217 @@
+/* ВикСейл/VikSale · vs-coinbar.js · сжатая версия; исходник для правок — папка «Исходники_для_правок» */
+(function(){
+'use strict';
+if(window.VSCoinBar)return;
+var D=document,W=window;
+var API='/api/v7/bonus/summary',KEY='vs_vikcoin',KEY_T='vs_vikcoin_t',KEY_SEEN='vs_vikcoin_seen';
+var POLL=120000,IDLE=300000,VIS_GAP=15000;
+var FILE=location.protocol==='file:';
+var RM=W.matchMedia&&W.matchMedia('(prefers-reduced-motion: reduce)').matches;
+var INNER='<b><i></i><i></i>' + new Array(19).join('<s></s>')+ '</b>';
+var COIN='<span class="vs-coin vks-coin" aria-hidden="true">' + INNER + '</span>';
+var SITE_HEAD='header.top,.vsr-topbar,.vsf-top,.vss-hd,.demo-head,body>header:not(.demo-bar),[role=banner]:not(.demo-bar):not(.vsdr)';
+var bal=null,busy=false,stopped=false,lastAct=Date.now(),lastVis=0,io=null;
+function lsGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
+function lsSet(k,v){try{localStorage.setItem(k,v);}catch(e){}}
+function num(v){if(v===null||v===undefined||v==='')return null;var n=Math.floor(Number(v));return isFinite(n)&&n>=0?n:null;}
+function grp(n){return String(Math.max(0,Math.round(n))).replace(/\B(?=(\d{3})+(?!\d))/g,' ');}
+function authed(){
+if(FILE&&W.VSDemoRouter&&W.VSDemoRouter.authed)return !!W.VSDemoRouter.authed();
+return !!D.body&&D.body.getAttribute('data-auth')==='1';
+}
+function lkPage(){return !!D.querySelector('.vsl-nav,.lk-aside,#vsdrBar,[data-vs-lk]');}
+function shopZone(){return !!D.querySelector('[data-vs-zone="shop"]');}
+function stripHTML(){
+return '<div class="vks" role="region" aria-label="Ваши ВикКойны" data-vs-coinbar>' +
+'<div class="vcs">' + COIN +
+'<a class="vcb" href="/account/vikcoins/" data-maxw="1050" aria-label="Баланс ВикКойнов">' +
+'<span class="vcb-plate" aria-hidden="true"></span>' +
+'<svg viewBox="0 0 2060 518" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><defs>' +
+'<linearGradient id="vcbTi" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff8dc"/><stop offset=".45" stop-color="#ffd877"/><stop offset=".62" stop-color="#e6a63c"/><stop offset="1" stop-color="#b0701e"/></linearGradient>' +
+'<linearGradient id="vcbWi" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>' +
+'<clipPath id="vcbCi"><rect x="0" y="0" width="2060" height="518" rx="130"/></clipPath></defs>' +
+'<g font-family="\'Segoe UI\',Arial,Helvetica,sans-serif" font-weight="800" font-size="255" text-anchor="middle">' +
+'<text class="vcb-sh" x="1041" y="363" fill="#140900" opacity=".8">0</text>' +
+'<text class="vcb-n" x="1033" y="355" fill="url(#vcbTi) #ffd66e" stroke="#4a2606" stroke-width="3">0</text></g>' +
+'<g clip-path="url(#vcbCi)"><rect class="vcb-w" x="-700" y="0" width="360" height="518" fill="url(#vcbWi) none"/></g></svg>' +
+'<span class="vks-plus" aria-hidden="true"></span></a></div>' +
+'<div class="vks-t" data-coin-done><span class="vks-h">Ваши ВикКойны</span><br>Оплачивайте ими до 50% продвижения объявлений</div>' +
+'<a class="vks-btn" href="/pages/vikcoins/"><span class="vks-l">Как получить больше</span><span class="vks-s">Получить ещё</span></a></div>';
+}
+function chipHTML(){
+return COIN.replace(' vks-coin','')+ '<b data-vs-coinchip-n>0</b><span class="vks-plus" aria-hidden="true"></span>';
+}
+function siteHeader(){
+var l=D.querySelectorAll(SITE_HEAD);
+for(var i=0;i<l.length;i++)if(!l[i].closest('.vks-host'))return l[i];
+return null;
+}
+function mountStrip(){
+var host=D.querySelector('[data-vs-coinbar-host]');
+if(host){if(!host.querySelector('[data-vs-coinbar]'))host.innerHTML=stripHTML();return host;}
+var lk=lkPage(),at,box;
+if(lk){
+var ov=D.getElementById('vslOverview');if(!ov||!ov.parentNode)return null;
+box=D.createElement('div');box.className='vks-in';box.setAttribute('data-vs-coinbar-host','');
+box.innerHTML=stripHTML();ov.parentNode.insertBefore(box,ov);return box;
+}
+at=siteHeader();
+var main=at?null:D.querySelector('main');
+if(!at&&!main)return null;
+if(at&&!at.nextElementSibling&&D.readyState==='loading')return null;
+box=D.createElement('div');box.className='vks-host';box.setAttribute('data-vs-coinbar-host','');
+box.innerHTML=stripHTML();
+var next=at?at.nextElementSibling:main;
+if(next){
+try{var cs=getComputedStyle(next),mw=cs.maxWidth;if(mw&&mw !=='none')box.style.maxWidth=mw;}catch(e){}
+}
+if(at)at.parentNode.insertBefore(box,at.nextSibling);else main.parentNode.insertBefore(box,main);
+return box;
+}
+function mountChip(){
+var c=D.querySelector('[data-vs-coinchip]');
+if(c){if(!c.querySelector('[data-vs-coinchip-n]'))c.innerHTML=chipHTML();return c;}
+var who=D.querySelector('#vsdrBar .vsdr__who');
+if(!who)return null;
+c=D.createElement('a');c.className='vcbh';c.href='/account/vikcoins/';c.setAttribute('data-vs-coinchip','');
+c.innerHTML=chipHTML();who.parentNode.insertBefore(c,who);
+return c;
+}
+function paintPlate(a,n,fit){
+if(!a._t)a._t=a.querySelectorAll('.vcb-n,.vcb-sh');
+var s=grp(n),max=+a.getAttribute('data-maxw')||1050;
+for(var i=0;i<a._t.length;i++){
+var t=a._t[i];t.textContent=s;
+if(!fit)continue;
+t.removeAttribute('textLength');
+try{if(t.getComputedTextLength()>max){t.setAttribute('textLength',max);t.setAttribute('lengthAdjust','spacingAndGlyphs');}}catch(e){}
+}
+}
+function roll(a,from,to){
+cancelAnimationFrame(a._raf);
+if(from===null||from===to||RM){paintPlate(a,to,true);return;}
+a.classList.remove('vcb--up','vcb--down');void a.offsetWidth;
+a.classList.add(to>from?'vcb--up':'vcb--down');
+var t0=performance.now(),d=Math.min(1200,400 + Math.abs(to - from)* 2);
+(function step(now){
+var k=Math.min(1,(now - t0)/ d),e=1 - Math.pow(1 - k,3);
+paintPlate(a,from +(to - from)* e,k>=1);
+if(k<1)a._raf=requestAnimationFrame(step);
+})(t0);
+}
+function plus(a,d){
+var p=a.querySelector('.vks-plus');if(!p)return;
+p.textContent='+' + grp(d);p.classList.remove('is-on');void p.offsetWidth;p.classList.add('is-on');
+clearTimeout(p._t);p._t=setTimeout(function(){p.classList.remove('is-on');},2400);
+}
+function paint(n,from,only){
+var drawn=D.querySelector('[data-vs-coinbar],[data-vs-coinchip]');
+if(drawn)lsSet(KEY_SEEN,String(n));
+var lbl='Баланс ВикКойнов: ' + grp(n)+ '. Открыть раздел «ВикКойны»';
+var plates=only?only.filter(function(e){return e.classList.contains('vcb');}):D.querySelectorAll('[data-vs-coinbar] .vcb');
+var chips=only?only.filter(function(e){return e.hasAttribute('data-vs-coinchip');}):D.querySelectorAll('[data-vs-coinchip]');
+[].forEach.call(plates,function(a){
+a.setAttribute('aria-label',lbl);a.setAttribute('data-value',n);
+roll(a,from,n);
+if(from !==null&&n>from)plus(a,n - from);
+});
+[].forEach.call(chips,function(c){
+var b=c.querySelector('[data-vs-coinchip-n]');if(b)b.textContent=grp(n);
+c.setAttribute('aria-label','ВикКойны: ' + grp(n));
+if(from !==null&&n>from){plus(c,n - from);if(!RM){c.classList.remove('is-up');void c.offsetWidth;c.classList.add('is-up');}}
+});
+}
+function set(v,quiet){
+var n=num(v);if(n===null)return;
+var from=bal;bal=n;
+if(from===n)return;
+paint(n,from);
+if(!quiet){lsSet(KEY,String(n));lsSet(KEY_T,String(Date.now()));}
+}
+function recent(){var t=Number(lsGet(KEY_T));return isFinite(t)&&Date.now()- t<POLL * 0.8;}
+function sync(force){
+if(FILE||stopped||busy||D.hidden||!authed()||shopZone())return;
+if(force !==true&&(Date.now()- lastAct>IDLE||recent()))return;
+busy=true;
+fetch(API,{credentials:'same-origin',cache:'no-store',headers:{'Accept':'application/json'}})
+.then(function(r){if(r.status===401||r.status===403){stopped=true;return null;}return r.ok?r.json():null;})
+.then(function(j){if(j&&j.balance !=null)set(j.balance);})
+.catch(function(){})
+.then(function(){busy=false;});
+}
+function watchVis(el){
+if(!('IntersectionObserver' in W))return;
+if(!io)io=new IntersectionObserver(function(es){es.forEach(function(en){en.target.classList.toggle('is-off',!en.isIntersecting);});});
+io.observe(el);
+}
+function render(){
+var on=authed();
+[].forEach.call(D.querySelectorAll('[data-vs-coinbar-host],[data-vs-coinchip]'),function(el){el.hidden=!on;});
+if(!on)return false;
+if(shopZone())return false;
+var s=mountStrip(),c=mountChip(),fresh=[];
+[s&&s.querySelector('[data-vs-coinbar]'),c].forEach(function(el){
+if(!el||el._vw)return;
+el._vw=1;watchVis(el);fresh.push(el.hasAttribute('data-vs-coinchip')?el:el.querySelector('.vcb'));
+});
+[].forEach.call(D.querySelectorAll('.vks .vs-coin:empty,.vcbh .vs-coin:empty'),function(m){m.innerHTML=INNER;});
+if(s&&D.body)D.body.classList.add('has-vks');
+if(fresh.length&&bal !==null)paint(bal,null,fresh.filter(Boolean));
+return !!(s||c);
+}
+var mo=null,moStop=0;
+function tick(){
+render();
+var done=D.querySelector('[data-vs-coinbar]')&&(D.querySelector('[data-vs-coinchip]')||!lkPage());
+if(mo&&((done&&D.readyState !=='loading')||(moStop&&Date.now()>moStop))){mo.disconnect();mo=null;}
+}
+function early(){
+var cached=num(lsGet(KEY)),seen=num(lsGet(KEY_SEEN));
+bal=seen !==null?seen:cached;
+if(W.MutationObserver){
+var q=false;
+mo=new MutationObserver(function(){if(q)return;q=true;Promise.resolve().then(function(){q=false;if(mo)tick();});});
+mo.observe(D.documentElement,{childList:true,subtree:true});
+}
+tick();
+}
+function start(){
+var cached=num(lsGet(KEY));
+var srv=D.querySelector('[data-vs-coinbar] .vcb[data-value]');
+if(srv&&num(srv.getAttribute('data-value'))!==null)cached=num(srv.getAttribute('data-value'));
+moStop=Date.now()+ 4000;
+tick();
+if(mo)setTimeout(function(){if(mo){tick();if(mo){mo.disconnect();mo=null;}}},4100);
+if(cached !==null&&cached !==bal)set(cached,true);
+sync(true);
+}
+D.addEventListener('vs:vikcoin',function(e){if(e.detail&&e.detail.balance !=null)set(e.detail.balance,e.detail.from==='lk');});
+W.addEventListener('storage',function(e){if(e.key===KEY&&e.newValue !=null)set(e.newValue,true);});
+D.addEventListener('vs:auth',function(){stopped=false;render();sync(true);});
+['pointerdown','keydown','scroll','touchstart'].forEach(function(ev){W.addEventListener(ev,function(){lastAct=Date.now();},{passive:true});});
+D.addEventListener('visibilitychange',function(){
+if(D.hidden)return;
+lastAct=Date.now();
+if(Date.now()- lastVis<VIS_GAP)return;
+lastVis=Date.now();sync(true);
+});
+setInterval(sync,POLL);
+early();
+if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',start);else start();
+W.VSCoinBar={v:1,set:function(n){set(n);},get:function(){return bal;},sync:function(){sync(true);},render:render};
+})();
+(function(){
+'use strict';
+if(window.VSAdsCount)return;
+function fit(){
+var l=document.querySelectorAll('input[data-ph-short]');
+for(var i=0;i<l.length;i++){
+var el=l[i];
+if(!el.dataset.phFull)el.dataset.phFull=el.placeholder;
+el.placeholder=el.clientWidth&&el.clientWidth<300?el.dataset.phShort:el.dataset.phFull;
+}
+}
+var t;window.addEventListener('resize',function(){clearTimeout(t);t=setTimeout(fit,150);});
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',fit);else fit();
+window.VSAdsCount={fit:fit};
+})();

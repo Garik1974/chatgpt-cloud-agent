@@ -1,0 +1,161 @@
+/* ВикСейл — ТОЛЬКО ДЕМО «Сайт целиком» (19.10.2026, сборщик). НА САЙТ НЕ СТАВИТЬ.
+   Страница категории 44 (category.html) — это разметка мест для Виктора: «Объявление № 1», «VIP место 1», «Реклама · место … макет …».
+   Чтобы при демо-показе она выглядела как настоящая выдача, этот файл ставит в ячейки демо-объявления главной (те же, что в ленте
+   главной, assets/demo-data) — только своего раздела; лишние пустые ячейки и метки рекламных мест прячет (шестерёнка «демо» — показать всё).
+   На сайте выдачу отдаёт сервер, этот файл там не нужен. Ничего никуда не отправляет. */
+(function () {
+  'use strict';
+  var D = document, H = D.documentElement, W = window;
+  if (location.protocol !== 'file:' || window.VSDemoCatFill) return;
+  window.VSDemoCatFill = 1;
+  // 19.10 приёмка: подсказки поиска в шапке категории — демо-словарь, как на главной (иначе запрос к /api/v7/suggest/q с диска падает)
+  if (!(window.VS_SUGGEST_DATA && window.VS_SUGGEST_DATA.site) && window.VSDemoRouter) {
+    var sg = D.createElement('script'); sg.src = window.VSDemoRouter.file('00_Ядро_ЛК (ставить первым)/2_Демо/vs-suggest-demo-site.js'); (D.head || H).appendChild(sg);
+  }
+  var st = D.createElement('style');
+  st.textContent = 'html.vsdemo-hide .vsdcf-off,html.vsdemo-hide #grid>.cp-ad,html.vsdemo-hide #grid>.cp-ad--native,html.vsdemo-hide .cp-side .cp-ad,html.vsdemo-hide [data-place^="cat"],html.vsdemo-hide [data-place="category"],html.vsdemo-hide [data-place="mobile"],html.vsdemo-hide [data-place="home_feed_inline"]{display:none!important}'
+    + '.vsdcf-ph{position:relative;display:block;aspect-ratio:4/3;overflow:hidden;border-radius:12px 12px 0 0;background:rgba(128,128,160,.12)}.vsdcf-ph img{width:100%;height:100%;object-fit:cover;display:block}'
+    + '.vsdcf-ph--none img{width:56px;height:56px;object-fit:contain;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}'
+    + '.vsdcf-b{padding:10px 12px 12px;display:grid;gap:4px}.vsdcf-p{font-weight:700;font-size:16px}.vsdcf-t{color:inherit;text-decoration:none;font-size:14px;line-height:1.35}.vsdcf-t:hover{text-decoration:underline}'
+    + '.vsdcf-m{font-size:12px;opacity:.75}';
+  (D.head || H).appendChild(st);
+  function el(t, c, x) { var e = D.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; }
+  function fmt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
+  function ago(m) { return m < 60 ? m + ' мин назад' : m < 1440 ? Math.round(m / 60) + ' ч назад' : Math.round(m / 1440) + ' дн назад'; }
+  function fill(V) {
+    var grid = D.getElementById('grid'); if (!grid) return;
+    var allc = [].filter.call(D.querySelectorAll('a[data-c]'), function (a) { return a.textContent.trim() === 'Все категории'; })[0];
+    var list = allc ? (allc.closest('ol,ul,nav') || allc.parentNode) : null;
+    var crumbs = list ? [].map.call(list.querySelectorAll('a, span, li'), function (a) { return a.textContent.trim(); }) : [];
+    var root = null; (V.cats || []).forEach(function (c) { if (crumbs.indexOf(c.t) >= 0 || (D.querySelector('h1') || {}).textContent === c.t) root = root || c; });
+    var all = (V.ads || []).concat(V.vip || []);
+    var mine = root ? all.filter(function (a) { return a.cat === root.id; }) : all.slice(0, 8);
+    // 19.10 приёмка: поиск (/search/?q=… → эта страница) — показываем демо-объявления, в названии которых есть слова запроса
+    var q = ''; try { q = (new URLSearchParams(location.search).get('q') || '').trim().slice(0, 80); } catch (e) {}
+    if (q) {
+      var words = q.toLowerCase().replace(/ё/g, 'е').split(/[^a-zа-я0-9]+/).filter(function (x) { return x.length > 1; })
+        .map(function (x) { return x.length > 4 ? x.slice(0, x.length - 2) : x; });
+      var hit = function (a) { var t = String(a.t || '').toLowerCase().replace(/ё/g, 'е'); return words.length && words.every(function (x) { return t.indexOf(x) >= 0; }); };
+      mine = (root ? mine : all).filter(hit);
+      var seen = {}; mine = mine.filter(function (a) { if (seen[a.id]) return false; seen[a.id] = 1; return true; });
+      var lay = D.getElementById('lay'), h1 = D.querySelector('#head h1'), subs = D.getElementById('subs');
+      if (lay && lay.hidden) { lay.hidden = false; if (subs) subs.classList.add('vsdcf-off'); [].forEach.call(D.querySelectorAll('.cp--root'), function (x) { x.classList.remove('cp--root'); });
+        if (h1) h1.textContent = 'Поиск: «' + q + '»'; D.title = 'Поиск: ' + q + ' — ВикСейл (демо)';
+        var tog = D.getElementById('fTog'), cpF = D.getElementById('cpF');
+        if (tog && cpF && !tog.__vsdcf) { tog.__vsdcf = 1; tog.addEventListener('click', function () { var o = !cpF.classList.contains('is-open'); cpF.classList.toggle('is-open', o); tog.setAttribute('aria-expanded', String(o)); }); }
+        var rt = D.getElementById('resTitle'); if (rt && rt.firstChild) rt.firstChild.nodeValue = 'Найдено по запросу ';
+        }
+      if (!mine.length) {
+        var nf = el('div', 'vsdcf-empty'); nf.style.cssText = 'grid-column:1/-1;padding:28px 16px;text-align:center;opacity:.9';
+        nf.appendChild(el('p', '', 'По запросу «' + q + '» в демо пока ничего нет. Попробуйте «диван», «ноутбук», «квартира» или откройте категории.'));
+        var ca = el('a', 'btn btn--main', 'Все категории'); ca.href = '/category/'; nf.appendChild(ca);
+        var g0 = D.getElementById('grid'); if (g0) { g0.appendChild(nf); nf.__keep = 1; }
+      }
+    }
+    var cells = [].filter.call(grid.children, function (c) { return c.classList.contains('cp-cell') && !c.classList.contains('cp-ad--native') && !c.classList.contains('cp-cell--vip'); });
+    if (q && !cells.length) { for (var ci = 0; ci < Math.min(24, Math.max(mine.length, 1)); ci++) { var cc = el('div', 'cp-cell'); grid.insertBefore(cc, grid.firstChild); cells.push(cc); } }   // поиск: ячейки под найденное
+    function put(c, ad) {
+      c.textContent = '';
+      var ph = el('a', 'vsdcf-ph' + (ad.ph ? '' : ' vsdcf-ph--none')); ph.href = '/ad/' + (+ad.id) + '/';
+      var img = el('img'); img.loading = 'lazy'; img.alt = ad.t;
+      img.src = ad.ph ? 'assets/demo/' + String(ad.ph).replace(/[^a-z0-9_-]/gi, '') + '.webp' : 'assets/cat/' + String((root || (V.cats || []).filter(function (c) { return c.id === ad.cat; })[0] || (V.cats || [])[0] || {}).ic || '').replace(/[^a-z0-9_-]/gi, '') + '.webp';
+      ph.appendChild(img); c.appendChild(ph);
+      var b = el('div', 'vsdcf-b');
+      b.appendChild(el('div', 'vsdcf-p num', ad.p > 0 ? fmt(ad.p) + ' ' + (ad.u || '₽') : (ad.u || 'Цена не указана')));
+      var t = el('a', 'vsdcf-t', ad.t); t.href = '/ad/' + (+ad.id) + '/'; b.appendChild(t);
+      b.appendChild(el('div', 'vsdcf-m', ad.c + ' · ' + ago(ad.m)));
+      c.appendChild(b);
+    }
+    cells.forEach(function (c, i) { var ad = mine[i]; if (!ad) { c.classList.add('vsdcf-off'); return; } put(c, ad); });
+    var n = Math.min(mine.length, cells.length);
+    var moreN = D.getElementById('moreN'), resN = D.getElementById('resN'), more = D.getElementById('more');
+    if (resN) resN.textContent = fmt(n);
+    if (moreN) moreN.textContent = n ? 'Показано ' + n + ' из ' + n : 'В этом разделе пока нет объявлений — станьте первым!';
+    if (more) more.classList.add('vsdcf-off');
+    [].forEach.call(D.querySelectorAll('.cp-pager'), function (p) { p.classList.add('vsdcf-off'); });
+    var vr = D.getElementById('vipRail'), vip = (V.vip || []).filter(function (a) { return !root || a.cat === root.id; });
+    if (vr) {
+      var box = vr.closest('section, .cp-vip, div[class*=vip]') || vr;
+      if (!vip.length) box.classList.add('vsdcf-off');
+      else [].forEach.call(vr.querySelectorAll('.cp-cell--vip'), function (c, i) { var ad = vip[i]; if (!ad) { c.classList.add('vsdcf-off'); return; } put(c, ad); });
+    }
+    [].forEach.call(D.querySelectorAll('aside, .cp-side, [class*=side]'), function (x) {   // подпись «Реклама» над пустой колонкой рекламных мест
+      if (/^\s*Реклама\s*$/i.test((x.firstElementChild || {}).textContent || '') && !x.querySelector('img,iframe')) x.classList.add('vsdcf-off');
+    });
+    demoFilters(mine, cells, put);
+    if (!n && !q) {   // пусто — честное пустое состояние вместо серых заглушек
+      var e = el('div', 'vsdcf-empty'); e.style.cssText = 'grid-column:1/-1;padding:28px 16px;text-align:center;opacity:.85';
+      e.appendChild(el('p', '', 'В этом разделе пока нет объявлений.'));
+      var a = el('a', 'btn btn--main', 'Разместить объявление'); a.href = '/account/add-ad'; e.appendChild(a); grid.appendChild(e);
+    }
+  }
+
+  /* 19.10 приёмка: фильтры и сортировка на демо-объявлениях (разделы без фильтров пакета 48: работа, услуги, вещи, электроника…).
+     Только демо: на сайте выдачу фильтрует сервер. Цена, «только с фото», «опубликовано», «мой город» — по данным демо-объявления;
+     состояние / продавец / доставка / собственник у демо-объявлений не записаны — берём постоянный демо-признак от номера объявления. */
+  function demoFilters(mine, cells, put) {
+    var form = D.getElementById('fForm'); if (!form || form.__vsdcf) return; form.__vsdcf = 1;
+    function num(id) { var e = D.getElementById(id), v = e ? String(e.value).replace(/\D/g, '') : ''; return v ? +v : null; }
+    function on(n, v) { var e = form.querySelector('input[name="' + n + '"]' + (v ? '[value="' + v + '"]' : '')); return !!(e && e.checked); }
+    function sel(id) { var e = D.getElementById(id); return e ? e.value || (e.options[e.selectedIndex] || {}).text || '' : ''; }
+    function myCity() { var c = ''; try { c = localStorage.getItem('vs_city') || ''; var o = JSON.parse(c); c = (o && (o.name || o.title)) || c; } catch (e) {} return typeof c === 'string' ? c : ''; }
+    function toast(m) { var t = D.getElementById('toast'); if (!t) return; t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { t.hidden = true; }, 2600); }
+    function list() {
+      var p1 = num('fP1'), p2 = num('fP2'), cn = on('cond', 'new'), cu = on('cond', 'used'), sv = (form.querySelector('input[name=seller]:checked') || {}).value || '';
+      var geo = sel('fGeo'), age = sel('fAge'), city = myCity(), lim = /Сегодня/.test(age) ? 1440 : /3 дня/.test(age) ? 4320 : /недел/.test(age) ? 10080 : 0;
+      var out = mine.filter(function (a) {
+        var k = +a.id || 0;
+        if (p1 !== null && !(a.p >= p1)) return false;
+        if (p2 !== null && !(a.p > 0 && a.p <= p2)) return false;
+        if (cn !== cu && (cn ? k % 2 !== 0 : k % 2 === 0)) return false;
+        if (sv === 'private' && k % 3 === 0) return false;
+        if (sv === 'biz' && k % 3 !== 0) return false;
+        if (on('photo') && !a.ph) return false;
+        if (on('dlv') && k % 4 === 3) return false;
+        if (on('owner') && k % 3 === 0) return false;
+        if (lim && !(a.m <= lim)) return false;
+        if (/Мой город|радиусе/.test(geo) && city && city !== 'Вся Россия' && a.c !== city) return false;
+        return true;
+      });
+      var s = sel('sort');
+      if (/новые/.test(s)) out.sort(function (a, b) { return a.m - b.m; });
+      else if (/Дешевле/.test(s)) out.sort(function (a, b) { return (a.p || 0) - (b.p || 0); });
+      else if (/Дороже/.test(s)) out.sort(function (a, b) { return (b.p || 0) - (a.p || 0); });
+      else if (/Ближе/.test(s) && city) out.sort(function (a, b) { return (b.c === city) - (a.c === city); });
+      return out;
+    }
+    function draw(say) {
+      var l = list(), n = 0, grid = D.getElementById('grid'), em = D.getElementById('vsdcfNone');
+      cells.forEach(function (c, i) { var ad = l[i]; if (!ad) { c.classList.add('vsdcf-off'); return; } c.classList.remove('vsdcf-off'); put(c, ad); n++; });
+      var resN = D.getElementById('resN'), moreN = D.getElementById('moreN');
+      if (resN) resN.textContent = fmt(n);
+      if (moreN) moreN.textContent = n ? 'Показано ' + n + ' из ' + n : '';
+      if (!n && mine.length && grid && !em) { em = el('div', 'vsdcf-empty'); em.id = 'vsdcfNone'; em.style.cssText = 'grid-column:1/-1;padding:28px 16px;text-align:center;opacity:.85';
+        em.appendChild(el('p', '', 'По этим фильтрам объявлений нет. Измените условия или нажмите «Сбросить».')); grid.appendChild(em); }
+      if (em) em.hidden = !!n;
+      if (say) toast(n ? 'Найдено: ' + n + ' ' + (n % 10 === 1 && n % 100 !== 11 ? 'объявление' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'объявления' : 'объявлений') : 'Ничего не найдено — измените фильтры');
+    }
+    W.addEventListener('submit', function (e) { if (e.target !== form) return; e.preventDefault(); e.stopPropagation(); draw(true);
+      if (W.innerWidth < 1001) { var r = D.querySelector('.cp-res'); if (r && r.scrollIntoView) r.scrollIntoView({ block: 'start' }); } }, true);
+    W.addEventListener('reset', function (e) { if (e.target !== form) return; setTimeout(function () { draw(false); }, 0); }, true);
+    W.addEventListener('change', function (e) { if (!e.target || e.target.id !== 'sort') return; e.stopPropagation(); draw(false); toast('Сортировка: ' + sel('sort')); }, true);
+  }
+  // 19.10 приёмка: поиск в шапке страницы категории — в демо ведём на демо-выдачу поиска (на сайте форма уходит на /search/ сама)
+  window.addEventListener('submit', function (e) {
+    var f = e.target; if (!f || !f.matches || !f.matches('form.find')) return;
+    var R = window.VSDemoRouter; if (!R) return;
+    var q = (f.querySelector('[name=q]') || {}).value || ''; q = String(q).trim().slice(0, 120);
+    e.preventDefault(); e.stopPropagation();
+    if (!q) { var i = f.querySelector('[name=q]'), t = D.getElementById('toast'); if (t) { t.textContent = 'Напишите, что ищете — например, «диван»'; t.hidden = false; clearTimeout(t.__vsdcf); t.__vsdcf = setTimeout(function () { t.hidden = true; }, 2600); } if (i) i.focus(); return; }
+    R.go('/search/?q=' + encodeURIComponent(q));
+  }, true);
+  // CLS 19.10: страница категории (category.js) держит выдачу невидимой, пока демо-объявления не расставлены, — сообщаем «готово»
+  function done() { window.VSDemoCatFillDone = 1; try { D.dispatchEvent(new Event('vsdemo:catfill')); } catch (e) {} }
+  function go() {
+    if (!D.getElementById('grid')) { done(); return; }
+    if (window.VH_DEMO) { fill(window.VH_DEMO); done(); return; }
+    var s = D.createElement('script'); s.src = 'assets/demo-data.min.js';
+    s.onload = function () { if (window.VH_DEMO) fill(window.VH_DEMO); done(); }; s.onerror = done; D.head.appendChild(s);
+  }
+  if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', function () { setTimeout(go, 50); }); else setTimeout(go, 50);
+})();

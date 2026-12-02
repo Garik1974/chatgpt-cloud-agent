@@ -1,0 +1,105 @@
+/* ВикСейл — общая кнопка «Позвонить» для всех объявлений сайта (ядро). 16.10.2026.
+   Правило Игоря: «Позвонить» есть ВСЕГДА рядом с «Написать» и ВСЕГДА активна — ни серой, ни неактивной.
+   Режим выбирает сервер (поле call_mode в ответе карточки), кнопка только показывает:
+     'direct'    — продавец разрешил показывать номер: маска «+7 9•• •••-••-34»; после входа номер по запросу (лимит), на телефоне — ссылка tel:
+     'virtual'   — номер скрыт, включены подменные номера (Манго, пакеты 42/25): подменный номер на 15 минут
+     'protected' — номер скрыт, включён звонок пакета 08 (call): «сначала позвоним вам, затем продавцу»
+     'callback'  — номер скрыт, подмены и звонков нет: окно «Заказать обратный звонок» — продавцу уходит просьба перезвонить через ВикСейл,
+                   покупатель видит статус (отправлено → продавец увидел → перезвонит / написал)
+   API:  vsCallButton.create(opts) → <button>
+         opts: {id, title, seller, mode, mask, cls, auth(): bool, login(why, then), toast(text), api: {reveal(id), virtual(id), protected(id), callback(id, data), status(id)}}
+         api.* возвращают Promise (на сайте — fetch к /api/v7/…; в демо — заглушки). Без входа — opts.login(...) с возвратом и выполнением.
+   Безопасность: только textContent; номер появляется только в ответе reveal/virtual, в разметке до нажатия его нет. */
+(function () {
+  'use strict';
+  if (window.vsCallButton) return;
+  var touch = window.matchMedia && window.matchMedia('(hover: none)').matches;
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function icon() { var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); s.setAttribute('class', 'vsc-ic'); var p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', 'M6 3h4l2 5-3 2a11 11 0 005 5l2-3 5 2v4a2 2 0 01-2 2A17 17 0 014 5a2 2 0 012-2z'); s.appendChild(p); return s; }
+  var SUB = { direct: 'показать номер', virtual: 'через подменный номер', protected: 'через ВикСейл', callback: 'заказать обратный звонок' };
+
+  /* ---------- окно (своё, лёгкое; Esc закрывает только его) ---------- */
+  var box = null;
+  function closeBox() { if (!box) return; window.removeEventListener('keydown', esc, true); var f = box.prev; box.back.remove(); box = null; if (f && f.focus) f.focus(); }
+  function esc(e) { if (e.key === 'Escape' && box) { e.preventDefault(); e.stopImmediatePropagation(); closeBox(); } }
+  function modal(title, body, actions) {
+    closeBox();
+    var back = el('div', 'vsc-back'), m = el('div', 'vsc-m'); m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', title);
+    var head = el('div', 'vsc-h'), x = el('button', 'vsc-x', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Закрыть'); x.addEventListener('click', closeBox);
+    head.appendChild(el('b', '', title)); head.appendChild(x);
+    var foot = el('div', 'vsc-f'); actions.forEach(function (a) { foot.appendChild(a); });
+    m.appendChild(head); m.appendChild(body); m.appendChild(foot); back.appendChild(m); document.body.appendChild(back);
+    back.addEventListener('click', function (e) { if (e.target === back) closeBox(); });
+    box = { back: back, prev: document.activeElement }; window.addEventListener('keydown', esc, true);
+    var f = m.querySelector('input,select,textarea,button.vsc-main') || x; f.focus();
+    return m;
+  }
+  function act(text, main, fn) { var b = el('button', 'vsc-btn' + (main ? ' vsc-main' : ''), text); b.type = 'button'; b.addEventListener('click', fn); return b; }
+
+  /* ---------- обратный звонок: окно и статус ---------- */
+  var STEPS = [['sent', 'Запрос отправлен продавцу'], ['seen', 'Продавец увидел запрос'], ['done', 'Продавец перезвонит или ответит в «Сообщениях»']];
+  function statusView(o, st) {
+    var wrap = el('div', 'vsc-body');
+    wrap.appendChild(el('p', 'vsc-lead', 'Вы попросили ' + (o.seller || 'продавца') + ' перезвонить: ' + (st.when || 'как будет удобно') + '.'));
+    var ol = el('ol', 'vsc-steps'), reached = STEPS.map(function (s) { return s[0]; }).indexOf(st.state);
+    STEPS.forEach(function (s, i) { var li = el('li', i <= reached ? 'is-on' : '', s[1]); ol.appendChild(li); });
+    wrap.appendChild(ol);
+    wrap.appendChild(el('p', 'vsc-note', 'Звонок придёт с номера ВикСейл — ваш номер продавец не увидит. Статус есть в «Сообщениях» и «Уведомлениях».'));
+    modal('Обратный звонок', wrap, [act('Написать продавцу', false, function () { closeBox(); if (o.onWrite) o.onWrite(); }), act('Отменить запрос', false, function () { st.state = 'cancel'; save(o.id, st); closeBox(); o.toast('Запрос на обратный звонок отменён'); sync(o); }), act('Понятно', true, closeBox)]);
+  }
+  function key(id) { return 'vsc_cb_' + id; }
+  function load(id) { try { return JSON.parse(localStorage.getItem(key(id)) || 'null'); } catch (e) { return null; } }
+  function save(id, v) { try { localStorage.setItem(key(id), JSON.stringify(v)); } catch (e) {} }
+  function callbackForm(o) {
+    var body = el('div', 'vsc-body');
+    body.appendChild(el('p', 'vsc-lead', (o.seller || 'Продавец') + ' не показывает номер. Попросите перезвонить — звонок пройдёт через ВикСейл, номера друг друга вы не увидите.'));
+    var lab = el('label', 'vsc-l', 'Когда удобно'), sel = el('select', 'vsc-in'); sel.setAttribute('data-fid', 'cb:when');
+    [['hour', 'В ближайший час'], ['today', 'Сегодня до 18:00'], ['evening', 'Сегодня вечером, 18:00–21:00'], ['tomorrow', 'Завтра днём']].forEach(function (t) { var op = el('option', '', t[1]); op.value = t[0]; sel.appendChild(op); });
+    var lab2 = el('label', 'vsc-l', 'Вопрос продавцу (необязательно)'), ta = el('textarea', 'vsc-in'); ta.maxLength = 200; ta.rows = 2; ta.setAttribute('data-fid', 'cb:note'); ta.placeholder = 'Например: удобно ли посмотреть в субботу?';
+    lab.appendChild(sel); lab2.appendChild(ta); body.appendChild(lab); body.appendChild(lab2);
+    body.appendChild(el('p', 'vsc-note', 'Звонить будут на номер из вашего профиля. Без рекламы и без передачи номера продавцу.'));
+    modal('Позвонить продавцу', body, [act('Отмена', false, closeBox), act('Попросить перезвонить', true, function () {
+      var data = { when: sel.value, note: ta.value.trim().slice(0, 200) }, whenText = sel.options[sel.selectedIndex].textContent;
+      o.api.callback(o.id, data).then(function (r) {
+        var st = { state: 'sent', when: whenText.toLowerCase(), at: Date.now() }; save(o.id, st); sync(o); statusView(o, st);
+        o.toast('Запрос отправлен — продавцу пришло уведомление');
+        setTimeout(function () { var s = load(o.id); if (s && s.state === 'sent') { s.state = 'seen'; save(o.id, s); sync(o); } }, (r && r.demoSeenMs) || 4000);
+      }, function () { o.toast('Не получилось отправить. Попробуйте ещё раз или напишите продавцу.'); });
+    })]);
+  }
+
+  /* ---------- кнопка ---------- */
+  var made = [];
+  function label(o) {
+    if (o.mode === 'direct' && o._num) return ['Позвонить', o._num];
+    if (o.mode === 'virtual' && o._num) return ['Позвонить', o._num + ' · 15 мин'];
+    if (o.mode === 'callback') { var st = load(o.id); if (st && st.state !== 'cancel') return ['Обратный звонок', st.state === 'seen' ? 'продавец увидел' : 'запрос отправлен']; }
+    return ['Позвонить', o.mode === 'direct' ? (o.mask || '') + ' · показать' : SUB[o.mode] || ''];
+  }
+  function paint(o) { o._els.forEach(function (b) { if (b.isConnected) b.__vscWas = 1; var l = label(o); b.querySelector('.vsc-t').textContent = l[0]; b.querySelector('.vsc-s').textContent = l[1]; b.classList.toggle('is-on', !!o._num || (o.mode === 'callback' && !!load(o.id) && load(o.id).state !== 'cancel')); }); }
+  function sync(o) { made.filter(function (x) { return x.id === o.id; }).forEach(paint); }
+  function click(o) {
+    if (o._num) { if (touch) location.href = 'tel:' + o._num.replace(/[^\d+]/g, ''); else o.toast('Наберите ' + o._num + (o.mode === 'virtual' ? ' — подменный номер действует 15 минут' : '') + '. На телефоне кнопка сразу откроет звонок.'); return; }
+    if (o.mode === 'callback') { var st = load(o.id); if (st && st.state !== 'cancel') { statusView(o, st); return; } }
+    var why = { direct: 'увидеть телефон продавца', virtual: 'позвонить продавцу', protected: 'позвонить продавцу', callback: 'попросить продавца перезвонить' }[o.mode] || 'позвонить';
+    var run = function () {
+      if (o.mode === 'direct') o.api.reveal(o.id).then(function (r) { o._num = r.phone; sync(o); o.toast(r.left != null ? 'Номер открыт. Осталось на сегодня: ' + r.left : 'Номер открыт'); }, function (e) { o.toast(e && e.message ? e.message : 'Номер сейчас недоступен — напишите продавцу'); });
+      else if (o.mode === 'virtual') o.api.virtual(o.id).then(function (r) { o._num = r.phone; sync(o); o.toast('Подменный номер действует 15 минут: звонок соединит вас с продавцом, номера друг друга вы не увидите'); }, function () { o.mode = 'callback'; sync(o); callbackForm(o); });
+      else if (o.mode === 'protected') modal('Позвонить ' + (o.seller || 'продавцу') + '?', (function () { var b = el('div', 'vsc-body'); b.appendChild(el('p', 'vsc-lead', 'Сначала позвоним вам, затем продавцу и соединим. Номера друг друга вы не увидите.')); return b; })(), [act('Отмена', false, closeBox), act('Соединить', true, function () { o.api.protected(o.id).then(function () { closeBox(); o.toast('Соединяем: сейчас вам позвонит ВикСейл'); }, function () { closeBox(); o.mode = 'callback'; sync(o); callbackForm(o); }); })]);
+      else callbackForm(o);
+    };
+    if (o.auth()) run(); else o.login(why, run);
+  }
+  function create(opts) {
+    var o = made.filter(function (x) { return x.id === opts.id; })[0];
+    if (!o) { o = Object.assign({ _els: [] }, opts); made.push(o); } else { o.mode = opts.mode; o.mask = opts.mask; }
+    var b = el('button', 'vsc-call ' + (opts.cls || '')); b.type = 'button'; if (opts.fid) b.setAttribute('data-fid', opts.fid);
+    b.appendChild(icon()); var w = el('span', 'vsc-w'); w.appendChild(el('span', 'vsc-t')); w.appendChild(el('small', 'vsc-s')); b.appendChild(w);
+    b.addEventListener('click', function (e) { e.stopPropagation(); click(o); });
+    o._els = o._els.filter(function (x) { return !x.__vscWas || x.isConnected; });   /* пакет 51: кнопки можно создавать до вставки в страницу (окно/страница собираются целиком) */ o._els.push(b); paint(o);
+    return b;
+  }
+  /* режим из настроек продавца и выключателей (на сайте считает сервер и отдаёт call_mode) */
+  function mode(phoneShow, flags) { flags = flags || {}; return phoneShow ? 'direct' : flags.phone_virtual ? 'virtual' : flags.call ? 'protected' : 'callback'; }
+  window.vsCallButton = { create: create, mode: mode, close: closeBox, version: '1.0' };
+})();

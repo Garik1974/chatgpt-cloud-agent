@@ -1,0 +1,291 @@
+/* ВикСейл — АВАТАР ПРОФИЛЯ v1.0 (18.10.2026, пакет 70). Общий компонент ядра ЛК. Без библиотек, без eval/inline-обработчиков (CSP-safe).
+   ПОКАЗ (≈6 КБ по сети вместе с карточкой и мостом к странице 13): кружок с фото / живой аватаркой / буквой имени на фирменном фоне.
+     VSAvatar.el({name, src, sm, live, size, mode}) → <span class="vsav">. mode: list | chat | header — постер, анимация только при наведении;
+     profile — анимация, пока кружок на экране (IntersectionObserver). «Уменьшить движение» и «Экономия трафика» — всегда постер.
+     Свой аватар: <span data-vs-avatar="me" data-size="40" data-mode="header"></span> (+ data-view="public" — «глазами покупателя», без фото на проверке).
+     Разметка без JS-вызова: <span data-vs-avatar data-name="Игорь" data-src="/uploads/av/…_320.webp" data-sm="…_160.webp" data-live="…_live.webp" data-size="40" data-mode="list"></span>
+   СВОЙ АВАТАР (кабинет): карточка «Фото профиля» (Обзор, Управление профилем), шапка (кружок «И» → фото, пункт «Фото профиля» в меню),
+     страница «Управление профилем» (кнопки «Добавить/Сменить фото», «Убрать фото» ведут в окно загрузки этого компонента).
+   ОКНО ЗАГРУЗКИ (кадрирование, поворот, живая аватарка) — отдельный файл vs-avatar-edit.min.js, грузится ТОЛЬКО по нажатию.
+   Безопасность: адреса картинок — только свои пути (/…webp|jpg|png), blob: и data:image (предпросмотр); текст — только textContent. */
+(function () {
+  'use strict';
+  if (window.VSAvatar) return;
+  var D = document, W = window;
+  var ME_SRC = D.currentScript && D.currentScript.src ? D.currentScript.src : '';
+  var CFG = { api: '/api/v7/lk/avatar', edit: ME_SRC ? ME_SRC.replace(/vs-avatar(\.min)?\.js(\?.*)?$/, 'vs-avatar-edit$1.js') : '/js/vs-avatar-edit.min.js',
+    help: '/help/avatar/', rules: '/docs/posting-rules/#avatar', consent: '/docs/publication-consent/' };
+  try { var c0 = D.getElementById('vs-avatar-cfg'); if (c0) { var j = JSON.parse(c0.textContent || '{}'); for (var k in j) if (Object.prototype.hasOwnProperty.call(j, k) && typeof j[k] === 'string') CFG[k] = j[k]; } } catch (e) { /* конфиг по умолчанию */ }
+
+  /* ---------- помощники ---------- */
+  function mq(q) { try { return W.matchMedia && W.matchMedia(q).matches; } catch (e) { return false; } }
+  function calm() { var c = navigator.connection; return mq('(prefers-reduced-motion: reduce)') || !!(c && (c.saveData || /2g/.test(String(c.effectiveType || '')))); }
+  function safe(u) {
+    u = typeof u === 'string' ? u.trim() : '';
+    if (/^\/(?![\/\\])[\w\-.\/%]+\.(webp|jpe?g|png)(\?v=[\w-]{1,32})?$/i.test(u) && u.indexOf('..') < 0) return u;
+    if (/^\/api\/v7\/lk\/avatar\/file\?id=\d{1,12}&f=(s320|s160|live|fr[0-5])$/.test(u)) return u;   // своё фото на проверке — только через PHP
+    if (/^blob:(https?:\/\/[\w.:-]+|null)\/[\w-]+$/i.test(u)) return u;
+    if (/^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+\/=]+$/.test(u)) return u;
+    if (location.protocol === 'file:' && /^file:\/\/\/[^"'<>\s]+\.(webp|jpe?g|png)$/i.test(u)) return u;   // только демо с диска
+    return '';
+  }
+  function letter(name) { var s = String(name || '').trim(); var m = s.match(/[A-Za-zА-Яа-яЁё0-9]/); return m ? m[0].toUpperCase() : '?'; }
+  function mk(tag, cls, txt) { var e = D.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  function csrf() { var m = D.querySelector('meta[name="csrf-token"]'); return (m && m.content) || W.VS_CSRF || ''; }
+  var SVG = { img: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 17-5-5-9 8"/>',
+    play: '<circle cx="12" cy="12" r="9"/><path d="m10 8.5 5.5 3.5-5.5 3.5z"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>' };
+  function ic(n) { var s = mk('span'); s.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + SVG[n] + '</svg>'; return s.firstChild; }   // SVG — константы, не данные
+
+  /* ---------- живая аватарка: проигрывание ---------- */
+  var io = null, players = [];
+  function play(p) { if (p.on || calm() || D.hidden) return; p.on = true; var i = new Image(); i.decoding = 'async'; i.onload = function () { if (p.on) p.img.src = p.live; }; i.src = p.live; }
+  function stop(p) { if (!p.on) return; p.on = false; p.img.src = p.poster; }
+  function watch(p) {
+    if (p.mode === 'profile' && 'IntersectionObserver' in W) {
+      if (!io) io = new IntersectionObserver(function (es) { es.forEach(function (e) { var q = e.target.__vsav; if (q) { if (e.isIntersecting && e.intersectionRatio >= 0.5) play(q); else stop(q); } }); }, { threshold: [0, 0.5] });
+      io.observe(p.box);
+    }
+    var host = p.box.closest('a,button,[data-vsav-hover]') || p.box;      // в списках — при наведении на всю строку/карточку
+    host.addEventListener('mouseenter', function () { play(p); });
+    host.addEventListener('mouseleave', function () { if (p.mode !== 'profile') stop(p); });
+    host.addEventListener('focusin', function () { play(p); });
+    host.addEventListener('focusout', function () { if (p.mode !== 'profile') stop(p); });
+    players.push(p);
+  }
+  D.addEventListener('visibilitychange', function () { if (D.hidden) players.forEach(stop); });
+
+  /* ---------- кружок ---------- */
+  function el(o) {
+    o = o || {};
+    var size = Math.max(16, Math.min(320, parseInt(o.size, 10) || 40)), mode = /^(list|chat|header|profile)$/.test(o.mode || '') ? o.mode : 'list';
+    var box = mk('span', 'vsav vsav--' + mode + (o.pending ? ' vsav--pending' : ''));
+    box.style.setProperty('--vsav-s', size + 'px');
+    var big = safe(o.src), small = safe(o.sm), live = safe(o.live);
+    var src = size <= 80 ? (small || big) : (big || small);
+    if (src) {
+      var img = mk('img', 'vsav__img'); img.alt = o.alt != null ? String(o.alt) : ''; img.decoding = 'async'; img.width = img.height = size;
+      if (o.lazy !== false) img.loading = 'lazy';
+      img.src = src; box.appendChild(img);
+      if (live && !calm()) { var p = { box: box, img: img, poster: src, live: live, mode: mode, on: false }; box.__vsav = p; watch(p); }
+    } else {
+      var l = mk('span', 'vsav__l', letter(o.name)); l.setAttribute('aria-hidden', 'true'); box.appendChild(l);
+      if (o.name) { box.setAttribute('role', 'img'); box.setAttribute('aria-label', String(o.name).slice(0, 60)); }
+    }
+    if (o.pending) box.title = 'На проверке — пока видно только вам';
+    return box;
+  }
+  function mount(root) {
+    (root || D).querySelectorAll('[data-vs-avatar-card]:not([data-vsav-done])').forEach(function (n) {   // карточка «Фото профиля» в любом месте страницы
+      if (n.closest('#vslOverview')) return;                                                            // на «Обзоре» её ставит paintOverview
+      n.setAttribute('data-vsav-done', ''); selfNodes.push(n); if (ME) { n.__vsavVer = VER; paintSelfNode(n); }
+    });
+    (root || D).querySelectorAll('[data-vs-avatar]:not([data-vsav-done])').forEach(function (n) {
+      n.setAttribute('data-vsav-done', '');
+      if (n.getAttribute('data-vs-avatar') === 'me') { selfNodes.push(n); if (ME) { n.__vsavVer = VER; paintSelfNode(n); } return; }
+      var a = el({ name: n.getAttribute('data-name'), src: n.getAttribute('data-src'), sm: n.getAttribute('data-sm'), live: n.getAttribute('data-live'),
+        size: n.getAttribute('data-size'), mode: n.getAttribute('data-mode'), alt: n.getAttribute('data-alt') });
+      n.textContent = ''; n.appendChild(a);
+    });
+  }
+
+  /* ---------- свой аватар: состояние ---------- */
+  var ME = null, meP = null, selfNodes = [], VER = 0;            // VER — номер состояния: перерисовываем только то, что отстало (без петель MutationObserver)
+  function api(path, opt) {
+    opt = opt || {}; var o = { credentials: 'same-origin', headers: { 'Accept': 'application/json' } };
+    if (opt.form || opt.json) { o.method = 'POST'; o.headers['X-CSRF-Token'] = csrf(); }
+    if (opt.json) { o.headers['Content-Type'] = 'application/json'; o.body = JSON.stringify(opt.json); }
+    if (opt.form) o.body = opt.form;
+    return fetch(CFG.api + (path || ''), o).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, status: r.status, data: d || {} }; });
+    });
+  }
+  function me(force) {
+    if (ME && !force) return Promise.resolve(ME);
+    if (meP && !force) return meP;
+    meP = api('').then(function (r) { if (!r.ok) throw r; ME = r.data; VER++; meP = null; return ME; }, function (e) { meP = null; throw e; });
+    return meP;
+  }
+  function setMe(st) { if (st && typeof st === 'object') { ME = st; VER++; paintAll(); try { D.dispatchEvent(new CustomEvent('vs:avatar', { detail: { state: st } })); } catch (e) { /* старые браузеры */ } } }
+  /* что видит владелец: новое фото на проверке — его (с жёлтой меткой); иначе — опубликованное; нет — буква */
+  function view(st) {
+    st = st || ME || {};
+    var own = st.own || null, pub = st.pub || null;
+    if (own && own.status === 'review') return { src: own.s320, sm: own.s160, live: own.anim, pending: true };
+    if (pub) return { src: pub.s320, sm: pub.s160, live: pub.anim, pending: false };
+    return { src: '', sm: '', live: '', pending: false };
+  }
+  function nameOf() { var b = D.body; return (ME && ME.name) || (b && b.getAttribute('data-user-name')) || ''; }
+
+  /* ---------- шапка: кружок «И» → фото; пункт меню ---------- */
+  function paintHeader() {
+    var v = view(); var src = safe(v.sm) || safe(v.src);
+    D.querySelectorAll('.acct__av, .vsdr__av').forEach(function (h) {
+      if (h.__vsavVer === VER) return; h.__vsavVer = VER;
+      var old = h.querySelector(':scope > .vsav__img'); if (old) old.remove();
+      h.classList.toggle('vsav-in', !!src);
+      if (src) {
+        var img = mk('img', 'vsav__img'); img.alt = ''; img.src = src; img.decoding = 'async'; h.appendChild(img);
+        if (safe(v.live) && !calm()) { var p = { box: h, img: img, poster: src, live: safe(v.live), mode: 'header', on: false }; h.__vsav = p; watch(p); }
+      }
+    });
+    D.querySelectorAll('.acct__menu, .vsdr__menu').forEach(function (m) {
+      if (m.querySelector('[data-vsav-menu]')) return;
+      var li = mk('li'), b = mk('button', '', 'Фото профиля'); b.type = 'button'; b.setAttribute('data-vsav-menu', ''); b.setAttribute('role', 'menuitem');
+      b.addEventListener('click', function () { m.hidden = true; open({}); });
+      li.appendChild(b);
+      var sep = m.querySelector('hr, .acct__sep'); var at = sep ? (sep.closest('li') || sep) : null;
+      if (at && at.parentNode === m) m.insertBefore(li, at); else m.appendChild(li);
+    });
+  }
+
+  /* ---------- карточка «Фото профиля» ---------- */
+  function statusLine(st) {
+    var own = st.own || null, s = mk('span', 'vsav-st');
+    if (own && own.status === 'review') { s.className += ' vsav-st--wait'; s.textContent = 'На проверке — пока видно только вам'; }
+    else if (own && own.status === 'rejected') { s.className += ' vsav-st--bad'; s.textContent = 'Не прошло проверку'; }
+    else if (own && own.status === 'hidden') { s.className += ' vsav-st--bad'; s.textContent = 'Скрыто по жалобе до проверки'; }
+    else if (st.pub) { s.className += ' vsav-st--ok'; s.textContent = st.pub.anim ? 'Живая аватарка видна всем' : 'Фото видно всем'; }
+    else { s.textContent = 'Пока без фото — показываем букву'; }
+    return s;
+  }
+  function btn(text, cls, fn, icon) {
+    var b = mk('button', 'vsav-btn vsl-btn vsl-btn--sm' + (cls ? ' ' + cls : '')); b.type = 'button';
+    if (icon) b.appendChild(ic(icon)); b.appendChild(D.createTextNode(text)); b.addEventListener('click', fn); return b;
+  }
+  function card(box) {
+    var st = ME || {}; box.textContent = '';
+    if (st.flags && st.flags.enabled === false) { box.hidden = true; return box; }
+    box.hidden = false; box.classList.add('vsav-card');
+    var v = view(st), who = mk('div', 'vsav-card__who');
+    who.appendChild(el({ name: nameOf(), src: v.src, sm: v.sm, live: v.live, size: 64, mode: 'profile', pending: v.pending, lazy: false }));
+    var tx = mk('div'); tx.style.minWidth = '0';
+    var t = mk('p', 'vsav-card__t', 'Фото профиля'); tx.appendChild(t);
+    var s = mk('p', 'vsav-card__s'); s.appendChild(statusLine(st));
+    var own = st.own || null;
+    if (own && (own.status === 'rejected' || own.status === 'hidden') && own.reason) { s.appendChild(D.createElement('br')); s.appendChild(D.createTextNode(String(own.reason).slice(0, 300))); }
+    else if (!st.pub && !(own && own.status === 'review')) { s.appendChild(D.createElement('br')); s.appendChild(D.createTextNode('С фото покупатели охотнее пишут и чаще договариваются о встрече.')); }
+    tx.appendChild(s); who.appendChild(tx); box.appendChild(who);
+    var acts = mk('div', 'vsav-card__acts'), has = !!(st.pub || own);
+    acts.appendChild(btn(has ? 'Сменить фото' : 'Добавить фото', 'vsav-btn--main vsl-btn--main', function () { open({ tab: 'photo' }); }, 'img'));
+    if (st.flags && st.flags.live) acts.appendChild(btn('Живая аватарка', '', function () { open({ tab: 'live' }); }, 'play'));
+    if (has) acts.appendChild(btn('Удалить', 'vsav-btn--ghost vsl-btn--ghost', function () { removeDlg(); }));
+    box.appendChild(acts);
+    return box;
+  }
+  function paintSelfNode(n) {
+    if (n.classList.contains('vsav-card') || n.hasAttribute('data-vs-avatar-card')) { card(n); return; }
+    var v = n.getAttribute('data-view') === 'public'                       // «глазами покупателя»: только опубликованное, без проверки — буква
+      ? (ME && ME.pub ? { src: ME.pub.s320, sm: ME.pub.s160, live: ME.pub.anim, pending: false } : { src: '', sm: '', live: '', pending: false }) : view();
+    n.textContent = '';
+    n.appendChild(el({ name: nameOf(), src: v.src, sm: v.sm, live: v.live, size: n.getAttribute('data-size') || 40, mode: n.getAttribute('data-mode') || 'header', pending: v.pending }));
+  }
+
+  /* ---------- страницы кабинета: Обзор (карточка), Управление профилем (кнопки страницы 13 → это окно) ---------- */
+  function paintOverview() {
+    var ov = D.getElementById('vslOverview'); if (!ov || !ME) return;
+    var c = ov.querySelector('[data-vs-avatar-card]');
+    if (c && c.__vsavVer === VER) return;
+    if (!c) {
+      var top = ov.querySelector('.vsl-top'); if (!top) return;               // страница ещё рисуется — подождём следующего изменения
+      c = mk('section'); c.setAttribute('data-vs-avatar-card', ''); c.setAttribute('aria-label', 'Фото профиля');
+      top.parentNode.insertBefore(c, top.nextSibling);
+    }
+    c.__vsavVer = VER; card(c); D.documentElement.removeAttribute('data-vsav-wait');   // CLS 18.10: место под карточку больше не нужно держать (vs-avatar.css)
+  }
+  function paintProfile() {
+    var pr = D.getElementById('vslProfile'); if (!pr || !ME) return;
+    var ava = pr.querySelector('.vsl-profile-ava'); if (!ava || ava.__vsavVer === VER) return; ava.__vsavVer = VER;
+    var v = view();
+    ava.textContent = '';
+    ava.appendChild(el({ name: nameOf(), src: v.src, sm: v.sm, live: v.live, size: 64, mode: 'profile', pending: v.pending, alt: 'Фото профиля', lazy: false }));
+    var pick = pr.querySelector('[data-act="pick-avatar"]');
+    if (pick) {
+      var row = pick.parentNode;
+      if (ME.flags && ME.flags.live && !row.querySelector('[data-vsav-live]')) {
+        var lb = btn('Живая аватарка', '', function () { open({ tab: 'live' }); }, 'play'); lb.setAttribute('data-vsav-live', ''); row.insertBefore(lb, pick.nextSibling);
+      }
+      var has = !!(ME.pub || ME.own), rm = row.querySelector('[data-act="rm-image"][data-kind="avatar"]');
+      pick.lastChild && pick.lastChild.nodeType === 3 && (pick.lastChild.nodeValue = has ? 'Сменить фото' : 'Добавить фото');
+      if (has && !rm) { var r2 = btn('Убрать фото', 'vsav-btn--ghost vsl-btn--ghost', function () { removeDlg(); }); r2.setAttribute('data-act', 'rm-image'); r2.setAttribute('data-kind', 'avatar'); row.insertBefore(r2, (row.querySelector('[data-vsav-live]') || pick).nextSibling); }
+      if (!has && rm) rm.remove();
+      var st = row.parentNode.querySelector(':scope > [data-vsav-st]');
+      if (!st) { st = mk('p', 'vsl-help'); st.setAttribute('data-vsav-st', ''); row.parentNode.insertBefore(st, row.nextSibling); }
+      st.textContent = ''; st.appendChild(statusLine(ME));
+      if (ME.own && (ME.own.status === 'rejected' || ME.own.status === 'hidden') && ME.own.reason) st.appendChild(D.createTextNode(' ' + String(ME.own.reason).slice(0, 300)));
+    }
+  }
+  D.addEventListener('click', function (e) {          // мост к странице 13: её кнопки фото открывают это окно (страница 13 не меняется)
+    var t = e.target && e.target.closest ? e.target.closest('#vslProfile [data-act="pick-avatar"], #vslProfile [data-act="rm-image"][data-kind="avatar"]') : null;
+    if (!t || !CFG.api) return;
+    e.preventDefault(); e.stopPropagation();
+    if (t.getAttribute('data-act') === 'pick-avatar') open({ tab: 'photo' }); else removeDlg();
+  }, true);
+
+  function paintAll() {
+    paintHeader(); paintOverview(); paintProfile();
+    selfNodes = selfNodes.filter(function (n) { return n.isConnected; });
+    selfNodes.forEach(function (n) { if (n.__vsavVer !== VER) { n.__vsavVer = VER; paintSelfNode(n); } });
+  }
+
+  /* ---------- окно загрузки (лениво) и удаление ---------- */
+  var edP = null;
+  function loadEditor() {
+    if (W.VSAvatarEdit) return Promise.resolve(W.VSAvatarEdit);
+    if (edP) return edP;
+    edP = new Promise(function (ok, no) { var s = D.createElement('script'); s.src = CFG.edit; s.async = true; s.onload = function () { W.VSAvatarEdit ? ok(W.VSAvatarEdit) : no(); }; s.onerror = function () { edP = null; no(); }; D.head.appendChild(s); });
+    return edP;
+  }
+  function toast(t, bad) {
+    if (W.VSL && W.VSL.toast) { W.VSL.toast(t, bad); return; }
+    var x = D.getElementById('vsavToast'); if (!x) { x = mk('div'); x.id = 'vsavToast'; x.setAttribute('role', 'status'); x.setAttribute('aria-live', 'polite');
+      x.style.cssText = 'position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:1300;max-width:92vw;padding:10px 16px;border-radius:12px;background:#2D2D4C;color:#E9E9F5;font-size:14px'; D.body.appendChild(x); }
+    x.textContent = String(t); x.hidden = false; clearTimeout(x.__t); x.__t = setTimeout(function () { x.hidden = true; }, 4000);
+  }
+  function open(o) {
+    o = o || {};
+    return me().then(function (st) {
+      if (st.flags && st.flags.enabled === false) { toast('Загрузка фото профиля временно выключена', true); return; }
+      return loadEditor().then(function (E) { E.open({ tab: o.tab || 'photo', file: o.file || null, state: st, api: api, cfg: CFG, done: setMe, toast: toast, el: el, name: nameOf() }); });
+    }).catch(function (r) { toast(r && r.status === 401 ? 'Войдите, чтобы загрузить фото' : 'Не получилось открыть окно. Проверьте интернет и попробуйте ещё раз', true); });
+  }
+  function removeDlg() {
+    var bg = mk('div', 'vsav-dlg'), box = mk('div', 'vsav-dlg__box'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-labelledby', 'vsavRmT');
+    var t = mk('h2', 'vsav-dlg__t', 'Удалить фото профиля?'); t.id = 'vsavRmT';
+    var p = mk('p', 'vsav-p', 'Вместо фото будет буква имени. Файл удаляется с сервера — вернуть его можно только новой загрузкой. Уже начисленные ВикКойны не списываются.');
+    var acts = mk('div', 'vsav-acts'), last = D.activeElement;
+    function close() { bg.remove(); D.removeEventListener('keydown', esc, true); if (last && last.focus) last.focus(); }
+    function esc(e) { if (e.key === 'Escape') { e.stopPropagation(); close(); } }
+    var go = btn('Удалить', 'vsav-btn--bad vsl-btn--danger', function () {
+      go.disabled = true;
+      api('/remove', { json: { which: 'all' } }).then(function (r) {
+        if (!r.ok) { go.disabled = false; toast((r.data.error && r.data.error.message) || 'Не получилось удалить. Попробуйте ещё раз', true); return; }
+        close(); setMe(r.data.state || r.data); toast('Фото удалено');
+      }, function () { go.disabled = false; toast('Нет связи. Проверьте интернет и попробуйте ещё раз', true); });
+    });
+    acts.appendChild(btn('Отмена', 'vsav-btn--ghost vsl-btn--ghost', close)); acts.appendChild(go);
+    box.appendChild(t); box.appendChild(p); box.appendChild(acts); bg.appendChild(box);
+    bg.addEventListener('click', function (e) { if (e.target === bg) close(); });
+    D.addEventListener('keydown', esc, true);
+    (D.querySelector('.vsl') ? D.body : D.body).appendChild(bg); go.focus();
+  }
+
+  /* ---------- запуск ---------- */
+  var moT = 0;
+  function onMut() { clearTimeout(moT); moT = setTimeout(function () { mount(D); if (ME) { paintHeader(); paintOverview(); paintProfile(); } }, 80); }
+  function start() {
+    mount(D);
+    var b = D.body, lk = !!D.querySelector('.vsl, .vsdr, [data-vs-avatar="me"], [data-vs-avatar-card]') || (b && b.getAttribute('data-auth') === '1' && !!D.querySelector('.acct__av'));
+    if (b && b.getAttribute('data-user-avatar') !== null && !D.querySelector('.vsl')) {      // сайт: шапка без запроса — данные в <body data-user-avatar…>
+      ME = { name: b.getAttribute('data-user-name') || '', flags: { enabled: true }, pub: safe(b.getAttribute('data-user-avatar')) ? { s320: b.getAttribute('data-user-avatar'), s160: b.getAttribute('data-user-avatar-sm') || '', anim: b.getAttribute('data-user-avatar-live') || '' } : null, own: null };
+      paintAll();
+    } else if (lk && (!b || b.getAttribute('data-auth') !== '0')) {   // CLS 18.10: пока ждём данные — на «Обзоре» держим место под карточку «Фото профиля»
+      D.documentElement.setAttribute('data-vsav-wait', '');
+      me().then(paintAll, function () { D.documentElement.removeAttribute('data-vsav-wait'); /* гость или нет связи — остаются буквы */ });
+    }
+    if ('MutationObserver' in W && b) new MutationObserver(onMut).observe(b, { childList: true, subtree: true });
+    D.addEventListener('vs:auth', function () { if (D.body.getAttribute('data-auth') === '1') me(true).then(paintAll, function () {}); });
+  }
+  W.VSAvatar = { v: 1, el: el, mount: mount, me: me, set: setMe, open: open, remove: removeDlg, card: function (box) { return me().then(function () { return card(box); }); },
+    refresh: function () { return me(true).then(paintAll); }, safe: safe, letter: letter, cfg: CFG, view: view, calm: calm };
+  if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', start); else start();
+})();

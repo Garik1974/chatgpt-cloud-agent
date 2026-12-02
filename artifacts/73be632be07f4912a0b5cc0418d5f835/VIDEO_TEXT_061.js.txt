@@ -1,0 +1,30 @@
+/* ВикСейл — ядро. ТОЧКИ РАСШИРЕНИЯ в браузере (события) v1.0, 19.10.2026. ~1 КБ, без библиотек.
+   Модуль-дополнение не правит чужой скрипт, а слушает событие:  VSBus.on('city.change', function (d) { … });
+   Модуль, где событие происходит, сообщает:                     VSBus.emit('city.change', { id: 12, name: 'Норильск' });
+   Под капотом — обычный CustomEvent на document с именем 'vs:<событие>' (можно слушать и так: document.addEventListener('vs:city.change', …)).
+   Старые имена событий модулей (vs-city:change, vs-suggest:pick, vs-pick:change, vs-catpick:miss, vs-fav-change, vs:avatar, vs:vikcoin)
+   продолжают работать как раньше: VSBus.on('city.change') ловит и новое 'vs:city.change', и старое 'vs-city:change' (таблица ALIAS).
+   Ошибка одного подписчика не ломает остальных. Данные события — только для чтения, без ключей и персональных данных. */
+(function (w, d) {
+  'use strict';
+  if (w.VSBus) return;
+  var ALIAS = { 'city.change': 'vs-city:change', 'city.pick': 'vs-city:pick', 'suggest.pick': 'vs-suggest:pick', 'pick.change': 'vs-pick:change',
+    'catpick.miss': 'vs-catpick:miss', 'fav.change': 'vs-fav-change', 'avatar.change': 'vs:avatar', 'vikcoin.change': 'vs:vikcoin' };
+  var RX = /^[a-z][a-z0-9_]{1,30}(\.[a-z0-9_]{1,40}){1,3}$/, map = [];
+  function wrap(cb) { return function (e) { try { cb(e.detail || {}, e); } catch (er) { if (w.console) console.warn('VSBus: ошибка подписчика', er && er.name); } }; }
+  function on(name, cb) {
+    if (!RX.test(name) || typeof cb !== 'function') return function () {};
+    var f = wrap(cb), names = ['vs:' + name].concat(ALIAS[name] ? [ALIAS[name]] : []);
+    names.forEach(function (n) { d.addEventListener(n, f); });
+    map.push([name, cb, f, names]);
+    return function () { off(name, cb); };
+  }
+  function off(name, cb) {
+    map = map.filter(function (m) { if (m[0] === name && m[1] === cb) { m[3].forEach(function (n) { d.removeEventListener(n, m[2]); }); return false; } return true; });
+  }
+  function emit(name, detail) {
+    if (!RX.test(name)) return false;
+    return d.dispatchEvent(new CustomEvent('vs:' + name, { detail: detail || {} }));
+  }
+  w.VSBus = { on: on, off: off, emit: emit, alias: ALIAS, v: '1.0' };
+})(window, document);

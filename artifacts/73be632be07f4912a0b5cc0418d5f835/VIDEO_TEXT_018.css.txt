@@ -1,0 +1,97 @@
+/* ВикСейл — ЕДИНЫЙ СТИЛЬ v1.0 (16.10.2026). Только CSS, без скриптов. Подключать ПОСЛЕДНИМ (после vs7-components.css и всех css сайта).
+   Что делает: 1) заголовки легче и на 20 % меньше; 2) цифры/цены на 10 % уже: вес 600, моноширинные цифры, −0.01em;
+   3) кнопки: главная — один спокойный фиолетовый (два близких оттенка), второстепенные — нейтральные, неон/оранж/холодный голубой убраны.
+   Тёмная тема в целом НЕ меняется: фон, карточки, текст, ссылки — как были. Правятся только заголовки, цифры и заливки кнопок.
+   ВАЖНО: у кнопки a.btn-submit-ad в шаблоне шапки стоит style="background:…!important" — его css перебить нельзя, атрибут style убрать (см. протокол, шаг 2).
+   Откат: убрать одну строку <link …vs-unified-style.css>. Префикс html:root body:not(#vs-u) нужен, чтобы перебить старые правила с !important. */
+
+/* ---------- 1. Токены (те же, что в ядре ЛК vs-lk-core.css) ---------- */
+:root{--vs-fs-title:21px;--vs-fs-section:18px;--vs-fs-sub:16px;--vs-fs-title-m:18px;--vs-fw-h1:490;--vs-fw-h2:450;--vs-lh-h:1.2;
+--vs-fs-num:20px;--vs-fs-num-m:18px;--vs-fw-num:600;--vs-ls-num:-.01em;
+--vs-cta:linear-gradient(135deg,#6C5CBC 0%,#5D4DB2 100%);--vs-cta-flat:#5D4DB2;--vs-cta-hover:linear-gradient(135deg,#7365C4 0%,#6455B9 100%);
+--vs-btn2-bg:#36335F;--vs-btn2-tx:#E9E9F5;--vs-btn2-line:rgba(169,159,255,.30);--vs-warm-bg:#3A2B3A;--vs-warm-tx:#FFD9C4}
+html body.light-theme{--vs-btn2-bg:#ECE9FF;--vs-btn2-tx:#3F36A8;--vs-btn2-line:rgba(80,71,201,.28);--vs-warm-bg:#F9DCCB;--vs-warm-tx:#86340C}
+/* градиент пакета 12.10 (v7): был оранжевый→фиолетовый — теперь спокойный фиолетовый, все кнопки/вкладки v7 меняются сами */
+html body,html body.light-theme{--vs7-grad:var(--vs-cta)}
+
+/* ---------- 2. Заголовки: вес 650/600, размер −20 %, межстрочный 1.2 ---------- */
+html:root body:not(#vs-u) h1{font-weight:var(--vs-fw-h1)!important;line-height:var(--vs-lh-h)!important}
+html:root body:not(#vs-u) h2,html:root body:not(#vs-u) h3{font-weight:var(--vs-fw-h2)!important}
+html:root body:not(#vs-u) h1.logo-title{font-size:24px!important;font-weight:var(--vs-fw-h1)!important}
+html:root body:not(#vs-u) .category-hero__title{font-size:34px!important;font-weight:var(--vs-fw-h1)!important;line-height:var(--vs-lh-h)!important}
+html:root body:not(#vs-u) .ad-detail-title{font-size:var(--vs-fs-title)!important;font-weight:var(--vs-fw-h1)!important;line-height:var(--vs-lh-h)!important}
+html:root body:not(#vs-u) .ad-similar-title-head,html:root body:not(#vs-u) .mega-menu__heading,html:root body:not(#vs-u) .ad-promo-head h2{font-size:var(--vs-fs-sub)!important;font-weight:var(--vs-fw-h2)!important;line-height:var(--vs-lh-h)!important}
+html:root body:not(#vs-u) .ad-promo-title,html:root body:not(#vs-u) .ad-rail-title,html:root body:not(#vs-u) .mega-menu__group-title,html:root body:not(#vs-u) .flt-group__title{font-weight:var(--vs-fw-h2)!important}
+html:root body:not(#vs-u) .vs7-launch__title{font-size:clamp(16px,2.4vw,24px)!important;font-weight:var(--vs-fw-h1)!important;line-height:var(--vs-lh-h)!important}
+html:root body:not(#vs-u) .vs7-modal__title{font-size:var(--vs-fs-sub)!important;font-weight:var(--vs-fw-h2)!important}
+html:root body:not(#vs-u) .vs7-panel__title,html:root body:not(#vs-u) .vs7-pack__name,html:root body:not(#vs-u) .vs7-sub__name,html:root body:not(#vs-u) .vs7-launch__kicker{font-weight:var(--vs-fw-h2)!important}
+html:root body:not(#vs-u) .vs7-pack__hit,html:root body:not(#vs-u) .vs7-tile__cap,html:root body:not(#vs-u) .vs7-chip,html:root body:not(#vs-u) .vs7-badge-launch{font-weight:var(--vs-fw-medium,460)!important}
+
+/* ---------- 3. Цифры и цены: −10 %, вес 600, tabular-nums, −0.01em ---------- */
+html:root body:not(#vs-u) .ad-sidebar-price,html:root body:not(#vs-u) .ad-similar-price,html:root body:not(#vs-u) .vs7-card__price,html:root body:not(#vs-u) .vs7-price,html:root body:not(#vs-u) .flt-price-inputs,html:root body:not(#vs-u) .flt-price-inputs input,
+html:root body:not(#vs-u) .vs7-tile__sum,html:root body:not(#vs-u) .vs7-sub__price,html:root body:not(#vs-u) .vs7-total,html:root body:not(#vs-u) .vs7-pack__price,html:root body:not(#vs-u) .vs7-coin-pop__sum,html:root body:not(#vs-u) .vs7-counter b,
+html:root body:not(#vs-u) .vs7-wave__num,html:root body:not(#vs-u) .vs7-toast b,html:root body:not(#vs-u) .vs7-coin-chip__num{font-weight:var(--vs-fw-num)!important;font-variant-numeric:tabular-nums!important;letter-spacing:var(--vs-ls-num)!important}
+html:root body:not(#vs-u) .ad-pr,html:root body:not(#vs-u) .ad-view-price{font-weight:var(--vs-fw-num)!important;font-variant-numeric:tabular-nums!important;letter-spacing:var(--vs-ls-num)!important}
+/* цены были моноширинным шрифтом (широкие цифры) — теперь основной шрифт сайта с моноширинными цифрами: на ~10 % уже */
+html:root body:not(#vs-u) .ad-pr,html:root body:not(#vs-u) .ad-view-price,html:root body:not(#vs-u) .ad-sidebar-price,html:root body:not(#vs-u) .ad-similar-price{font-family:'Inter','Manrope',-apple-system,'Segoe UI',Roboto,Arial,sans-serif!important}
+html:root body:not(#vs-u) .ad-pr{font-size:16px!important}
+html:root body:not(#vs-u) .ad-view-price{font-size:29px!important}
+html:root body:not(#vs-u) .ad-sidebar-price{font-size:25px!important}
+/* тёмная тема: цена была тёмно-фиолетовой на тёмном (контраст ~2:1) — светлая лаванда, контраст ≥ 7:1 */
+html:root body:not(.light-theme):not(#vs-u) .ad-sidebar-price{color:#D4CCFF!important;-webkit-text-fill-color:#D4CCFF!important}
+html:root body:not(#vs-u) .vs7-tile__sum,html:root body:not(#vs-u) .vs7-sub__price,html:root body:not(#vs-u) .vs7-coin-pop__sum{font-size:23px!important}
+html:root body:not(#vs-u) .vs7-total{font-size:20px!important}
+html:root body:not(#vs-u) .vs7-pack__price,html:root body:not(#vs-u) .vs7-counter b,html:root body:not(#vs-u) .vs7-toast b{font-size:18px!important}
+html:root body:not(#vs-u) .vs7-wave__num{font-size:31px!important}
+
+/* ---------- 4. Кнопки: главная — спокойный фиолетовый ---------- */
+html:root body:not(#vs-u) a.btn-submit-ad,html:root body:not(#vs-u) a.btn-submit-ad:hover,html:root body:not(#vs-u) a.btn-submit-ad:visited,html:root body:not(#vs-u) a.btn-submit-ad:focus,
+html:root body:not(#vs-u) #sBtn,html:root body:not(#vs-u) #mobileSearchBtn,html:root body:not(#vs-u) .flt-side button.nav-region,
+html:root body:not(#vs-u) .cookie-consent__btn--accept,html:root body:not(#vs-u) .sg-btn--primary,
+html:root body:not(#vs-u) .neon-btn.search-mobile-trigger,html:root body:not(#vs-u) .search-mobile-trigger,html:root body:not(#vs-u) .btn-search,html:root body:not(#vs-u) .btn--search,html:root body:not(#vs-u) .search-form button,
+html:root body:not(#vs-u) button[type="submit"]:not([class*="vsl-"]):not([class*="vsa-"]):not([class*="vs7-"]):not([class*="vsacc-"]):not([class*="vam-"]):not([class*="vsc-"]){
+background:var(--vs-cta)!important;background-image:var(--vs-cta)!important;border-color:transparent!important;color:#fff!important;-webkit-text-fill-color:#fff!important;
+box-shadow:none!important;text-shadow:none!important;font-weight:var(--vs-fw-medium,460)!important;filter:none!important}
+html:root body:not(#vs-u) a.btn-submit-ad:hover,html:root body:not(#vs-u) #sBtn:hover,html:root body:not(#vs-u) #mobileSearchBtn:hover,html:root body:not(#vs-u) .flt-side button.nav-region:hover,html:root body:not(#vs-u) .cookie-consent__btn--accept:hover,
+html:root body:not(#vs-u) .sg-btn--primary:hover,html:root body:not(#vs-u) .btn-search:hover,html:root body:not(#vs-u) .btn--search:hover{background:var(--vs-cta-hover)!important;background-image:var(--vs-cta-hover)!important;box-shadow:0 4px 14px rgba(93,77,178,.25)!important}
+/* второстепенные — нейтральные (шапка: «Все категории», «Город или регион», «Вход», «Регистрация») */
+html:root body:not(#vs-u) #navBurger,html:root body:not(#vs-u) #navRegionBtn,html:root body:not(#vs-u) .auth-buttons a.neon-btn,html:root body:not(#vs-u) .auth-buttons button.neon-btn{
+background:var(--vs-btn2-bg)!important;background-image:none!important;color:var(--vs-btn2-tx)!important;-webkit-text-fill-color:var(--vs-btn2-tx)!important;
+border:1px solid var(--vs-btn2-line)!important;box-shadow:none!important;text-shadow:none!important;font-weight:var(--vs-fw-medium,460)!important;filter:none!important}
+html:root body:not(#vs-u) #navBurger:hover,html:root body:not(#vs-u) #navRegionBtn:hover,html:root body:not(#vs-u) .auth-buttons a.neon-btn:hover,html:root body:not(#vs-u) .auth-buttons button.neon-btn:hover{border-color:var(--vs-cta-flat)!important;box-shadow:none!important;filter:none!important}
+html:root body:not(#vs-u) #navBurger *,html:root body:not(#vs-u) #navRegionBtn *,html:root body:not(#vs-u) .auth-buttons .neon-btn *{color:var(--vs-btn2-tx)!important;-webkit-text-fill-color:var(--vs-btn2-tx)!important;fill:currentColor!important;stroke:currentColor!important;text-shadow:none!important}
+html:root body:not(#vs-u) a.btn-submit-ad *{color:#fff!important;-webkit-text-fill-color:#fff!important;fill:#fff!important}
+html:root body:not(#vs-u) .neon-btn{font-weight:var(--vs-fw-medium,460)!important;text-shadow:none!important}
+/* выбранные вкладки/сегменты v7 — спокойнее */
+html:root body:not(#vs-u) .vs7-seg__btn[aria-pressed="true"],html:root body:not(#vs-u) .vs7-tab[aria-selected="true"]{background:var(--vs-cta-flat)!important;color:#fff!important}
+/* переключатели и галочки — без оранжевого */
+/* переключатели сайта — см. раздел 5 ниже (единый вид «Прямоугольная клавиша») */
+html:root body:not(#vs-u) .vs7-opt input{accent-color:var(--vs-cta-flat)!important}
+/* VIP-метка: без мигания и кислотного градиента — спокойное золото (как в ядре ЛК) */
+html:root body:not(#vs-u) .vs7-tag--vip{background:#E8C468!important;color:#3A2A05!important;box-shadow:none!important;animation:none!important}
+html:root body.light-theme:not(#vs-u) .vs7-tag--vip{background:#F6E3AE!important;color:#5C4100!important}
+
+@media (max-width:600px){
+ html:root body:not(#vs-u) .category-hero__title{font-size:22px!important}
+ html:root body:not(#vs-u) .ad-detail-title{font-size:var(--vs-fs-title-m)!important}
+ html:root body:not(#vs-u) h1.logo-title{font-size:20px!important}
+}
+@media (prefers-reduced-motion:reduce){html:root body:not(#vs-u) .vs7-tag--vip{animation:none!important}}
+
+/* ---------- 5. ПЕРЕКЛЮЧАТЕЛИ САЙТА — ЕДИНСТВЕННЫЙ вид (Игорь 16.10, вариант № 1 «Прямоугольная клавиша») ----------
+   Тот же вид, что .vsl-switch в ядре ЛК: скруглённый прямоугольник 52×28, квадратный ползунок, фирменный бегущий огонёк по контуру
+   при наведении/фокусе, мягкое заполнение фиолетовым при включении, замок у заблокированных, без движения при «уменьшить движение».
+   Действует на переключатели пакета 12.10 (.vs7-switch input) и на любой новый <input type="checkbox" role="switch" class="vs-switch">.
+   Внутри кабинета — разметка ядра <label class="vsl-switch"><input type="checkbox" role="switch"><i></i></label>. Логику и разметку сайта НЕ менять. */
+@property --vsl-a{syntax:'<angle>';initial-value:0deg;inherits:false}@keyframes vsl-run{to{--vsl-a:360deg}}
+html:root body:not(#vs-u) .vs7-switch input[type=checkbox],html:root body:not(#vs-u) input[type=checkbox].vs-switch{--sw-trk:#33335A;--sw-knob:#A3A3C0;--sw-line:rgba(233,233,245,.30);-webkit-appearance:none!important;appearance:none!important;position:relative!important;flex:none!important;width:52px!important;height:28px!important;min-height:0!important;margin:0!important;padding:0!important;box-sizing:border-box!important;border:1px solid var(--sw-line)!important;border-radius:8px!important;background:linear-gradient(135deg,#6C5CBC 0%,#5D4DB2 100%) 0 0/0 100% no-repeat,var(--sw-trk)!important;cursor:pointer;vertical-align:middle;transition:background-size .22s ease-out,border-color .18s!important}
+html:root body.light-theme:not(#vs-u) .vs7-switch input[type=checkbox],html:root body.light-theme:not(#vs-u) input[type=checkbox].vs-switch{--sw-trk:#E2E4EF;--sw-knob:#6E7089;--sw-line:rgba(27,28,51,.34)}
+html:root body:not(#vs-u) .vs7-switch input[type=checkbox]::after,html:root body:not(#vs-u) input[type=checkbox].vs-switch::after{content:""!important;position:absolute!important;top:3px!important;left:3px!important;width:20px!important;height:20px!important;border-radius:5px!important;background:var(--sw-knob) 50% 50%/12px 12px no-repeat!important;box-shadow:0 1px 2px rgba(0,0,0,.3)!important;transition:transform .18s ease-out,background-color .18s!important}
+html:root body:not(#vs-u) .vs7-switch input[type=checkbox]:checked,html:root body:not(#vs-u) input[type=checkbox].vs-switch:checked{background-size:100% 100%!important;border-color:transparent!important}
+html:root body:not(#vs-u) .vs7-switch input[type=checkbox]:checked::after,html:root body:not(#vs-u) input[type=checkbox].vs-switch:checked::after{transform:translateX(24px)!important;background-color:#fff!important}
+html:root body:not(#vs-u) .vs7-switch input[type=checkbox]::before,html:root body:not(#vs-u) input[type=checkbox].vs-switch::before{content:""!important;position:absolute!important;top:-5px;right:-5px;bottom:-5px;left:-5px;border-radius:12px;padding:1.5px;pointer-events:none;background:conic-gradient(from var(--vsl-a),transparent 0 68%,#D77342 80%,#8D73DE 90%,transparent);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:0;transition:opacity .2s}
+html:root body:not(#vs-u) .vs7-switch:hover input[type=checkbox]:not(:disabled)::before,html:root body:not(#vs-u) input[type=checkbox].vs-switch:hover:not(:disabled)::before,html:root body:not(#vs-u) .vs7-switch input[type=checkbox]:focus-visible::before,html:root body:not(#vs-u) input[type=checkbox].vs-switch:focus-visible::before{opacity:1;animation:vsl-run 2.4s linear infinite}
+html:root body:not(#vs-u) .vs7-switch input[type=checkbox]:focus-visible,html:root body:not(#vs-u) input[type=checkbox].vs-switch:focus-visible{outline:2px solid #A99FFF!important;outline-offset:5px!important}
+html:root body:not(#vs-u) .vs7-switch input[type=checkbox]:disabled,html:root body:not(#vs-u) input[type=checkbox].vs-switch:disabled{opacity:.5!important;cursor:not-allowed}
+html:root body:not(#vs-u) .vs7-switch.is-locked input[type=checkbox]::after,html:root body:not(#vs-u) input[type=checkbox].vs-switch.is-locked::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='3' y='7' width='10' height='7' rx='1.5' fill='%2344465F'/%3E%3Cpath d='M5.5 7V5a2.5 2.5 0 015 0v2' fill='none' stroke='%2344465F' stroke-width='1.6'/%3E%3C/svg%3E")!important}
+@media (prefers-reduced-motion:reduce){html:root body:not(#vs-u) .vs7-switch input[type=checkbox],html:root body:not(#vs-u) input[type=checkbox].vs-switch,html:root body:not(#vs-u) .vs7-switch input[type=checkbox]::after,html:root body:not(#vs-u) input[type=checkbox].vs-switch::after{transition:none!important}html:root body:not(#vs-u) .vs7-switch input[type=checkbox]::before,html:root body:not(#vs-u) input[type=checkbox].vs-switch::before{animation:none!important}}

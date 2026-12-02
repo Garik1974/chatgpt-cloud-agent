@@ -1,0 +1,104 @@
+/* ВикСейл — ТОЛЬКО ДЕМО «Сайт целиком» (19.10.2026, сборщик). НА САЙТ НЕ СТАВИТЬ.
+   1) Демо-панели пакетов (переключатели вариантов, ролей, состояний) по умолчанию скрыты — сайт выглядит как настоящий.
+      Маленькая шестерёнка «демо» в левом нижнем углу показывает/прячет их; выбор запоминается в этом браузере.
+   2) На демо-страницах без своего подвала дорисовывает подвал сайта (те же ссылки, что в подвале главной 44).
+      На сайте подвал и шапка — из общего шаблона, этот файл там не нужен.
+   Работает только с диска (file://) и только вместе с demo-router.js. Ничего никуда не отправляет. */
+(function () {
+  'use strict';
+  var D = document, H = D.documentElement, R = window.VSDemoRouter;
+  if (location.protocol !== 'file:' || window.VSDemoShell) return;
+  window.VSDemoShell = 1;
+  var path = decodeURIComponent(location.pathname);
+  if (/Сайт в сборе|Админк|АДМИНКА|59_Новый|Просмотр_на_устройствах/i.test(path)) return;   // служебные страницы и админка — как есть
+  var KEY = 'vsdemo_panels';
+  function on() { try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; } }
+  if (!on()) H.classList.add('vsdemo-hide');
+
+  var PANELS = 'body>.demo-bar,body>header.demo-bar,body>.demo-top,body>header.demo-top,.demo-head,#demoBar,body>.demo-wrap>.demo-bar,body>div>.demo-bar:first-child,.vsr-demo-l,.demo-roles,.demo-theme,[data-demo-nav],.demo-links,body>div.demo,main>div.demo';
+  var st = D.createElement('style');
+  st.textContent = 'html.vsdemo-hide :is(' + PANELS + '){display:none!important}'
+    + '.vsdsh-g{position:fixed;left:8px;bottom:8px;z-index:2147483000;display:inline-flex;align-items:center;gap:4px;width:26px;height:26px;padding:0;justify-content:center;border-radius:50%;border:1px solid rgba(128,128,160,.45);'
+    + 'background:rgba(28,28,51,.72);color:#E9E9F5;font:12px/1 Inter,Manrope,"Segoe UI",Arial,sans-serif;cursor:pointer;opacity:.55}.vsdsh-g:hover,.vsdsh-g:focus-visible{opacity:1}'
+    + 'html[data-theme=light] .vsdsh-g,body.light-theme .vsdsh-g{background:rgba(255,255,255,.85);color:#1B1C33}'
+    + '.vsdsh-f{margin-top:40px;padding:28px 16px 20px;border-top:1px solid rgba(128,128,160,.25);font:14px/1.5 Inter,Manrope,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:inherit}'
+    + '.vsdsh-f__in{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}'
+    + '.vsdsh-f h4{margin:0 0 8px;font-size:14px;font-weight:650}.vsdsh-f ul{list-style:none;margin:0;padding:0}.vsdsh-f li{margin:0 0 6px}'
+    + '.vsdsh-f a{color:inherit;opacity:.85;text-decoration:none}.vsdsh-f a:hover{opacity:1;text-decoration:underline}'
+    + '.vsdsh-f__l{max-width:1240px;margin:18px auto 0;display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;opacity:.75}'
+    + '@media (max-width:760px){.vsdsh-f__in{grid-template-columns:repeat(2,minmax(0,1fr))}}@media (max-width:420px){.vsdsh-f__in{grid-template-columns:1fr}}';
+  (D.head || H).appendChild(st);
+
+  var COLS = [
+    ['Компания', [['О нас', '/pages/about/'], ['♥ Поддержать ВикСейл', '/support/?from=footer'], ['Вакансии', '/pages/careers/'], ['Новости компании', '/pages/company-news/'], ['Блог и статьи', '/pages/blog/']]],
+    ['Помощь', [['Помощь', '/pages/help-center/'], ['Вопросы и ответы', '/pages/faq/'], ['Как купить', '/pages/how-to-buy/'], ['Как продать', '/pages/how-to-sell/'], ['Контакты', '/pages/contacts/'], ['Приложение ВикСейл', '/apps/']]],
+    ['Безопасность и правила', [['Как безопасно провести сделку', '/pages/safe-deal/'], ['Как распознать мошенника', '/pages/scam-alert/'], ['Правила публикации', '/pages/posting-rules/'], ['Запрещённые товары', '/pages/banned-items/']]],
+    ['Документы и бизнес', [['Пользовательское соглашение', '/pages/agreement/'], ['Политика конфиденциальности', '/pages/privacy-policy/'], ['Тарифы и платные услуги', '/pages/prices/'], ['Реклама на ВикСейл', '/pages/advertise/'], ['ВикСейл для бизнеса', '/business/'], ['Все документы', '/pages/legal/']]]
+  ];
+  function el(t, c, x) { var e = D.createElement(t); if (c) e.className = c; if (x) e.textContent = x; return e; }
+  function hasFooter() {
+    return [].some.call(D.querySelectorAll('footer, [role=contentinfo], .foot'), function (f) { return !f.closest('.demo-bar,.demo-top,.demo-head') && f.offsetHeight > 0; });
+  }
+  function footer() {
+    if (!D.body || hasFooter() || D.querySelector('.vsdsh-f')) return;   // ПРИЁМКА 19.10: страница уже ушла
+    // полноэкранные страницы (игры, окно входа, оплата) — без подвала, как на сайте
+    if (/\/45_Игра[^/]*\/(cross|cube|diff|golf|runner|word)\/|Вход\.html|Демо_Касса/.test(path)) return;
+    if (!D.getElementById('vsdrBar') && !D.querySelector('a[href="/"], a[href="index.html"], a[data-home], a.logo')) return;   // не страница сайта
+    var f = el('footer', 'vsdsh-f'); f.setAttribute('role', 'contentinfo'); f.setAttribute('data-demo', 'подвал сайта — только демо');
+    var inn = el('div', 'vsdsh-f__in');
+    COLS.forEach(function (c) {
+      var d = el('div'); d.appendChild(el('h4', '', c[0])); var ul = el('ul');
+      c[1].forEach(function (x) { var li = el('li'), a = el('a', '', x[0]); a.href = x[1]; li.appendChild(a); ul.appendChild(li); });
+      d.appendChild(ul); inn.appendChild(d);
+    });
+    var lg = el('div', 'vsdsh-f__l');
+    lg.appendChild(el('span', '', '© 2026 ВикСейл. Все права защищены.'));
+    lg.appendChild(el('span', '', 'ВикСейл® — товарный знак, свидетельство № 1265043'));
+    var tel = el('a', '', 'Поддержка: +7 499 653-95-47'); tel.href = 'tel:+74996539547'; lg.appendChild(tel);
+    f.appendChild(inn); f.appendChild(lg);
+    D.body.appendChild(f);
+  }
+  function gear() {
+    if (D.querySelector('.vsdsh-g') || !D.body) return;   // ПРИЁМКА 19.10: страница уже уходит (Вход.html у вошедшего сразу переадресует) — body нет, не падаем
+    var b = el('button', 'vsdsh-g'); b.type = 'button';
+    b.textContent = '⚙'; b.setAttribute('aria-label', 'Демо-панели'); b.title = 'Показать / скрыть демо-панели (только в демо, на сайте её нет)';
+    b.setAttribute('aria-pressed', on() ? 'true' : 'false'); b.setAttribute('data-no-route', '');
+    b.addEventListener('click', function () {
+      var v = !on(); try { localStorage.setItem(KEY, v ? '1' : '0'); } catch (e) {}
+      H.classList.toggle('vsdemo-hide', !v); b.setAttribute('aria-pressed', v ? 'true' : 'false');
+    });
+    D.body.appendChild(b);
+  }
+  // ссылки на живой сайт (https://viksale.ru/…) в демо ведём на демо-страницу того же адреса — живой сайт не открываем
+  D.addEventListener('click', function (e) {
+    if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    var a = e.target && e.target.closest ? e.target.closest('a[href]') : null; if (!a || !R) return;
+    var raw = a.getAttribute('href') || '';
+    if (a.target === '_blank' && raw.charAt(0) === '/' && raw.charAt(1) !== '/') {   // ссылка сайта «в новой вкладке» (документы, акты) — открываем демо-страницу этого адреса
+      var r = R.resolve(raw); if (r && r.url) { e.preventDefault(); e.stopImmediatePropagation(); window.open(r.gate && !R.authed() ? R.resolve('/login?back=' + encodeURIComponent(raw)).url : r.url, '_blank', 'noopener'); return; }
+    }
+    var abs = a.href || '';
+    if (/\/45_[^\/]*\/index\.html(\?|#|$)/.test(decodeURIComponent(abs))) { e.preventDefault(); e.stopImmediatePropagation(); R.go('/games/'); return; }   // «← Все игры» → страница игр сайта, не хаб концепций
+    var m = /^https?:\/\/(?:www\.)?viksale\.ru(\/[^#]*)?(#.*)?$/i.exec(a.getAttribute('href') || '');
+    if (!m) return;
+    var p = m[1] || '/'; if (/\.(png|jpe?g|webp|svg|pdf|xml|txt)(\?|$)/i.test(p)) return;
+    e.preventDefault(); e.stopImmediatePropagation(); R.go(p + (m[2] || ''));
+  }, true);
+  if (/Вариант_1_Витрина\/category\.html$/.test(path)) {   // страница категории 44: демо-объявления вместо разметки мест
+    var cf = D.createElement('script'); cf.src = (D.currentScript && D.currentScript.src || '').replace(/[^\/]*$/, '') + 'demo-catfill.js'; (D.head || H).appendChild(cf);
+  }
+  // «Меню кабинета» на телефоне: в демо кнопка жила в демо-панели (она теперь скрыта) — ставим её в шапку (на сайте она в шаблоне кабинета)
+  function lkMenu() {
+    var aside = D.querySelector('.lk-aside'), bar = D.getElementById('vsdrBar'); if (!aside || !bar || bar.querySelector('.vsdsh-m')) return;
+    var th = bar.querySelector('.vsdr__th'), b = el('button', 'vsdr__th vsdsh-m', '☰'); b.type = 'button';
+    b.setAttribute('aria-label', 'Меню кабинета'); b.setAttribute('aria-expanded', 'false'); b.title = 'Меню кабинета';
+    b.addEventListener('click', function () {
+      var o = !aside.classList.contains('open'); aside.classList.toggle('open', o); b.setAttribute('aria-expanded', String(o));
+      if (o) aside.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    });
+    var css = el('style'); css.textContent = '.vsdsh-m{display:none!important}@media (max-width:900px){.vsdsh-m{display:inline-grid!important}}'; D.head.appendChild(css);
+    if (th) th.parentNode.insertBefore(b, th); else bar.firstChild.appendChild(b);
+  }
+  function ready() { gear(); lkMenu(); setTimeout(footer, 300); }
+  if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', ready); else ready();
+})();

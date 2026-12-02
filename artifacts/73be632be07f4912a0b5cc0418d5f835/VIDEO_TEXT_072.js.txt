@@ -1,0 +1,476 @@
+/* ВикСейл — АВАТАР ПРОФИЛЯ: ОКНО ЗАГРУЗКИ v1.0 (18.10.2026, пакет 70). Грузится vs-avatar.js ТОЛЬКО по нажатию «Добавить/Сменить фото» (на страницах — 0 байт).
+   ФОТО: выбор файла → кадрирование круга (перетаскивание пальцем/мышью, масштаб ползунком/колесом/двумя пальцами, стрелки и +/− на клавиатуре) → поворот 90° →
+     квадрат 512×512 WebP (JPEG, если браузер не умеет WebP) → сервер пересохраняет в 320 и 160 и убирает всё лишнее.
+   ЖИВАЯ АВАТАРКА (как в мессенджерах): видео с телефона → выбор отрезка до 5 с → тот же круг → кадры 320×320 → анимированный WebP (10 кадров/с, без звука,
+     зациклено) собирается ПРЯМО В БРАУЗЕРЕ (canvas → WebP-кадры → контейнер ANIM/ANMF, ~2 КБ кода). Вес — до предела из админки (по умолчанию 500 КБ):
+     если не влезает — качество и частота кадров снижаются автоматически. Сервер проверяет сигнатуру, размер, длительность и КАЖДЫЙ кадр сам (GD, без ffmpeg).
+   РОБОТ В БРАУЗЕРЕ — только подсказка человеку до загрузки (тот же алгоритм, что VsAvatar.php на сервере; решение принимает сервер). У живой — ВСЕ кадры (ОТВЕТЫ ИГОРЯ 18-10).
+   Безопасность: файл человека не уходит на сервер как есть — только наш квадрат из пикселей (EXIF, геометки, звук и «хвосты» не попадают физически). */
+(function () {
+  'use strict';
+  if (window.VSAvatarEdit) return;
+  var D = document, W = window;
+
+  /* ================= РОБОТ-МОДЕРАТОР (копия алгоритма VsAvatar.php → vsAvRobot) ================= */
+  var LEVELS = {   // [skinAll, skinLow, red, graphicTop8, rejLen, rejLines]
+    strict: [0.32, 0.22, 0.06, 0.70, 7, 2],
+    normal: [0.42, 0.30, 0.10, 0.82, 9, 3],
+    soft: [0.55, 0.40, 0.16, 0.90, 12, 4]
+  };
+  function grid(src, n) { var c = D.createElement('canvas'); c.width = c.height = n; var x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, n, n); return x.getImageData(0, 0, n, n).data; }
+  function robot(src, level) {
+    var L = LEVELS[level] || LEVELS.normal, t0 = Date.now(), N = 128, px = grid(src, N), i, x, y;
+    var skin = 0, skinLow = 0, low = 0, red = 0, bins = {}, edges = 0;
+    for (y = 0; y < N; y++) for (x = 0; x < N; x++) {
+      i = (y * N + x) * 4; var r = px[i], g = px[i + 1], b = px[i + 2];
+      var Y = 0.299 * r + 0.587 * g + 0.114 * b, cb = 128 - 0.168736 * r - 0.331264 * g + 0.5 * b, cr = 128 + 0.5 * r - 0.418688 * g - 0.081312 * b;
+      var sk = Y > 45 && cb >= 77 && cb <= 127 && cr >= 136 && cr <= 173 && r > g && r > b && (r - Math.min(g, b)) > 12;
+      if (sk) { skin++; if (y >= N * 0.55) skinLow++; }
+      if (y >= N * 0.55) low++;
+      if (r > 110 && r > 1.9 * g && r > 1.7 * b && Y < 150) red++;
+      var k = (r >> 4) * 256 + (g >> 4) * 16 + (b >> 4); bins[k] = (bins[k] || 0) + 1;
+      if (x + 1 < N) { var j = i + 4; if (Math.abs(Y - (0.299 * px[j] + 0.587 * px[j + 1] + 0.114 * px[j + 2])) > 60) edges++; }
+    }
+    var tot = N * N, top = Object.keys(bins).map(function (q) { return bins[q]; }).sort(function (a, b2) { return b2 - a; }).slice(0, 8).reduce(function (a, v) { return a + v; }, 0) / tot;
+    var T = text(grid(src, 160), 160), Q = qr(grid(src, 64), 64);
+    var f = { skin: +(skin / tot).toFixed(3), skin_low: +(skinLow / Math.max(1, low)).toFixed(3), red: +(red / tot).toFixed(3), top8: +top.toFixed(3), edges: +(edges / tot).toFixed(3),
+      lines: T.lines, maxlen: T.maxlen, glyphs: T.glyphs, qr: Q };
+    var why = [], verdict = 'ok';
+    if (T.maxlen >= L[4] || T.lines >= L[5] || (T.lines >= 2 && T.glyphs >= 12)) why.push('text');
+    if (Q) why.push('qr');
+    if (why.length) verdict = 'reject';
+    else {
+      if (T.lines >= 1) why.push('text_short');
+      if (f.skin > L[0] && f.skin_low > L[1]) why.push('skin');
+      if (f.red > L[2]) why.push('red');
+      if (f.top8 >= L[3] && f.edges >= 0.012) why.push('graphic');
+      if (why.length) verdict = 'doubt';
+    }
+    return { verdict: verdict, why: why, f: f, ms: Date.now() - t0 };
+  }
+  /* надписи: пятна «как буквы» одной высоты в ряд (цифры телефона, ссылки, реклама). Полосатая ткань (одинаковые пятна с одинаковым шагом) — не надпись. */
+  function text(px, n) {
+    var g = new Float32Array(n * n), i, x, y;
+    for (i = 0; i < n * n; i++) g[i] = 0.299 * px[i * 4] + 0.587 * px[i * 4 + 1] + 0.114 * px[i * 4 + 2];
+    var I = new Float64Array((n + 1) * (n + 1));
+    for (y = 0; y < n; y++) { var row = 0; for (x = 0; x < n; x++) { row += g[y * n + x]; I[(y + 1) * (n + 1) + x + 1] = I[y * (n + 1) + x + 1] + row; } }
+    var R = 4, best = { lines: 0, maxlen: 0, glyphs: 0 };
+    [1, -1].forEach(function (pol) {
+      var ink = new Uint8Array(n * n);
+      for (y = 0; y < n; y++) for (x = 0; x < n; x++) {
+        var x0 = Math.max(0, x - R), y0 = Math.max(0, y - R), x1 = Math.min(n - 1, x + R), y1 = Math.min(n - 1, y + R);
+        var s = I[(y1 + 1) * (n + 1) + x1 + 1] - I[y0 * (n + 1) + x1 + 1] - I[(y1 + 1) * (n + 1) + x0] + I[y0 * (n + 1) + x0];
+        var m = s / ((x1 - x0 + 1) * (y1 - y0 + 1));
+        if (pol * (m - g[y * n + x]) > 34) ink[y * n + x] = 1;
+      }
+      var comps = [], seen = new Uint8Array(n * n), st = new Int32Array(n * n);
+      for (i = 0; i < n * n; i++) {
+        if (!ink[i] || seen[i]) continue;
+        var sp = 0, area = 0, mnx = n, mny = n, mxx = 0, mxy = 0; st[sp++] = i; seen[i] = 1;
+        while (sp) {
+          var p = st[--sp], px2 = p % n, py = (p - px2) / n; area++;
+          if (px2 < mnx) mnx = px2; if (px2 > mxx) mxx = px2; if (py < mny) mny = py; if (py > mxy) mxy = py;
+          if (px2 > 0 && ink[p - 1] && !seen[p - 1]) { seen[p - 1] = 1; st[sp++] = p - 1; }
+          if (px2 < n - 1 && ink[p + 1] && !seen[p + 1]) { seen[p + 1] = 1; st[sp++] = p + 1; }
+          if (py > 0 && ink[p - n] && !seen[p - n]) { seen[p - n] = 1; st[sp++] = p - n; }
+          if (py < n - 1 && ink[p + n] && !seen[p + n]) { seen[p + n] = 1; st[sp++] = p + n; }
+        }
+        var w = mxx - mnx + 1, h = mxy - mny + 1, fill = area / (w * h), ar = w / h;
+        if (h >= 5 && h <= 40 && w >= 2 && w <= 36 && area >= 8 && ar >= 0.12 && ar <= 1.6 && fill >= 0.12 && fill <= 0.9)
+          comps.push({ l: mnx, r: mxx, t: mny, b: mxy, w: w, h: h, cy: (mny + mxy) / 2 });
+      }
+      comps.sort(function (a, b) { return a.l - b.l || a.t - b.t; });
+      var par = comps.map(function (_, k) { return k; });
+      function fnd(k) { while (par[k] !== k) { par[k] = par[par[k]]; k = par[k]; } return k; }
+      for (var a = 0; a < comps.length; a++) {
+        var A = comps[a], bj = -1, bg = 1e9;
+        for (var b = a + 1; b < comps.length; b++) {
+          var B = comps[b], H = Math.max(A.h, B.h), gap = B.l - A.r;
+          if (gap > 1.4 * H) break;
+          if (gap < -1 || Math.abs(A.cy - B.cy) >= 0.45 * H || H / Math.min(A.h, B.h) >= 1.7) continue;
+          if (gap < bg) { bg = gap; bj = b; }
+        }
+        if (bj >= 0) par[fnd(bj)] = fnd(a);
+      }
+      var groups = {};
+      comps.forEach(function (c, k) { var r2 = fnd(k); (groups[r2] = groups[r2] || []).push(c); });
+      var lines = 0, maxlen = 0, glyphs = 0;
+      Object.keys(groups).forEach(function (k) {
+        var G = groups[k]; if (G.length < 4) return;
+        G.sort(function (p, q) { return p.l - q.l; });
+        if (G.length >= 5) {
+          var ws = G.map(function (c) { return c.w; }), gs = []; for (var z = 1; z < G.length; z++) gs.push(G[z].l - G[z - 1].l);
+          if (cv(ws) < 0.1 && cv(gs) < 0.15) return;                 // ровный узор (полоски, клетка) — не текст
+        }
+        lines++; glyphs += G.length; if (G.length > maxlen) maxlen = G.length;
+      });
+      if (glyphs > best.glyphs || (glyphs === best.glyphs && lines > best.lines)) best = { lines: lines, maxlen: maxlen, glyphs: glyphs };
+    });
+    return best;
+  }
+  function cv(a) { var m = a.reduce(function (s, v) { return s + v; }, 0) / a.length; if (!m) return 0; var v = a.reduce(function (s, x) { return s + (x - m) * (x - m); }, 0) / a.length; return Math.sqrt(v) / m; }
+  /* QR-код: почти только чёрное и белое и очень частые переходы в строках */
+  function qr(px, n) {
+    var bw = 0, tr = 0, i, x, y;
+    for (y = 0; y < n; y++) { var prev = -1; for (x = 0; x < n; x++) { i = (y * n + x) * 4; var Y = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]; if (Y < 60 || Y > 195) bw++; var b = Y < 128 ? 1 : 0; if (prev >= 0 && b !== prev) tr++; prev = b; } }
+    return bw / (n * n) >= 0.75 && tr / n >= 10;
+  }
+  var WHY = { text: 'на картинке надпись или цифры (телефон, ссылка, реклама)', qr: 'похоже на QR-код', text_short: 'есть короткая надпись', skin: 'много открытого тела',
+    red: 'много красного, похожего на кровь', graphic: 'похоже на логотип или рисунок' };
+
+  /* ================= АНИМИРОВАННЫЙ WebP (сборка кадров) ================= */
+  function chunks(u8) {
+    var out = [], v = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+    if (u8.length < 20 || String.fromCharCode(u8[0], u8[1], u8[2], u8[3]) !== 'RIFF' || String.fromCharCode(u8[8], u8[9], u8[10], u8[11]) !== 'WEBP') return null;
+    for (var p = 12; p + 8 <= u8.length;) {
+      var id = String.fromCharCode(u8[p], u8[p + 1], u8[p + 2], u8[p + 3]), sz = v.getUint32(p + 4, true);
+      if (p + 8 + sz > u8.length) return null;
+      out.push({ id: id, data: u8.subarray(p + 8, p + 8 + sz) }); p += 8 + sz + (sz & 1);
+    }
+    return out;
+  }
+  function le(n, bytes) { var a = []; for (var i = 0; i < bytes; i++) a.push((n >>> (8 * i)) & 255); return a; }
+  function chunk(id, data) { var h = [id.charCodeAt(0), id.charCodeAt(1), id.charCodeAt(2), id.charCodeAt(3)].concat(le(data.length, 4)); var o = new Uint8Array(8 + data.length + (data.length & 1)); o.set(h, 0); o.set(data, 8); return o; }
+  function cat(list) { var n = list.reduce(function (s, a) { return s + a.length; }, 0), o = new Uint8Array(n), p = 0; list.forEach(function (a) { o.set(a, p); p += a.length; }); return o; }
+  function animWebp(frames, size, durs) {          // frames — Uint8Array обычных WebP одного размера
+    var alpha = false, parts = [];
+    frames.forEach(function (f, k) {
+      var cs = chunks(f); if (!cs) throw new Error('webp');
+      var pay = cs.filter(function (c) { return c.id === 'ALPH' || c.id === 'VP8 ' || c.id === 'VP8L'; });
+      if (!pay.length) throw new Error('webp');
+      if (pay.some(function (c) { return c.id === 'ALPH' || c.id === 'VP8L'; })) alpha = true;
+      var head = new Uint8Array([].concat(le(0, 3), le(0, 3), le(size - 1, 3), le(size - 1, 3), le(durs[k], 3), [2]));   // без смешивания с прошлым кадром
+      parts.push(chunk('ANMF', cat([head].concat(pay.map(function (c) { return chunk(c.id, c.data); })))));
+    });
+    var vp8x = chunk('VP8X', new Uint8Array([(alpha ? 0x10 : 0) | 0x02, 0, 0, 0].concat(le(size - 1, 3), le(size - 1, 3))));
+    var anim = chunk('ANIM', new Uint8Array([0, 0, 0, 0, 0, 0]));   // фон прозрачный, повтор бесконечно
+    var body = cat([vp8x, anim].concat(parts)), riff = new Uint8Array(12 + body.length);
+    riff.set([82, 73, 70, 70].concat(le(4 + body.length, 4), [87, 69, 66, 80]), 0); riff.set(body, 12);
+    return riff;
+  }
+  function toBlob(cv, type, q) { return new Promise(function (ok) { cv.toBlob(function (b) { ok(b); }, type, q); }); }
+  function bytes(b) { return b.arrayBuffer ? b.arrayBuffer().then(function (a) { return new Uint8Array(a); }) : new Promise(function (ok) { var r = new FileReader(); r.onload = function () { ok(new Uint8Array(r.result)); }; r.readAsArrayBuffer(b); }); }
+  var webpOk = null;
+  function canWebp() {
+    if (webpOk !== null) return Promise.resolve(webpOk);
+    var c = D.createElement('canvas'); c.width = c.height = 2;
+    return toBlob(c, 'image/webp', 0.8).then(function (b) { webpOk = !!(b && b.type === 'image/webp'); return webpOk; });
+  }
+
+  /* ================= ОКНО ================= */
+  function mk(tag, cls, txt) { var e = D.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  function kb(n) { return Math.round(n / 1024).toLocaleString('ru-RU') + ' КБ'; }
+  function sec(t) { return (Math.round(t * 10) / 10).toLocaleString('ru-RU', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' с'; }
+
+  function open(o) {
+    var st = o.state || {}, flags = st.flags || {}, lim = st.limits || {}, LIVE_KB = Math.max(150, Math.min(800, +lim.live_kb || 500)), LIVE_SEC = Math.max(2, Math.min(5, +lim.live_sec || 5));
+    var LEVEL = flags.level || 'normal';
+    var old = D.getElementById('vsavDlg'); if (old) old.remove();
+    var last = D.activeElement;
+    var bg = mk('div', 'vsav-dlg vsl'); bg.id = 'vsavDlg';
+    var box = mk('div', 'vsav-dlg__box'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-labelledby', 'vsavT');
+    var head = mk('div', 'vsav-dlg__h'), ttl = mk('h2', 'vsav-dlg__t', 'Фото профиля'); ttl.id = 'vsavT';
+    var x = mk('button', 'vsav-dlg__x', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Закрыть');
+    head.appendChild(ttl); head.appendChild(x); box.appendChild(head);
+    var tabs = mk('div', 'vsav-tabs'); tabs.setAttribute('role', 'tablist');
+    var tPhoto = mk('button', '', 'Фото'), tLive = mk('button', '', 'Живая аватарка');
+    [tPhoto, tLive].forEach(function (b) { b.type = 'button'; b.setAttribute('role', 'tab'); tabs.appendChild(b); });
+    if (!flags.live) tLive.hidden = true;
+    box.appendChild(tabs);
+    var body = mk('div'); box.appendChild(body);
+    bg.appendChild(box); D.body.appendChild(bg);
+
+    var mode = o.tab === 'live' && flags.live ? 'live' : 'photo', src = null, video = null, url = '', busy = false;
+    var z = 1, fx = 0, fy = 0, rot = 0, start = 0, len = LIVE_SEC, dur = 0, check = null, raf = 0, looping = false;
+
+    function close() {
+      stopLoop(); if (url) URL.revokeObjectURL(url); bg.remove(); D.removeEventListener('keydown', onKey, true);
+      if (last && last.focus) try { last.focus(); } catch (e) { /* элемент мог исчезнуть */ }
+    }
+    function onKey(e) { if (e.key === 'Escape') { e.stopPropagation(); close(); } if (e.key === 'Tab') trap(e); }
+    function trap(e) {
+      var f = [].filter.call(box.querySelectorAll('button,input,a[href],[tabindex="0"]'), function (n) { return !n.disabled && n.offsetParent !== null; });
+      if (!f.length) return; var a = f[0], b = f[f.length - 1];
+      if (e.shiftKey && D.activeElement === a) { e.preventDefault(); b.focus(); } else if (!e.shiftKey && D.activeElement === b) { e.preventDefault(); a.focus(); }
+    }
+    D.addEventListener('keydown', onKey, true);
+    x.addEventListener('click', close);
+    bg.addEventListener('click', function (e) { if (e.target === bg && !busy) close(); });
+    tPhoto.addEventListener('click', function () { if (!busy) { mode = 'photo'; reset(); } });
+    tLive.addEventListener('click', function () { if (!busy) { mode = 'live'; reset(); } });
+
+    function btn(t, cls, fn) { var b = mk('button', 'vsav-btn vsl-btn' + (cls ? ' ' + cls : ''), t); b.type = 'button'; b.addEventListener('click', fn); return b; }
+    function note(t, tone) { return mk('p', 'vsav-note vsav-note--' + tone, t); }
+    function rules() {
+      var p = mk('p', 'vsav-p');
+      p.textContent = mode === 'live'
+        ? 'Короткое видео до ' + LIVE_SEC + ' секунд, без звука, по кругу — как в мессенджерах. Подготовим прямо на вашем телефоне или компьютере: на сервер уходит только готовый лёгкий ролик ' + LIVE_KB + ' КБ максимум.'
+        : 'Лучше всего — ваше лицо при дневном свете. Можно спокойную картинку.';
+      var r = mk('p', 'vsav-p', 'Нельзя: телефоны, ссылки, надписи и реклама, чужие логотипы, обнажённое тело, жестокость, символика запрещённых организаций, чужие фото без согласия. Фото проверяет робот-модератор, при сомнении — человек. До проверки фото видите только вы.');
+      return [p, r];
+    }
+    function consentBox() {
+      if (st.consent) return null;
+      var l = mk('label', 'vsav-check'), c = mk('input'); c.type = 'checkbox'; c.setAttribute('data-consent', '');
+      var s = mk('span'); s.appendChild(D.createTextNode('Согласен(на), чтобы фото профиля видели все посетители ВикСейл. Отозвать согласие — кнопкой «Удалить» в любой момент. '));
+      var a = mk('a', '', 'Подробнее'); a.href = o.cfg && o.cfg.consent ? o.cfg.consent : '/docs/publication-consent/'; a.target = '_blank'; a.rel = 'noopener'; s.appendChild(a);
+      l.appendChild(c); l.appendChild(s); return l;
+    }
+    function consented() { var c = body.querySelector('[data-consent]'); return !c || c.checked; }
+
+    /* ---------- шаг 1: выбор файла ---------- */
+    function reset() {
+      stopLoop(); if (url) { URL.revokeObjectURL(url); url = ''; } src = null; video = null; check = null; z = 1; fx = 0; fy = 0; rot = 0; start = 0;
+      tPhoto.setAttribute('aria-selected', mode === 'photo' ? 'true' : 'false'); tLive.setAttribute('aria-selected', mode === 'live' ? 'true' : 'false');
+      body.textContent = '';
+      rules().forEach(function (n) { body.appendChild(n); });
+      var own = st.own;
+      if (own && own.status === 'review') body.appendChild(note('Прошлое фото ещё на проверке. Новое заменит его.', 'wait'));
+      if (own && own.status === 'rejected' && own.reason) body.appendChild(note('Прошлое фото не прошло проверку: ' + String(own.reason).slice(0, 300), 'bad'));
+      var inp = mk('input'); inp.type = 'file'; inp.hidden = true;
+      inp.accept = mode === 'live' ? 'video/mp4,video/webm,video/quicktime,video/*' : 'image/jpeg,image/png,image/webp';
+      var drop = mk('div', 'vsav-drop'); drop.setAttribute('role', 'button'); drop.tabIndex = 0;
+      drop.appendChild(mk('b', '', mode === 'live' ? 'Выберите видео' : 'Выберите фото'));
+      drop.appendChild(mk('span', '', mode === 'live' ? 'Любое видео с телефона. Отрезок до ' + LIVE_SEC + ' секунд выберете на следующем шаге.' : 'JPEG, PNG или WebP до 10 МБ. Можно перетащить сюда.'));
+      drop.addEventListener('click', function () { inp.click(); });
+      drop.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); inp.click(); } });
+      ['dragenter', 'dragover'].forEach(function (t) { drop.addEventListener(t, function (e) { e.preventDefault(); drop.classList.add('is-over'); }); });
+      ['dragleave', 'drop'].forEach(function (t) { drop.addEventListener(t, function (e) { e.preventDefault(); drop.classList.remove('is-over'); }); });
+      drop.addEventListener('drop', function (e) { var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) pick(f); });
+      inp.addEventListener('change', function () { if (inp.files && inp.files[0]) pick(inp.files[0]); });
+      body.appendChild(drop); body.appendChild(inp);
+      if (mode === 'live') canWebp().then(function (ok) { if (!ok) { drop.replaceWith(note('Этот браузер не умеет готовить живую аватарку. Откройте сайт в другом браузере (на компьютере или на Android) — или загрузите обычное фото.', 'wait')); } });
+      var acts = mk('div', 'vsav-acts'); acts.appendChild(btn('Отмена', 'vsav-btn--ghost vsl-btn--ghost', close)); body.appendChild(acts);
+      setTimeout(function () { drop.focus(); }, 30);
+    }
+    function pick(f) {
+      if (mode === 'photo') {
+        if (!/^image\/(jpeg|png|webp)$/.test(f.type)) { o.toast('Подойдёт фото JPEG, PNG или WebP', true); return; }
+        if (f.size > 10 * 1048576) { o.toast('Файл больше 10 МБ — выберите фото поменьше', true); return; }
+        url = URL.createObjectURL(f); var im = new Image();
+        im.onload = function () { if (im.naturalWidth < 160 || im.naturalHeight < 160) { o.toast('Фото слишком маленькое — нужно хотя бы 160×160 точек', true); return; } src = im; edit(); };
+        im.onerror = function () { o.toast('Не получилось открыть фото. Попробуйте другое', true); };
+        im.src = url;
+      } else {
+        if (!/^video\//.test(f.type) && !/\.(mp4|webm|mov|m4v)$/i.test(f.name || '')) { o.toast('Подойдёт видео MP4, WebM или MOV', true); return; }
+        if (f.size > 300 * 1048576) { o.toast('Видео больше 300 МБ — обрежьте его на телефоне', true); return; }
+        url = URL.createObjectURL(f); var v = D.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
+        var done = false;
+        v.addEventListener('loadedmetadata', function () {
+          duration(v).then(function (d) {
+            if (done) return; done = true;
+            if (!(d > 0.3) || v.videoWidth < 64) { o.toast('Не получилось прочитать видео. Попробуйте другое', true); return; }
+            dur = d; len = Math.min(LIVE_SEC, Math.floor(d * 10) / 10); start = 0; video = v; src = v;
+            seek(v, 0).then(edit);
+          });
+        });
+        v.addEventListener('error', function () { if (!done) { done = true; o.toast('Этот формат видео браузер не открывает. Попробуйте MP4', true); } });
+        v.src = url;
+      }
+    }
+    function duration(v) {     // у роликов, записанных в браузере, длительность бывает «бесконечной» — уточняем
+      if (isFinite(v.duration) && v.duration > 0) return Promise.resolve(v.duration);
+      return new Promise(function (ok) {
+        var t = setTimeout(function () { ok(isFinite(v.duration) ? v.duration : 0); }, 4000);
+        v.addEventListener('durationchange', function h() { if (isFinite(v.duration) && v.duration > 0) { clearTimeout(t); v.removeEventListener('durationchange', h); v.currentTime = 0; ok(v.duration); } });
+        v.currentTime = 1e7;
+      });
+    }
+    function seek(v, t) {
+      return new Promise(function (ok) {
+        if (Math.abs(v.currentTime - t) < 0.001 && v.readyState >= 2) { ok(); return; }
+        var to = setTimeout(fin, 1500);
+        function fin() { clearTimeout(to); v.removeEventListener('seeked', fin); ok(); }
+        v.addEventListener('seeked', fin); v.currentTime = t;
+      });
+    }
+
+    /* ---------- шаг 2: круг, масштаб, поворот (+ отрезок для видео) ---------- */
+    var stage, cv, ctx, zoomIn, startIn, lenIn, timeEl, robotBox, saveB, prog;
+    function dims() { var w = video ? video.videoWidth : src.naturalWidth, h = video ? video.videoHeight : src.naturalHeight; return rot % 180 ? [h, w] : [w, h]; }
+    function clamp() {
+      var d = dims(), m = Math.min(d[0], d[1]), hx = d[0] * z / (2 * m) - 0.5, hy = d[1] * z / (2 * m) - 0.5;
+      fx = Math.max(-hx, Math.min(hx, fx)); fy = Math.max(-hy, Math.min(hy, fy));
+    }
+    function draw(c2, P) {
+      var d = dims(), m = Math.min(d[0], d[1]), k = P / m * z, w = video ? video.videoWidth : src.naturalWidth, h = video ? video.videoHeight : src.naturalHeight;
+      c2.save(); c2.fillStyle = '#000'; c2.fillRect(0, 0, P, P); c2.imageSmoothingEnabled = true; c2.imageSmoothingQuality = 'high';
+      c2.translate(P / 2 + fx * P, P / 2 + fy * P); c2.rotate(rot * Math.PI / 180); c2.scale(k, k); c2.drawImage(src, -w / 2, -h / 2); c2.restore();
+    }
+    function paint() { cancelAnimationFrame(raf); raf = requestAnimationFrame(function () { clamp(); draw(ctx, cv.width); }); }
+    function edit() {
+      body.textContent = '';
+      stage = mk('div', 'vsav-stage'); stage.tabIndex = 0; stage.setAttribute('role', 'application');
+      stage.setAttribute('aria-label', 'Кадрирование: перетащите, чтобы сдвинуть; стрелки — сдвиг, плюс и минус — масштаб');
+      cv = mk('canvas'); cv.width = cv.height = Math.min(960, Math.round(320 * Math.max(1, Math.min(3, W.devicePixelRatio || 1)))); ctx = cv.getContext('2d');
+      stage.appendChild(cv); stage.appendChild(mk('div', 'vsav-stage__mask')); body.appendChild(stage);
+      var r1 = mk('div', 'vsav-row'), zl = mk('label', '', 'Масштаб'); zoomIn = mk('input'); zoomIn.type = 'range'; zoomIn.min = '1'; zoomIn.max = '4'; zoomIn.step = '0.01'; zoomIn.value = '1'; zoomIn.id = 'vsavZoom'; zl.htmlFor = 'vsavZoom';
+      zoomIn.addEventListener('input', function () { z = +zoomIn.value; paint(); later(); });
+      r1.appendChild(zl); r1.appendChild(zoomIn);
+      var rotB = btn('↻ Повернуть', 'vsav-btn--ghost vsl-btn--ghost vsl-btn--sm', function () { rot = (rot + 90) % 360; paint(); later(); }); rotB.setAttribute('aria-label', 'Повернуть на 90 градусов');
+      r1.appendChild(rotB); body.appendChild(r1);
+      if (video) {
+        var r2 = mk('div', 'vsav-row'), sl = mk('label', '', 'Начало'); startIn = mk('input'); startIn.type = 'range'; startIn.id = 'vsavStart'; sl.htmlFor = 'vsavStart';
+        startIn.min = '0'; startIn.step = '0.1'; startIn.max = String(Math.max(0, dur - len)); startIn.value = '0';
+        timeEl = mk('span', 'vsav-time'); r2.appendChild(sl); r2.appendChild(startIn); r2.appendChild(timeEl); body.appendChild(r2);
+        var r3 = mk('div', 'vsav-row'), ll = mk('label', '', 'Длина'); lenIn = mk('input'); lenIn.type = 'range'; lenIn.id = 'vsavLen'; ll.htmlFor = 'vsavLen';
+        lenIn.min = String(Math.min(1, len)); lenIn.max = String(Math.min(LIVE_SEC, Math.floor(dur * 10) / 10)); lenIn.step = '0.1'; lenIn.value = String(len);
+        r3.appendChild(ll); r3.appendChild(lenIn);
+        var pv = btn('▶ Просмотр', 'vsav-btn--ghost vsl-btn--ghost vsl-btn--sm', function () { if (looping) { stopLoop(); pv.textContent = '▶ Просмотр'; } else { loop(); pv.textContent = '❚❚ Пауза'; } });
+        r3.appendChild(pv); body.appendChild(r3);
+        function tl() { timeEl.textContent = sec(start) + ' – ' + sec(start + len); }
+        startIn.addEventListener('input', function () { start = +startIn.value; tl(); if (!looping) seek(video, start).then(paint); later(); });
+        lenIn.addEventListener('input', function () { len = +lenIn.value; startIn.max = String(Math.max(0, dur - len)); if (start > dur - len) { start = Math.max(0, dur - len); startIn.value = String(start); } tl(); later(); });
+        tl();
+        body.appendChild(mk('p', 'vsav-p', 'Видео ' + sec(dur) + (dur > LIVE_SEC ? ' — возьмём отрезок до ' + LIVE_SEC + ' с' : '') + '. Звук не сохраняется. Ролик повторяется по кругу.'));
+      }
+      robotBox = mk('div'); robotBox.setAttribute('aria-live', 'polite'); body.appendChild(robotBox);
+      prog = mk('div', 'vsav-prog'); prog.hidden = true; prog.appendChild(mk('i')); body.appendChild(prog);
+      var cb = consentBox(); if (cb) { body.appendChild(cb); cb.querySelector('input').addEventListener('change', canSave); }
+      var acts = mk('div', 'vsav-acts');
+      acts.appendChild(btn(video ? 'Другое видео' : 'Другое фото', 'vsav-btn--ghost vsl-btn--ghost', reset));
+      saveB = btn('Сохранить', 'vsav-btn--main vsl-btn--main', save); acts.appendChild(saveB); body.appendChild(acts);
+      bindDrag(); paint(); later(); setTimeout(function () { stage.focus(); }, 30);
+    }
+    function bindDrag() {
+      var pts = {}, lastD = 0;
+      stage.addEventListener('pointerdown', function (e) { stage.setPointerCapture(e.pointerId); pts[e.pointerId] = [e.clientX, e.clientY]; lastD = 0; });
+      stage.addEventListener('pointermove', function (e) {
+        if (!pts[e.pointerId]) return; var ids = Object.keys(pts), C = stage.clientWidth || 320;
+        if (ids.length === 1) { fx += (e.clientX - pts[e.pointerId][0]) / C; fy += (e.clientY - pts[e.pointerId][1]) / C; }
+        pts[e.pointerId] = [e.clientX, e.clientY];
+        if (ids.length === 2) { var a = pts[ids[0]], b = pts[ids[1]], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (lastD) setZoom(z * d / lastD); lastD = d; }
+        paint();
+      });
+      function up(e) { delete pts[e.pointerId]; lastD = 0; later(); }
+      stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
+      stage.addEventListener('wheel', function (e) { e.preventDefault(); setZoom(z * Math.exp(-e.deltaY * 0.0015)); paint(); later(); }, { passive: false });
+      stage.addEventListener('keydown', function (e) {
+        var s = 0.02, k = e.key;
+        if (k === 'ArrowLeft') fx -= s; else if (k === 'ArrowRight') fx += s; else if (k === 'ArrowUp') fy -= s; else if (k === 'ArrowDown') fy += s;
+        else if (k === '+' || k === '=') setZoom(z * 1.1); else if (k === '-') setZoom(z / 1.1); else return;
+        e.preventDefault(); paint(); later();
+      });
+    }
+    function setZoom(v) { z = Math.max(1, Math.min(4, v)); if (zoomIn) zoomIn.value = String(z); }
+    function loop() {
+      if (!video) return; looping = true; video.currentTime = start;
+      var p = video.play(); if (p && p.catch) p.catch(function () { looping = false; });
+      (function tick() { if (!looping) return; if (video.currentTime >= start + len || video.ended) video.currentTime = start; draw(ctx, cv.width); raf = requestAnimationFrame(tick); })();
+    }
+    function stopLoop() { looping = false; cancelAnimationFrame(raf); if (video) try { video.pause(); } catch (e) { /* уже стоит */ } }
+
+    /* ---------- робот в браузере: подсказка до загрузки ---------- */
+    var lt = 0;
+    function later() { clearTimeout(lt); lt = setTimeout(runCheck, 350); }
+    function frameCanvas(P) { var c = D.createElement('canvas'); c.width = c.height = P; draw(c.getContext('2d'), P); return c; }
+    function runCheck() {
+      if (!src || busy) return;
+      if (video && looping) return;
+      check = robot(frameCanvas(320), LEVEL); showCheck(check, false);
+    }
+    function showCheck(r, frames) {
+      robotBox.textContent = '';
+      var why = r.why.map(function (k) { return WHY[k] || k; }).join(', ');
+      if (frames && r.bad && r.bad.length && r.verdict !== 'ok') why += ' — кадр' + (r.bad.length > 1 ? 'ы ' : ' ') + r.bad.join(', ');   // ОТВЕТЫ ИГОРЯ 18-10: номера кадров с замечаниями
+      if (r.verdict === 'reject') robotBox.appendChild(note('Такое фото не пройдёт проверку: ' + why + '. На аватаре нельзя размещать телефоны, ссылки и рекламу — выберите другое' + (video ? ' видео или отрезок' : ' фото или кадр') + '.', 'bad'));
+      else if (r.verdict === 'doubt') robotBox.appendChild(note('Фото посмотрит модератор (' + why + '). Обычно это несколько часов, до проверки его видите только вы.', 'wait'));
+      else robotBox.appendChild(note(frames ? 'Робот проверил все кадры — нарушений не видно.' : 'Робот не видит нарушений. Окончательно фото проверит сервер.', 'ok'));
+      canSave();
+    }
+    function canSave() { if (saveB) saveB.disabled = busy || !consented() || !!(check && check.verdict === 'reject'); }
+
+    /* ---------- сохранение ---------- */
+    function setProg(v) { prog.hidden = false; prog.firstChild.style.width = Math.round(v * 100) + '%'; }
+    function lock(on) { busy = on; [].forEach.call(body.querySelectorAll('button,input'), function (b) { if (b !== saveB) b.disabled = on; }); canSave(); }
+    function save() {
+      if (busy || !consented()) return;
+      stopLoop(); lock(true); saveB.textContent = 'Готовим…';
+      (video ? makeLive() : makePhoto()).then(function (fd) {
+        if (!fd) return null;
+        saveB.textContent = 'Загружаем…';
+        if (!st.consent) fd.append('consent', '1');
+        return o.api('/upload', { form: fd });
+      }).then(function (r) {
+        if (!r) return;
+        if (!r.ok) {
+          var e = (r.data && r.data.error) || {};
+          if (e.code === 'ROBOT_REJECT') { check = { verdict: 'reject', why: e.details && e.details.why || ['text'] }; showCheck(check, !!video); }
+          throw e;
+        }
+        var s2 = r.data.state || r.data; o.done(s2); close();
+        o.toast(s2.own && s2.own.status === 'review' ? 'Загружено. Фото посмотрит модератор — до проверки его видите только вы' : (s2.own && s2.own.status === 'rejected' ? 'Фото не прошло проверку: ' + (s2.own.reason || '') : 'Готово — фото профиля обновлено'));
+      }).catch(function (e) {
+        lock(false); saveB.textContent = 'Сохранить'; prog.hidden = true;
+        o.toast((e && e.message) || 'Не получилось загрузить. Проверьте интернет и попробуйте ещё раз', true);
+      });
+    }
+    function makePhoto() {
+      var c = frameCanvas(512);
+      return canWebp().then(function (ok) { return toBlob(c, ok ? 'image/webp' : 'image/jpeg', 0.9); }).then(function (b) {
+        if (!b) throw { message: 'Не получилось подготовить фото' };
+        var fd = new FormData(); fd.append('kind', 'photo'); fd.append('file', b, b.type === 'image/webp' ? 'avatar.webp' : 'avatar.jpg');
+        fd.append('hint', JSON.stringify({ v: 1, verdict: check ? check.verdict : '', why: check ? check.why : [] }));
+        return fd;
+      });
+    }
+    function makeLive() {
+      return canWebp().then(function (ok) {
+        if (!ok) throw { message: 'Этот браузер не умеет готовить живую аватарку — откройте сайт в другом браузере (на компьютере или на Android)' };
+        var FPS = 10, n = Math.max(2, Math.round(len * FPS)), caps = [], i = 0;
+        function grab() {                                   // кадры один раз; потом только пережатие под предел веса
+          if (i >= n) return Promise.resolve();
+          return seek(video, Math.min(dur - 0.02, start + i / FPS + 0.001)).then(function () { caps.push(frameCanvas(320)); i++; setProg(0.6 * i / n); return grab(); });
+        }
+        /* ОТВЕТЫ ИГОРЯ 18-10: подсказка робота — по ВСЕМ кадрам (было: 6 кадров). По одному кадру с паузой (requestIdleCallback / setTimeout),
+           чтобы окно не подвисало; на кнопке «Проверяем кадры k из n». Главное решение — сервер (он тоже смотрит все кадры). */
+        function checkAll() {
+          var rank = { ok: 0, doubt: 1, reject: 2 }, worst = { verdict: 'ok', why: [] }, bad = [], k = 0;
+          var idle = W.requestIdleCallback ? function (f) { W.requestIdleCallback(f, { timeout: 120 }); } : function (f) { setTimeout(f, 0); };
+          return new Promise(function (done) {
+            (function step() {
+              if (k >= n) { worst.bad = bad; done(worst); return; }
+              var r = robot(caps[k], LEVEL);
+              if (r.verdict !== 'ok' && bad.length < 10) bad.push(k + 1);
+              if (rank[r.verdict] > rank[worst.verdict]) worst = { verdict: r.verdict, why: r.why.slice() };
+              else if (r.verdict === worst.verdict) r.why.forEach(function (w) { if (worst.why.indexOf(w) < 0) worst.why.push(w); });
+              k++; saveB.textContent = 'Проверяем кадры ' + k + ' из ' + n + '…';
+              idle(step);
+            })();
+          });
+        }
+        return grab().then(checkAll).then(function (worst) {
+          check = worst; showCheck(worst, true); saveB.textContent = 'Готовим…';
+          if (worst.verdict === 'reject') { lock(false); saveB.textContent = 'Сохранить'; prog.hidden = true; return null; }
+          var tries = [[10, 0.72], [10, 0.55], [8, 0.5], [6, 0.45], [5, 0.38]], ti = 0;
+          function attempt() {
+            var fps = tries[ti][0], q = tries[ti][1], step = FPS / fps, idx = [], k2;
+            for (k2 = 0; k2 < n; k2 += step) idx.push(Math.floor(k2));
+            var total = Math.round(len * 1000), per = Math.round(1000 / fps), durs = idx.map(function () { return per; });
+            durs[durs.length - 1] = Math.max(20, total - per * (durs.length - 1));
+            var outs = [], j = 0;
+            function enc() {
+              if (j >= idx.length) return Promise.resolve();
+              return toBlob(caps[idx[j]], 'image/webp', q).then(bytes).then(function (u) { outs.push(u); j++; setProg(0.6 + 0.35 * (ti / tries.length + j / idx.length / tries.length)); return enc(); });
+            }
+            return enc().then(function () {
+              var file = animWebp(outs, 320, durs);
+              if (file.length <= LIVE_KB * 1024) return file;
+              if (++ti >= tries.length) throw { message: 'Слишком много движения: ролик не помещается в ' + LIVE_KB + ' КБ. Выберите отрезок спокойнее или короче' };
+              return attempt();
+            });
+          }
+          return attempt().then(function (file) {
+            setProg(1);
+            var fd = new FormData(); fd.append('kind', 'live'); fd.append('anim', new Blob([file], { type: 'image/webp' }), 'live.webp');
+            fd.append('hint', JSON.stringify({ v: 1, verdict: check.verdict, why: check.why, sec: Math.round(len * 10) / 10, kb: Math.round(file.length / 1024) }));
+            return fd;
+          });
+        });
+      });
+    }
+    reset();
+    if (o.file) pick(o.file);                     // демо и «Попробовать ещё раз»: файл уже выбран
+  }
+  window.VSAvatarEdit = { v: 1, open: open, robot: robot, animWebp: animWebp, chunks: chunks };
+})();

@@ -1,0 +1,10 @@
+(function(){
+var d=document.documentElement,p={};
+try{p=new URLSearchParams(location.search);}catch(e){p={get:function(){return null;}};}
+var t=p.get('theme'),h=p.get('hero');
+try{if(t !=='light'&&t !=='dark')t=localStorage.getItem('vs_theme');}catch(e){}
+if(t==='light'||t==='dark')d.setAttribute('data-theme',t);
+try{if(!/^(a|b|b20|b40|c)$/.test(h||''))h=localStorage.getItem('vs_demo_hero');}catch(e){}
+d.setAttribute('data-hero',/^(a|b|b20|c)$/.test(h||'')?h:'b40');
+if(p.get('embed')==='1')d.className +=' is-embed';
+})();

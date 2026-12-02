@@ -1,0 +1,1300 @@
+/* ВикСейл — ОБЩИЙ ДВИЖОК «ПОДСКАЗКИ ПРИ НАБОРЕ» v1.1 (18.10.2026: + раздел 9 «Подсказки в полях» — город, улица и адрес, отделения и пункты выдачи,
+   банк по БИК, компания, бренд, профессия, отрасль… во всех полях сайта; см. раздел 9 внизу файла). v1.0 — 17.10.2026. Ядро ЛК. Решение Игоря 17.10: «везде должен работать бот-помощник при наборе:
+   человек набрал „мат“ — сразу варианты, чтобы не читать портянку и не сидеть долго».
+   ОДИН движок для всего сайта: на нём работают и «Подсказка городов» (vs-city.js — только данные городов и окно шапки),
+   и текстовые подсказки (Помощь, обращение в поддержку, окно «Пожаловаться», главный поиск, поиск по категориям, поиск разделов админки).
+   Подключение — ОДИН раз в общих шаблонах, ПЕРЕД vs-city.min.js:
+     <link rel="stylesheet" href="/css/vs-suggest.min.css">  <script src="/js/vs-suggest.min.js" defer></script>
+   (если забыли — vs-city.min.js сам догрузит vs-suggest.min.js из той же папки).
+
+   ЧТО В ДВИЖКЕ
+   1) Текст: VsSuggest.text — norm (как VsCity.norm), layout («vfn» → «мат»), translit, variants, dist (Дамерау с отсечкой), prefDist, allow,
+      stem (русская основа, упрощённо: «матом» → «мат»), toks. Сервер (lib/VsSuggest.php) нормализует так же.
+   2) Окно подсказок: VsSuggest.combo(input, cfg) — список под полем (компьютер), во весь экран с крупными строками (телефон ≤ 767 px),
+      встроенный список (окно города в шапке); ↑ ↓ Enter Esc Tab; role=combobox/listbox/option, aria-activedescendant, aria-live;
+      тема — по фактическому фону поля (тёмная по умолчанию, светлая «Б — кофе с молоком»). Классы — с приставкой cfg.cls
+      ('vs-city' — у городов, 'vs-sg' — у текстов), поэтому оформление городов не изменилось.
+   3) Словари текстов: наборы help | site | cats | complaint | admin. Словарь в браузер НЕ грузится (сайт лёгкий): каждый набор букв —
+      GET /api/v7/suggest/q?set=…&q=… (ответ ≈ 1–3 КБ, сервер ищет по готовому индексу, кэш на сервере и в памяти страницы, старые запросы
+      отменяются, задержка 90 мс). Поиск: начало слова, основа слова, «народные формулировки» (кинули → мошенничество), раскладка,
+      1 опечатка с 4-й буквы, ё = е. Тот же алгоритм — в браузере только для демо (window.VS_SUGGEST_DATA, части словаря) и для
+      разделов админки (VsSuggest.load('admin', …) — меню и так в странице).
+   4) Подключение к полям — само, по фокусу (в том числе к нарисованным позже):
+        input[data-vs-suggest="help|site|cats|admin"] · форма главного поиска form[action="/search/"] input[name=q] (если не data-vs-suggest="off")
+        textarea[data-vs-suggest-hint="help"] — подсказка темы и статей по мере набора обращения («Возможно, вам поможет»)
+        textarea[data-vs-spell="complaint"] в окне с выбором причины (radio) — «Похоже, причина: … — Выбрать»
+      Поле поиска разделов админки 59 подключает vs-dash-suggest.js (пакет 59).
+   5) «Ничего не нашли» — сразу кнопки «Написать в поддержку» (с подставленным текстом и угаданной темой) и «Позвонить»;
+      сам запрос (без цифр, почт и телефонов) уходит в статистику POST /api/v7/suggest/miss — для админки «что набирают и не находят».
+   События: на поле 'vs-suggest:pick' {set, id, g, t, u, x, act, tp, sb, q} (можно preventDefault — тогда переход не делается).
+   API: VsSuggest.attach(input, {set, pick}) · VsSuggest.hint(textarea, {set}) · VsSuggest.reason(textarea) · VsSuggest.find(set, q, opts)
+        VsSuggest.load(set, data) · VsSuggest.ready(set, fn) · VsSuggest.config({dict, miss}) · VsSuggest.combo(input, cfg) · VsSuggest.text
+   Безопасность: без innerHTML/eval — только textContent и атрибуты; адреса переходов — только свои «/…», «#…», tel:, mailto:;
+   запросы — same-origin; ответы проверяются по типам; в статистику — только нормализованный запрос без цифр/почт (≤ 60 символов). */
+(function () {
+  'use strict';
+  var W = window, D = document;
+  if (W.VsSuggest && W.VsSuggest.v >= 1) return;
+
+  var CFG = { q: '/api/v7/suggest/q', miss: '/api/v7/suggest/miss' };
+  if (W.VS_SUGGEST_CFG && typeof W.VS_SUGGEST_CFG === 'object') for (var ck in W.VS_SUGGEST_CFG) if (typeof W.VS_SUGGEST_CFG[ck] === 'string' && /^\/[A-Za-z0-9/_\-.]*$/.test(W.VS_SUGGEST_CFG[ck])) CFG[ck] = W.VS_SUGGEST_CFG[ck];
+
+  /* =====================================================================
+     1. ТЕКСТ: нормализация, раскладка, транслит, опечатки, основа слова
+     ===================================================================== */
+  function norm(s) {
+    return String(s == null ? '' : s).slice(0, 80).toLowerCase().replace(/ё/g, 'е').replace(/[‐-―\-_.,()«»"'’/\\]+/g, ' ')
+      .replace(/[^a-zа-я0-9 ]+/g, '').replace(/\s+/g, ' ').replace(/^ /, '');
+  }
+  var EN = "qwertyuiop[]asdfghjkl;'zxcvbnm,.`", RU = 'йцукенгшщзхъфывапролджэячсмитьбюё';
+  function layout(s) {
+    var o = '', i, c, j, lc;
+    for (i = 0; i < s.length; i++) { c = s.charAt(i); lc = c.toLowerCase(); j = EN.indexOf(lc); o += j > -1 ? RU.charAt(j) : (c === '{' ? 'х' : c === '}' ? 'ъ' : c === ':' ? 'ж' : c === '"' ? 'э' : c === '<' ? 'б' : c === '>' ? 'ю' : c === '~' ? 'ё' : c); }
+    return o;
+  }
+  var TR = [['shch', 'щ'], ['sch', 'щ'], ['yo', 'е'], ['zh', 'ж'], ['kh', 'х'], ['ts', 'ц'], ['ch', 'ч'], ['sh', 'ш'], ['yu', 'ю'], ['ya', 'я'], ['iy', 'ий'], ['yy', 'ый'], ['ye', 'е']];
+  var TR1 = { a: 'а', b: 'б', v: 'в', g: 'г', d: 'д', e: 'е', z: 'з', i: 'и', y: 'ы', k: 'к', l: 'л', m: 'м', n: 'н', o: 'о', p: 'п', r: 'р', s: 'с', t: 'т', u: 'у', f: 'ф', h: 'х', c: 'к', w: 'в', x: 'кс', j: 'й', q: 'к' };
+  function translit(s) {
+    s = s.toLowerCase(); var o = '', i = 0, k, hit;
+    while (i < s.length) {
+      hit = false;
+      for (k = 0; k < TR.length; k++) if (s.substr(i, TR[k][0].length) === TR[k][0]) { o += TR[k][1]; i += TR[k][0].length; hit = true; break; }
+      if (!hit) { o += TR1[s.charAt(i)] || s.charAt(i); i++; }
+    }
+    return o;
+  }
+  /* варианты запроса: как набран; латиница → раскладка и транслит. o.latin — оставить и латиницу как есть («vip», «iphone»); o.layout:0 — без раскладки */
+  function variants(raw, o) {
+    o = o || {}; raw = String(raw == null ? '' : raw);
+    var v = [], n = norm(raw);
+    if (/[a-z]/i.test(raw) || /[\[\];',.`{}:"<>~]/.test(raw)) {
+      if (/[а-яё]/i.test(raw) || o.latin) v.push(n);
+      if (o.layout !== 0) v.push(norm(layout(raw)));
+      if (o.translit !== 0) v.push(norm(translit(raw)));
+    } else v.push(n);
+    var out = [];
+    v.forEach(function (x) { x = x.trim(); if (x && out.indexOf(x) < 0) out.push(x); });
+    return out;
+  }
+  function dist(a, b, max) {   // расстояние Дамерау (перестановка соседних) с отсечкой
+    var la = a.length, lb = b.length, i, j, d = [], c, mn;
+    if (Math.abs(la - lb) > max) return max + 1;
+    for (i = 0; i <= la; i++) { d[i] = [i]; }
+    for (j = 1; j <= lb; j++) d[0][j] = j;
+    for (i = 1; i <= la; i++) {
+      mn = 99;
+      for (j = 1; j <= lb; j++) {
+        c = a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1;
+        d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + c);
+        if (i > 1 && j > 1 && a.charAt(i - 1) === b.charAt(j - 2) && a.charAt(i - 2) === b.charAt(j - 1)) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+        if (d[i][j] < mn) mn = d[i][j];
+      }
+      if (mn > max) return max + 1;
+    }
+    return d[la][lb];
+  }
+  function prefDist(q, k, max) {   // опечатка в начале слова/названия: сравниваем с началом той же длины (±1)
+    var L = q.length, best = max + 1;
+    for (var l = Math.max(1, L - 1); l <= L + 1; l++) { var x = dist(q, k.slice(0, l), max); if (x < best) best = x; }
+    return best;
+  }
+  function allow(q) { var n = q.replace(/ /g, '').length; return n >= 8 ? 2 : n >= 4 ? 1 : 0; }
+  /* основа слова (упрощённо): «матом» → «мат», «деньгами» → «деньг», «кинули» → «кину», «заблокировали» → «заблокирова» */
+  var END = ['иями', 'ями', 'ами', 'ого', 'его', 'ому', 'ему', 'ыми', 'ими', 'ешь', 'ете', 'ите', 'ает', 'яет', 'ует', 'ают', 'яют', 'уют',
+    'ют', 'ут', 'ат', 'ят', 'ит', 'ет', 'ой', 'ей', 'ий', 'ый', 'ая', 'яя', 'ое', 'ее', 'ые', 'ие', 'ую', 'юю', 'ом', 'ем', 'ам', 'ям', 'ах', 'ях',
+    'ов', 'ев', 'ия', 'ью', 'ья', 'ье', 'ть', 'ла', 'ло', 'ли', 'л', 'а', 'я', 'о', 'е', 'и', 'ы', 'у', 'ю', 'ь', 'й'];
+  var SCACHE = {};
+  function stem(w) {
+    if (SCACHE[w]) return SCACHE[w];
+    var s = w;
+    if (s.length > 4 && /(ся|сь)$/.test(s)) s = s.slice(0, -2);
+    if (s.length > 3) for (var i = 0; i < END.length; i++) { var e = END[i]; if (s.length - e.length >= 3 && s.slice(-e.length) === e) { s = s.slice(0, -e.length); break; } }
+    return (SCACHE[w] = s);
+  }
+  var STOP = {};
+  ('как что где это мне мой моя мое мои меня мы вы вам нам мою для или при если можно ли на в во с со и а по от до за о об у к из же бы то так есть ' +
+    'когда почему сколько какой какие какая нужно надо хочу ваш ваши свой свою его ее их они он она там тут тоже уже еще все очень просто ' +
+    'пожалуйста здравствуйте привет добрый день подскажите скажите вопрос помогите чтобы был была было будет меня мне я вот этот эта это').split(' ').forEach(function (w) { STOP[w] = 1; });
+  function toks(s, keepStop, long) {
+    var a = long ? normL(s) : norm(s).trim(); if (!a) return [];
+    return a.split(' ').filter(function (w) { return w && (keepStop || !STOP[w]); }).map(function (w) { return { w: w, st: stem(w) }; });
+  }
+
+  /* =====================================================================
+     2. ОКНО ПОДСКАЗОК (combo) — общее для городов и текстов
+     ===================================================================== */
+  var uid = 0, GESTURE = 0;
+  ['pointerdown', 'touchstart', 'keydown'].forEach(function (t) { D.addEventListener(t, function () { GESTURE = Date.now(); }, true); });
+  function el(t, cls, txt) { var e = D.createElement(t); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  function isPhone() { return W.matchMedia ? W.matchMedia('(max-width: 767px)').matches : W.innerWidth < 768; }
+  function darkOf(node) {
+    var h = D.documentElement, b = D.body;
+    if ((b && b.classList.contains('light-theme')) || h.classList.contains('light-theme') || h.classList.contains('light') || h.getAttribute('data-theme') === 'light' || h.getAttribute('data-vs-tone') === 'light') return false;
+    for (var n = node; n && n.nodeType === 1; n = n.parentElement) {
+      var bg = getComputedStyle(n).backgroundColor, m = /rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/.exec(bg || '');
+      if (m && (m[4] === undefined || +m[4] > 0.5)) return (0.2126 * m[1] + 0.7152 * m[2] + 0.0722 * m[3]) / 255 < 0.45;
+    }
+    return !(h.getAttribute('data-theme') === 'light');
+  }
+  /* подсветка набранного: hl = [from, to] или [[from, to], …] — позиции в нормализованной строке (совпадают с исходной, если длины равны) */
+  function mark(span, text, hl, P, raw) {   // raw: позиции уже в исходной строке (подсказки в полях, v1.1)
+    if (!hl || !hl.length) { span.textContent = text; return; }
+    var R = typeof hl[0] === 'number' ? [hl] : hl.slice().sort(function (a, b) { return a[0] - b[0]; });
+    if (!raw && norm(text).length !== text.length) { span.textContent = text; return; }
+    var pos = 0;
+    R.forEach(function (r) {
+      if (!r || r[0] < pos || r[1] <= r[0] || r[1] > text.length) return;
+      if (r[0] > pos) span.appendChild(D.createTextNode(text.slice(pos, r[0])));
+      span.appendChild(el('mark', P + '__hl', text.slice(r[0], r[1]))); pos = r[1];
+    });
+    if (pos < text.length) span.appendChild(D.createTextNode(text.slice(pos)));
+  }
+
+  /* cfg: {cls, list (встроенный ul), label, sheetLabel, inLabel, ph, autocap, source(q, done(items, ex)), ready(fn), on(), qOf(v), idle(),
+           minChars, delay(q), enter(items, q) → индекс | -1, onPick(it, api), onBlur(api), say(n, q), capture, phoneSheet:false}
+     idle(cb) — что показать в пустом поле (асинхронно); item: {text, sub, tag, hl, cap, act, ic, pre, aria, fn(api), cls} · ex.empty: {b, t, cap, items:[…]} */
+  function combo(input, c) {
+    if (!input || !/^(INPUT|TEXTAREA)$/.test(input.tagName)) return null;
+    c = c || {};
+    var P = c.cls || 'vs-sg';
+    var inline = !!c.list, id = P.replace(/[^a-z]/gi, '') + (++uid), items = [], active = -1, open = false, sheet = null, sheetIn = null, timer = 0, skipFocus = 0, seq = 0;
+    if (input.hasAttribute('list')) { input.setAttribute('data-vs-list-was', input.getAttribute('list')); input.removeAttribute('list'); }   // свой datalist браузера мешает
+    input.setAttribute('autocomplete', 'off'); input.setAttribute('autocapitalize', c.autocap || 'words'); input.setAttribute('spellcheck', 'false');
+    if (c.ph && !input.getAttribute('placeholder')) input.setAttribute('placeholder', c.ph);
+
+    var box = el('div', P + (inline ? ' ' + P + '--inline' : ' ' + P + '--pop'));
+    var ul = inline ? c.list : el('ul', P + '__list');
+    if (inline) { ul.classList.add(P + '__list'); ul.textContent = ''; }
+    ul.id = ul.id || id + 'L'; ul.setAttribute('role', 'listbox'); ul.setAttribute('aria-label', c.label || 'Подсказки');
+    var live = el('div', P + '__sr'); live.setAttribute('aria-live', 'polite'); live.setAttribute('role', 'status');
+    if (!inline) { box.appendChild(ul); box.hidden = true; }
+    (inline ? ul.parentNode : box).appendChild(live);
+
+    function field() { return sheet && !sheet.hidden ? sheetIn : input; }
+    function aria(f) {
+      f.setAttribute('role', 'combobox'); f.setAttribute('aria-autocomplete', 'list'); f.setAttribute('aria-controls', ul.id);
+      f.setAttribute('aria-expanded', (open || inline) && !(box.hidden && !inline && !(sheet && !sheet.hidden)) ? 'true' : 'false');
+      if (active > -1 && items[active]) f.setAttribute('aria-activedescendant', items[active].id); else f.removeAttribute('aria-activedescendant');
+    }
+    aria(input);
+
+    function row(it, i) {
+      var li = el('li', P + '__o' + (it.act ? ' ' + P + '__o--act' : '') + (it.cls ? ' ' + it.cls : '')); li.id = id + 'o' + i; li.setAttribute('role', 'option'); li.setAttribute('aria-selected', 'false');
+      if (it.act || it.ic) li.appendChild(el('span', P + '__ic ' + P + '__ic--' + (it.ic || it.act)));
+      if (it.pre) li.appendChild(el('span', P + '__ty', it.pre));   // тип пункта у городов: «пгт», «с.», «д.»
+      if (it.aria) li.setAttribute('aria-label', it.aria);
+      var n = el('span', P + '__n'); mark(n, it.text, it.hl, P, it.raw); li.appendChild(n);
+      if (it.sub) li.appendChild(el('span', P + '__r', it.sub));
+      if (it.tag) li.appendChild(el('span', P + '__t', it.tag));
+      li.addEventListener('mousedown', function (e) { e.preventDefault(); });
+      li.addEventListener('click', function () { pick(i); });
+      li.addEventListener('mousemove', function () { if (active !== i) setActive(i, true); });
+      return li;
+    }
+    function cap(t) { var li = el('li', P + '__cap', t); li.setAttribute('role', 'presentation'); return li; }
+    function draw(list, q, ex) {
+      items = []; active = -1; ul.textContent = ''; ex = ex || {};
+      if (inline) theme(ul);   // тему могли переключить, пока окно было закрыто
+      var qn = norm(q).trim(), i = 0, lastCap = '';
+      list.forEach(function (it) {
+        if (it.cap && it.cap !== lastCap) { ul.appendChild(cap(it.cap)); lastCap = it.cap; }
+        items.push(it); var li = row(it, i); it.id = li.id; ul.appendChild(li); i++;
+      });
+      var em = ex.empty;
+      if (qn && !list.length && em) {
+        var e = el('li', P + '__empty'); e.setAttribute('role', 'presentation');
+        if (em.b) e.appendChild(el('b', null, em.b)); if (em.t) e.appendChild(D.createTextNode(em.t));
+        ul.appendChild(e);
+        if (em.items && em.items.length) {
+          if (em.cap) ul.appendChild(cap(em.cap));
+          em.items.forEach(function (x) { items.push(x); var li = row(x, i); x.id = li.id; ul.appendChild(li); i++; });
+        }
+      }
+      if (qn) live.textContent = c.say ? c.say(list.length, q) : (list.length ? 'Вариантов: ' + list.length + '. Стрелки вверх и вниз — выбор, Enter — подтвердить.' : 'Ничего не найдено.');
+      if (!inline && !(sheet && !sheet.hidden)) box.hidden = !open || !ul.firstChild;
+      aria(field());
+      if (open && !inline) place();
+    }
+    function setActive(i, fromMouse) {
+      var L = ul.querySelectorAll('[role=option]');
+      if (active > -1 && L[active]) L[active].setAttribute('aria-selected', 'false');
+      active = i; if (L[i]) { L[i].setAttribute('aria-selected', 'true'); if (!fromMouse) { var lr = L[i].getBoundingClientRect(), ur = ul.getBoundingClientRect(); if (lr.top < ur.top || lr.bottom > ur.bottom) L[i].scrollIntoView({ block: 'nearest' }); } }
+      aria(field());
+    }
+    function clear() { items = []; active = -1; ul.textContent = ''; if (!inline && !(sheet && !sheet.hidden)) box.hidden = true; aria(field()); }
+    function run() {
+      var v = field().value, q = c.qOf ? c.qOf(v) : v;
+      if (q === null) { clear(); return; }
+      if (open && !inline) box.hidden = false;
+      var qn = norm(q).trim();
+      if (qn.length < (c.minChars || 0)) {
+        clearTimeout(timer); seq++;
+        if (!qn && c.idle) { var my0 = seq; c.idle(function (il) { if (my0 !== seq) return; if (il && il.length) draw(il, '', null); else clear(); }); return; }
+        clear(); return;
+      }
+      var my = ++seq, d = c.delay ? c.delay(q) : 0;
+      var go = function () { c.source(q, function (list, ex) { if (my !== seq) return; draw(list || [], q, ex); }); };
+      clearTimeout(timer); if (d) timer = setTimeout(go, d); else go();
+    }
+    function place() {
+      if (inline || !open || (sheet && !sheet.hidden)) return;
+      var r = input.getBoundingClientRect(), vh = W.innerHeight, below = vh - r.bottom - 8, up = r.top - 8;
+      var w = Math.max(r.width, c.minW || 280); box.style.width = Math.min(w, W.innerWidth - 16) + 'px';
+      box.style.left = Math.max(8, Math.min(r.left, W.innerWidth - w - 8)) + 'px';
+      // 18.10: окно целиком в видимой области — сначала сторона, потом высота списка от места на ней минус заголовок/подвал окна
+      var chrome = Math.max(0, box.offsetHeight - ul.offsetHeight), need = chrome + Math.min(ul.scrollHeight, c.maxH || 420, 240);
+      var down = need <= below || (need > up && below >= up);   // сторона, где окно помещается; иначе — где больше места
+      ul.style.maxHeight = Math.max(96, Math.min(c.maxH || 420, (down ? below : up) - 4 - chrome)) + 'px';
+      var ex = box.offsetHeight - ((down ? below : up) - 4); if (ex > 0) ul.style.maxHeight = Math.max(60, parseFloat(ul.style.maxHeight) - ex) + 'px';   // поля/рамка списка — тоже в счёт
+      // 18.10 (подсказки в полях): место окна — через transform при left/top = 0, иначе сдвиг окна при наборе считается «прыжком» страницы (CLS)
+      var x = Math.max(8, Math.min(r.left, W.innerWidth - w - 8)), y = down ? r.bottom + 4 : Math.max(8, r.top - 4 - box.offsetHeight);
+      box.style.left = '0'; box.style.top = '0'; box.style.bottom = ''; box.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px)';
+    }
+    function theme(node) { var dk = darkOf(node); [box, sheet].forEach(function (b) { if (b) { b.classList.toggle(P + '--dark', dk); b.classList.toggle(P + '--light', !dk); } }); if (inline) ul.classList.toggle(P + '--dark', dk); }
+    function ready(fn) { if (c.ready) c.ready(fn); else fn(); }
+    function on() { return !c.on || c.on(); }
+    function openPop() {
+      if (inline) return;
+      if (!on()) return;
+      if (isPhone() && c.phoneSheet !== false) { openSheet(); return; }
+      if (!box.parentNode) (input.closest('dialog') || D.body).appendChild(box);
+      theme(input); open = true; box.hidden = !ul.firstChild; ready(function () { if (!on()) { close(); return; } run(); place(); }); aria(input);
+    }
+    function close() {
+      if (inline) return;
+      seq++; clearTimeout(timer);
+      open = false; box.hidden = true; active = -1; aria(input);
+      if (sheet && !sheet.hidden) { sheet.hidden = true; D.documentElement.classList.remove(P + '-lock'); skipFocus = Date.now(); try { input.focus({ preventScroll: true }); } catch (e) { } }
+    }
+    /* телефон: список во весь экран, крупные строки */
+    function openSheet() {
+      if (!sheet) {
+        sheet = el('div', P + ' ' + P + '--sheet'); sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true'); sheet.setAttribute('aria-label', c.sheetLabel || c.label || 'Подсказки');
+        var hd = el('div', P + '__head'), back = el('button', P + '__back'); back.type = 'button'; back.setAttribute('aria-label', 'Назад');
+        sheetIn = el('input', P + '__in'); sheetIn.type = 'text'; sheetIn.setAttribute('enterkeyhint', c.enterHint || 'done'); sheetIn.setAttribute('autocomplete', 'off'); sheetIn.setAttribute('autocapitalize', c.autocap || 'words'); sheetIn.setAttribute('spellcheck', 'false');
+        sheetIn.setAttribute('aria-label', input.getAttribute('aria-label') || (input.labels && input.labels[0] ? input.labels[0].textContent.trim() : (c.inLabel || c.label || 'Поиск'))); sheetIn.placeholder = input.placeholder || c.ph || '';
+        if (input.maxLength > 0) sheetIn.maxLength = input.maxLength;
+        var clr = el('button', P + '__clr'); clr.type = 'button'; clr.setAttribute('aria-label', 'Очистить');
+        clr.addEventListener('click', function () { sheetIn.value = ''; run(); sheetIn.focus(); });
+        back.addEventListener('click', function () { if (c.sheetBack) c.sheetBack(sheetIn.value); close(); });
+        hd.appendChild(back); hd.appendChild(sheetIn); hd.appendChild(clr); sheet.appendChild(hd);
+        sheet.appendChild(ul); sheet.appendChild(live);
+        sheetIn.addEventListener('input', run); sheetIn.addEventListener('keydown', keys);
+        (input.closest('dialog') || D.body).appendChild(sheet);
+      } else if (ul.parentNode !== sheet) sheet.insertBefore(ul, live);
+      ul.style.maxHeight = '';
+      theme(input); open = true; sheet.hidden = false; D.documentElement.classList.add(P + '-lock');
+      sheetIn.value = input.value; aria(input); aria(sheetIn);
+      try { sheetIn.focus(); var n = sheetIn.value.length; sheetIn.setSelectionRange(n, n); } catch (e) { }
+      ready(run);
+    }
+    function pick(i) {
+      var it = items[i]; if (!it) return;
+      if (it.fn) { it.fn(api, it); return; }
+      if (c.onPick) c.onPick(it, api);
+    }
+    function msg(t) { live.textContent = t; var m = el('li', P + '__empty', t); m.setAttribute('role', 'presentation'); ul.insertBefore(m, ul.firstChild); if (!inline) { box.hidden = false; } }
+    function enterIdx(q) {
+      if (active > -1) return active;
+      if (typeof c.enter === 'function') return c.enter(items, q);
+      if (c.enter === 'submit') return -1;
+      return items.length ? 0 : -1;
+    }
+    function keys(e) {
+      var n = items.length;
+      if (e.key === 'ArrowDown') { e.preventDefault(); if (!open && !inline) { openPop(); return; } if (n) setActive(active < n - 1 ? active + 1 : 0); }
+      else if (e.key === 'ArrowUp') { if (!open && !inline) return; e.preventDefault(); if (n) setActive(active > 0 ? active - 1 : n - 1); }
+      else if (e.key === 'Enter') {
+        var sh = sheet && !sheet.hidden && c.sheetEnter;
+        if ((open || inline) && n && !e.isComposing) {
+          var k = enterIdx(field().value);
+          if (k > -1) { e.preventDefault(); if (c.capture && e.stopImmediatePropagation) e.stopImmediatePropagation(); pick(k); }
+          else if (sh) { e.preventDefault(); input.value = sheetIn.value; close(); c.sheetEnter(); }
+          else if (!inline) close();
+        } else if (sh) { e.preventDefault(); input.value = sheetIn.value; close(); c.sheetEnter(); }
+      }
+      else if (e.key === 'Escape') { if (open && !inline) { e.preventDefault(); e.stopPropagation(); close(); } else if (inline) { var dg = input.closest('dialog'); if (dg && dg.open) { e.preventDefault(); dg.close(); } } }
+      else if (e.key === 'Tab') { if (open && !inline && active > -1 && norm(field().value).trim()) pick(active); else close(); }
+    }
+    function onInput(e) { if (e && e.isTrusted === false) return; if (inline) { ready(run); return; } if (!open) openPop(); else run(); }
+    function onFocus() { if (inline) { ready(run); return; } if (Date.now() - skipFocus < 400) return;
+      if (isPhone() && c.phoneSheet !== false && Date.now() - GESTURE > 800) return;   // 18.10: телефон — шторка во весь экран только по касанию/клавише, не от автофокуса окна
+      if (c.focusOpen === false && !norm(input.value).trim() && !c.idle) return; openPop(); }
+    function onBlur() {
+      if (inline || (sheet && !sheet.hidden)) return;
+      setTimeout(function () { if (D.activeElement !== input && !box.contains(D.activeElement)) { close(); if (c.onBlur) c.onBlur(api); } }, 120);
+    }
+    function onScroll(e) { if (open && !(sheet && !sheet.hidden) && !box.contains(e.target)) place(); }
+    function onDown(e) { if (open && !inline && e.target !== input && !box.contains(e.target) && !(sheet && sheet.contains(e.target))) close(); }
+    function onClick() { if (!open) openPop(); }
+    input.addEventListener('input', onInput); input.addEventListener('focus', onFocus); input.addEventListener('blur', onBlur); input.addEventListener('keydown', keys, !!c.capture);
+    if (!inline) { input.addEventListener('click', onClick); W.addEventListener('scroll', onScroll, true); W.addEventListener('resize', onScroll); D.addEventListener('mousedown', onDown, true); }
+    var api = {
+      open: function () { if (inline) ready(run); else openPop(); }, close: close, refresh: function () { ready(run); },
+      msg: msg, say: function (t) { live.textContent = t; }, items: function () { return items; }, field: field, input: input, isOpen: function () { return open; },
+      destroy: function () {
+        input.removeEventListener('input', onInput); input.removeEventListener('focus', onFocus); input.removeEventListener('blur', onBlur); input.removeEventListener('keydown', keys, !!c.capture);
+        input.removeEventListener('click', onClick);
+        W.removeEventListener('scroll', onScroll, true); W.removeEventListener('resize', onScroll); D.removeEventListener('mousedown', onDown, true);
+        if (box.parentNode) box.parentNode.removeChild(box); if (sheet && sheet.parentNode) sheet.parentNode.removeChild(sheet);
+        if (c.onDestroy) c.onDestroy();
+      }
+    };
+    if (inline) { theme(ul); ready(run); }
+    if (D.activeElement === input && !inline) openPop();
+    return api;
+  }
+
+  /* =====================================================================
+     3. СЛОВАРИ ТЕКСТОВ: загрузка и поиск
+     набор (JSON): {v, opt:{on, layout, typo, limit, miss}, t:[{i, g, t, s, u, k, x, act, tp, sb, w, ic}], p:[[фраза, [i…], вес?]]}
+       g — группа: a (готовый ответ) | act (действие) | faq (частый вопрос) | cat (категория) | q (запрос) | sec (раздел) | r (причина жалобы)
+     ===================================================================== */
+  var SETS = {}, OPT = { on: 1, layout: 1, typo: 1, limit: 10, miss: 1 };
+  var LS = 'vs_sg_';
+  function lsGet(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
+  function str(v, n) { return typeof v === 'string' ? v.slice(0, n) : ''; }
+  function build(name, data) {
+    if (!data || typeof data !== 'object' || !Array.isArray(data.t)) return null;
+    var S = { name: name, v: str(data.v, 40), opt: {}, T: [], BY: {}, P: [], raw: data };
+    var o = data.opt && typeof data.opt === 'object' ? data.opt : {};
+    for (var k in OPT) S.opt[k] = typeof o[k] === 'number' ? o[k] : OPT[k];
+    data.t.forEach(function (x, n) {
+      if (!x || typeof x.t !== 'string' || typeof x.i !== 'string') return;
+      var t = { i: x.i.slice(0, 80), g: str(x.g, 8) || 'a', t: x.t.slice(0, 140), s: str(x.s, 200), u: str(x.u, 300), k: str(x.k, 400), x: str(x.x, 600),
+        act: str(x.act, 24), tp: str(x.tp, 24), sb: str(x.sb, 24), ic: str(x.ic, 16), w: typeof x.w === 'number' ? x.w : 0, n: n, key: str(x.key, 40), cid: +x.cid || 0, ct: str(x.ct, 140), cu: str(x.cu, 300) };
+      t.tk = toks(t.t, true); t.kk = toks(t.k + ' ' + t.s.slice(0, 60)); t.nt = norm(t.t);
+      S.T.push(t); S.BY[t.i] = t;
+    });
+    (Array.isArray(data.p) ? data.p : []).forEach(function (p, n) {
+      if (!Array.isArray(p) || typeof p[0] !== 'string' || !Array.isArray(p[1])) return;
+      var ids = p[1].filter(function (i) { return typeof i === 'string' && S.BY[i]; }).slice(0, 6); if (!ids.length) return;
+      var tk = toks(p[0], true); if (!tk.length) return;
+      S.P.push({ tk: tk, n: norm(p[0]).trim(), ids: ids, w: typeof p[2] === 'number' ? p[2] : 0, o: n });
+    });
+    return S;
+  }
+  function load(name, data) { var S = build(name, data); if (!S) return false; SETS[name] = S; return true; }
+  /* набор «готов» сразу: локальный (демо, админка) — строится из данных; на сайте — «серверный»: только настройки, поиск — запросом */
+  function ready(name, fn) {
+    if (!SETS[name]) {
+      var demo = W.VS_SUGGEST_DATA && W.VS_SUGGEST_DATA[name];
+      if (!(demo && load(name, demo))) SETS[name] = { name: name, server: 1, opt: lsGet(LS + name + '_opt') || { on: 1, layout: 1, typo: 1, limit: 10, miss: 1 }, T: [], BY: {}, P: [] };
+    }
+    fn(SETS[name]);
+  }
+  /* одна точка поиска: локально (демо/админка) или на сервере. cb(res [{t, sc, hl}], meta {fix, guess, top}) */
+  var MEMO = {}, MEMON = 0, AC = {};
+  function tgt(x, n) {   // ответ сервера → цель (те же поля, что в словаре)
+    var t = { i: str(x.i, 80), g: str(x.g, 8) || 'a', t: str(x.t, 140), s: str(x.s, 200), u: str(x.u, 300), k: str(x.k, 400), x: str(x.x, 600), act: str(x.act, 24), tp: str(x.tp, 24),
+      sb: str(x.sb, 24), ic: str(x.ic, 16), w: typeof x.w === 'number' ? x.w : 0, n: n, key: str(x.key, 40), cid: +x.cid || 0, ct: str(x.ct, 140), cu: str(x.cu, 300) };
+    t.nt = norm(t.t); return t;
+  }
+  function query(set, q, o, cb) {
+    o = o || {};
+    ready(set, function (S) {
+      if (!S.server) {
+        if (o.top) { cb([], { top: 1 }); return; }
+        var r = search(S, q, o), m = {};
+        if (!o.long && !r.length) m.guess = guess(S, q);
+        if (!o.long) { var f = fixed(S, q); if (f !== q) m.fix = f; }
+        cb(r, m); return;
+      }
+      if (!W.fetch) { cb([], {}); return; }
+      var key = set + '|' + (o.long ? 'L' : o.top ? 'T' : 'Q') + '|' + (o.long ? clean(q, 400) : norm(q).trim());
+      var qt = toks(o.long ? '' : q);
+      function out(d) {
+        var res = (Array.isArray(d.items) ? d.items : []).slice(0, 40).filter(function (x) { return x && typeof x.i === 'string' && typeof x.t === 'string'; })
+          .map(function (x, n) { var t = tgt(x, n); return { t: t, sc: +x.sc || 0, hl: qt.length ? hlOf(t.nt, qt) : null }; });
+        cb(res, { fix: typeof d.fix === 'string' ? d.fix.slice(0, 60) : '', guess: d.guess && typeof d.guess.tp === 'string' ? { tp: str(d.guess.tp, 24), sb: str(d.guess.sb, 24) } : null });
+      }
+      if (MEMO[key]) { out(MEMO[key]); return; }
+      var slot = o.slot || set; if (AC[slot] && AC[slot].abort) AC[slot].abort();
+      AC[slot] = W.AbortController ? new AbortController() : null;
+      var url = CFG.q + '?set=' + encodeURIComponent(set) + (o.top ? '&top=1' : '&q=' + encodeURIComponent(o.long ? clean(q, 400) : String(q).slice(0, 60))) + (o.long ? '&long=1' : '');
+      fetch(url, { credentials: 'same-origin', headers: { Accept: 'application/json' }, signal: AC[slot] ? AC[slot].signal : undefined })
+        .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+        .then(function (d) {
+          if (!d || typeof d !== 'object') return;
+          if (d.opt && typeof d.opt === 'object') { for (var k in OPT) if (typeof d.opt[k] === 'number') S.opt[k] = d.opt[k]; lsSet(LS + set + '_opt', S.opt); }
+          if (++MEMON > 300) { MEMO = {}; MEMON = 0; }
+          MEMO[key] = d; out(d);
+        }).catch(function () { });
+    });
+  }
+
+  /* уровень совпадения слова запроса q со словом d: 4 — то же слово, 3 — начало слова, 2 — та же основа, 1 — опечатка */
+  function lvl(q, d, typo) {
+    if (d.w === q.w) return 4;
+    if (d.w.indexOf(q.w) === 0) return q.w.length >= 3 ? 3 : 2.6;
+    if (q.st.length >= 3 && (d.st === q.st || d.w.indexOf(q.st) === 0 || (d.st.length >= 3 && q.w.indexOf(d.st) === 0 && d.st.length >= q.w.length - 3))) return 2;
+    if (typo && q.w.length >= 4 && d.w.length >= 3 && d.w.charAt(0) === q.w.charAt(0)) { var m = allow(q.w); if (m && prefDist(q.w, d.w, m) <= m) return 1; }
+    return 0;
+  }
+  var WT = [0, 3, 6, 8, 10];
+  /* насколько слова запроса покрыты словами документа: {sc, hit, first, all} */
+  function cover(qt, dt, typo) {
+    var sc = 0, hit = 0, first = false;
+    for (var i = 0; i < qt.length; i++) {
+      var best = 0, at = -1;
+      for (var j = 0; j < dt.length; j++) { var l = lvl(qt[i], dt[j], typo); if (l > best) { best = l; at = j; if (l === 4) break; } }
+      if (best) { hit++; sc += WT[Math.ceil(best)] * (best === 2.6 ? 0.8 : 1); if (i === 0 && at === 0) first = true; }
+    }
+    return { sc: sc, hit: hit, first: first };
+  }
+  /* «длинный текст» (обращение, жалоба): все слова фразы есть в тексте */
+  function inText(pt, qt) {
+    for (var i = 0; i < pt.length; i++) {
+      if (STOP[pt[i].w] && pt.length > 1) continue;
+      var ok = false;
+      for (var j = 0; j < qt.length && !ok; j++) { var a = pt[i], b = qt[j]; ok = b.w === a.w || (a.w.length >= 3 && b.w.indexOf(a.w) === 0) || (a.st.length >= 3 && (b.st === a.st || b.w.indexOf(a.st) === 0)); }
+      if (!ok) return false;
+    }
+    return true;
+  }
+  function need(n) { return n <= 2 ? n : n === 3 ? 2 : Math.ceil(n * 0.5); }
+  /* поиск: → [{t (цель), sc, hl}] по убыванию */
+  function search(S, raw, o) {
+    o = o || {};
+    var vs = o.raw ? [norm(raw).trim()] : o.long ? [normL(raw)] : variants(raw, { latin: 1, layout: S.opt.layout }), best = {}, out = [];
+    function add(t, sc, hl) { var b = best[t.i]; if (!b) { best[t.i] = b = { t: t, sc: 0, hl: null }; out.push(b); } if (sc > b.sc) { b.sc = sc; if (hl) b.hl = hl; } else if (!b.hl && hl) b.hl = hl; }
+    vs.forEach(function (q, vi) {
+      var qt = toks(q, false, o.long), pen = vi ? 2 : 0;
+      if (!qt.length) qt = toks(q, true, o.long);
+      if (!qt.length) return;
+      if (o.long) {   // обращение/жалоба: ищем фразы и слова названий внутри текста
+        S.P.forEach(function (p) { if (inText(p.tk, qt)) p.ids.forEach(function (i, k) { add(S.BY[i], 30 + p.tk.length * 6 + p.w - k * 3); }); });
+        S.T.forEach(function (t) { var cv = cover(t.tk.filter(function (x) { return !STOP[x.w] && x.w.length >= 3; }), qt, false); var n = t.tk.filter(function (x) { return !STOP[x.w] && x.w.length >= 3; }).length; if (n && cv.hit >= Math.max(2, Math.ceil(n * 0.6))) add(t, 20 + cv.sc); });
+        return;
+      }
+      var nq = need(qt.length), typo = S.opt.typo && !o.noTypo;
+      S.T.forEach(function (t) {
+        var a = cover(qt, t.tk, typo), b = cover(qt, t.kk, false), hit = Math.max(a.hit, b.hit);
+        if (hit < nq) return;
+        var sc = Math.max(a.sc + (a.first ? 6 : 0), b.sc * 0.75) + t.w - pen;
+        if (t.nt.indexOf(q) === 0) sc += 8;
+        add(t, sc, a.hit ? hlOf(t.nt, qt) : null);
+      });
+      S.P.forEach(function (p) {
+        var a = cover(qt, p.tk, typo); if (a.hit < nq) return;
+        var sc = a.sc + (a.first ? 5 : 0) + (p.n === q ? 14 : p.n.indexOf(q) === 0 ? 6 : 0) + p.w - pen - (p.tk.length > qt.length + 2 ? 2 : 0);
+        p.ids.forEach(function (i, k) { var t = S.BY[i]; add(t, sc * (k ? 0.92 - k * 0.02 : 0.97) + t.w, hlOf(t.nt, qt)); });
+      });
+    });
+    out.sort(function (a, b) { return b.sc - a.sc || a.t.n - b.t.n; });
+    return out;
+  }
+  /* набрали латиницей, забыв переключить раскладку: «ltdfy» → «диван» (если так находится, а как набрано — нет) */
+  function fixed(S, q) {
+    q = String(q || '');
+    if (/[а-яё]/i.test(q) || !/[a-z\[\];',.`]/i.test(q) || !S.opt.layout) return q;
+    var l = layout(q).trim();
+    return search(S, q, { raw: 1 }).length || !search(S, l, { raw: 1 }).length ? q : l;
+  }
+  function hlOf(nt, qt) {
+    var r = [];
+    qt.forEach(function (q) {
+      var p = nt.indexOf(q.w) === 0 ? 0 : nt.indexOf(' ' + q.w); if (p > 0) p++;
+      if (p < 0 && q.st.length >= 3) { p = nt.indexOf(q.st) === 0 ? 0 : nt.indexOf(' ' + q.st); if (p > 0) p++; if (p > -1) { r.push([p, p + q.st.length]); return; } }
+      if (p > -1) r.push([p, p + q.w.length]);
+    });
+    return r.length ? r : null;
+  }
+
+  /* =====================================================================
+     4. ПЕРЕХОДЫ, СТАТИСТИКА «НЕ НАШЛИ»
+     ===================================================================== */
+  function safeUrl(u) {
+    u = String(u || '');
+    if (/^(\/(?!\/)|#)[^\s<>"']*$/.test(u) || /^tel:\+?[0-9]{6,15}$/.test(u) || /^mailto:[a-z0-9._-]+@viksale\.ru$/i.test(u)) return typeof W.VS_SUGGEST_DEMO_URL === 'function' ? W.VS_SUGGEST_DEMO_URL(u) : u;
+    return '';
+  }
+  function go(u) { u = safeUrl(u); if (!u) return; if (u.charAt(0) === '#') location.hash = u.slice(1); else location.href = u; }
+  function csrf() { var m = D.querySelector('meta[name="csrf-token"]'); return (m && m.content) || W.VS_CSRF || ''; }
+  /* в статистику — только нормализованный запрос: без цифр (номера, суммы, телефоны), без почт и ссылок; ≤ 60 символов; браузер не шлёт повторы */
+  var SENT = {};
+  function normL(s) { return String(s == null ? '' : s).slice(0, 600).toLowerCase().replace(/ё/g, 'е').replace(/[‐-―\-_.,()«»"'’/\\]+/g, ' ').replace(/[^a-zа-я0-9 ]+/g, '').replace(/\s+/g, ' ').trim(); }
+  function clean(q, max) { var s = String(q || '').slice(0, 800).replace(/\S+@\S+/g, ' ').replace(/https?:\/\/\S+|www\.\S+/gi, ' ').replace(/\d+/g, ' '); max = max || 60; return (max > 60 ? normL(s) : norm(s).trim()).slice(0, max); }
+  function miss(set, q) {
+    var S = SETS[set]; if (!S || !S.opt.miss || !W.fetch || W.VS_SUGGEST_DATA) return;   // демо — не шлём
+    var c = clean(q); if (c.length < 3 || SENT[set + c]) return; SENT[set + c] = 1;
+    try { fetch(CFG.miss, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-Token': csrf() }, body: JSON.stringify({ set: set, q: c }), keepalive: true }).catch(function () { }); } catch (e) { }
+  }
+
+  /* =====================================================================
+     5. ВИДЫ ПОЛЕЙ (kinds): help · site · cats · admin
+     ===================================================================== */
+  var GROUPS = {
+    help: [['a', 'Готовые ответы', 4], ['act', 'Действия', 3], ['faq', 'Частые вопросы', 3]],
+    site: [['q', 'Запросы', 6], ['cat', 'Категории', 4]],
+    cats: [['cat', 'Категории', 10]],
+    admin: [['sec', 'Разделы', 8]]
+  };
+  var SUPPORT = { text: 'Написать в поддержку', act: 'support', ic: 'mail' }, CALL = { text: 'Позвонить в поддержку', sub: '+7 (499) 653-95-47, 09:00–21:00 МСК', act: 'call', ic: 'call', u: 'tel:+74996539547' };
+  function short(s) { s = String(s || ''); return s.length > 92 ? s.slice(0, 90).replace(/\s+\S*$/, '') + '…' : s; }
+  function item(r, cap) { var t = r.t; return { text: t.t, sub: t.g === 'faq' ? '' : short(t.s), hl: r.hl, cap: cap, ic: t.g === 'act' ? (t.ic || t.act || 'go') : (t.ic || ''), act: t.g === 'act' ? (t.act || 'go') : '', ref: t, q: '' }; }
+  function grouped(S, res, kind, q, limit) {
+    var G = GROUPS[kind] || [['a', '', 10]], out = [], left = limit || S.opt.limit || 10;
+    G.forEach(function (g) {
+      if (left <= 0) return;
+      var n = 0;
+      res.forEach(function (r) { if (r.t.g === g[0] && n < g[2] && left > 0) { var it = item(r, g[1]); it.q = q; out.push(it); n++; left--; } });
+    });
+    return out;
+  }
+  function detail(it, kind, q) { var t = it.ref || {}; return { set: kind, id: t.i || '', g: t.g || '', t: t.t || it.text, u: t.u || it.u || '', x: t.x || '', act: t.act || it.act || '', tp: t.tp || it.tp || '', sb: t.sb || it.sb || '', key: t.key || '', cid: t.cid || 0, q: String(q || '').slice(0, 300) }; }
+  function fire(input, det) { var ev = new CustomEvent('vs-suggest:pick', { bubbles: true, cancelable: true, detail: det }); return input.dispatchEvent(ev); }
+
+  /* тема для «Написать в поддержку»: лучшая цель с темой (даже если совпало слабо) */
+  function guess(S, q) {
+    var r = search(S, q, { long: true }).concat(search(S, q, { noTypo: false }));
+    for (var i = 0; i < r.length; i++) if (r[i].t.tp) return { tp: r[i].t.tp, sb: r[i].t.sb };
+    return { tp: 'other', sb: 'other' };
+  }
+  function supportGo(det) {
+    if (W.VS38Ticket && typeof W.VS38Ticket.preset === 'function') { W.VS38Ticket.preset(det.tp || 'other', det.q || '', det.sb || '', 'suggest'); return; }
+    try { sessionStorage.setItem('vs38_ask', JSON.stringify({ t: det.tp || 'other', s: det.sb || '', q: String(det.q || '').slice(0, 300), src: 'suggest' })); } catch (e) { }
+    go('/help/#support');
+  }
+  function doAct(det) {
+    if (det.act === 'support') { supportGo(det); return; }
+    if (det.u) go(det.u);
+  }
+
+  /* панель ответа под полем: короткий ответ + «Подробнее» + действия (для «Готовых ответов» и «Частых вопросов» с текстом) */
+  function answer(input, det, S) {
+    var host = input.closest('form') || input.parentNode, pan = host.parentNode.querySelector('.vs-sg-ans[data-for="' + (input.id || '') + '"]');
+    if (!pan) { pan = el('div', 'vs-sg-ans'); pan.setAttribute('data-for', input.id || ''); pan.setAttribute('role', 'region'); pan.setAttribute('aria-live', 'polite'); pan.tabIndex = -1; host.parentNode.insertBefore(pan, host.nextSibling); }
+    pan.textContent = ''; pan.classList.toggle('vs-sg-ans--light', !darkOf(host));
+    pan.setAttribute('aria-label', det.t);
+    pan.appendChild(el('b', 'vs-sg-ans__t', det.t));
+    if (det.x) pan.appendChild(el('p', 'vs-sg-ans__x', det.x));
+    var row = el('div', 'vs-sg-ans__row'), u = safeUrl(det.u);
+    if (u) { var a = el('a', 'vs-sg-ans__more', 'Подробнее'); a.href = u; row.appendChild(a); }
+    var sup = el('button', 'vs-sg-ans__btn', 'Не помогло — написать в поддержку'); sup.type = 'button';
+    sup.addEventListener('click', function () { supportGo({ tp: det.tp || 'other', sb: det.sb || '', q: det.q }); });
+    row.appendChild(sup); pan.appendChild(row); pan.hidden = false;
+    try { pan.focus({ preventScroll: true }); } catch (e) { }
+    return pan;
+  }
+
+  var KINDS = {
+    help: {
+      label: 'Подсказки: ответы и действия', enter: 'first',
+      idle: function (S) { return S.T.filter(function (t) { return t.g === 'faq' && t.w >= 3; }).slice(0, 6).map(function (t) { var it = item({ t: t, hl: null }, 'Частые вопросы'); return it; }); },
+      idleCap: 'Частые вопросы',
+      empty: function (S, q, input, meta) {
+        var g = (meta && meta.guess) || { tp: 'other', sb: 'other' };
+        return { b: 'Ничего не нашли по «' + String(q).trim().slice(0, 40) + '»', t: ' — напишите нам, ответит человек.', cap: 'Что можно сделать',
+          items: [Object.assign({}, SUPPORT, { sub: 'текст и тема подставятся сами', tp: g.tp, sb: g.sb, fn: function (api) { api.close(); var d = { set: 'help', act: 'support', tp: g.tp, sb: g.sb, q: q }; if (fire(input, d)) doAct(d); } }),
+            Object.assign({}, CALL, { fn: function (api) { api.close(); go(CALL.u); } })] };
+      },
+      pick: function (it, input, S) {
+        var d = detail(it, 'help', input.value);
+        if (!fire(input, d)) return;
+        if (d.g === 'act') { doAct(d); return; }
+        if (d.x) { answer(input, d, S); return; }
+        go(d.u);
+      }
+    },
+    site: {
+      label: 'Подсказки поиска', enter: 'submit', minW: 320, fixEnter: true,
+      idleCap: 'Часто ищут',
+      idle: function (S) { return S.T.filter(function (t) { return t.g === 'q' && t.w >= 2; }).slice(0, 8).map(function (t) { return item({ t: t, hl: null }, 'Часто ищут'); }); },
+      extra: function (S, res, q, list, catOf) {   // «Искать «…» в категории X» — по лучшей категории
+        var c = null; for (var i = 0; i < res.length && !c; i++) { var t = res[i].t; if (t.g === 'cat') c = t; else c = catOf(S, t); }
+        if (!c) return;
+        var nq = String(q).trim().slice(0, 60);
+        list.push({ text: '«' + nq + '» в категории «' + c.t + '»', sub: '', act: 'in', ic: 'search', cap: 'Искать в категории', ref: { i: 'in:' + c.i, g: 'in', t: c.t, u: (c.u || '/search/') + (c.u && c.u.indexOf('?') > -1 ? '&' : '?') + 'q=' + encodeURIComponent(nq), cid: c.cid } });
+      },
+      empty: function (S, q) { return { b: 'Ничего похожего', t: ' — нажмите «Найти»: поищем по всем объявлениям.' }; },
+      pick: function (it, input) {
+        var d = detail(it, 'site', input.value);
+        if (!fire(input, d)) return;
+        if (d.g === 'q') { input.value = d.t; var f = input.form; if (f) { if (f.requestSubmit) f.requestSubmit(); else f.submit(); } return; }
+        go(d.u);
+      }
+    },
+    cats: {
+      label: 'Категории', enter: 'first', set: 'site', viaQ: true,
+      filter: function (t) { return t.g === 'cat'; },
+      empty: function () { return { b: 'Такой категории нет', t: ' — попробуйте другое слово, например «велосипед».' }; },
+      pick: function (it, input) { var d = detail(it, 'cats', input.value); if (!fire(input, d)) return; go(d.u); }
+    },
+    admin: {
+      label: 'Разделы админки', enter: function (items, q) { return -1; }, capture: true,
+      empty: function () { return { b: 'Раздел не найден', t: ' — попробуйте другое слово: «деньги», «жалобы», «города».' }; },
+      pick: function (it, input) { var d = detail(it, 'admin', input.value); if (!fire(input, d)) return; go(d.u); }
+    }
+  };
+
+  function attach(input, o) {
+    if (!input || input.__vsSg) return input && input.__vsSg;
+    o = o || {};
+    var kind = o.set || input.getAttribute('data-vs-suggest') || 'site', K = KINDS[kind] || KINDS.site, set = o.data || K.set || kind;
+    var missT = 0, last = { q: '', n: -1, fix: '' };
+    function fx(q) { return last.q === q && last.fix ? last.fix : q; }
+    var api = combo(input, {
+      cls: 'vs-sg', label: K.label, minChars: 2, autocap: 'sentences',
+      enter: o.enter || (K.fixEnter ? function (items, q) { var f = fx(q); if (f !== q) { input.value = f; } return -1; } : K.enter), capture: !!K.capture, minW: K.minW || 300, maxH: 460,
+      focusOpen: !!K.idle, enterHint: kind === 'site' ? 'search' : 'go', delay: function () { var S = SETS[set]; return S && S.server ? 90 : 0; },
+      ready: function (fn) { ready(set, function () { fn(); }); },
+      on: function () { var S = SETS[set]; return !S || !!S.opt.on; },
+      idle: K.idle ? function (cb) { var S = SETS[set]; if (!S) { cb([]); return; } if (!S.server) { cb(K.idle(S)); return; }
+        query(set, '', { top: 1, slot: set + 'i' }, function (res) { cb(res.map(function (r) { return item(r, K.idleCap); })); }); } : null,
+      say: function (n) { return n ? 'Подсказок: ' + n + '. Стрелки вверх и вниз — выбор, Enter — открыть.' : 'Ничего не найдено.'; },
+      sheetBack: function (v) { input.value = v; },
+      sheetEnter: function () { if (K.fixEnter) input.value = fx(input.value); if (kind === 'site' && input.form) { if (input.form.requestSubmit) input.form.requestSubmit(); else input.form.submit(); } },
+      source: function (q, done) { query(set, q, { slot: set + 'q' }, function (res, meta) { var S = SETS[set]; last = { q: q, n: res.length, fix: meta.fix || '' }; build2(S, q, res, meta, done); }); },
+      onPick: function (it, a) { a.close(); var S = SETS[set]; if (o.pick) { o.pick(detail(it, kind, input.value), it); return; } K.pick(it, input, S, fx(input.value)); },
+      onBlur: function () { if (norm(input.value).trim().length >= 3 && last.q === input.value && last.n === 0) miss(set, input.value); },
+      onDestroy: function () { delete input.__vsSg; }
+    });
+    function catOf(S, t) { if (t.g !== 'q' || !t.cid) return null; return S.BY['c:' + t.cid] || (t.ct ? tgt({ i: 'c:' + t.cid, g: 'cat', t: t.ct, u: t.cu, cid: t.cid, ic: 'cat' }, t.n) : null); }
+    function build2(S, q, res, meta, done) {
+        if (K.viaQ) {   // запрос «айфон» → его категория («Мобильные телефоны»)
+          var seenC = {}; res = res.map(function (r) { var c = catOf(S, r.t); return c ? { t: c, sc: r.sc - 1, hl: null } : r; })
+            .filter(function (r) { if (seenC[r.t.i]) return false; seenC[r.t.i] = 1; return true; });
+        }
+        if (K.filter) res = res.filter(function (r) { return K.filter(r.t); });
+        if (o.extraTargets) res = res.concat(o.extraTargets(q) || []);
+        var list = grouped(S, res, kind, q, S.opt.limit + 2);
+        if (K.extra) K.extra(S, res, fx(q), list, catOf);
+        if (kind === 'help' && list.length) {   // всегда есть выход к человеку
+          var top = res[0] && res[0].t, g = top && top.tp ? { tp: top.tp, sb: top.sb } : (meta.guess || { tp: 'other', sb: 'other' });
+          if (!list.some(function (x) { return x.act === 'support'; })) list.push(Object.assign({}, SUPPORT, { cap: list.some(function (x) { return x.cap === 'Действия'; }) ? 'Действия' : 'Если не нашли ответ', sub: 'тема подставится сама', tp: g.tp, sb: g.sb, ref: { i: 'act:support', g: 'act', t: SUPPORT.text, act: 'support', tp: g.tp, sb: g.sb } }));
+          // группы идут подряд: «Действия» собираем вместе
+          var a = list.filter(function (x) { return x.cap !== 'Действия' && x.cap !== 'Если не нашли ответ' && x.cap !== 'Частые вопросы'; }), b = list.filter(function (x) { return x.cap === 'Действия' || x.cap === 'Если не нашли ответ'; }), c2 = list.filter(function (x) { return x.cap === 'Частые вопросы'; });
+          list = a.concat(b, c2);
+        }
+        clearTimeout(missT);
+        if (!res.length) missT = setTimeout(function () { miss(set, q); }, 1200);
+        done(list, { empty: K.empty ? K.empty(S, q, input, meta) : null });
+    }
+    input.__vsSg = api;
+    return api;
+  }
+
+  /* =====================================================================
+     6. ТЕКСТ ОБРАЩЕНИЯ: «Возможно, вам поможет» + подсказка темы
+     ===================================================================== */
+  function hint(ta, o) {
+    if (!ta || ta.__vsSgHint) return; o = o || {};
+    var set = o.set || ta.getAttribute('data-vs-suggest-hint') || 'help', t = 0, pan = null, last = '';
+    ta.__vsSgHint = 1;
+    function paint() {
+      var v = ta.value, S = SETS[set]; if (!S || !S.opt.on) return;
+      var key = clean(v, 400); if (key === last) return; last = key;
+      if (key.length < 6) { if (pan) pan.hidden = true; return; }
+      query(set, v, { long: true, slot: 'hint' }, function (res) { if (clean(ta.value, 400) === key) show(res); });
+    }
+    function show(res) {
+      var arts = [], topic = null;
+      res.forEach(function (r) { if (!topic && r.t.tp && r.t.sb) topic = r.t; if (r.t.g === 'a' && arts.length < 3 && arts.every(function (x) { return x.u !== r.t.u; })) arts.push(r.t); });
+      if (!arts.length && !topic) { if (pan) pan.hidden = true; return; }
+      if (!pan) { pan = el('div', 'vs-sg-hint'); pan.setAttribute('aria-live', 'polite'); ta.parentNode.insertBefore(pan, ta.nextSibling); }
+      pan.textContent = ''; pan.hidden = false; pan.classList.toggle('vs-sg-hint--light', !darkOf(ta));
+      if (arts.length) {
+        pan.appendChild(el('span', 'vs-sg-hint__h', 'Возможно, вам поможет:'));
+        arts.forEach(function (a) { var u = safeUrl(a.u); if (!u) return; var l = el('a', 'vs-sg-hint__a', a.t + ' →'); l.href = u; l.target = '_blank'; l.rel = 'noopener'; pan.appendChild(l); });
+      }
+      if (topic && W.VS38Ticket && typeof W.VS38Ticket.topic === 'function' && !W.VS38Ticket.is(topic.tp, topic.sb)) {
+        var r = el('div', 'vs-sg-hint__tp'), name = W.VS38Ticket.name(topic.tp, topic.sb);
+        if (name) {
+          r.appendChild(el('span', null, 'Похоже, тема: «' + name + '»'));
+          var b = el('button', 'vs-sg-hint__btn', 'Выбрать'); b.type = 'button';
+          b.addEventListener('click', function () { W.VS38Ticket.topic(topic.tp, topic.sb); last = ''; paint(); });
+          r.appendChild(b); pan.appendChild(r);
+        }
+      }
+    }
+    ta.addEventListener('input', function () { clearTimeout(t); t = setTimeout(function () { ready(set, paint); }, 600); });
+    D.addEventListener('vs38:topic', function () { last = ''; ready(set, paint); });
+  }
+
+  /* =====================================================================
+     7. ОКНО «ПОЖАЛОВАТЬСЯ»: подсказка причины по тексту (причины берём из самого окна — radio)
+     ===================================================================== */
+  function reason(ta) {
+    if (!ta || ta.__vsSgR) return; ta.__vsSgR = 1;
+    var t = 0, chip = null;
+    function root() { return ta.closest('dialog,[role=dialog],.vsl-dialog,.vcm,.vcm-modal,form') || ta.parentNode; }
+    function radios() { var r = root(); return r ? [].slice.call(r.querySelectorAll('input[type=radio]')) : []; }
+    function label(r) { var l = r.closest('label') || (r.id && root().querySelector('label[for="' + r.id + '"]')); return l ? l.textContent.replace(/\s+/g, ' ').trim() : ''; }
+    function paint() {
+      var rs = radios(); if (rs.length < 2) { if (chip) chip.hidden = true; return; }
+      var v = ta.value;
+      query('complaint', v, { long: true, slot: 'reason' }, function (res) { if (ta.value === v) show(rs, res.filter(function (r) { return r.t.g === 'r'; })); });
+    }
+    function show(rs, res) {
+      var best = null, bs = 0;
+      if (res.length) {
+        var c = res[0].t, ck = toks(c.t + ' ' + c.k);
+        rs.forEach(function (r) { var lt = toks(label(r)); if (!lt.length) return; var cv = cover(lt, ck, false), s = cv.sc + cv.hit * 2; if (s > bs) { bs = s; best = r; } });
+      }
+      if (!best || bs < 8 || best.checked) { if (chip) chip.hidden = true; return; }
+      if (!chip) { chip = el('div', 'vs-sg-hint vs-sg-hint--reason'); chip.setAttribute('aria-live', 'polite'); ta.parentNode.insertBefore(chip, ta.nextSibling); }
+      chip.textContent = ''; chip.hidden = false; chip.classList.toggle('vs-sg-hint--light', !darkOf(ta));
+      var row = el('div', 'vs-sg-hint__tp'); row.appendChild(el('span', null, 'Похоже, причина: «' + label(best) + '»'));
+      var b = el('button', 'vs-sg-hint__btn', 'Выбрать'); b.type = 'button';
+      b.addEventListener('click', function () {
+        best.checked = true; best.dispatchEvent(new Event('change', { bubbles: true })); best.dispatchEvent(new Event('click', { bubbles: true }));
+        var opt = best.closest('.vsl-opt'); if (opt && opt.parentNode) [].forEach.call(opt.parentNode.querySelectorAll('.vsl-opt'), function (o) { o.classList.toggle('is-on', o === opt); });
+        chip.hidden = true; try { best.focus(); } catch (e) { }
+      });
+      row.appendChild(b); chip.appendChild(row);
+    }
+    ta.addEventListener('input', function () { clearTimeout(t); t = setTimeout(function () { if (ta.value.trim().length < 3) { if (chip) chip.hidden = true; return; } paint(); }, 600); });
+  }
+
+  /* =====================================================================
+     8. САМОПОДКЛЮЧЕНИЕ (по фокусу)
+     ===================================================================== */
+  var SEL = 'input[data-vs-suggest],form[action="/search/"] input[name="q"]';
+  function auto(t) {
+    if (!t || !t.tagName || t.__vsSg) return;
+    if (t.tagName === 'INPUT') {
+      if (t.type === 'hidden' || t.readOnly || t.disabled || !t.matches || !t.matches(SEL) || t.getAttribute('data-vs-suggest') === 'off') return;
+      var dv = t.getAttribute('data-vs-suggest'); if (dv && !KINDS[dv]) return;   // v1.1: остальные виды (city, addr, pvz…) — раздел 9 «Подсказки в полях»
+      attach(t, {});
+    } else if (t.tagName === 'TEXTAREA') {
+      if (t.hasAttribute('data-vs-suggest-hint')) hint(t);
+      else if (t.getAttribute('data-vs-spell') === 'complaint' && t.getAttribute('data-vs-suggest') !== 'off') reason(t);
+    }
+  }
+  D.addEventListener('focusin', function (e) { auto(e.target); }, true);
+  function boot() { auto(D.activeElement); }
+  if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', boot); else boot();
+
+  W.VsSuggest = {
+    v: 1, version: '1.1',
+    text: { norm: norm, layout: layout, translit: translit, variants: variants, dist: dist, prefDist: prefDist, allow: allow, stem: stem, toks: toks },
+    ui: { el: el, isPhone: isPhone, darkOf: darkOf, mark: mark },
+    combo: combo, attach: attach, hint: hint, reason: reason, load: load, ready: ready, kinds: KINDS,
+    query: function (set, q, o, cb) { query(set, q, o, function (res, meta) { cb(res.map(function (r) { return { id: r.t.i, g: r.t.g, t: r.t.t, u: r.t.u, x: r.t.x, act: r.t.act, tp: r.t.tp, sb: r.t.sb, sc: Math.round(r.sc) }; }), meta); }); },
+    find: function (set, q, o) { var S = SETS[set]; return S ? search(S, q, o).map(function (r) { return { id: r.t.i, g: r.t.g, t: r.t.t, u: r.t.u, x: r.t.x, act: r.t.act, tp: r.t.tp, sb: r.t.sb, sc: Math.round(r.sc) }; }) : []; },
+    set: function (name) { return SETS[name] || null; }, miss: miss, clean: clean, safeUrl: safeUrl,
+    config: function (o) { if (o && typeof o === 'object') for (var k in CFG) if (typeof o[k] === 'string' && /^\/[A-Za-z0-9/_\-.]*$/.test(o[k])) CFG[k] = o[k]; }
+  };
+})();
+/* =====================================================================
+   9. ПОДСКАЗКИ В ПОЛЯХ v1.1 (18.10.2026) — «бот-подсказчик» во всех полях, где человек что-то набирает.
+   Решение Игоря 18.10: «во ВСЕ поля, где человек что-то набирает, поставить ботов-подсказчиков, которые с первой буквы подставляют
+   слова и варианты». Пример брака: ЛК → Доставка → «Выбрать отделение» → «Улица или номер отделения» — ничего не подсказывало.
+   ЭТО ТОТ ЖЕ ДВИЖОК (окно combo, клавиатура, телефонная шторка, тема, раскладка, опечатки). Блок ставится и поверх v1.0, если на
+   странице уже есть старая копия движка (проверка VsSuggest.field).
+
+   КАК РАБОТАЕТ ПОЛЕ
+   • Курсор встал в поле — сразу «Недавние» (что этот человек выбирал здесь, только в его браузере, до 5; для адресов и компаний — НЕ
+     хранятся в браузере, вместо них «Мои адреса» с сервера) и «Популярные».
+   • Первая буква — список сужается (начало слова, часть слова, ё = е, раскладка «ktyb» → «лени», транслит, 1 опечатка с 4-й буквы).
+     Местные данные — ответ ≤ 50 мс (замер в demo: 0,3–6 мс). Данные с сервера — через 200 мс после последней буквы, прежний запрос
+     отменяется (AbortController), ответы помнятся; пока ждём — уже видны местные варианты.
+   • ↑ ↓ Enter Esc Tab, мышь, палец (телефон ≤ 767 px — во весь экран, строки ≥ 54 px). Ушёл из поля — список закрылся.
+   • role=combobox/listbox/option, aria-activedescendant, aria-live; тема — по фону поля (тёмная / светлая «Б»).
+   • Выбор: значение в поле + события input и change (старый код страниц работает), событие 'vs-suggest:pick'
+     {set:'field', kind, id, t, d}; для адреса — индекс, для банка — БИК/корсчёт/название, для компании — ИНН/КПП/ОГРН/адрес
+     дописываются в ПУСТЫЕ поля той же формы (заполненное человеком не трогаем).
+
+   ВИДЫ ПОЛЕЙ (kind) и ИСТОЧНИКИ
+     city      — город/населённый пункт → «Подсказка городов» ядра (VsCity: ОКТМО Росстата, открытые данные)
+     street,addr — улица и дом / полный адрес → сервер ВикСейл GET /api/v7/suggest/f?k=addr (прокси к сервису подсказок адресов, ключ
+                 только на сервере, под выключателем админки); до ключа — сохранённые адреса человека + города
+     region    — субъект РФ (список в движке) · country — страна (список в движке)
+     pvz       — отделение / пункт выдачи: если рядом с полем есть список пунктов (окно «Откуда отправляю») — подсказка по нему,
+                 выбор = нажатие на пункт; иначе — сервер k=pvz (кэш пунктов служб доставки, бот «Пункты выдачи», раз в сутки)
+     bank      — банк по БИК или названию → сервер k=bank (под ключом); до ключа — крупные банки (список в движке, БИК — сверить с ЦБ)
+     party     — компания / ИП по названию или ИНН → сервер k=party (под ключом)
+     brand, profession, position, industry, skill, metro, developer, service, color — справочники фильтров пакета 48 (VsPick)
+     search    — поиск по сайту → набор «site» движка (популярные запросы, категории, исправление раскладки и опечаток)
+     list      — поле со своим списком (<datalist> или список рядом, data-vs-suggest-list="#id")
+   ПОДКЛЮЧЕНИЕ: само, по фокусу — по атрибуту data-vs-suggest="<kind>" или по признакам поля (name, id, autocomplete, placeholder,
+     подпись). НЕ подключается: пароль, коды, суммы и цены, телефон, почта, даты, числа, номера документов и карт, ИНН/СНИЛС/паспорт,
+     ссылки, свободный текст (textarea), поля, где уже работает другой помощник (город — VsCity, справочник — VsPick, категория — VsCatPick,
+     свой combobox — например «Путешествия»). Отключить для поля: data-vs-suggest="off". Выключатели — админка 59 «Подсказки в полях».
+   API: VsSuggest.field(input, kind | {kind, items, city}) → api · VsSuggest.detect(input) → {kind, why} · VsSuggest.fields.rank(items, q, n)
+   Безопасность: только textContent; запрос — same-origin GET, строка ≤ 80, без почт и телефонов, без ФИО; ответы проверяются по типам
+   и длине; скрипты догружаются только из папки движка (или из VS_SUGGEST_NEED демо). */
+(function () {
+  'use strict';
+  var W = window, D = document;
+  var ME = (D.currentScript && D.currentScript.src) || '';
+  var V = W.VsSuggest;
+  if (!V || !V.combo || V.field) return;
+  var T = V.text, norm = T.norm, el = V.ui.el;
+
+  var CFG = { f: '/api/v7/suggest/f', miss: '/api/v7/suggest/miss' };
+  var C0 = W.VS_SUGGEST_CFG;
+  if (C0 && typeof C0.f === 'string' && /^\/[A-Za-z0-9/_\-.]*$/.test(C0.f)) CFG.f = C0.f;
+  if (C0 && typeof C0.miss === 'string' && /^\/[A-Za-z0-9/_\-.]*$/.test(C0.miss)) CFG.miss = C0.miss;
+  var OPT = { on: 1, auto: 1, recent: 1, miss: 1, off: {} };
+  (function () {
+    var o = W.VS_SUGGEST_FIELDS;   // кладёт сервер в шаблон из админки 59: {on, auto, recent, off:{addr:1,…}}
+    if (!o || typeof o !== 'object') return;
+    ['on', 'auto', 'recent', 'miss'].forEach(function (k) { if (o[k] === 0 || o[k] === false) OPT[k] = 0; });
+    if (o.off && typeof o.off === 'object') for (var k in o.off) if (/^[a-z_]{2,20}$/.test(k) && o.off[k]) OPT.off[k] = 1;
+  })();
+  var DIR = ME.replace(/[^\/]*$/, '');                 // папка, откуда пришёл движок (/js/)
+  var DELAY = 200, LSR = 'vs_sgf_r_', MAXR = 5, ROWS = 8;
+
+  /* ---------- справочники в движке (маленькие) ---------- */
+  var REGIONS = ('Москва|Санкт-Петербург|Севастополь|Республика Адыгея|Республика Алтай|Республика Башкортостан|Республика Бурятия|Республика Дагестан|' +
+    'Донецкая Народная Республика|Республика Ингушетия|Кабардино-Балкарская Республика|Республика Калмыкия|Карачаево-Черкесская Республика|Республика Карелия|' +
+    'Республика Коми|Республика Крым|Луганская Народная Республика|Республика Марий Эл|Республика Мордовия|Республика Саха (Якутия)|' +
+    'Республика Северная Осетия — Алания|Республика Татарстан|Республика Тыва|Удмуртская Республика|Республика Хакасия|Чеченская Республика|' +
+    'Чувашская Республика|Алтайский край|Забайкальский край|Камчатский край|Краснодарский край|Красноярский край|Пермский край|Приморский край|' +
+    'Ставропольский край|Хабаровский край|Амурская область|Архангельская область|Астраханская область|Белгородская область|Брянская область|' +
+    'Владимирская область|Волгоградская область|Вологодская область|Воронежская область|Запорожская область|Ивановская область|Иркутская область|' +
+    'Калининградская область|Калужская область|Кемеровская область — Кузбасс|Кировская область|Костромская область|Курганская область|Курская область|' +
+    'Ленинградская область|Липецкая область|Магаданская область|Московская область|Мурманская область|Нижегородская область|Новгородская область|' +
+    'Новосибирская область|Омская область|Оренбургская область|Орловская область|Пензенская область|Псковская область|Ростовская область|' +
+    'Рязанская область|Самарская область|Саратовская область|Сахалинская область|Свердловская область|Смоленская область|Тамбовская область|' +
+    'Тверская область|Томская область|Тульская область|Тюменская область|Ульяновская область|Херсонская область|Челябинская область|' +
+    'Ярославская область|Еврейская автономная область|Ненецкий автономный округ|Ханты-Мансийский автономный округ — Югра|' +
+    'Чукотский автономный округ|Ямало-Ненецкий автономный округ').split('|');
+  var REG_SYN = { 'Москва': 'мск', 'Санкт-Петербург': 'спб питер', 'Красноярский край': 'красноярск таймыр норильск', 'Московская область': 'подмосковье мо',
+    'Ленинградская область': 'ло', 'Свердловская область': 'екатеринбург екб', 'Республика Башкортостан': 'башкирия уфа', 'Республика Татарстан': 'татария казань',
+    'Ханты-Мансийский автономный округ — Югра': 'хмао югра', 'Ямало-Ненецкий автономный округ': 'янао', 'Республика Саха (Якутия)': 'якутия',
+    'Чувашская Республика': 'чувашия', 'Удмуртская Республика': 'удмуртия', 'Кемеровская область — Кузбасс': 'кузбасс' };
+  var REG_POP = ['Москва', 'Санкт-Петербург', 'Московская область', 'Краснодарский край', 'Красноярский край', 'Свердловская область', 'Новосибирская область'];
+  var COUNTRIES = ('Россия|Беларусь|Казахстан|Армения|Киргизия|Узбекистан|Таджикистан|Азербайджан|Грузия|Абхазия|Китай|Турция|ОАЭ|Египет|Таиланд|' +
+    'Вьетнам|Индия|Индонезия|Шри-Ланка|Мальдивы|Сербия|Монголия|Иран|Куба|Венесуэла|Бразилия|Германия|Италия|Испания|Франция|Греция|Кипр|Япония|' +
+    'Республика Корея|Израиль|Тунис|Марокко|Катар|Саудовская Аравия|Оман|Бахрейн|Черногория|Молдова').split('|');
+  /* Крупные банки — запасной список ДО ключа сервиса подсказок (БИК московских подразделений; на сайте — справочник БИК ЦБ РФ, сверить на этапе 0). */
+  var BANKS = [['Сбербанк', '044525225', 'сбер sber'], ['ВТБ', '044525187', 'vtb'], ['Альфа-Банк', '044525593', 'альфа alfa'], ['Т-Банк', '044525974', 'тинькофф т банк tbank'],
+    ['Газпромбанк', '044525823', 'гпб'], ['Райффайзенбанк', '044525700', 'райф'], ['Промсвязьбанк', '044525555', 'псб'], ['Росбанк', '044525256', ''],
+    ['Совкомбанк', '043469743', 'халва'], ['Почта Банк', '044525214', ''], ['Россельхозбанк', '044525111', 'рсхб'], ['Московский кредитный банк', '044525659', 'мкб']];
+
+  /* ---------- виды полей ---------- */
+  var KIND = {
+    city: { t: 'Город', via: 'city' },
+    street: { t: 'Улица и дом', src: 'street', personal: 1, ic: 'home', enter: -1, autocap: 'sentences' },
+    addr: { t: 'Адрес', src: 'addr', personal: 1, ic: 'home', enter: -1, autocap: 'sentences' },
+    region: { t: 'Регион', ic: 'map', items: function () { return REGIONS.map(function (n) { return { n: n, syn: REG_SYN[n] || '', p: REG_POP.indexOf(n) > -1 ? 3 - REG_POP.indexOf(n) / 10 : 0 }; }); } },
+    country: { t: 'Страна', ic: 'map', items: function () { return COUNTRIES.map(function (n, i) { return { n: n, p: i < 6 ? 2 : 0, syn: n === 'Республика Корея' ? 'корея южная' : n === 'ОАЭ' ? 'эмираты дубай' : '' }; }); } },
+    pvz: { t: 'Отделение или пункт выдачи', src: 'pvz', ic: 'pin', list: 1 },
+    bank: { t: 'Банк', src: 'bank', ic: 'bank', items: function () { return BANKS.map(function (b, i) { return { n: b[0], sub: 'БИК ' + b[1], k: b[1] + ' ' + b[2], p: 2 - i / 20, v: b[0], d: { bik: b[1], bank: b[0] } }; }); } },
+    party: { t: 'Компания или ИП', src: 'party', personal: 1, ic: 'biz', enter: -1, autocap: 'sentences' },
+    brand: { t: 'Бренд', via: 'pick', dicts: ['brands_electronics', 'brands_fashion', 'brands_other'] },
+    profession: { t: 'Профессия', via: 'pick', dicts: ['professions'] },
+    position: { t: 'Должность', via: 'pick', dicts: ['professions'] },
+    industry: { t: 'Отрасль', via: 'pick', dicts: ['industries'] },
+    skill: { t: 'Навыки', via: 'pick', dicts: ['job_specs'] },
+    metro: { t: 'Метро', via: 'pick', dicts: ['metro'] },
+    developer: { t: 'Застройщик', via: 'pick', dicts: ['developers'] },
+    service: { t: 'Услуга', via: 'pick', dicts: ['services'] },
+    color: { t: 'Цвет', via: 'pick', dicts: ['colors'] },
+    search: { t: 'Поиск', via: 'site' },
+    list: { t: 'Выбор из списка', list: 1, ic: '' }
+  };
+
+  /* ---------- распознавание поля ---------- */
+  var NO_TYPES = /^(password|email|tel|number|date|datetime-local|time|month|week|url|file|hidden|checkbox|radio|range|color|submit|button|reset|image)$/;
+  var NO_AC = /^(one-time-code|cc-|current-password|new-password|email|tel|bday|username|transaction|url|photo|sex|honorific)/;
+  /* признаки поля: строчные, ё → е, всё кроме букв/цифр/₽/% → пробел, по краям пробел. Границы слов — пробелы (\b в JS не работает с кириллицей). */
+  var NO_WORDS = / (парол|password|pass|pin|cvv|cvc|otp|смс|sms|код|code|card|карты|сумм|суммы|сумма|amount|price|цена|цену|цены|стоимост\S*|руб|₽|телефон\S*|phone|e ?mail|email|почта|почты|почту|электронн\S*|инн|inn|огрн\S*|ogrn|кпп|kpp|снилс|паспорт\S*|серия|iban|промокод\S*|promo\S*|логин\S*|login|captcha|токен\S*|token|ключ\S*|key|secret|api|ссылк\S*|url|http\S*|https|vin|госномер|дата|date|время|time|возраст|год|года|лет|вес|площад\S*|этаж\S*|кол во|количеств\S*|пробег\S*|мощност\S*|объем\S*|процент\S*|%|кв|квартир\S*|подъезд|домофон|индекс|zip|postcode|фамили\S*|имя|имени|отчеств\S*|фио|full name|first name|last name|никнейм|nickname|username|заголов\S*|title|описани\S*|комментар\S*|сообщени\S*|отзыв\S*|текст\S*|message|comment|причин\S*|ид|номер|сайт\S*|site|коды|erid|раздел\S*|заметк\S*|уведомлен\S*|webhook|бюджет|скидк\S*|срок\S*|дней|секунд\S*|показов|ctr|ёмкост\S*|емкост\S*|памят\S*|штук|упаковк\S*|заказ\S*|чек\S*|договор\S*|реестр\S*|обращаться|контактное лицо|о себе|опыт|канал|бот\S*|client|отправител\S*|внутренн\S*) /;
+  var OWN_CITY = 'input[data-vs-city],input[name="city"],input[name="city_name"],input[name="to_city"],input[name="from_city"],input[autocomplete="address-level2"]';
+  var RULES = [   // порядок важен; [kind, признак] — пробелы вокруг = границы слов
+    ['pvz', / (отделени\S*|пункт\S* выдач\S*|пункт\S* при[её]м\S*|пвз|постамат\S*|постомат\S*|pickup|pvz|parcel shop)/],
+    ['bank', / (бик|bik|банк|банка|банке|bank|bank name)( |$)/],
+    ['party', / (компани\S*|организаци\S*|юр лиц\S*|юрлиц\S*|контрагент\S*|company|organization|firm|туроператор\S*|заказчик|исполнитель|ип)( |$)/],
+    ['street', / (улиц\S*|street|address line1|проспект\S*)( |$)/],
+    ['addr', / (адрес\S*|address|street address|куда доставить|место встреч\S*)( |$)/],
+    ['region', / (регион\S*|област\S*|край|субъект\S*|region|address level1|state)( |$)/],
+    ['country', / (страна|страны|страну|страной|country)( |$)/],
+    ['city', / (город\S*|населенн\S*|city|town|locality|address level2|откуда|куда)( |$)/],
+    ['brand', / (бренд\S*|brand|производител\S*|manufacturer|марк\S*)( |$)/],
+    ['profession', / (професси\S*|специальност\S*|profession|occupation|кем работ\S*)( |$)/],
+    ['position', / (должност\S*|position|job title|ваканси\S*|vacancy)( |$)/],
+    ['industry', / (отрасл\S*|сфер\S* деятельн\S*|вид деятельн\S*|industry)( |$)/],
+    ['skill', / (навык\S*|skill\S*)( |$)/],
+    ['metro', / (метро|metro|subway)( |$)/],
+    ['developer', / (застройщик\S*|developer)( |$)/],
+    ['color', / (цвет|цвета|color|colour)( |$)/],
+    ['service', / (услуг\S*|вид работ)( |$)/]
+  ];
+  function labelOf(e) {
+    var t = '';
+    if (e.labels && e.labels[0]) t = e.labels[0].textContent;
+    else { var l = e.closest && e.closest('label'); if (l) t = l.textContent; }
+    if (!t && e.id) { try { var lf = D.querySelector('label[for="' + e.id.replace(/["\\]/g, '') + '"]'); if (lf) t = lf.textContent; } catch (x) { } }
+    if (!t) { var by = e.getAttribute('aria-labelledby'); if (by) by.split(/\s+/).forEach(function (i) { var n = D.getElementById(i); if (n) t += ' ' + n.textContent; }); }
+    return String(t || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+  }
+  function hayOf(e) {
+    return [e.name, e.id, e.getAttribute('autocomplete'), e.getAttribute('placeholder'), e.getAttribute('aria-label'), e.getAttribute('title'), labelOf(e)]
+      .filter(Boolean).join(' ').toLowerCase().replace(/ё/g, 'е').replace(/[^a-zа-я0-9₽%]+/g, ' ').replace(/^ ?/, ' ').replace(/ ?$/, ' ');
+  }
+  function owned(e) {
+    if (e.__vsSg || e.__vsSgF) return 'движок ядра (тексты)';
+    if (e.__vsPk || e.hasAttribute('data-vs-pick')) return 'справочник (VsPick)';
+    if (e.__vsCity || (W.VsCity && e.getAttribute('data-vs-city') !== 'off' && e.matches && e.matches(OWN_CITY))) return 'город (VsCity)';
+    if (e.__vsCp || e.hasAttribute('data-vs-catpick')) return 'категория (VsCatPick)';
+    if (e.hasAttribute('data-vs-phone') || e.__vsPhone) return 'телефон (vs-phone)';
+    if (e.getAttribute('role') === 'combobox' || e.getAttribute('aria-autocomplete')) return 'свой помощник страницы';
+    var fa = e.form && e.form.getAttribute('action');
+    if (e.name === 'q' && fa === '/search/') return 'поиск по сайту (движок ядра)';
+    return '';
+  }
+  function detect(e) {
+    if (!e || !e.tagName) return { kind: '', why: 'нет поля' };
+    var tag = e.tagName;
+    if (tag === 'TEXTAREA') return { kind: '', why: e.hasAttribute('data-vs-suggest-hint') || e.getAttribute('data-vs-spell') === 'complaint' ? 'подсказка темы/причины (движок ядра)' : 'свободный текст' };
+    if (tag !== 'INPUT') return { kind: '', why: 'не поле ввода' };
+    var ty = String(e.getAttribute('type') || 'text').toLowerCase();
+    var ex = e.getAttribute('data-vs-suggest');
+    if (ex === 'off') return { kind: '', why: 'отключено data-vs-suggest="off"' };
+    var ow = owned(e);
+    if (ow) return { kind: 'own', why: ow };
+    if (ex && KIND[ex]) return { kind: ex, why: 'data-vs-suggest' };
+    if (ex && /^(help|site|cats|admin)$/.test(ex)) return { kind: 'own', why: 'движок ядра (тексты)' };
+    if (NO_TYPES.test(ty)) return { kind: '', why: 'тип ' + ty };
+    if (e.readOnly || e.disabled) return { kind: '', why: 'только чтение' };
+    var ac = String(e.getAttribute('autocomplete') || '').toLowerCase();
+    if (NO_AC.test(ac)) return { kind: '', why: 'autocomplete=' + ac };
+    var h = hayOf(e), im = String(e.getAttribute('inputmode') || '');
+    if (e.getAttribute('data-vs-city') !== 'off' && e.matches && e.matches(OWN_CITY)) return { kind: 'city', why: 'поле города (VsCity догрузится)' };
+    if (e.hasAttribute('data-vs-suggest-list')) return { kind: 'list', why: 'data-vs-suggest-list' };
+    if (RULES[0][1].test(h)) return { kind: 'pvz', why: 'признак: отделение/пункт' };
+    if (/ (бик|bik) /.test(h)) return { kind: 'bank', why: 'признак: БИК' };
+    var nw = h.match(NO_WORDS);
+    var isParty = RULES[2][1].test(h) && / (название|наименование|компани\S*|организаци\S*|контрагент\S*) /.test(h) && !/ (телефон\S*|e ?mail|почта|почты|сч[её]т\S*|адрес\S*|сайт|site) /.test(h);
+    if (nw && !isParty) return { kind: '', why: 'не нужен: ' + nw[1] };
+    if (/^(numeric|decimal|tel|email|url)$/.test(im)) return { kind: '', why: 'цифры (inputmode)' };
+    if (ty === 'search' || / (поиск\S*|найти|искать|search|ищем) /.test(h)) {
+      var hd = e.closest && e.closest('header');   // поиск по сайту — только в шапке сайта (не в заголовке раздела кабинета)
+      if (e.closest && (e.closest('[role=search],.vs-header,.site-header,form[action*="search"]') || (hd && hd.parentElement === D.body))) return { kind: 'search', why: 'поиск по сайту в шапке' };
+      return { kind: '', why: 'фильтр списка на странице (результат виден сразу)' };
+    }
+    for (var i = 1; i < RULES.length; i++) if (RULES[i][1].test(h)) return { kind: RULES[i][0], why: 'признак: ' + ((h.match(RULES[i][1]) || ['', ''])[1] || '').trim() };
+    if (e.hasAttribute('list') && e.list && e.list.options && e.list.options.length) return { kind: 'list', why: 'свой список (datalist)' };
+    return { kind: '', why: 'свободный ввод (нет подходящего справочника)' };
+  }
+
+  /* ---------- поиск по местному списку (≤ 50 мс) ---------- */
+  function low(s) { return String(s == null ? '' : s).toLowerCase().replace(/ё/g, 'е'); }
+  function prep(it) {
+    if (it._w) return it;
+    it._n = low(it.n);
+    it._w = low([it.n, it.sub || '', it.syn ? (Array.isArray(it.syn) ? it.syn.join(' ') : it.syn) : '', it.k || ''].join(' ')).split(/[^a-zа-я0-9]+/).filter(Boolean);
+    return it;
+  }
+  function lvl(w, iw) {
+    if (iw === w) return 4;
+    if (iw.lastIndexOf(w, 0) === 0) return 3;
+    if (w.length >= 3 && iw.indexOf(w) > 0) return 1.5;
+    var a = T.allow(w); if (a && iw.length >= 3 && T.prefDist(w, iw, a) <= a) return 1;
+    return 0;
+  }
+  function hlOf(name, qw) {   // позиции в исходной строке (toLowerCase/ё→е длину не меняют)
+    var s = low(name), R = [];
+    qw.forEach(function (w) {
+      var re = new RegExp('(^|[^a-zа-я0-9])' + w.replace(/[^a-zа-я0-9]/g, ''), 'g'), m = re.exec(s);
+      if (m) { var a = m.index + m[1].length; R.push([a, Math.min(s.length, a + w.length)]); }
+    });
+    R.sort(function (a, b) { return a[0] - b[0]; });
+    return R.filter(function (r, i) { return !i || r[0] >= R[i - 1][1]; });
+  }
+  function rank(items, q, n) {
+    var vs = T.variants(q, { latin: 1 }), out = [];
+    if (!vs.length) return [];
+    items.forEach(function (it) {
+      prep(it); var best = 0, bq = null;
+      vs.forEach(function (v) {
+        var qw = v.split(' ').filter(Boolean), sc = 0;
+        for (var i = 0; i < qw.length; i++) {
+          var b = 0; for (var j = 0; j < it._w.length && b < 4; j++) { var l = lvl(qw[i], it._w[j]); if (l > b) b = l; }
+          if (!b) return; sc += b;
+        }
+        if (it._n.lastIndexOf(v, 0) === 0) sc += 3;
+        if (sc > best) { best = sc; bq = qw; }
+      });
+      if (best) out.push({ it: it, sc: best + (it.p || 0) * 0.4 + (it.r ? 2 : 0), qw: bq });
+    });
+    out.sort(function (a, b) { return b.sc - a.sc || a.it.n.length - b.it.n.length; });
+    return out.slice(0, n || ROWS).map(function (x) { return { it: x.it, hl: hlOf(x.it.n, x.qw) }; });
+  }
+
+  /* ---------- недавние (только в браузере человека; не для адресов и компаний) ---------- */
+  function recent(kind) { if (!OPT.recent || KIND[kind] && KIND[kind].personal) return []; try { var a = JSON.parse(localStorage.getItem(LSR + kind) || '[]'); return Array.isArray(a) ? a.filter(function (x) { return x && typeof x.n === 'string'; }).slice(0, MAXR) : []; } catch (e) { return []; } }
+  function remember(kind, it) {
+    if (!OPT.recent || (KIND[kind] && KIND[kind].personal)) return;
+    var a = recent(kind).filter(function (x) { return x.n !== it.n; });
+    a.unshift({ n: String(it.n).slice(0, 120), sub: String(it.sub || '').slice(0, 120), id: String(it.id || '').slice(0, 64), v: String(it.v || '').slice(0, 160), d: it.d && typeof it.d === 'object' ? it.d : null });
+    try { localStorage.setItem(LSR + kind, JSON.stringify(a.slice(0, MAXR))); } catch (e) { }
+  }
+
+  /* ---------- сервер ---------- */
+  var MEMO = {}, MEMON = 0;
+  function safeQ(q) { return String(q || '').replace(/\S+@\S+/g, ' ').replace(/\+?\d[\d\s()\-]{8,}\d/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80); }
+  function str(v, n) { return typeof v === 'string' ? v.slice(0, n) : typeof v === 'number' ? String(v).slice(0, n) : ''; }
+  function clean(d) {
+    var it = Array.isArray(d && d.items) ? d.items : [];
+    return it.slice(0, 20).filter(function (x) { return x && typeof x.n === 'string' && x.n; }).map(function (x) {
+      var dd = null;
+      if (x.d && typeof x.d === 'object') { dd = {}; Object.keys(x.d).slice(0, 12).forEach(function (k) { if (/^[a-z_]{1,20}$/.test(k)) dd[k] = str(x.d[k], 200); }); }
+      return { n: str(x.n, 160), sub: str(x.sub, 160), id: str(x.id, 64), v: str(x.v, 200), more: x.more ? 1 : 0, g: str(x.g, 30), d: dd };
+    });
+  }
+  function ask(st, kind, q, extra, cb) {
+    var qq = safeQ(q), key = kind + '|' + (extra.top ? 'T' : qq.toLowerCase()) + '|' + (extra.city || '') + '|' + (extra.svc || '');
+    if (MEMO[key]) { cb(MEMO[key].items, MEMO[key].src); return; }
+    if (!W.fetch) { cb(null); return; }
+    if (st.ac && st.ac.abort) st.ac.abort();
+    st.ac = W.AbortController ? new AbortController() : null;
+    var url = CFG.f + '?k=' + encodeURIComponent(kind) + (extra.top ? '&top=1' : '&q=' + encodeURIComponent(qq)) + (extra.city ? '&city=' + encodeURIComponent(String(extra.city).slice(0, 60)) : '');
+    if (extra.svc) url += '&svc=' + encodeURIComponent(extra.svc);
+    fetch(url, { credentials: 'same-origin', headers: { Accept: 'application/json' }, signal: st.ac ? st.ac.signal : undefined })
+      .then(function (r) { if (!r.ok) throw r.status; return r.json(); })
+      .then(function (d) {
+        var res = { items: clean(d), src: str(d && d.src, 20) };
+        if (++MEMON > 200) { MEMO = {}; MEMON = 0; }
+        MEMO[key] = res; cb(res.items, res.src);
+      })
+      .catch(function (e) { if (e && e.name === 'AbortError') return; cb(null); });
+  }
+
+  /* ---------- догрузка помощников ядра (VsCity, VsPick) ---------- */
+  var NEED = { city: ['vs-city.min.js'], pick: ['vs-pick.min.js'], spell: ['vs-spell.min.js'] }, NCSS = { city: 'vs-city.min.css', pick: 'vs-pick.min.css', spell: 'vs-spell.min.css' }, LOADING = {};
+  function urlOk(u) { return typeof u === 'string' && !/^(javascript|data|vbscript):/i.test(u) && !/^\/\//.test(u) && (!/^https?:/i.test(u) || u.indexOf(location.origin + '/') === 0); }
+  function need(name, ready, cb) {
+    if (ready()) { cb(); return; }
+    if (LOADING[name]) { LOADING[name].push(cb); return; }
+    LOADING[name] = [cb];
+    var demo = W.VS_SUGGEST_NEED && Array.isArray(W.VS_SUGGEST_NEED[name]) ? W.VS_SUGGEST_NEED[name].filter(urlOk) : null;
+    var list = demo || NEED[name].map(function (f) { return DIR + f; });
+    var css = DIR.replace(/js\/$/, 'css/') + NCSS[name];
+    if (!demo && /\/js\/$/.test(DIR) && !D.querySelector('link[href*="' + NCSS[name] + '"]')) { var l = D.createElement('link'); l.rel = 'stylesheet'; l.href = css; D.head.appendChild(l); }
+    (function next(i) {
+      if (i >= list.length || ready()) { var q = LOADING[name]; LOADING[name] = null; if (ready()) q.forEach(function (f) { try { f(); } catch (e) { } }); return; }
+      var s = D.createElement('script'); s.src = list[i]; s.async = false;
+      s.onload = function () { next(i + 1); }; s.onerror = function () { next(i + 1); };
+      D.head.appendChild(s);
+    })(0);
+  }
+
+  /* ---------- «что ищут и не находят» (админка 59): только не личные поля — без адресов и компаний; без цифр, почт, ссылок ---------- */
+  var MSENT = {};
+  function missF(kind, q) {
+    if (!OPT.miss || !KIND[kind] || KIND[kind].personal || kind === 'street') return;
+    var c = V.clean ? V.clean(q) : ''; if (c.length < 3 || MSENT[kind + c]) return; MSENT[kind + c] = 1;
+    if (location.protocol === 'file:') { try { var m = JSON.parse(localStorage.getItem('vsdemo_sgf_miss') || '{}'); m[kind + '|' + c] = (m[kind + '|' + c] || 0) + 1; localStorage.setItem('vsdemo_sgf_miss', JSON.stringify(m)); } catch (e) { } return; }
+    var t = D.querySelector('meta[name="csrf-token"]');
+    try { fetch(CFG.miss, { method: 'POST', credentials: 'same-origin', keepalive: true, headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-Token': (t && t.content) || W.VS_CSRF || '' }, body: JSON.stringify({ set: 'field:' + kind, q: c }) }).catch(function () { }); } catch (e) { }
+  }
+
+  /* ---------- значение в поле и в соседние пустые поля формы ---------- */
+  function setVal(inp, v) {
+    var pr = Object.getOwnPropertyDescriptor(W.HTMLInputElement.prototype, 'value');
+    if (pr && pr.set) pr.set.call(inp, v); else inp.value = v;
+    inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  var FILL = {
+    postal_code: /(^|[^a-z])(zip|index|postcode|postal)|индекс/, city: /(^|[^a-z])city|город/, region: /region|регион|област/,
+    bik: /(^|[^a-z])bik|бик/, corr: /corr|korr|\bks\b|корр/, bank: /bank_?name|название банка|наименование банка/,
+    inn: /(^|[^a-z])inn|инн/, kpp: /(^|[^a-z])kpp|кпп/, ogrn: /ogrn|огрн/, address: /legal_?address|юр.{0,8}адрес|юридический адрес/, name: /company_?name|org_?name|название (компании|организации)/
+  };
+  function fill(src, d) {
+    var root = src.form || (src.closest && src.closest('form,dialog,[role=dialog],.vsl-dialog,section')) || null;
+    if (!root || !d) return 0;
+    var n = 0;
+    [].forEach.call(root.querySelectorAll('input:not([type=hidden]):not([type=checkbox]):not([type=radio]),textarea'), function (f) {
+      if (f === src || f.value || f.readOnly || f.disabled) return;
+      var h = hayOf(f);
+      for (var k in FILL) if (d[k] && FILL[k].test(h)) { setVal(f, d[k]); f.classList.add('vs-sgf-filled'); n++; break; }
+    });
+    return n;
+  }
+
+  function houseField(inp) {   // отдельное поле «Дом» в той же форме
+    var root = inp.form || (inp.closest && inp.closest('form,dialog,[role=dialog],.vsl-dialog,section'));
+    if (!root) return null;
+    var L = root.querySelectorAll('input:not([type=hidden])');
+    for (var i = 0; i < L.length; i++) { if (L[i] === inp) continue; var h = hayOf(L[i]); if (/ (house|дом|номер дома|address line2) /.test(h) && !/ (домофон|адрес) /.test(h)) return L[i]; }
+    return null;
+  }
+  /* ---------- список рядом с полем (окно «Откуда отправляю» и т. п.) ---------- */
+  function listBox(inp) {
+    var s = inp.getAttribute('data-vs-suggest-list');
+    if (s && /^[#.][\w\-]+$/.test(s)) return D.querySelector(s);
+    var n = inp.nextElementSibling;
+    return n && !/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(n.tagName) ? n : null;
+  }
+  function listItems(box) {
+    var out = [];
+    if (!box) return out;
+    [].forEach.call(box.querySelectorAll('button,[role=option],li'), function (b, i) {
+      if (b.hidden || b.disabled) return;
+      var nb = b.querySelector('b,strong'), sb = b.querySelector('span,small');
+      var n = (nb || b).textContent.replace(/\s+/g, ' ').trim(); if (!n || n.length > 200) return;
+      out.push({ n: n.slice(0, 160), sub: sb && sb !== nb ? sb.textContent.replace(/\s+/g, ' ').trim().slice(0, 160) : '', key: b.getAttribute('data-i') || b.getAttribute('data-id') || b.getAttribute('data-value') || ('#' + i), btn: 1 });
+    });
+    return out;
+  }
+
+  /* ---------- окно для своих видов ---------- */
+  function cityOf(inp) {
+    var a = inp.getAttribute('data-vs-suggest-city'); if (a) return a.slice(0, 60);
+    var root = inp.form || (inp.closest && inp.closest('dialog,[role=dialog],.vsl-dialog,section,form'));
+    if (root) {
+      var c = root.querySelector('input[name*="city"],input[data-vs-city],input[autocomplete="address-level2"]');
+      if (c && c !== inp && c.value) return c.value.slice(0, 60);
+      var m = /Город:\s*([^.,\n]{2,60})/.exec(root.textContent || ''); if (m) return m[1].trim();
+    }
+    if (W.VsCity && W.VsCity.current) { try { var cc = W.VsCity.current(); if (cc && cc.name) return String(cc.name).slice(0, 60); } catch (e) { } }
+    return '';
+  }
+  function svcOf(inp) { var v = inp.getAttribute('data-vs-suggest-svc') || ''; return /^[a-z0-9_,]{1,200}$/.test(v) ? v : ''; }   // pvz: только отмеченные службы
+  function own(inp, kind, o) {
+    var K = KIND[kind] || KIND.list, st = { ac: null, t: 0, q: null, box: null, snap: [] };
+    inp.__vsSgF = { kind: kind };
+    if (K.list) {
+      st.box = listBox(inp);
+      var snap = function () { if (!inp.value) { var L = listItems(st.box); if (L.length) st.snap = L; } };
+      if (st.box && W.MutationObserver) new MutationObserver(snap).observe(st.box, { childList: true, subtree: true });
+      snap();
+    }
+    function local() {
+      var arr = [];
+      if (o.items) arr = typeof o.items === 'function' ? o.items() : o.items;
+      else if (K.list && inp.list && inp.list.options) arr = [].map.call(inp.list.options, function (op) { return { n: op.value, sub: op.label && op.label !== op.value ? op.label : '' }; });
+      else if (K.list && st.snap.length) arr = st.snap;
+      else if (K.items) arr = K.items();
+      return arr.map(function (x) { return typeof x === 'string' ? { n: x } : x; });
+    }
+    function row(x, cap, hl) {
+      return { text: x.n, sub: x.sub || '', hl: hl || null, raw: 1, cap: cap, ic: x.r ? 'clock' : (K.ic || ''), ref: x };
+    }
+    function idle(cb) {
+      var r = recent(kind).map(function (x) { x.r = 1; return x; }), seen = {}, out = [];
+      r.forEach(function (x) { seen[x.n] = 1; out.push(row(x, 'Недавние')); });
+      var L = local(), pop = L.filter(function (x) { return (x.p || 0) >= 1.5 && !seen[x.n]; }).sort(function (a, b) { return (b.p || 0) - (a.p || 0); }).slice(0, 6);
+      if (!pop.length && L.length && L.length <= 40) pop = L.filter(function (x) { return !seen[x.n]; }).slice(0, K.list ? 30 : 8);
+      pop.forEach(function (x) { out.push(row(x, K.list ? (x.btn ? 'Все пункты' : 'Варианты') : 'Популярные')); });
+      cb(out);
+      if (K.src && !(K.list && st.snap.length) && !OPT.off[kind]) ask(st, K.src, '', { top: 1, city: cityOf(inp), svc: svcOf(inp) }, function (items) {
+        if (!items || !items.length || inp.value) return;
+        var ex = out.slice(); items.forEach(function (x) { if (!seen[x.n]) ex.push(row(x, x.g || (K.personal ? 'Мои адреса' : 'Популярные'))); });
+        cb(ex);
+      });
+    }
+    function source(q, done) {
+      var t0 = (W.performance && performance.now()) || 0;
+      var L = local(), loc = rank(L, q, ROWS).map(function (r) { return row(r.it, '', r.hl); });
+      st.ms = Math.round((((W.performance && performance.now()) || 0) - t0) * 10) / 10; inp.setAttribute('data-vs-sg-ms', String(st.ms));
+      var em = { b: 'Ничего похожего', t: K.list && st.snap.length ? ' — проверьте номер или улицу.' : ' — можно ввести как есть.' };
+      st.n = loc.length; st.lq = q;
+      done(loc, { empty: K.src ? null : em });
+      clearTimeout(st.t);
+      if (!K.src || OPT.off[kind] || (K.list && st.snap.length)) return;
+      var qn = norm(q).trim(); if (!qn) return;
+      st.q = q;
+      st.t = setTimeout(function () {
+        ask(st, K.src, q, { city: cityOf(inp), svc: svcOf(inp) }, function (items, src) {
+          if (st.q !== q || inp.value !== q && !(api && api.field && api.field().value === q)) return;
+          if (!items) { done(loc, { empty: em }); return; }
+          var qw = (T.variants(q, { latin: 1 })[0] || '').split(' ').filter(Boolean), seen = {}, out = [];
+          items.forEach(function (x) { seen[low(x.n)] = 1; out.push(row(x, '', hlOf(x.n, qw))); });
+          loc.forEach(function (r) { if (!seen[low(r.text)] && out.length < ROWS + 2) out.push(r); });
+          st.n = out.length;
+          done(out, { empty: em });
+        });
+      }, DELAY);
+    }
+    function pick(it, a) {
+      var x = it.ref || {};
+      if (x.btn && st.box) {   // пункт из списка рядом: нажимаем его (обработчик страницы делает остальное)
+        a.close();
+        var sel = '[data-i="' + String(x.key).replace(/["\\]/g, '') + '"],[data-id="' + String(x.key).replace(/["\\]/g, '') + '"]';
+        var b = st.box.querySelector(sel);
+        if (!b) { setVal(inp, ''); b = st.box.querySelector(sel); }
+        if (!b) { var all = listItems(st.box); all.some(function (y, i) { if (y.n === x.n) { b = st.box.querySelectorAll('button,[role=option],li')[i]; return true; } return false; }); }
+        remember(kind, x);
+        if (b) b.click();
+        return;
+      }
+      var v = x.v || x.n;
+      var hf = kind === 'street' && x.d && x.d.street ? houseField(inp) : null;
+      if (hf) {   // форма «Город · Улица · Дом» (ЛК «Адреса», подача): в поле — только улица, дом — в своё поле, город — если пусто
+        a.close(); setVal(inp, x.d.street);
+        if (x.d.house && !hf.value) setVal(hf, x.d.house);
+        fill(inp, x.d); remember(kind, x);
+        inp.dispatchEvent(new CustomEvent('vs-suggest:pick', { bubbles: true, detail: { set: 'field', kind: kind, id: x.id || '', t: x.d.street, d: x.d } }));
+        if (!x.d.house) try { hf.focus(); } catch (e) { }
+        return;
+      }
+      if (x.more) { setVal(inp, v); var fi = a.field && a.field(); if (fi && fi !== inp) fi.value = v; if (a.refresh) a.refresh(); return; }   // улица без дома — оставляем окно: дальше номер дома
+      a.close(); setVal(inp, v);
+      if (x.d) fill(inp, x.d);
+      remember(kind, x);
+      inp.dispatchEvent(new CustomEvent('vs-suggest:pick', { bubbles: true, detail: { set: 'field', kind: kind, id: x.id || '', t: v, d: x.d || null } }));
+    }
+    var api = V.combo(inp, {
+      cls: 'vs-sg', label: o.label || K.t, sheetLabel: o.label || K.t, minChars: 1, maxH: 420, minW: 280, autocap: K.autocap || 'words', enterHint: 'done',
+      focusOpen: true, idle: idle, source: source, onPick: pick,
+      enter: function (items) { return K.enter === -1 ? -1 : (items.length ? 0 : -1); },
+      say: function (n) { return n ? 'Вариантов: ' + n + '. Стрелки вверх и вниз — выбор, Enter — подставить.' : 'Ничего похожего.'; },
+      onBlur: function () { if (st.n === 0 && st.lq && norm(st.lq).trim().length >= 3 && st.lq === inp.value) missF(kind, st.lq); },
+      onDestroy: function () { delete inp.__vsSgF; }
+    });
+    if (api) api.kind = kind;
+    return api;
+  }
+
+  /* ---------- подключить поле ---------- */
+  function field(inp, o) {
+    if (!inp || inp.__vsSgF || inp.__vsSg) return inp && (inp.__vsSgF || inp.__vsSg);
+    o = typeof o === 'string' ? { kind: o } : (o || {});
+    var kind = o.kind || detect(inp).kind;
+    if (!kind || kind === 'own' || !KIND[kind] || !OPT.on || OPT.off[kind]) return null;
+    var K = KIND[kind];
+    if (K.via === 'site') return V.attach(inp, { set: 'site' });
+    if (K.via === 'city') {
+      inp.__vsSgF = { kind: 'city', wait: 1 };
+      need('city', function () { return W.VsCity && W.VsCity.__real; }, function () { delete inp.__vsSgF; if (!inp.__vsCity) { var r = W.VsCity.attach(inp, {}); if (r && D.activeElement === inp && r.open) r.open(); } });
+      return inp.__vsSgF;
+    }
+    if (K.via === 'pick') {
+      inp.__vsSgF = { kind: kind, wait: 1 };
+      need('pick', function () { return !!W.VsPick; }, function () {
+        delete inp.__vsSgF; if (inp.__vsPk) return;
+        var items = function (cb) { var all = [], left = K.dicts.length; K.dicts.forEach(function (n) { W.VsPick.dict(n, function (L) { all = all.concat(L || []); if (!--left) cb(all); }); }); };
+        var r = W.VsPick.attach(inp, { items: items, free: true, label: K.t, ph: inp.getAttribute('placeholder') || '', popular: 8 });
+        if (r && D.activeElement === inp && r.open) r.open();
+      });
+      return inp.__vsSgF;
+    }
+    return own(inp, kind, o);
+  }
+
+  /* поля свободного текста («О себе», описание, отзыв, обращение…) — помощник орфографии ядра vs-spell: грузится только при первом фокусе */
+  var FREE = / (о себе|about|bio|описани\S*|description|заголов\S*|title|отзыв\S*|review|ответ\S*|reply|комментар\S*|comment|сообщени\S*|message|текст\S*|text|подпис\S*|caption|что случилось|подробност\S*|пожелани\S*|достоинств\S*|недостатк\S*|вопрос\S*|предложени\S*|почему) /;
+  function spellWant(t) {
+    if (OPT.off.spell || t.readOnly || t.disabled) return false;
+    var s = t.getAttribute('data-vs-spell'); if (s === 'off') return false;
+    if (s === 'chat') return true;   // окно сообщений: свой вид у «Помощника в переписке», исправления он берёт из VsSpell (полоса vs-spell там не рисуется)
+    if (t.tagName === 'TEXTAREA') return true;
+    if (t.tagName !== 'INPUT' || t.__vsSg || t.__vsSgF || t.__vsPk || t.__vsCity || t.getAttribute('role') === 'combobox') return false;
+    if (!/^(text|)$/.test(String(t.getAttribute('type') || '').toLowerCase())) return false;   // поиск — не текст
+    var hh = hayOf(t);
+    return !!s || (detect(t).kind === '' && FREE.test(hh) && !/ (поиск\S*|найти|искать|search|e ?mail|почт\S*) /.test(hh));
+  }
+  function spell(t) {
+    if (t.__vsSpell || !spellWant(t)) return;
+    need('spell', function () { return !!W.VsSpell; }, function () { if (W.VsSpell.want(t)) { var a = W.VsSpell.attach(t); if (a && D.activeElement === t) a.paint(); } });
+  }
+  function auto(t) {
+    if (!OPT.on || !t || t.__vsSgF || t.__vsSg) return;
+    if (t.tagName === 'TEXTAREA') { spell(t); return; }
+    if (t.tagName !== 'INPUT') return;
+    var k = OPT.auto ? detect(t).kind : '';
+    if (k && k !== 'own') field(t, { kind: k }); else spell(t);
+  }
+  D.addEventListener('focusin', function (e) { auto(e.target); }, true);
+  function boot() { auto(D.activeElement); }
+  if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', boot); else boot();
+
+  V.field = field; V.detect = detect; V.version = '1.1';
+  V.fields = { kinds: KIND, rank: rank, recent: recent, need: need, fill: fill, opt: OPT, config: function (o) { if (o && typeof o.f === 'string' && /^\/[A-Za-z0-9/_\-.]*$/.test(o.f)) CFG.f = o.f; } };
+})();

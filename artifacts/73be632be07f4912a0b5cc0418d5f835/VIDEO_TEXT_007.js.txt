@@ -1,0 +1,682 @@
+/* ВикСейл — ДЕМО-МАРШРУТИЗАТОР «Сайт в сборе» (18.10.2026).
+   ТОЛЬКО ДЛЯ ДЕМО-ФАЙЛОВ С ДИСКА. НА САЙТ НЕ СТАВИТЬ: на сайте адреса /login, /account/… работают сами.
+   Что делает: переводит адреса сайта (/login, /account/ads/, /category/…) на демо-файлы пакетов,
+   переносит тему между страницами и помнит демо-вход («гость / вошёл, имя, город») в этом браузере.
+   Ничего никуда не отправляет. На http/https не работает вообще (первая проверка ниже). */
+(function () {
+  'use strict';
+  if (location.protocol !== 'file:' || window.VSDemoRouter) return;
+  var D = document, W = window, H = D.documentElement;
+  var ME = D.currentScript && D.currentScript.src ? D.currentScript.src : '';
+  var BASE = ME.replace(/[^\/]*$/, '');               // папка маршрутизатора
+  var ROOT = BASE.replace(/[^\/]+\/$/, '');           // папка «ЛК ВикСейл — для Виктора (GPT)»
+
+  /* 18.10 (только демо): БЕЗ СКАЧКОВ ПРИ ОТКРЫТИИ (CLS). Демо-страница собирается невидимой — шапка сайта от маршрутизатора, подвал, отрисовка
+     пакета из демо-данных, скрытие демо-панелей — и показывается целиком, когда раскладка не менялась 3 замера подряд (по 80 мс) после загрузки;
+     не дольше 1,5 с. Невидимые сдвиги в CLS не считаются. ?noboot=1 — выключить. */
+  (function () {
+    if (/[?&]noboot=1/.test(location.search)) return;
+    H.classList.add('vsdr-boot');
+    var st = D.createElement('style'); st.textContent = 'html.vsdr-boot body{visibility:hidden!important}'; (D.head || H).appendChild(st);
+    var t0 = Date.now(), last = '', same = 0;
+    function sig() {
+      var b = D.body; if (!b) return '';
+      var m = D.querySelector('main') || b.firstElementChild, r = m ? m.getBoundingClientRect() : { top: 0, height: 0 };
+      return b.scrollHeight + ':' + b.childElementCount + ':' + Math.round(r.top) + ':' + Math.round(r.height);
+    }
+    function tick() {
+      var s = sig(); if (s && s === last) same++; else { same = 0; last = s; }
+      if ((same >= 3 && D.readyState === 'complete') || Date.now() - t0 > 1500) { H.classList.remove('vsdr-boot'); return; }
+      setTimeout(tick, 80);
+    }
+    setTimeout(tick, 80);
+  })();
+
+  /* ---------- хранилище ---------- */
+  function lg(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function ls(k, v) { try { if (v === null || v === undefined) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
+  function lj(k) { try { return JSON.parse(lg(k) || 'null'); } catch (e) { return null; } }
+  var K = { auth: 'vsdemo_auth', prof: 'vsdemo_newuser', pend: 'vsdemo_reg_pending', ad: 'vsdemo_my_ad', pub: 'vsdemo_ad_published',
+    vd: 'vsdemo_vd_overview_done', theme: 'vsdemo_route_theme', miss: 'vsdemo_missing', wel: 'vsdemo_welcome_done' };
+  var THEME_KEYS = ['vs_theme', 'vsdemo_theme', 'vss_demo_theme', 'vsf_theme', 'vsAdmTheme', 'vs_ads_theme', 'vs_admin_theme', 'vsc_demo_theme', 'vs_biz_what_theme', 'vsnat_theme', 'vsb_demo_theme'];
+
+  /* ---------- куда ведёт адрес сайта ---------- */
+  var F = {
+    home: '44_Главная — варианты дизайна/Вариант_1_Витрина/index.html',
+    cat: '44_Главная — варианты дизайна/Вариант_1_Витрина/category.html',
+    reg: '47_Регистрация — промокод друга и «Бизнес»/2_Демо/Демо_Регистрация.html',
+    add: '29_Форма подачи объявления/2_Демо/Демо_Форма_подачи_объявления.html',
+    media: '43_Видео и доп. фото в объявлении/2_Демо/Демо_Видео_и_доп._фото_в_объявлении.html',
+    pay: '26_Касса ВикСейл (единая оплата)/2_Демо/Демо_Касса.html',
+    payret: '26_Касса ВикСейл (единая оплата)/2_Демо/Демо_Касса_результат.html',
+    consents: '49_Согласия при регистрации и рассылки/2_Демо/Демо_3_Мои_согласия_касса_админка.html',
+    links: '40_Привязка ВКонтакте и Telegram/2_Демо/Демо_Привязанные_аккаунты.html',
+    contact: '42_Связь и номер/2_Демо/Демо_Связь_и_номер.html',
+    coinexp: '50_Срок действия ВикКойнов/2_Демо/Демо_Срок_действия_ВикКойнов.html',
+    gameslk: '45_Игра ВикСейл — концепции на выбор/lk/Демо_ЛК_Игры.html',
+    games: '45_Игра ВикСейл — концепции на выбор/index.html',
+    shopSeller: '55_Интернет-магазин ВикСейл/2_Демо/Демо_Кабинет_продавца_Магазин.html',
+    market: '55_Интернет-магазин ВикСейл/2_Демо/Демо_Магазин.html',
+    travel: '72_Путешествия/2_Демо/Демо_Путешествия.html',          // 19.10 пакет 72 «Путешествия» (полоса на главной, категории «Путешествия»)
+    biz: '52_Бизнес-кабинет и магазин/2_Демо/Демо_Бизнес-кабинет.html',
+    bizWhat: '52_Бизнес-кабинет и магазин/2_Демо/Демо_Бизнес-кабинет_что_умеет.html',
+    bizHelp: '52_Бизнес-кабинет и магазин/2_Демо/help.html',
+    shop: '52_Бизнес-кабинет и магазин/2_Демо/Демо_Витрина_компании.html',
+    item: '51_Недвижимость — подача и страница объявления/2_Демо/Страница_объявления.html',
+    realty: '51_Недвижимость — подача и страница объявления/2_Демо/Выдача_недвижимости.html',
+    auto: '48_Фильтры недвижимости и авто — варианты/Вариант_1/index.html',
+    p38: '38_О компании, помощь, приложение/2_Демо/',
+    coins: '34_Бренд — VIP, ВикКойн, товарный знак, ролики/2_Демо/demo-vikcoins.html',
+    vip: '34_Бренд — VIP, ВикКойн, товарный знак, ролики/2_Демо/demo-vip-page.html',
+    blog: '39_Блог для бизнеса и Журнал/2_Демо/demo.html',
+    dlvPeople: '61_Службы доставки — подключения и доход/2_Демо/Демо_Доставка_для_людей.html',
+    gifts: '00_ВикДруг — плашка поддержки (общий компонент)/2_Демо/Демо_плашка_в_кабинете_и_подарки.html',
+    support: '00_ВикДруг — плашка поддержки (общий компонент)/2_Демо/Поддержать_ВикСейл.html',   // 19.10 v2.5: ОДНА плашка + полустатья (страница «3 варианта» снята с сайта)
+    supporter: '00_ВикДруг — плашка поддержки (общий компонент)/2_Страница_Условия_ВикДруг/supporter.html',
+    mascot: '54_Помощники Гарик и Ника/2_Демо/assets/',
+    p69: '69_Документы и профили/2_Демо/'      // документы /pages/…, /rules/, профиль /u/ и /user/, каталог, отписка
+  };
+  // кабинет: slug адреса /account/<slug>/ → файл демо (адреса — из 00_Меню кабинета/lk-nav.php)
+  var LK = {
+    overview: '24_Обзор/2_Демо/Демо_Обзор.html', ads: '01_Мои объявления/2_Демо/Демо_Мои_объявления.html',
+    promotion: '02_Продвижение/2_Демо/Демо_Продвижение.html', offers: '03_Спецпредложения/2_Демо/Демо_Спецпредложения.html',
+    orders: '04_Заказы и сделки/2_Демо/Демо_Заказы_и_сделки.html', delivery: '05_Доставка/2_Демо/Демо_Доставка.html',
+    reviews: '06_Отзывы/2_Демо/Демо_Отзывы.html', favorites: '07_Избранное/2_Демо/Демо_Избранное.html',
+    messages: '33_Сообщения — смайлики, орфография, архив/5_Окно сообщений v2 (переделка, пакет 08)/Демо_Сообщения_v2.html',
+    notifications: '09_Уведомления/2_Демо/Демо_Уведомления.html', wallet: '10_Кошелёк/2_Демо/Демо_Кошелёк.html',
+    vikcoins: '11_ВикКойны/2_Демо/Демо_ВикКойны.html', receipts: '12_Чеки/2_Демо/Демо_Чеки.html',
+    profile: '13_Управление профилем/2_Демо/Демо_Управление_профилем.html', 'viksale-id': '14_ВикСейл ID/2_Демо/Демо_ВикСейл_ID.html',
+    verification: '15_Верификация/2_Демо/Демо_Верификация.html', security: '16_Безопасность/2_Демо/Демо_Безопасность.html',
+    addresses: '17_Адреса/2_Демо/Демо_Адреса.html', settings: '18_Настройки/2_Демо/Демо_Настройки.html',
+    pro: '19_Профи-профиль/2_Демо/Демо_Профи-профиль.html', portfolio: '20_Портфолио/2_Демо/Демо_Портфолио.html',
+    stats: '21_Статистика/2_Демо/Демо_Статистика.html', mailings: '22_Рассылки/2_Демо/Демо_Рассылки.html',
+    referral: '23_Пригласить друга/2_Демо/Демо_Пригласить_друга.html', gifts: F.gifts
+  };
+  // пункты меню кабинета (в демо у них href="#") → адрес сайта
+  var MENU = { 'Обзор': '/account/', 'Мои объявления': '/account/ads/', 'Продвижение': '/account/promotion/', 'Спецпредложения': '/account/offers/',
+    'Заказы и сделки': '/account/orders/', 'Доставка': '/account/delivery/', 'Отзывы': '/account/reviews/', 'Избранное': '/account/favorites/',
+    'Сообщения': '/messages/', 'Уведомления': '/account/notifications/', 'Кошелёк': '/account/wallet/', 'ВикКойны': '/account/vikcoins/',
+    'Чеки': '/account/receipts/', 'Управление профилем': '/account/profile/', 'ВикСейл ID': '/account/viksale-id/', 'Верификация': '/account/verification/',
+    'Безопасность': '/account/security/', 'Адреса': '/account/addresses/', 'Настройки': '/account/settings/', 'Профи-профиль': '/account/pro/',
+    'Портфолио': '/account/portfolio/', 'Статистика': '/account/stats/', 'Рассылки': '/account/mailings/', 'Пригласить друга': '/account/referral/',
+    'Мои подарки': '/account/gifts/', 'Поддержать ВикСейл': '/support/?from=lk-menu' };
+  var HELP = ' ads-banned ads-edit ads-free ads-limits ads-moderation ads-photo-video ads-rejected biz-first-wave biz-subs delivery-now delivery-via login-age login-delete login-hacked login-one-profile login-pd login-register msg-contact msg-protected msg-unsubscribe pay-bonus-check pay-bonus-rules pay-how pay-newbie pay-referral pay-refund pay-vikcoins pay-wallet promo-prices promo-trial promo-vip-launch promo-vip safe-badges safe-complaint safe-copyright safe-if-scammed safe-no-deal safe-review safe-scam-signs support-contacts ';
+  var PAGES38 = { about: 'about', careers: 'careers', contacts: 'contacts', values: 'values', safety: 'safety',
+    'company-news': 'press', 'help-center': 'help', help: 'help', faq: 'help', 'scam-alert': 'help-safe-scam-signs' };
+  // документы пакета 69 (/pages/<адрес>/ → 69/2_Демо/docs/<адрес>.html); /pages/partners/ — «Перечень партнёров» (обработчики данных), «Партнёрам» пакета 38 — /about/partners/
+  var DOCS69 = ' advertise agreement api auto-requirements banned-items communication-rules consent-digest cookie-consent cookies copyright-protection data-protection deal-tips delivery-terms games-rules goods-requirements how-to-buy how-to-sell items-quality job-requirements launch-promo listing-limits listing-policy marketing-consent partners payment-refund personal-data-consent posting-rules prices privacy-policy prohibited-items promotion-terms protected-number publication-consent ranking-ads rating-principles realty-requirements rec-technologies referral-program reviews-complaints services-agreement services-requirements shop-ranking shop-seller-offer shop-terms terms-of-use viksale-id wallet-rules ';
+
+  function enc(rel) { return encodeURI(rel).replace(/#/g, '%23').replace(/\?/g, '%3F'); }
+  function file(rel, root) { return (root || ROOT) + enc(rel); }
+  function authed() { return lg(K.auth) === '1'; }
+  function prof() { return lj(K.prof) || {}; }
+  /* 19.10 «ВикСейл ID везде» (пакет 14 v1.1): у демо-профиля один ВикСейл ID — 9 случайных цифр (как users.public_id пакета 47).
+     Выдаётся один раз (окно «Аккаунт создан» передаёт свой) и лежит в демо-профиле; на странице — <body data-user-pid>, как печатает сервер. */
+  function pidOf() {
+    if (!authed()) return '';
+    var p = prof(); if (/^[1-9]\d{8}$/.test(String(p.pid || ''))) return String(p.pid);
+    var a = new Uint32Array(1); try { W.crypto.getRandomValues(a); } catch (e) { a[0] = Math.floor(Math.random() * 4294967295); }
+    p.pid = String(100000000 + a[0] % 900000000); ls(K.prof, JSON.stringify(p)); return p.pid;
+  }
+  function pidAttr() {
+    var b = D.body; if (!b) return; var id = pidOf();
+    if (id) { if (b.getAttribute('data-user-pid') !== id) b.setAttribute('data-user-pid', id); } else b.removeAttribute('data-user-pid');
+    if (W.VSPid) { try { D.dispatchEvent(new CustomEvent('vs:pid', { detail: { pid: id } })); } catch (e) {} }
+  }
+  (function earlyPid() {      // атрибут — как только появился <body>, до первой отрисовки (карточка ID без сдвига, CLS 0)
+    if (D.body) { pidAttr(); return; }
+    if (!W.MutationObserver) return;
+    var mo = new MutationObserver(function () { if (D.body) { mo.disconnect(); pidAttr(); } }); mo.observe(H, { childList: true });
+  })();
+  function theme() { var t = lg(K.theme); return t === 'light' || t === 'dark' ? t : ''; }
+
+  /* resolve('/account/ads/?status=review#x') → { url: 'file:///…', gate: true/false, stub: true/false, logout: true } */
+  function resolve(site) {
+    var m = /^([^?#]*)(\?[^#]*)?(#.*)?$/.exec(site || '/') || ['', '/'], path = m[1] || '/', qs = new URLSearchParams((m[2] || '').slice(1)), hash = m[3] || '';
+    path = path.replace(/\/{2,}/g, '/'); if (path.charAt(0) !== '/') path = '/' + path;
+    var r = { site: site, gate: false, stub: false }, rel = null, x;
+    function lk(slug) { r.gate = true; rel = LK[slug] || null; }
+    if (/^\/(index\.(php|html))?$/.test(path)) rel = F.home;
+    else if (/^\/(login\/?|account\/login(\.php)?\/?|signin\/?)$/.test(path)) { rel = '@login'; }
+    else if (/^\/(register\/?|signup\/?|account\/register(\.php)?\/?)$/.test(path)) rel = '@login';   // 19.10: регистрация — то же окно «Вход или регистрация» (вариант А); старое окно 47 — F.reg
+    else if ((x = /^\/r\/([A-Za-z0-9-]{3,40})\/?$/.exec(path))) { rel = '@login'; qs.set('ref', x[1]); }
+    else if (/^\/(logout\/?|account\/logout(\.php)?\/?)$/.test(path)) { r.logout = true; rel = F.home; }
+    else if (/^\/account\/?$/.test(path)) {
+      var tab = qs.get('tab'), map = { wallet: 'wallet', favorites: 'favorites', all: 'ads', active: 'ads', pending: 'ads', rejected: 'ads', archived: 'ads', drafts: 'ads' };
+      lk(tab && map[tab] ? map[tab] : 'overview');
+      // «Обзор»: новичок (ещё нет объявлений) → ?state=new; после первого объявления — один раз ВикДруг (?vikdrug=1)
+      if (rel === LK.overview && authed()) { if (!lg(K.pub)) qs.set('state', 'new'); else if (!lg(K.vd)) qs.set('vikdrug', '1'); }
+    }
+    else if (/^\/(account\/(add-ad|edit-ad|new-ad)|post-ad|add)(\/.*)?$/.test(path)) { r.gate = true; rel = F.add; }
+    else if (/^\/account\/ad-media\/?$/.test(path)) { r.gate = true; rel = F.media; }
+    else if (/^\/account\/pay\/return\/?$/.test(path)) { r.gate = true; rel = F.payret; }
+    else if (/^\/account\/pay\/?$/.test(path)) { r.gate = true; rel = F.pay; }
+    else if (/^\/account\/settings\/consents(\/.*)?$/.test(path)) { r.gate = true; rel = F.consents; }
+    else if (/^\/account\/(settings\/)?(links|social)\/?$/.test(path)) { r.gate = true; rel = F.links; }
+    else if (/^\/account\/(settings\/)?contact\/?$/.test(path)) { r.gate = true; rel = F.contact; }
+    else if (/^\/account\/vikcoins\/expiry\/?$/.test(path)) { r.gate = true; rel = F.coinexp; }
+    else if (/^\/account\/games\/?$/.test(path)) { r.gate = true; rel = F.gameslk; }
+    else if (/^\/account\/(shop|market|seller)\/?$/.test(path)) { r.gate = true; rel = F.shopSeller; }
+    else if (/^\/account\/(coins|bonuses)\/?$/.test(path)) lk('vikcoins');
+    else if (/^\/account\/purchases\/?$/.test(path)) lk('orders');
+    else if (/^\/(account\/)?messages(\/.*)?$/.test(path)) lk('messages');
+    else if ((x = /^\/account\/([a-z-]+)\/?$/.exec(path))) lk(x[1]);
+    else if (/^\/api\/v7\/biz\/doc\/?$/.test(path)) { r.gate = true; rel = '@act'; }   // 19.10: «Открыть» у документов бизнес-кабинета → демо-акт
+    else if (/^\/support(\/thanks)?\/?$/.test(path)) rel = F.support;
+    else if (/^\/pages\/supporter\/?$/.test(path)) rel = '@supporter';   // 19.10: демо-обёртка с шапкой и подвалом (текст — копия фрагмента 00_ВикДруг)
+    else if (/^\/business\/help\/?$/.test(path)) rel = F.bizHelp;
+    else if (/^\/business(\/.*)?$/.test(path)) rel = authed() ? F.biz : F.bizWhat;
+    else if (/^\/pages\/business-subscriptions\/?$/.test(path)) rel = F.bizWhat;
+    else if (/^\/shop\/.+/.test(path)) rel = F.shop;
+    else if (/^\/travel(\/.*)?$/.test(path)) rel = F.travel;
+    else if (/^\/market(\/.*)?$/.test(path)) rel = F.market;
+    else if (/^\/games\/?$/.test(path)) { rel = F.gameslk; }   // 19.10: «Игры» на сайте (играть можно и гостю) — страница игр кабинета (хаб концепций 45 — только для Виктора)
+    else if ((x = /^\/games\/(cross|cube|diff|golf|runner|word)\/?$/.exec(path))) rel = '45_Игра ВикСейл — концепции на выбор/' + x[1] + '/index.html';
+    else if ((x = /^\/(ad|item|ads)\/([^\/]+)\/?$/.exec(path))) { rel = F.item; if (/^\d{1,12}$/.test(x[2])) { qs.set('id', x[2]); if (+x[2] < 1000) rel = '@ad'; } }   // 19.10: демо-объявления главной (товары, услуги…) — общая страница объявления; недвижимость — 51
+    else if ((x = /^\/category\/?([a-z0-9-]*)\/?([a-z0-9-]*)\/?$/.exec(path))) {
+      rel = F.cat; var q2 = new URLSearchParams(); if (x[1]) q2.set('c', x[1]); if (x[2] || qs.get('sub')) q2.set('sub', x[2] || qs.get('sub')); qs = q2;
+    }
+    else if (/^\/search\/?$/.test(path)) { rel = F.cat; }
+    else if (/^\/(realty|nedvizhimost)(\/.*)?$/.test(path)) rel = F.realty;
+    else if (/^\/(auto|transport|avto)(\/.*)?$/.test(path)) { rel = F.auto; qs.set('v', 'auto'); }
+    else if (/^\/apps\/?$/.test(path)) rel = F.p38 + 'apps.html';
+    else if (/^\/help\/?$/.test(path)) rel = F.p38 + 'help.html';
+    else if ((x = /^\/help\/([a-z-]+)\/?$/.exec(path))) rel = F.p38 + (HELP.indexOf(' ' + x[1] + ' ') >= 0 ? 'help-' + x[1] : 'help') + '.html';
+    else if ((x = /^\/pages\/([a-z-]+)\/?$/.exec(path)) && PAGES38[x[1]]) rel = F.p38 + PAGES38[x[1]] + '.html';
+    else if (/^\/pages\/vikcoins\/?$/.test(path)) rel = F.coins;
+    else if (/^\/pages\/(vip|vip-rules)\/?$/.test(path)) rel = F.vip;
+    else if (/^\/(pages\/blog|journal|blog)(\/.*)?$/.test(path)) rel = F.blog;
+    else if (/^\/pages\/support\/?$/.test(path)) rel = F.p38 + 'help-support-contacts.html';
+    else if ((x = /^\/(?:rules|pages\/(legal|rules|documents))\/?$/.exec(path))) { rel = F.p69 + 'docs/Все_документы.html'; if (!hash && x[1] && x[1] !== 'documents') hash = '#' + x[1]; }
+    else if (/^\/pages\/tariffs\/?$/.test(path)) rel = F.p69 + 'docs/prices.html';
+    else if (/^\/pages\/(safe-deal|safe-deal-terms)\/?$/.test(path)) rel = F.p69 + 'docs/deal-tips.html';      // на сайте 301 → /pages/deal-tips/ (пакет 38)
+    else if ((x = /^\/pages\/([a-z-]+)\/?$/.exec(path)) && DOCS69.indexOf(' ' + x[1] + ' ') >= 0) rel = F.p69 + 'docs/' + x[1] + '.html';
+    else if (/^\/about\/partners\/?$/.test(path)) rel = F.p38 + 'partners.html';
+    else if (/^\/catalog\/?$/.test(path)) rel = F.p69 + 'Каталог.html';
+    else if (/^\/unsubscribe\/?$/.test(path)) rel = F.p69 + 'Отписка.html';
+    else if ((x = /^\/u\/(\d{1,12})\/?$/.exec(path))) { rel = F.p69 + 'Профиль.html'; qs.set('id', x[1]); }
+    else if ((x = /^\/user\/(\d{1,12})(?:\/([a-z0-9-]{1,40}))?\/?$/.exec(path))) { rel = F.p69 + 'Профиль.html'; qs.set('user', x[1]); if (x[2]) qs.set('cat', x[2]); }
+    else if (/^\/reviews\/?$/.test(path) && /^\d{1,12}$/.test(qs.get('seller') || '')) { var sid = qs.get('seller'); rel = F.p69 + 'Профиль.html'; qs = new URLSearchParams(); qs.set('id', sid); qs.set('tab', 'reviews'); }
+    else if (/^\/[a-z-]+\/(nedvizhimost|kvartiry|doma)(\/.*)?$/.test(path)) rel = F.realty;          // SEO-адреса «город/недвижимость/…»
+    else if (/^\/[a-z-]+\/(transport|avtomobili|auto)(\/.*)?$/.test(path)) { rel = F.auto; qs = new URLSearchParams('v=auto'); }
+    else if (/^\/admin2?(\/.*|\.php)?$/.test(path)) rel = '00_АДМИНКА — все разделы (демо).html';
+    else if (/^\/(delivery|pages\/delivery)\/?$/.test(path)) rel = F.dlvPeople;
+    if (!r.url && rel === null && r.gate === true && !LK[(path.split('/')[2] || '')]) { r.gate = false; }
+    if (!r.url && rel === null) {
+      r.stub = true;
+      r.url = file('Нет_в_демо.html', BASE) + '?u=' + encodeURIComponent(path + (m[2] || '') + hash);
+      return r;
+    }
+    if (!r.url) {
+      var t = theme(); if (t) qs.set('theme', t);
+      var s = qs.toString();
+      r.url = (rel === '@login' ? file('Вход.html', BASE) : rel === '@ad' ? file('Объявление.html', BASE) : rel === '@supporter' ? file('ВикДруг_условия.html', BASE) : rel === '@act' ? file('Акт.html', BASE) : file(rel)) + (s ? '?' + s : '') + hash;
+    }
+    return r;
+  }
+
+  /* ---------- состояние входа ---------- */
+  function cityName() {
+    var c = lg('vs_city') || lg('vs_city_cur'); if (!c) return '';
+    try { var o = JSON.parse(c); return String((o && (o.name || o.title)) || '').slice(0, 60); } catch (e) { return String(c).slice(0, 60); }
+  }
+  function login(p) {
+    var cur = prof(); p = p || {};
+    ['name', 'phone', 'email', 'city', 'helper', 'kind'].forEach(function (k) { if (p[k]) cur[k] = String(p[k]).slice(0, 80); });
+    if (/^[1-9]\d{8}$/.test(String(p.pid || '').replace(/\D/g, ''))) cur.pid = String(p.pid).replace(/\D/g, '');   // ВикСейл ID из окна «Аккаунт создан»
+    if (!cur.city) cur.city = cityName();
+    if (!cur.helper) cur.helper = lg('vs_mascot_helper') === 'nika' ? 'nika' : 'garik';
+    if (!cur.createdAt) cur.createdAt = new Date().toISOString();
+    ls(K.prof, JSON.stringify(cur)); ls(K.auth, '1'); ls(K.pend, null);
+    ls('vs_mascot_helper', cur.helper);
+    paintAuth();
+  }
+  function logout() { ls(K.auth, null); paintAuth(); }
+  function resetAll() {
+    var keep = { vsdemo_route_state: 1 };      // галочки и заметки Игоря на странице «Сайт в сборе» и выбранная тема — не трогаем
+    keep[K.theme] = 1; THEME_KEYS.forEach(function (k) { keep[k] = 1; });
+    try {
+      Object.keys(localStorage).forEach(function (k) {
+        if (keep[k]) return;
+        if (/^vsdemo_/.test(k) || /^vs_(city|mascot|fav|toast|support|legal_|vikcoin|ce_hide|demo_hero)/.test(k) || /^vssa_/.test(k) || k === 'vs7demo' || k === 'vg-vib') localStorage.removeItem(k);
+      });
+      ['vs_ask_shown', 'vmxSup', 'vs_mascot_n', 'vs_mascot_greet_v', 'vsAnimV'].forEach(function (k) { sessionStorage.removeItem(k); });
+    } catch (e) {}
+  }
+
+  /* ---------- переход ---------- */
+  function sitePathOf(u) {          // file:///C:/account/ads/?x → '/account/ads/?x' ; файлы демо (C:/Users/…) → null
+    var a; try { a = new URL(u, location.href); } catch (e) { return null; }
+    if (a.protocol !== 'file:') return null;
+    var p = decodeURIComponent(a.pathname).replace(/^\/[A-Za-z]:(?=\/)/, '');
+    if (/^\/Users\//i.test(p)) return null;          // настоящий файл демо на диске — не трогаем
+    return p + a.search + a.hash;
+  }
+  function go(site, opts) {
+    var r = resolve(site);
+    if (r.logout) { logout(); }
+    if (r.gate && !authed()) { r = resolve('/login?back=' + encodeURIComponent(site)); }
+    if (r.stub) noteMissing(site);
+    try { sessionStorage.setItem('vsdemo_prev', location.href.split('#')[0].slice(0, 600)); } catch (e) {}   // 18.10: откуда ушли — для кнопки «Вернуться» магазина 55 (только демо)
+    if (opts && opts.replace) location.replace(r.url); else location.href = r.url;
+  }
+  function noteMissing(site) {
+    var l = lj(K.miss) || []; var p = String(site).split('#')[0];
+    if (l.indexOf(p) < 0) { l.unshift(p); ls(K.miss, JSON.stringify(l.slice(0, 80))); }
+  }
+  function fromRegister(site) {   // с формы регистрации 47 ушли в кабинет → аккаунт создан, вход выполнен
+    if (!isFile(F.reg) || !/^\/(account|messages)/.test(site) || /^\/account\/(login|logout)/.test(site)) return;
+    var p = lj(K.pend) || {}; login(p);
+  }
+  function handle(site, e) {
+    fromRegister(site);
+    if (e) e.preventDefault();
+    go(site);
+  }
+  if (W.navigation && W.navigation.addEventListener) {
+    W.navigation.addEventListener('navigate', function (e) {
+      if (!e.cancelable || e.hashChange || e.downloadRequest) return;
+      var site = sitePathOf(e.destination.url);
+      if (site === null) return;
+      handle(site, e);
+    });
+  }
+  function menuText(a) {           // текст пункта без счётчиков (<b>0 ₽</b>, <span>3</span>) и без ♥
+    var t = ''; Array.prototype.forEach.call(a.childNodes, function (n) { if (n.nodeType === 3) t += n.nodeValue; });
+    t = t.replace(/♥/g, '').replace(/\s+/g, ' ').trim();
+    return t || (a.textContent || '').replace(/♥/g, '').replace(/\s+/g, ' ').trim();
+  }
+  D.addEventListener('click', function (e) {
+    if (e.defaultPrevented || e.button !== 0) return;
+    var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+    if (!a) return;
+    var raw = a.getAttribute('href') || '';
+    if (raw === '#' && a.closest('.vsl-nav, .lk-aside, .lk-nav')) {   // меню кабинета (в демо href="#")
+      var t = menuText(a);
+      if (MENU[t]) { e.preventDefault(); e.stopImmediatePropagation(); go(MENU[t]); }
+      return;
+    }
+    // обычная ссылка сайта: забираем переход себе раньше демо-заглушек пакетов («Демо: переход на …»)
+    if (raw.charAt(0) !== '/' || raw.charAt(1) === '/' || (a.target && a.target !== '_self') || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    if (a.hasAttribute('aria-haspopup') || a.hasAttribute('download') || a.matches('[data-vs-support],[data-vs-favhead],[role=button],[data-no-route]')) return;
+    e.stopImmediatePropagation(); handle(raw, e);
+  }, true);
+
+  /* ---------- тема ---------- */
+  var gestureAt = 0;
+  ['pointerdown', 'keydown'].forEach(function (ev) { D.addEventListener(ev, function () { gestureAt = Date.now(); }, true); });
+  var applying = false;
+  function applyTheme(useUrl) {      // useUrl: при открытии страницы ?theme= в адресе главнее
+    var t = useUrl === true ? (new URLSearchParams(location.search)).get('theme') : '';
+    if (t === 'light' || t === 'dark') { if (t !== theme()) ls(K.theme, t); } else t = theme();
+    if (!t) return;
+    applying = true;
+    if (H.hasAttribute('data-theme') || t) H.setAttribute('data-theme', t);
+    H.classList.toggle('pre-light', t === 'light');
+    if (D.body) { D.body.classList.toggle('light-theme', t === 'light'); D.body.classList.toggle('dark-theme', false); }
+    applying = false;
+  }
+  (function earlyTheme() {
+    var t = (new URLSearchParams(location.search)).get('theme'); if (t !== 'light' && t !== 'dark') t = theme();
+    if (t) THEME_KEYS.forEach(function (k) { ls(k, t); });
+    applyTheme(true);
+    if (!D.body && W.MutationObserver) {
+      var mo = new MutationObserver(function () { if (D.body) { mo.disconnect(); applyTheme(true); } });
+      mo.observe(H, { childList: true });
+    }
+  })();
+  function watchTheme() {
+    if (!W.MutationObserver) return;
+    var cb = function (recs) {         // запоминаем тему, только если её переключил человек (клик/клавиша до 1,5 с назад)
+      if (applying || Date.now() - gestureAt > 1500) return;
+      var t = '';
+      recs.forEach(function (r) {
+        if (r.target === D.body) t = D.body.classList.contains('light-theme') ? 'light' : 'dark';
+        else if (r.attributeName === 'data-theme') { var a = H.getAttribute('data-theme'); if (a === 'light' || a === 'dark') t = a; }
+      });
+      if (t && t !== theme()) { ls(K.theme, t); THEME_KEYS.forEach(function (k) { ls(k, t); }); applyTheme(false); }
+    };
+    new MutationObserver(cb).observe(H, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+    if (D.body) new MutationObserver(cb).observe(D.body, { attributes: true, attributeFilter: ['class'] });   // 19.10: страница уходит (переадресация) — тела может не быть
+  }
+
+  /* ---------- шапка: вошедший (главная и категория — компонент сайта vs-acct; кабинет — демо-полоса) ---------- */
+  function paintAuth() {
+    var b = D.body; if (!b) return;
+    var p = prof(), on = authed();
+    pidAttr();   // 19.10: ВикСейл ID вошедшего — <body data-user-pid> (до vs:auth, чтобы меню шапки сразу показало ID)
+    if (b.hasAttribute('data-auth')) {
+      b.setAttribute('data-auth', on ? '1' : '0');
+      if (on) { b.setAttribute('data-user-name', p.name || 'Профиль'); if (p.city) b.setAttribute('data-user-city', p.city); }
+      else { b.removeAttribute('data-user-name'); b.removeAttribute('data-user-city'); }
+      try { D.dispatchEvent(new CustomEvent('vs:auth', { detail: { on: on } })); } catch (e) {}
+    }
+    var bar = D.getElementById('vsdrBar'); if (bar) fillBar(bar);
+  }
+  var CSS = '.vsdr{--vb-bg:#1C1C33;--vb-tx:#E9E9F5;--vb-tx2:#B8B9D2;--vb-line:rgba(233,233,245,.14);--vb-acc:#A99FFF;--vb-accbg:#33305C;--vb-s1:#22223D;'
+    + 'position:relative;z-index:60;background:var(--vb-bg);color:var(--vb-tx);border-bottom:1px solid var(--vb-line);font:14px/1.3 Inter,Manrope,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}'
+    + 'body.light-theme .vsdr,html[data-theme=light] .vsdr{--vb-bg:#FFFFFF;--vb-tx:#1B1C33;--vb-tx2:#44465F;--vb-line:rgba(27,28,51,.12);--vb-acc:#5047C9;--vb-accbg:#ECE9FF;--vb-s1:#FFFFFF}'
+    + '.vsdr *{box-sizing:border-box}.vsdr__in{display:flex;align-items:center;gap:10px;max-width:1440px;margin:0 auto;padding:8px 16px;min-height:56px}'
+    + '.vsdr__logo{display:inline-flex;align-items:center;min-height:44px;color:inherit;text-decoration:none}.vsdr__logo img{height:30px;width:auto;display:block}'
+    + '.vsdr__logo .l2{display:none}body.light-theme .vsdr__logo .l1,html[data-theme=light] .vsdr__logo .l1{display:none}body.light-theme .vsdr__logo .l2,html[data-theme=light] .vsdr__logo .l2{display:block}'
+    + '.vsdr__sp{flex:1}.vsdr__lnk{display:inline-flex;align-items:center;min-height:40px;padding:0 12px;border-radius:10px;color:var(--vb-tx);text-decoration:none;border:1px solid var(--vb-line)}'
+    + '.vsdr__lnk:hover,.vsdr__btn:hover{border-color:var(--vb-acc)}.vsdr__acc{position:relative}'
+    + '.vsdr__btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 12px 0 6px;border-radius:12px;border:1px solid var(--vb-acc);background:var(--vb-accbg);color:var(--vb-tx);font:inherit;font-weight:560;cursor:pointer;max-width:220px}'
+    + '.vsdr__av{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--vb-s1);color:var(--vb-tx);border:1px solid var(--vb-acc);font-weight:650}'
+    + '.vsdr__nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
+    + '.vsdr__menu{position:absolute;right:0;top:calc(100% + 6px);min-width:210px;margin:0;padding:6px;list-style:none;background:var(--vb-s1);color:var(--vb-tx);border:1px solid var(--vb-line);border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.25)}'
+    + '.vsdr__menu a,.vsdr__menu button{display:flex;align-items:center;width:100%;min-height:44px;padding:0 12px;border:0;border-radius:8px;background:none;color:inherit;font:inherit;text-align:left;text-decoration:none;cursor:pointer}'
+    + '.vsdr__menu a:hover,.vsdr__menu button:hover,.vsdr__menu a:focus-visible,.vsdr__menu button:focus-visible{background:var(--vb-accbg)}.vsdr__menu hr{border:0;border-top:1px solid var(--vb-line);margin:4px 0}'
+    + '.vsdr :focus-visible{outline:2px solid var(--vb-acc);outline-offset:2px}.vsdr__guest{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--vb-acc);background:var(--vb-accbg);color:var(--vb-tx);text-decoration:none;font-weight:560}'
+    + '.vsdr__th{flex:none;display:inline-grid;place-items:center;width:44px;height:44px;border-radius:12px;border:1px solid var(--vb-line);background:none;color:var(--vb-tx);font:18px/1 inherit;cursor:pointer}.vsdr__th:hover{border-color:var(--vb-acc)}'
+    + '@media (max-width:640px){.vsdr__lnk,.vsdr__nm{display:none}.vsdr__btn{padding:0 6px}.vsdr__in{padding:6px 12px;gap:6px}.vsdr__logo{flex:0 1 auto;min-width:0;overflow:hidden}}';
+  function el(tag, cls, txt) { var e = D.createElement(tag); if (cls) e.className = cls; if (txt) e.textContent = txt; return e; }
+  function fillBar(bar) {
+    var box = bar.querySelector('.vsdr__who'); box.textContent = '';
+    if (!authed()) { var g = el('a', 'vsdr__guest', 'Войти'); g.href = '/login?back=' + encodeURIComponent('/account/'); box.appendChild(g); return; }
+    var p = prof(), name = p.name || 'Профиль';
+    var wrap = el('div', 'vsdr__acc'), btn = el('button', 'vsdr__btn'), av = el('span', 'vsdr__av', name.charAt(0).toUpperCase()), nm = el('span', 'vsdr__nm', name);
+    btn.type = 'button'; btn.setAttribute('aria-haspopup', 'true'); btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-label', 'Меню профиля: ' + name);
+    av.setAttribute('aria-hidden', 'true'); btn.appendChild(av); btn.appendChild(nm);
+    var menu = el('ul', 'vsdr__menu'); menu.hidden = true;
+    var pidLi = el('li'); pidLi.setAttribute('data-vs-pid', 'menu'); menu.appendChild(pidLi);   // 19.10: «Ваш ВикСейл ID · Скопировать» — общий компонент ядра vs-pid
+    if (W.VSPid) W.VSPid.scan(pidLi);
+    [['Кабинет', '/account/'], ['Сообщения', '/messages/'], ['Избранное', '/account/favorites/'], ['Разместить объявление', '/account/add-ad']].forEach(function (x) {
+      var li = el('li'), a = el('a', '', x[0]); a.href = x[1]; li.appendChild(a); menu.appendChild(li);
+    });
+    menu.appendChild(el('li')).appendChild(el('hr'));
+    var out = el('button', '', 'Выйти'); out.type = 'button'; out.setAttribute('data-vsdr-out', '');
+    menu.appendChild(el('li')).appendChild(out);
+    function close() { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); }
+    btn.addEventListener('click', function () { var o = menu.hidden; menu.hidden = !o; btn.setAttribute('aria-expanded', o ? 'true' : 'false'); if (o) { var f = menu.querySelector('a'); if (f) f.focus(); } });
+    out.addEventListener('click', function () { go('/account/logout.php'); });
+    D.addEventListener('click', function (e) { if (!wrap.contains(e.target)) close(); });
+    wrap.addEventListener('keydown', function (e) { if (e.key === 'Escape') { close(); btn.focus(); } });
+    wrap.appendChild(btn); wrap.appendChild(menu); box.appendChild(wrap);
+  }
+  function curTheme() { return (H.getAttribute('data-theme') === 'light' || (D.body && D.body.classList.contains('light-theme'))) ? 'light' : 'dark'; }
+  function hasSiteHeader() {   // своя шапка сайта со ссылкой на главную (не демо-панель)
+    return [].some.call(D.querySelectorAll('header, .top, [role=banner]'), function (h) {
+      return !h.closest('.demo-bar,.demo-top,.demo-head,#demoBar') && !/(^|\s)demo-/.test(h.className || '') && !!h.querySelector('a[href="/"], a[href="/index.php"], a[href="index.html"], a[data-home], a.logo, a[aria-label*="на главную"]');
+    });
+  }
+  function siteBar() {      // демо-шапка сайта над кабинетом (на сайте кабинет и так внутри шапки сайта)
+    if (D.getElementById('vsdrBar')) return;
+    var lkPage = !!D.querySelector('.vsl-nav, .lk-aside') || Object.keys(LK).some(function (k) { return isFile(LK[k]); }) ||
+      [F.add, F.media, F.pay, F.payret, F.consents, F.links, F.contact, F.coinexp, F.gameslk, F.shopSeller, F.support, F.biz].some(isFile);
+    if (!lkPage && hasSiteHeader()) return;   // 19.10 сборщик: шапка сайта — на всех демо-страницах без своей шапки (справка, документы, витрины, игры)
+    var st = el('style'); st.textContent = CSS; D.head.appendChild(st);
+    var bar = el('div', 'vsdr'); bar.id = 'vsdrBar'; bar.setAttribute('role', 'banner'); bar.setAttribute('data-demo', 'шапка сайта — только демо');
+    var inn = el('div', 'vsdr__in'), logo = el('a', 'vsdr__logo'); logo.href = '/'; logo.setAttribute('aria-label', 'ВикСейл — на главную');
+    var img = 'img/logo-text', ib = ROOT + enc('44_Главная — варианты дизайна/Вариант_1_Витрина/assets/');
+    var i1 = el('img', 'l1'), i2 = el('img', 'l2'); i1.src = ib + img + '.webp'; i2.src = ib + img + '-light.webp'; i1.alt = i2.alt = 'ВикСейл'; i1.width = i2.width = 101; i1.height = i2.height = 30;
+    logo.appendChild(i1); logo.appendChild(i2);
+    var add = el('a', 'vsdr__lnk', 'Разместить объявление'); add.href = '/account/add-ad';
+    var th = el('button', 'vsdr__th'); th.type = 'button'; th.setAttribute('aria-label', 'Переключить тему (светлая / тёмная)'); th.title = 'Тема';
+    th.textContent = curTheme() === 'light' ? '☾' : '☀';
+    th.addEventListener('click', function () {      // 19.10: тема по кнопке в шапке (демо-панели скрыты); запоминается для всех страниц
+      var t = curTheme() === 'light' ? 'dark' : 'light'; ls(K.theme, t); THEME_KEYS.forEach(function (k) { ls(k, t); });
+      var u = new URL(location.href); u.searchParams.set('theme', t); location.replace(u.href);
+    });
+    inn.appendChild(logo); inn.appendChild(el('span', 'vsdr__sp')); inn.appendChild(th); inn.appendChild(add); inn.appendChild(el('div', 'vsdr__who'));
+    bar.appendChild(inn);
+    var demoBar = D.querySelector('body > .demo-bar');
+    if (demoBar) D.body.insertBefore(bar, demoBar.nextSibling); else D.body.insertBefore(bar, D.body.firstChild);   // демо-полоса ещё читается — встаём сразу после неё
+    // 19.10 приёмка: на страницах сайта (не кабинет) — место под полосу «Ваши ВикКойны» сразу под шапкой (протокол 03 ядра, этап 6:
+    // объявление, помощь, документы…). Без него vs-coinbar принимает демо-шапку за шапку кабинета и полосу не ставит. Гостю место пустое.
+    if (!lkPage && !D.querySelector('[data-vs-coinbar-host]')) { var vh = el('div', 'vks-host'); vh.setAttribute('data-vs-coinbar-host', ''); D.body.insertBefore(vh, bar.nextSibling); }
+    fillBar(bar);
+  }
+
+  /* ---------- страницы сценария ---------- */
+  function isFile(rel) { var a = decodeURIComponent(location.pathname), b = rel.split('/').pop(); return a.slice(-b.length) === b; }
+  function greet() {          // «Доброй ночи, Ирина» → имя вошедшего
+    var p = prof(); if (!authed() || !p.name) return;
+    var n = 0, t = setInterval(function () {
+      var h = D.querySelector('.lk-main h1, main h1');
+      if (h && /^(Доброе утро|Добрый день|Добрый вечер|Доброй ночи|Здравствуйте),\s*/.test(h.textContent)) {
+        var w = D.createTreeWalker(h, NodeFilter.SHOW_TEXT, null), x;
+        while ((x = w.nextNode())) { if (/,\s*[А-ЯЁA-Z][^,]*$/.test(x.nodeValue)) { x.nodeValue = x.nodeValue.replace(/,\s*[А-ЯЁA-Z][^,]*$/, ', ' + p.name); clearInterval(t); return; } }
+      }
+      if (++n > 40) clearInterval(t);
+    }, 100);
+  }
+  function load(src, css) {
+    return new Promise(function (ok, no) {
+      var e = D.createElement(css ? 'link' : 'script');
+      if (css) { e.rel = 'stylesheet'; e.href = src; } else { e.src = src; }
+      e.onload = ok; e.onerror = no; D.head.appendChild(e);
+    });
+  }
+  /* помощник Гарик/Ника (пакет 54 v1.2, 18.10): «Обзор» — строка «Первые шаги» + приветствие (первый вход ?welcome=1, повторный — по правилам
+     частоты; демо-кнопка «Повторный вход» — ?greet=repeat, без правил); «Настройки» — блок «Помощник на сайте» (#helper). Как на сайте. */
+  var mascotLoaded = null;
+  function mascotLoad(cfg) {
+    if (mascotLoaded) return mascotLoaded;
+    var base = ROOT + enc(F.mascot);
+    if (!D.getElementById('vs-mascot-cfg')) {
+      var c = el('script'); c.type = 'application/json'; c.id = 'vs-mascot-cfg';
+      c.textContent = JSON.stringify(cfg || { base: '/img/mascot/', every_min: 1, per_visit: 3, api: { pref: '', event: '', welcome: '' } });
+      D.body.appendChild(c);
+    }
+    // помощник берёт картинки только по адресу сайта /img/mascot/ (и /img/mascot/anim/) — в демо подменяем на файлы пакета 54
+    var fix = function (v) { return typeof v === 'string' && v.indexOf('/img/mascot/') === 0 ? base + 'mascot/' + v.slice(12) : v; };
+    var sd = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
+    if (sd && sd.set) Object.defineProperty(HTMLImageElement.prototype, 'src', { configurable: true, enumerable: sd.enumerable, get: sd.get, set: function (v) { sd.set.call(this, fix(v)); } });
+    var sa = Element.prototype.setAttribute;
+    Element.prototype.setAttribute = function (n, v) { return sa.call(this, n, this.tagName === 'IMG' && n === 'src' ? fix(v) : v); };
+    var ga = Element.prototype.getAttribute;     // чтобы помощник не перезаписывал одну и ту же картинку по кругу
+    Element.prototype.getAttribute = function (n) { var r = ga.call(this, n); return this.tagName === 'IMG' && n === 'src' && r && r.indexOf(base) === 0 ? '/img/mascot/' + r.slice((base + 'mascot/').length) : r; };
+    load(base + 'vs-mascot.min.css', true).catch(function () {});
+    load(base + 'vs-mascot-anim.min.css', true).catch(function () {});
+    // движок анимации — заранее (на сайте vs-mascot сам грузит его по адресу /js/…; с диска такого адреса нет)
+    mascotLoaded = load(base + 'vs-mascot-anim.min.js').catch(function () {}).then(function () { return load(base + 'vs-mascot.min.js'); });
+    return mascotLoaded;
+  }
+  function mascotWelcome() {   // «Обзор» кабинета
+    if (!authed() || W.VSMascot) return;
+    var q = location.search, p = prof(), wel = /[?&]welcome=1/.test(q), rep = /[?&]greet=repeat/.test(q);
+    var h = D.querySelector('.lk-main h1, main h1'), host = h ? (h.closest('.vsl-top,header') || h) : null;
+    function put(node) { if (host && host.parentNode) host.parentNode.insertBefore(node, host.nextSibling); else (D.querySelector('.lk-main, main') || D.body).prepend(node); }
+    var mark = el('div'); mark.setAttribute('data-vs-mascot-greet', ''); mark.hidden = true; put(mark);   // на сайте шаблон «Обзора» печатает этот маркер всегда
+    var showSteps = wel || (lg('vs_mascot_welcome_done') === '1' && lg('vs_mascot_steps_off') !== '1');
+    var box = null;
+    if (showSteps) { box = el('div'); box.setAttribute('data-vs-mascot-welcome', ''); box.style.minHeight = '52px'; put(box); }   // место под строку держим сразу — вёрстка не прыгает
+    if (wel) { try { localStorage.removeItem('vs_mascot_welcome_done'); localStorage.removeItem('vs_mascot_steps_off'); } catch (e) {} }
+    if (rep) { try { sessionStorage.setItem('vs_mascot_greet_v', '1'); } catch (e) {} }   // демо-кнопка: правила частоты не трогаем, показываем принудительно ниже
+    mascotLoad({ base: '/img/mascot/', every_min: 1, per_visit: 3, api: { pref: '', event: '', welcome: '' }, user: { helper: p.helper || 'garik', off: false } }).then(function () {
+      if (!W.VSMascot) return;
+      if (rep) setTimeout(function () { VSMascot.greet('repeat', { force: true, helper: p.helper === 'nika' ? 'nika' : 'garik' }); }, 1200);
+    }).catch(function () {});
+  }
+  function mascotGames() {      // 19.10: «Игры» — помощник выходит и приглашает (пакет 54 v1.3; маркер data-vs-mascot-games печатает сама страница игр)
+    if (W.VSMascot) return;     // ?greet=games — показать ещё раз (без правил частоты; так же — кнопка «Приглашение помощника» в демо-панели игр)
+    if (/[?&]cheer=1/.test(location.search)) { try { localStorage.removeItem('vs_mascot_ingame'); } catch (e) {} }   // демо: похвала в играх снова сегодня
+    var p = prof(), q = location.search, guest = /[?&]guest=1/.test(q) || (!/[?&]guest=0/.test(q) && lg('vs_lkg_mode') === 'guest');
+    mascotLoad({ base: '/img/mascot/', every_min: 1, per_visit: 3, api: { pref: '', event: '', welcome: '' }, user: guest ? null : { helper: p.helper || 'garik', off: false } }).then(function () {
+      if (W.VSMascot && /[?&]greet=games/.test(q)) setTimeout(function () { if (!VSMascot.busy()) VSMascot.greet('games', { force: true }); }, 1800);
+    }).catch(function () {});
+  }
+  function contactNudge() {   // пакет 47 (18.10): мягкая плашка «Как с вами связываться» / «Подтвердите номер» — после помощника, не одновременно
+    if (!authed() || W.VSContactNudge) return;
+    var sc = D.createElement('script'); sc.src = ROOT + enc('47_Регистрация — промокод друга и «Бизнес»/2_Демо/demo-nudge.js'); sc.async = true; D.head.appendChild(sc);
+  }
+  function mascotPref() {      // «Настройки» → блок «Помощник на сайте» (выбор, выключатель, «Здороваться при входе»)
+    if (!authed() || W.VSMascot || D.querySelector('[data-vs-mascot-pref]')) return;
+    var p = prof(), n = 0, t = setInterval(function () {
+      var root = D.getElementById('vslSettings') || D.querySelector('.lk-main, main');
+      if (!root && ++n < 40) return; clearInterval(t); if (!root) return;
+      var box = el('div'); box.setAttribute('data-vs-mascot-pref', ''); box.hidden = true; box.style.marginTop = '16px';
+      if (root.id === 'vslSettings') root.parentNode.insertBefore(box, root.nextSibling); else root.appendChild(box);
+      mascotLoad({ base: '/img/mascot/', api: { pref: '', event: '', welcome: '' }, user: { helper: p.helper || 'garik', off: false } }).catch(function () {});
+    }, 100);
+  }
+  function myAdCard() {        // «Мои объявления»: только что поданное объявление — сверху (демо)
+    var ad = lj(K.ad); if (!ad || !authed()) return;
+    var mo = null;               // CLS (18.10): ставим, как только появился заголовок, — до отрисовки, а не через 100 мс
+    if (W.MutationObserver) { mo = new MutationObserver(function () { if (D.querySelector('.lk-main h1, main h1')) { mo.disconnect(); mo = null; place(); } }); mo.observe(H, { childList: true, subtree: true }); }
+    var n = 0, t = setInterval(function () { if (!D.querySelector('.lk-main h1, main h1') && ++n < 30) return; place(); }, 100);
+    place();
+    function place() {
+      var h = D.querySelector('.lk-main h1, main h1'); if (!h) return; clearInterval(t); if (mo) { mo.disconnect(); mo = null; } if (D.getElementById('vsdrMyAd')) return;
+      var box = el('section', 'vsl-panel'); box.id = 'vsdrMyAd'; box.style.margin = '12px 0';
+      var tt = el('h2', 'vsl-h2', 'Ваше новое объявление'), row = el('p'), st = el('span', 'vsl-st', 'На проверке'), nt = el('p', 'vsl-help', 'Демо: так появится объявление, которое вы только что подали. Ниже — пример кабинета с другими объявлениями.');
+      row.appendChild(el('b', '', ad.title || 'Объявление')); if (ad.price) row.appendChild(D.createTextNode(' · ' + ad.price));
+      row.appendChild(D.createTextNode(' · ')); row.appendChild(st);
+      box.appendChild(tt); box.appendChild(row); box.appendChild(nt);
+      var host = h.closest('.vsl-top,header') || h; host.parentNode.insertBefore(box, host.nextSibling);
+    }
+  }
+  function watchPublish() {    // форма подачи 29: «Объявление отправлено» → запомнить объявление
+    D.addEventListener('click', function (e) {
+      var b = e.target && e.target.closest ? e.target.closest('#vaGo') : null; if (!b) return;
+      var ti = D.getElementById('vaTitle'), pr = D.querySelector('input#vaPrice, #vaPrice input, input[name="price"]');
+      var ad = { title: ti ? ti.value.trim().slice(0, 80) : '', price: pr && /\d/.test(pr.value) ? Number(pr.value.replace(/\D/g, '').slice(0, 12)).toLocaleString('ru-RU') + ' ₽' : '', ts: Date.now() };
+      var n = 0, t = setInterval(function () {
+        if (/Объявление отправлено/.test(D.body.innerText)) { clearInterval(t); ls(K.ad, JSON.stringify(ad)); ls(K.pub, '1'); ls(K.vd, null); }
+        if (++n > 40) clearInterval(t);
+      }, 150);
+    }, true);
+  }
+  function watchRegister() {   // форма 47: имя и телефон — в демо-профиль; ?phone= из окна входа — в поле
+    var q = new URLSearchParams(location.search), ph = q.get('phone');
+    function save(e) {
+      var t = e.target; if (!t || !t.name) return;
+      var k = { display_name: 'name', phone: 'phone', email: 'email' }[t.name]; if (!k) return;
+      var p = lj(K.pend) || {}; p[k] = String(t.value || '').slice(0, 80); ls(K.pend, JSON.stringify(p));
+    }
+    D.addEventListener('input', save, true); D.addEventListener('change', save, true);
+    if (ph) {                // форма рисуется скриптом и может перерисоваться — подставляем, пока номер не «приживётся»
+      var n = 0, okN = 0, t = setInterval(function () {
+        var i = D.querySelector('input[name=phone]');
+        if (i && i.value.replace(/\D/g, '').length >= 10) { if (++okN > 5) clearInterval(t); }
+        else if (i && D.activeElement !== i) { okN = 0; var set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(i, ph.replace(/^\+7/, '')); i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); }
+        if (++n > 60) clearInterval(t);
+      }, 150);
+    }
+  }
+  /* ---------- запуск ---------- */
+  if (isFile(LK.overview) && /[?&]vikdrug=1/.test(location.search) && !/[?&]preview=1/.test(location.search)) ls(K.vd, '1');   // preview=1 — только посмотреть плашку (кнопка на «Сайт в сборе»), правило не трогаем
+  if (isFile('Вход.html') && authed()) { var bk = new URLSearchParams(location.search).get('back'); go(bk && /^\/(?!\/)/.test(bk) ? bk : '/account/', { replace: true }); }
+  if (isFile(F.reg)) watchRegister();
+  if (isFile(F.add)) watchPublish();
+  (function earlyBar() {       // CLS (18.10): демо-шапка кабинета — сразу, как только прочитан первый блок <body>, а не после загрузки
+    if (!W.MutationObserver || D.readyState !== 'loading') return;
+    var lkFile = Object.keys(LK).some(function (k) { return isFile(LK[k]); }) ||
+      [F.add, F.media, F.pay, F.payret, F.consents, F.links, F.contact, F.coinexp, F.gameslk, F.shopSeller, F.support, F.biz].some(isFile) ||
+      /45_[^\/]*\/(cube|word|diff|runner|cross|golf)\/index\.html$/.test(decodeURIComponent(location.pathname));   // 19.10: страницы игр — шапка до первой отрисовки (CLS)
+    var plain = /\/00_Демо-маршрутизатор[^\/]*\/(Объявление|Акт|ВикДруг_условия)\.html$|\/38_О компании[^\/]*\/2_Демо\/[^\/]+\.html$|\/69_Документы[^\/]*\/2_Демо\/(docs\/[^\/]+|Профиль)\.html$|\/34_Бренд[^\/]*\/2_Демо\/demo-vikcoins\.html$/.test(decodeURIComponent(location.pathname));
+    var mo = new MutationObserver(function () {      // файл из списка кабинета — сразу; иначе — как только прочитано меню кабинета
+      var b = D.body; if (!b || !b.firstElementChild) return;
+      if (!lkFile && !D.querySelector('.vsl-nav, .lk-aside')) {
+        // 19.10 приёмка (CLS): страницы без своей шапки (объявление, «О компании»/помощь, документы, профиль) — шапку ставим,
+        // как только прочитан первый настоящий блок <body>, а не после загрузки (иначе всё съезжает вниз на высоту шапки)
+        if (!plain) return;
+        var fe = [].filter.call(b.children, function (x) { return !/^(SCRIPT|STYLE|LINK|NOSCRIPT)$/.test(x.tagName) && !x.classList.contains('vks-host') && x.id !== 'vsdrBar'; })[0];
+        if (!fe || hasSiteHeader()) return;
+      }
+      mo.disconnect(); applyTheme(true); siteBar();
+    });
+    mo.observe(H, { childList: true, subtree: true });
+    D.addEventListener('DOMContentLoaded', function () { mo.disconnect(); });
+  })();
+  if (isFile(LK.ads)) myAdCard();
+  function ready() {
+    if (!D.body) return;   // 19.10: страница уже уходит по переадресации (окно входа для вошедшего) — тела нет, рисовать нечего
+    applyTheme(true); watchTheme(); paintAuth(); siteBar();
+    if (isFile(LK.overview)) { greet(); mascotWelcome(); contactNudge(); }
+    if (isFile(LK.settings)) mascotPref();
+    if (isFile(F.gameslk)) mascotGames();
+    if (/45_[^\/]*\/(cube|word|diff|runner|cross|golf)\/index\.html$/.test(decodeURIComponent(location.pathname))) {   // 19.10: помощник внутри игры (похвала после победы уровня / дневной лимит)
+      if (/[?&]cheer=1/.test(location.search)) { try { localStorage.removeItem('vs_mascot_ingame'); } catch (e) {} }   // демо: показать снова сегодня
+      mascotGames();
+    }
+  }
+  if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', ready); else ready();
+  W.addEventListener('load', function () { if (!gestureAt) applyTheme(true); });
+
+  /* ---------- 19.10 ОПЛАТА (только демо): ВСЕ кнопки оплаты → одна касса /account/pay/ (пакет 26 v2) ----------
+     На демо-страницах пакетов стояли заглушки кассы («Демо: откроется единая касса…», alert, своё окно «Касса (демо)») — кнопки никуда не вели.
+     Здесь window.VS7Pay — свойство с перехватом: любая заглушка, которую страница ставит ПОЗЖЕ, игнорируется; настоящая касса v2 (v: '2.0',
+     страницы кассы 26) принимается. open(o) → переход на /account/pay/?… (гостю — сначала вход, потом сразу касса).
+     window.vsCheckout({purpose, amount, …}) — общий вызов (плашка «Поддержать» ВикДруг v2.5): purpose 'support' → ВикДруг, своя сумма от 49 ₽.
+     На сайте этого блока нет: там касса подключена в общий шаблон (VS7Pay + vsCheckout в vs-pay.min.js). */
+  var PAY_REV = (function () {
+    var m = [];
+    Object.keys(LK).forEach(function (k) { m.push([LK[k], '/account/' + (k === 'overview' ? '' : k + '/')]); });
+    [[F.home, '/'], [F.add, '/account/add-ad'], [F.media, '/account/ad-media/'], [F.coinexp, '/account/vikcoins/expiry/'], [F.shopSeller, '/account/shop/'],
+     [F.market, '/market/'], [F.travel, '/travel/'], [F.biz, '/business/'], [F.bizWhat, '/pages/business-subscriptions/'], [F.support, '/support/'],
+     [F.vip, '/pages/vip/'], [F.coins, '/pages/vikcoins/'], [F.item, '/realty/'], [F.realty, '/realty/'], [F.auto, '/auto/'], [F.gameslk, '/account/games/']]
+      .forEach(function (x) { m.push(x); });
+    return m;
+  })();
+  function payHere() {
+    var q = new URLSearchParams(location.search);
+    if (isFile('Объявление.html') && /^\d{1,12}$/.test(q.get('id') || '')) return '/ad/' + q.get('id') + '/';
+    for (var i = 0; i < PAY_REV.length; i++) if (PAY_REV[i][0] && isFile(PAY_REV[i][0])) return PAY_REV[i][1];
+    return '/account/';
+  }
+  var PURPOSE = { support: 'supporter', vikdrug: 'supporter', supporter: 'supporter', topup: 'topup', wallet: 'topup', wallet_topup: 'topup', promo: 'promo', bump: 'promo',
+    vip: 'vip', subscription: 'subscription', placement: 'placement_single', site_link: 'site_link', mailing: 'seller_mailing', offer: 'seller_offer', goods: 'goods_order' };
+  function payOpen(o) {
+    o = o || {}; var q = new URLSearchParams();
+    ['product_type', 'product', 'product_code', 'code', 'listing_id', 'qty', 'amount', 'account', 'route'].forEach(function (k) {
+      var v = o[k]; if (v !== undefined && v !== null && v !== '' && /^[A-Za-z0-9_.:\-]{1,64}$/.test(String(v))) q.set(k, String(v));
+    });
+    if (Array.isArray(o.items)) try { q.set('items', JSON.stringify(o.items).slice(0, 600)); } catch (e) {}
+    var ret = String(o.return_to || o.return_url || '');
+    q.set('return_to', /^\/(?![\/\\])[^\s"'<>\\]{0,300}$/.test(ret) ? ret : payHere());
+    go('/account/pay/?' + q.toString());
+  }
+  var payReal = null, payShim = { open: payOpen, close: function () {} };
+  try {
+    Object.defineProperty(W, 'VS7Pay', { configurable: true, get: function () { return payReal || payShim; },
+      set: function (v) { if (v && v.v === '2.0' && typeof v.open === 'function') payReal = v; } });   // заглушки пакетов не принимаем
+  } catch (e) {}
+  try {   // окно продвижения сайта (#m-promo-modal, VS7Promo) в демо — заглушка «здесь откроется окно…»: ведём в кассу с выбором услуг продвижения
+    var promoShim = { open: function (id) { var n = parseInt(id, 10); payOpen({ product_type: 'promo', listing_id: n > 0 ? n : null, return_to: '/account/promotion/' + (n > 0 ? '?ad=' + n + '&manage=1' : '') }); } };
+    Object.defineProperty(W, 'VS7Promo', { configurable: true, get: function () { return promoShim; }, set: function () {} });
+  } catch (e) {}
+  function vsCheckoutDemo(o) {
+    o = o || {}; var p = String(o.purpose || o.product_type || o.product || '').toLowerCase(), x = {};
+    Object.keys(o).forEach(function (k) { if (k !== 'purpose') x[k] = o[k]; });
+    x.product_type = PURPOSE[p] || p;
+    if (x.product_type === 'supporter' && !x.return_to) x.return_to = '/account/gifts/';
+    W.VS7Pay.open(x);
+  }
+  try {
+    Object.defineProperty(W, 'vsCheckout', { configurable: true, get: function () { return (payReal && W.__vsCheckoutReal) || vsCheckoutDemo; },
+      set: function (f) { if (typeof f === 'function' && f.vsPay === '2.0') W.__vsCheckoutReal = f; } });
+  } catch (e) {}
+  D.addEventListener('click', function (ev) {        // кнопки data-vs7pay='{…}' на страницах без кассы
+    var b = ev.target && ev.target.closest ? ev.target.closest('[data-vs7pay]') : null;
+    if (!b || payReal) return;
+    ev.preventDefault(); ev.stopImmediatePropagation();
+    var o; try { o = JSON.parse(b.getAttribute('data-vs7pay') || '{}'); } catch (x) { o = {}; }
+    payOpen(o);
+  }, true);
+
+  W.VSDemoRouter = { v: '1.0', resolve: resolve, go: go, login: login, logout: logout, resetAll: resetAll, authed: authed, profile: prof,
+    keys: K, menu: MENU, menuText: menuText, file: function (rel) { return file(rel); }, root: ROOT };
+  // ВикКойны (18.10): полоса «Ваши ВикКойны» и монета в шапке кабинета — компонент ядра vs-coinbar; демо-баланс 150/+150 — coinbar-demo.js
+  //   пока страница читается — подключаем сразу (как строкой в <head>), чтобы полоса встала до первой отрисовки (CLS 0)
+  // 19.10 сборщик: демо-панели скрыты (шестерёнка «демо» в углу), подвал сайта на страницах без своего подвала — demo-shell.js
+  (function () { var u = BASE + 'demo-shell.js'; if (D.readyState === 'loading') { D.write('<script src="' + u.replace(/"/g, '%22') + '"><\/script>'); return; } var s = D.createElement('script'); s.src = u; (D.head || H).appendChild(s); })();
+  (function () { var u = BASE + 'coinbar-demo.js'; if (D.readyState === 'loading') { D.write('<script src="' + u.replace(/"/g, '%22') + '"><\/script>'); return; } var s = D.createElement('script'); s.src = u; (D.head || H).appendChild(s); })();
+  // пакет 70 (18.10): аватар профиля — кружок «И» → фото в шапке, «Фото профиля» на «Обзоре» и в «Управление профилем», живая аватарка (демо-данные — папка 70)
+  (function () { var u = ROOT + enc('71_Аватар профиля и живая аватарка/2_Демо/vs-avatar-demo-boot.js'); if (D.readyState === 'loading') { D.write('<script src="' + u.replace(/"/g, '%22') + '"><\/script>'); return; } var s = D.createElement('script'); s.src = u; (D.head || H).appendChild(s); })();
+  // 19.10 пакет 08 v2.1: плавающее окно «Сообщения» на всех демо-страницах (кнопка внизу справа, мини-окно, уведомления) — demo-msgdock.js
+  (function () { var u = BASE + 'demo-msgdock.js'; if (D.readyState === 'loading') { D.write('<script src="' + u.replace(/"/g, '%22') + '"><\/script>'); return; } var s = D.createElement('script'); s.src = u; (D.head || H).appendChild(s); })();
+  // 19.10 пакет 14 v1.1: «ВикСейл ID» везде одинаково — общий компонент ядра vs-pid (меню профиля, «Обзор», «Помощь», Помощник, страница ID).
+  //   На сайте — <script src="/js/vs-pid.min.js" defer> в общем шаблоне сайта и кабинета + <body data-user-pid="…"> (пакет 14, 01_ПРАВКА_v1.1)
+  (function () { var u = ROOT + enc('00_Ядро_ЛК (ставить первым)/1_Файлы_для_сайта/js/vs-pid.min.js'); if (W.VSPid) return; if (D.readyState === 'loading') { D.write('<script src="' + u.replace(/"/g, '%22') + '"><\/script>'); return; } var s = D.createElement('script'); s.src = u; (D.head || H).appendChild(s); })();
+  // 18.10 ядро «Подсказки в полях» (vs-suggest v1.1): бот-подсказчик во всех полях ввода демо (город, улица, отделение, банк, бренд, профессия…).
+  //   На сайте движок стоит в общих шаблонах; здесь — сам движок + демо-ответы сервера (vs-suggest-demo-fields.js, Норильск и Москва)
+  (function () {
+    var c = ROOT + enc('00_Ядро_ЛК (ставить первым)/1_Файлы_для_сайта/'), d = ROOT + enc('00_Ядро_ЛК (ставить первым)/2_Демо/vs-suggest-demo-fields.js');
+    var list = [c + 'js/vs-suggest.min.js', d];
+    if (!D.querySelector('link[href*="vs-suggest.min.css"]')) { var l = D.createElement('link'); l.rel = 'stylesheet'; l.href = c + 'css/vs-suggest.min.css'; (D.head || H).appendChild(l); }
+    if (D.readyState === 'loading') { list.forEach(function (u) { D.write('<script src="' + u.replace(/"/g, '%22') + '"><\/script>'); }); return; }
+    (function next(i) { if (i >= list.length) return; var s = D.createElement('script'); s.src = list[i]; s.async = false; s.onload = s.onerror = function () { next(i + 1); }; (D.head || H).appendChild(s); })(0);
+  })();
+})();

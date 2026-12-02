@@ -1,0 +1,138 @@
+<?php
+/* ВикСейл · пакет 44 · ОБЩАЯ ВЫДАЧА КАТЕГОРИИ — фильтры по кодам справочников (18.10.2026). Положить в /api/v7/search-dict-filters.php.
+   Это НЕ отдельный поиск, а дополнение к обработчику общей выдачи сайта (лента категории для всех разделов, кроме транспорта 48 и недвижимости 51):
+
+       require_once __DIR__ . '/search-dict-filters.php';
+       [$w, $a] = vsdfWhere(vsdfParse($_GET), 'a.id');      // 'a.id' — колонка id объявления в запросе выдачи (пишет программист, не посетитель)
+       if ($w !== '') { $sql .= ' AND ' . $w; array_push($args, ...$a); }
+
+   Параметры адреса (коды справочника через запятую, формат ^[a-z0-9_-]{1,60}$, не больше 20, мусор молча отбрасывается):
+     ?prof=   профессия, должность   справочник professions  (подача 29: поле profession, «Работа»)
+     ?skill=  навыки, специализация  справочник job_specs    (подача 29: поле skills, несколько)
+     ?svc=    вид услуги             справочник services     (подача 29: поле service, «Услуги»)
+     ?brand=  бренд магазина         пакет 55 — фильтр подключает сам пакет 55 через vsdfRegister('brand', …)
+     ?ind=    отрасль компании       пакет 52 — фильтр подключает сам пакет 52 через vsdfRegister('ind', …)
+   Внутри одного параметра — ИЛИ (любой из кодов), между параметрами — И.  ?prof=voditel,voditel-kurer&skill=voditelskie-prava-kat-b
+   Где лежат коды: таблица vs_listing_dict (listing_id, dict, code) — её пишет подача 29 при каждом сохранении (vsAddDictIndex → vsdfIndex).
+   Установка: sql/dict_filters_install.sql; откат: sql/dict_filters_rollback.sql. Переиндексация: vsdfBackfill() (см. внизу).
+   БЕЗОПАСНОСТЬ: только подготовленные выражения; имена таблиц/колонок — константы этого файла или проверенный регуляркой $idCol от программиста;
+   значения посетителя — только коды по белому формату; ошибки наружу не отдаются (error_log без текста запроса). */
+declare(strict_types=1);
+
+if (!function_exists('vsdfCodes')) {
+    define('VSDF_MAX', 20);                                   // кодов в одном параметре
+    define('VSDF_RX', '/^[a-z0-9_-]{1,60}$/');
+    define('VSDF_T', 'vs_listing_dict');
+    /* параметр адреса → справочник; src: idx — коды в vs_listing_dict (пишет 29), ext — условие даёт другой пакет (vsdfRegister) */
+    define('VSDF_PARAMS', [
+        'prof'  => ['dict' => 'professions', 'src' => 'idx'],
+        'skill' => ['dict' => 'job_specs',   'src' => 'idx'],
+        'svc'   => ['dict' => 'services',    'src' => 'idx'],
+        'brand' => ['dict' => 'brands',      'src' => 'ext'],   // пакет 55 «Магазин»
+        'ind'   => ['dict' => 'industries',  'src' => 'ext'],   // пакет 52 «Компании»
+    ]);
+    /* АДАПТЕР для vsdfBackfill (как в 29: VSADD_T_ADS / params). Поле подачи → справочник. */
+    define('VSDF_T_ADS', 'ads');
+    define('VSDF_C_ID', 'id');
+    define('VSDF_C_PARAMS', 'params');
+    define('VSDF_FIELDS', ['profession' => 'professions', 'skills' => 'job_specs', 'service' => 'services']);
+
+    /** ОБЩИЙ разбор кодов-фильтров справочников (одна функция для prof/skill/svc/brand/ind): строка «a,b» или массив (?x[]=a) →
+     *  уникальные коды по формату, не больше $max, порядок сохраняется. Длинное/не строка/мусор — отбрасывается молча. */
+    function vsdfCodes($raw, int $max = VSDF_MAX): array {
+        if (is_array($raw)) $raw = implode(',', array_filter(array_slice($raw, 0, 60), 'is_string'));
+        if (!is_string($raw) || $raw === '' || strlen($raw) > 1500) return [];
+        $out = [];
+        foreach (explode(',', $raw) as $c) {
+            $c = trim($c);
+            if (preg_match(VSDF_RX, $c) && !in_array($c, $out, true)) { $out[] = $c; if (count($out) >= $max) break; }
+        }
+        return $out;
+    }
+    /** Все параметры-справочники из адреса: ['prof' => [...], 'svc' => [...]] — только непустые. */
+    function vsdfParse(array $q): array {
+        $p = [];
+        foreach (VSDF_PARAMS as $k => $x) { $v = vsdfCodes($q[$k] ?? null); if ($v) $p[$k] = $v; }
+        return $p;
+    }
+    /** Адрес для ссылок «поделиться»/«назад»: тот же порядок, что разобран. */
+    function vsdfQuery(array $p): string {
+        $o = []; foreach (VSDF_PARAMS as $k => $x) if (!empty($p[$k])) $o[$k] = implode(',', $p[$k]);
+        return http_build_query($o, '', '&', PHP_QUERY_RFC3986);
+    }
+    /** Точка подключения для пакетов 55 (brand) и 52 (ind): $fn(array $codes, string $idCol): [sql-условие, аргументы].
+     *  Условие обязано быть подготовленным (только «?»), коды уже проверены vsdfCodes. Пока пакет не подключил — параметр игнорируется. */
+    function vsdfRegister(string $param, callable $fn): void {
+        if (!isset(VSDF_PARAMS[$param]) || VSDF_PARAMS[$param]['src'] !== 'ext') throw new InvalidArgumentException('vsdfRegister: ' . $param);
+        $GLOBALS['VSDF_EXT'][$param] = $fn;
+    }
+    /** WHERE-часть для выдачи: [строка (пустая, если фильтров нет), аргументы]. $idCol — колонка id объявления в запросе выдачи;
+     *  $skip — параметр, который не учитывать (для счётчиков vsdfFacet этого же параметра). */
+    function vsdfWhere(array $p, string $idCol, ?string $skip = null): array {
+        if (!preg_match('/^[a-z_][a-z0-9_]{0,63}(\.[a-z_][a-z0-9_]{0,63})?$/i', $idCol)) throw new InvalidArgumentException('vsdfWhere: idCol');
+        $w = []; $a = [];
+        foreach (VSDF_PARAMS as $k => $x) {
+            $codes = $k === $skip ? [] : ($p[$k] ?? []); if (!$codes) continue;
+            $codes = vsdfCodes($codes);                        // защита от вызова мимо vsdfParse
+            if (!$codes) continue;
+            if ($x['src'] === 'idx') {
+                $w[] = 'EXISTS (SELECT 1 FROM ' . VSDF_T . ' vsdf_' . $k . ' WHERE vsdf_' . $k . '.dict = ? AND vsdf_' . $k . '.code IN (' . implode(',', array_fill(0, count($codes), '?')) . ') AND vsdf_' . $k . '.listing_id = ' . $idCol . ')';
+                $a[] = $x['dict']; array_push($a, ...$codes);
+            } elseif (isset($GLOBALS['VSDF_EXT'][$k])) {
+                [$sw, $sa] = ($GLOBALS['VSDF_EXT'][$k])($codes, $idCol);
+                if (is_string($sw) && $sw !== '') { $w[] = '(' . $sw . ')'; array_push($a, ...array_values((array)$sa)); }
+            }
+        }
+        return [implode(' AND ', $w), $a];
+    }
+    /** Счётчики для помощника выбора (VsPick count — число рядом с пунктом): сколько объявлений у каждого кода параметра $param.
+     *  $fromWhere — «FROM … WHERE …» выдачи БЕЗ этого параметра (дизъюнктивно, как в 48: выбранная профессия не обнуляет соседние);
+     *  пишет программист (не посетитель); $idCol — id объявления в нём. Не больше 400 строк. */
+    function vsdfFacet(string $param, string $fromWhere, array $args, string $idCol): array {
+        $x = VSDF_PARAMS[$param] ?? null; if (!$x || $x['src'] !== 'idx') return [];
+        if (!preg_match('/^[a-z_][a-z0-9_]{0,63}(\.[a-z_][a-z0-9_]{0,63})?$/i', $idCol) || stripos(ltrim($fromWhere), 'FROM ') !== 0 || strpos($fromWhere, ';') !== false)
+            throw new InvalidArgumentException('vsdfFacet');
+        $st = db()->prepare('SELECT f.code, COUNT(*) AS n FROM ' . VSDF_T . ' f WHERE f.dict = ? AND f.listing_id IN (SELECT ' . $idCol . ' ' . $fromWhere . ') GROUP BY f.code ORDER BY n DESC LIMIT 400');
+        $st->execute(array_merge([$x['dict']], array_values($args)));
+        return array_map('intval', $st->fetchAll(PDO::FETCH_KEY_PAIR));
+    }
+
+    /* ---------- индекс: пишет подача 29 (vsAddDictIndex) ВНУТРИ своей транзакции ---------- */
+    /** Заменить коды объявления: $pairs — [[справочник, код], …]. Пусто — просто очистить. */
+    function vsdfIndex(int $listingId, array $pairs): void {
+        if ($listingId < 1) return;
+        $dicts = array_column(VSDF_PARAMS, 'dict');
+        $rows = [];
+        foreach (array_slice($pairs, 0, 80) as $pr) {
+            [$d, $c] = [(string)($pr[0] ?? ''), (string)($pr[1] ?? '')];
+            if (in_array($d, $dicts, true) && preg_match(VSDF_RX, $c)) $rows[$d . ':' . $c] = [$d, $c];
+        }
+        db()->prepare('DELETE FROM ' . VSDF_T . ' WHERE listing_id = ?')->execute([$listingId]);
+        if (!$rows) return;
+        $sql = 'INSERT IGNORE INTO ' . VSDF_T . ' (listing_id, dict, code) VALUES ' . implode(',', array_fill(0, count($rows), '(?, ?, ?)'));
+        $a = []; foreach ($rows as $r) array_push($a, $listingId, $r[0], $r[1]);
+        db()->prepare($sql)->execute($a);
+    }
+    /** Объявление удалено навсегда — убрать его коды (снятое/архивное можно не трогать: выдача берёт только активные). */
+    function vsdfForget(int $listingId): void { if ($listingId > 0) db()->prepare('DELETE FROM ' . VSDF_T . ' WHERE listing_id = ?')->execute([$listingId]); }
+    /** Переиндексация из полей объявлений (params JSON, как сохраняет 29). Пачками: вернёт последний id или 0 — конец.
+     *  Только коды, которые есть в справочнике (vs_dict_item пакета 48); «~свой текст» и старые значения не из справочника пропускаются.
+     *  Запуск (CLI/крон): $id = 0; do { $id = vsdfBackfill($id, 500); } while ($id); */
+    function vsdfBackfill(int $afterId, int $limit = 500): int {
+        $limit = max(1, min(2000, $limit));
+        $st = db()->prepare('SELECT ' . VSDF_C_ID . ' AS id, ' . VSDF_C_PARAMS . ' AS p FROM ' . VSDF_T_ADS . ' WHERE ' . VSDF_C_ID . ' > ? ORDER BY ' . VSDF_C_ID . ' LIMIT ' . $limit);
+        $st->execute([$afterId]);
+        $rows = $st->fetchAll(PDO::FETCH_ASSOC); if (!$rows) return 0;
+        $chk = db()->prepare('SELECT 1 FROM vs_dict_item i JOIN vs_dict d ON d.id = i.dict_id WHERE d.name = ? AND i.code = ? LIMIT 1');
+        $last = 0;
+        foreach ($rows as $r) {
+            $last = (int)$r['id']; $f = json_decode((string)($r['p'] ?? ''), true); $pairs = [];
+            if (is_array($f)) foreach (VSDF_FIELDS as $key => $dict) foreach ((array)($f[$key] ?? []) as $c) {
+                if (!is_string($c) || !preg_match(VSDF_RX, $c)) continue;
+                $chk->execute([$dict, $c]); if ($chk->fetchColumn()) $pairs[] = [$dict, $c];
+            }
+            DB::transaction(function () use ($last, $pairs) { vsdfIndex($last, $pairs); });
+        }
+        return $last;
+    }
+}

@@ -1,0 +1,24 @@
+/* ВикСейл — ТОЛЬКО ДЕМО (18.10.2026). НА САЙТ НЕ СТАВИТЬ. Без скачков при открытии демо-страниц пакетов, где нет demo-router.js:
+   страница собирается невидимой (отрисовка из демо-данных, скрытие демо-панелей) и показывается целиком, когда раскладка не менялась
+   3 замера подряд (по 80 мс) после загрузки; не дольше 1,5 с. Невидимые сдвиги в CLS не считаются. Работает только с диска (file://). */
+(function () {
+  'use strict';
+  if (location.protocol !== 'file:' || window.VSDemoBoot || /[?&]noboot=1/.test(location.search)) return;
+  window.VSDemoBoot = 1;
+  var D = document, H = D.documentElement;
+  if (H.classList.contains('vsdr-boot')) return;
+  H.classList.add('vsdr-boot');
+  var st = D.createElement('style'); st.textContent = 'html.vsdr-boot body{visibility:hidden!important}'; (D.head || H).appendChild(st);
+  var t0 = Date.now(), last = '', same = 0;
+  function sig() {
+    var b = D.body; if (!b) return '';
+    var m = D.querySelector('main') || b.firstElementChild, r = m ? m.getBoundingClientRect() : { top: 0, height: 0 };
+    return b.scrollHeight + ':' + b.childElementCount + ':' + Math.round(r.top) + ':' + Math.round(r.height);
+  }
+  function tick() {
+    var s = sig(); if (s && s === last) same++; else { same = 0; last = s; }
+    if ((same >= 3 && D.readyState === 'complete') || Date.now() - t0 > 1500) { H.classList.remove('vsdr-boot'); return; }
+    setTimeout(tick, 80);
+  }
+  setTimeout(tick, 80);
+})();

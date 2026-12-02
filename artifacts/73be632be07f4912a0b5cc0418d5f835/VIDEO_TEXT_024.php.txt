@@ -1,0 +1,47 @@
+<?php
+/* ВикСейл — меню личного кабинета v1.1 (16.10.2026; v1.1 — блок «Приложение ВикСейл» внизу меню). Подключать в шаблоне кабинета вместо старого меню:
+     <?php $lkActive = 'promotion'; include __DIR__ . '/lk-nav.php'; ?>   ($lkActive — slug страницы из списка ниже)
+   Счётчики берутся из $lkNav (массив, заполняет контроллер страницы из /api/v7/lk/overview → nav) — если нет, не показываются.
+   slug ВикДруга: gifts (/account/gifts/), support (/support/?from=lk-menu — метка источника, как в пакете 12.10).
+   $lkNav['app_notify'] (bool) — включено ли у пользователя «Сообщить о выходе приложения» (SELECT is_on FROM vs_app_notify WHERE user_id = ?).
+   Безопасность: все строки статичные, числа приводятся к int. */
+$lkItems = [
+  ['', 'overview', 'Обзор', '/account/'],
+  ['Объявления', 'ads', 'Мои объявления', '/account/ads/'], [null, 'promotion', 'Продвижение', '/account/promotion/'], [null, 'offers', 'Спецпредложения', '/account/offers/'],
+  ['Продажи', 'orders', 'Заказы и сделки', '/account/orders/'], [null, 'delivery', 'Доставка', '/account/delivery/'], [null, 'reviews', 'Отзывы', '/account/reviews/'], [null, 'favorites', 'Избранное', '/account/favorites/'],
+  ['Общение', 'messages', 'Сообщения', '/messages/'], [null, 'notifications', 'Уведомления', '/account/notifications/'],
+  ['Финансы', 'wallet', 'Кошелёк', '/account/wallet/'], [null, 'vikcoins', 'ВикКойны', '/account/vikcoins/'], [null, 'receipts', 'Чеки', '/account/receipts/'],
+  ['Профиль', 'profile', 'Управление профилем', '/account/profile/'], [null, 'viksale-id', 'ВикСейл ID', '/account/viksale-id/'], [null, 'verification', 'Верификация', '/account/verification/'],
+  [null, 'security', 'Безопасность', '/account/security/'], [null, 'addresses', 'Адреса', '/account/addresses/'], [null, 'settings', 'Настройки', '/account/settings/'],
+  ['Для бизнеса', 'pro', 'Профи-профиль', '/account/pro/'], [null, 'portfolio', 'Портфолио', '/account/portfolio/'], [null, 'stats', 'Статистика', '/account/stats/'],
+  [null, 'mailings', 'Рассылки', '/account/mailings/'], [null, 'referral', 'Пригласить друга', '/account/referral/'],
+];
+// ВикДруг (пакет 12.10 «ВикДруг v2»): «Мои подарки» и «♥ Поддержать ВикСейл» — последней группой. Выключатель — тот же, что у плашек
+// ВикДруга: vs_settings 'support_enabled' (vsSetting() из pay/support-gifts.php). «Мои подарки» видны и при выключенной плашке,
+// если у пользователя есть подарки ($lkNav['gifts'] > 0), — чтобы полученное не потерялось.
+$lkActive = is_string($lkActive ?? null) ? $lkActive : '';
+$lkNav = is_array($lkNav ?? null) ? $lkNav : [];
+$lkSupportOn = !function_exists('vsSetting') || !function_exists('db') || (int)vsSetting(db(), 'support_enabled', 1) === 1;
+if ($lkSupportOn || (int)($lkNav['gifts'] ?? 0) > 0) $lkItems[] = ['ВикДруг', 'gifts', 'Мои подарки', '/account/gifts/'];
+if ($lkSupportOn) $lkItems[] = [null, 'support', '♥ Поддержать ВикСейл', '/support/?from=lk-menu'];
+?>
+<nav class="vsl-nav vsl" aria-label="Меню кабинета">
+<?php foreach ($lkItems as [$group, $slug, $title, $href]):
+    if ($group) echo '<div class="vsl-nav__g">' . htmlspecialchars($group, ENT_QUOTES, 'UTF-8') . '</div>';
+    $n = isset($lkNav[$slug]) ? (int)$lkNav[$slug] : ($slug === 'ads' && isset($lkNav['ads_fix']) ? (int)$lkNav['ads_fix'] : 0);   // overview отдаёт ads_fix
+    $money = in_array($slug, ['wallet', 'vikcoins'], true);
+?>
+  <a href="<?= htmlspecialchars($href, ENT_QUOTES, 'UTF-8') ?>"<?= $slug === $lkActive ? ' aria-current="page"' : '' ?>><span><?= htmlspecialchars($title, ENT_QUOTES, 'UTF-8') ?></span><?php
+    // ВикКойны: data-vsl-coins — ядро ЛК обновляет число сразу после начисления/оплаты (событие vs:vikcoin, v7.6 п. 6), без перезагрузки
+    if ($n > 0 || ($money && isset($lkNav[$slug]))) echo '<span class="vsl-nav__n"' . ($slug === 'vikcoins' ? ' data-vsl-coins' : '') . '>' .($money ? number_format($n, 0, ',', ' ') . ($slug === 'wallet' ? ' ₽' : '') : $n) . '</span>';
+  ?></a>
+<?php endforeach; ?>
+</nav>
+<?php
+$lkFlag = static function (string $k): bool { return function_exists('feature') && filter_var(feature($k), FILTER_VALIDATE_BOOLEAN); };
+if ($lkFlag('lk_nav.app_block')):
+    $lkAppOn = !empty($lkNav['app_notify']); $lkAppNotify = $lkFlag('lk_nav.app_notify'); ?>
+<link rel="stylesheet" href="/css/vs-lk-nav.min.css?v=1.1">
+<?php include __DIR__ . '/lk-app-block.php'; ?>
+<?php if ($lkAppNotify): ?><script src="/js/vs-lk-nav.min.js?v=1.1" defer></script><?php endif; ?>
+<?php endif; ?>

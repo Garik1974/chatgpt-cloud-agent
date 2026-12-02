@@ -1,0 +1,56 @@
+/* ВикСейл — «Подсказка городов»: ЛЁГКИЙ ЗАГРУЗЧИК v1.0 (17.10.2026, решение Игоря «сайт максимально лёгкий»). Около 1,5 КБ.
+   Подключать ВМЕСТО прямого vs-city.min.js на всех страницах: <script src="/js/vs-city-boot.min.js" defer></script>
+   Сам компонент (vs-city.min.js + vs-city.min.css; общий движок vs-suggest догружается им же) скачивается ТОЛЬКО когда нужен:
+     • человек нажал кнопку города в шапке ([data-vs-city-btn] или #cityBtn) или поставил курсор в поле города;
+     • на странице есть видимое поле города (формы подачи, профиль, адреса…) — загрузка в свободное время после загрузки страницы;
+     • первый заход и сервер определил город по IP (GET /api/v7/cities/where — ответ ≤ 0,2 КБ) — чтобы показать плашку «Ваш город — …?».
+   Повторные заходы на главную без действий с городом: 0 байт компонента и 0 байт справочника.
+   API: VsCityBoot.load(cb) — загрузить компонент и вызвать cb (VsCity уже есть). Без innerHTML/eval; пути — только свои. */
+(function () {
+  'use strict';
+  var W = window, D = document;
+  if (W.VsCityBoot) return;
+  var me = (D.currentScript && D.currentScript.src) || '', base = me ? me.replace(/[^\/]*$/, '') : '/js/', min = /\.min\.js(\?|$)/.test(me) ? '.min' : '.min';
+  var SEL = 'input[data-vs-city]:not([data-vs-city="off"]),input[name="city"]:not([type=hidden]),input[name="city_name"],input[name="to_city"],input[name="from_city"],input[autocomplete="address-level2"]';
+  var st = 0, Q = [];
+  function load(cb) {
+    if (cb) Q.push(cb);
+    if (W.VsCity && st !== 1) { st = 2; flush(); return; }
+    if (st) return; st = 1;
+    var css = D.createElement('link'); css.rel = 'stylesheet'; css.href = base.replace(/\/js\/$/, '/css/') + 'vs-city' + min + '.css'; (D.head || D.documentElement).appendChild(css);
+    var s = D.createElement('script'); s.src = base + 'vs-city' + min + '.js'; s.async = true;
+    s.onload = function () { st = 2; flush(); }; s.onerror = function () { st = 0; Q = []; };
+    (D.head || D.documentElement).appendChild(s);
+  }
+  function flush() { var q = Q; Q = []; q.forEach(function (f) { try { f(); } catch (e) { } }); }
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  W.VsCityBoot = { load: load, version: '1.0' };
+  /* 1) кнопка города шапки — по первому нажатию (своё окно главной #cityDlg подключает помощника само — см. home-a.js) */
+  D.addEventListener('click', function (e) {
+    if (W.VsCity) return;
+    var b = e.target.closest && e.target.closest('[data-vs-city-btn],#cityBtn');
+    if (!b || D.getElementById('cityDlg')) return;
+    e.preventDefault(); e.stopPropagation();
+    load(function () { setTimeout(function () { if (W.VsCity && W.VsCity.header) W.VsCity.header(b); b.click(); }, 0); });
+  }, true);
+  /* 2) поле города — по первому фокусу */
+  D.addEventListener('focusin', function (e) {
+    var t = e.target; if (W.VsCity || !t || !t.matches || !t.matches(SEL)) return;
+    load(function () { if (W.VsCity && W.VsCity.attach && !t.__vsCity) { W.VsCity.attach(t, {}); if (D.activeElement === t) { t.blur(); t.focus(); } } });
+  }, true);
+  function idle(fn) { (W.requestIdleCallback || function (f) { return setTimeout(f, 1200); })(fn, { timeout: 3000 }); }
+  function start() {
+    /* 3) формы с полем города — подгрузить в свободное время (подстановка города из шапки, подсказка сразу при наборе) */
+    if (D.querySelector(SEL)) { idle(function () { load(); }); return; }
+    /* 4) первый заход: «Ваш город — …?» */
+    if (lsGet('vs_city') || lsGet('vs_city_geo') || !D.querySelector('[data-vs-city-btn],#cityBtn')) return;
+    if (W.VS_CITY_GEO_DEMO) { idle(function () { load(function () { if (W.VsCity && W.VsCity.geoBar) W.VsCity.geoBar(); }); }); return; }
+    if (!W.fetch) return;
+    idle(function () {
+      fetch('/api/v7/cities/where', { credentials: 'same-origin', headers: { Accept: 'application/json' } }).then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) { if (d && d.item && typeof d.item.name === 'string') { W.VS_CITY_GEO_PRE = d.item; load(function () { if (W.VsCity && W.VsCity.geoBar) W.VsCity.geoBar(); }); } })
+        .catch(function () { });
+    });
+  }
+  if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', start); else start();
+})();

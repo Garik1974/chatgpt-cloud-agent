@@ -1,0 +1,23 @@
+/* ВикСейл — кабинет без «прыжков» при загрузке (CLS), 18.10.2026. Ставить ПОСЛЕ vs-lk-core.css на страницах кабинета.
+   Пока раздел ждёт ответ сервера (внутри корня [data-vsl-root] есть скелет .vsl-skel), всё, что «доедет» и могло бы сдвинуться
+   (плитки, предупреждения, списки), занимает место, но невидимо; видны заголовок раздела (.vsl-top) и сами скелеты.
+   Пришли данные — скелет исчез, всё появляется сразу на своих местах. Если скелет почему-то остался — через 1,5 с всё равно видно. */
+[data-vsl-root]:has(.vsl-skel)>:not(.vsl-top):not(.vsl-skel),
+.vsa:has(.vsa-skel)>:not(.vsa-top):not(.vsa-skel),
+.vsa[data-api]:not([data-summary])>:not(.vsa-top):not(.vsa-skel),.vsa[data-api]:not([data-summary])~*,
+[data-vsl-root]:has(.vsl-skel)~*,.vsa:has(.vsa-skel)~*,
+[data-vsl-root]:not(:has(>:not(noscript)))~*,
+#vslAddAd[data-sc-wait]>:not(.vsl-top),#vslAddAd[data-sc-wait]~*{visibility:hidden;animation:vsl-cls-show 0s 1.5s forwards}
+[data-vsl-root]:has(.vsl-skel) .vsl-skel,.vsa:has(.vsa-skel) .vsa-skel{visibility:visible}
+/* ~* — то, что стоит в колонке ПОСЛЕ загружающегося раздела (например, плашка «Поддержать ВикСейл»): иначе её столкнёт вниз.
+   «Мои объявления»: сводка (плитки «сегодня», «Требует внимания») приходит вторым запросом и встаёт НАД списком — ждём её
+   (vs-my-ads.js ставит data-summary на корень, 18.10).
+   .vsa / .vsa-skel / .vsa-top — «Мои объявления» (пакет 01, свой модуль vs-my-ads) — то же правило */
+/* [data-vsl-root] без содержимого (ещё не нарисован, внутри только <noscript>) — то, что после него, тоже ждёт (виджет «Место на карте» 27).
+   Форма подачи (29): карточка-превью справа приходит позже — место под неё держим заранее (315 px — её высота с фото и заголовком). */
+body:has([data-vsl-root] .vsl-skel,[data-vsl-root]>noscript:only-child,.vsa .vsa-skel,.vsa[data-api]:not([data-summary]),#vslAddAd[data-sc-wait])>footer{visibility:hidden;animation:vsl-cls-show 0s 1.5s forwards}
+/* >footer (отдельным правилом: :has внутри :has браузер не принимает) — подвал сайта ждёт вместе с разделом, иначе на телефоне его сталкивает вниз появившимся содержимым. */
+#vaPrev:empty{min-height:315px}
+/* data-sc-wait — форма подачи открыла черновик с категорией и ждёт схему категории (поля «Состояние», параметры): иначе они
+   появляются через мгновение и сталкивают фото вниз. Ставит/снимает vs-lk-addad.js (18.10). */
+@keyframes vsl-cls-show{to{visibility:visible}}

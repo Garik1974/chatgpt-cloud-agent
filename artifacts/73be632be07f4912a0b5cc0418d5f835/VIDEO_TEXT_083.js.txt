@@ -1,0 +1,178 @@
+/* ВикСейл — ИЗБРАННОЕ «сердечко», единый компонент ядра v1.1 (Игорь 16.10; v1.1 — счётчик в шапке, гость на устройстве, перенос после входа).
+   Разметка: <button type="button" class="vs-fav" data-fav-id="ID" aria-pressed="false" aria-label="В избранное">(svg сердечка)</button>
+     текстовая кнопка: внутри <span class="vs-fav__t">В избранное</span>; своя логика пакета (только вид + пульс) — атрибут data-fav-own.
+   Шапка сайта: <a class="vs-favhead" data-vs-favhead href="/account/favorites/">…<span class="vs-favhead__n" data-vs-fav-count data-n="N"></span></a>
+     — красный кружок с числом обновляется при каждом нажатии сердечка; вошедший — клик сразу в список, гость — окно входа.
+   Поведение: нажатие → сразу красное (или снято), пульс, aria-pressed, подсказка «В избранное»/«В избранном», тост
+     «Добавлено в избранное · Открыть» / «Убрано из избранного · Вернуть». Гость: сохраняется на этом устройстве (localStorage, до 200)
+     с подсказкой «Войти»; после входа сохранённое переносится в аккаунт (POST /merge) само.
+   Сервер: вкл — POST /api/v7/lk/favorites/add {id}, выкл — /remove {ids:[id]}, перенос — /merge {ids:[…]} (CSRF из <meta name="csrf-token">);
+     401 → окно входа; ошибка → откат и тост. Вход: <body data-auth="1|0"> (нет атрибута — считается «вошёл», как в демо).
+   Настройка: vsFav.config({open:'/account/favorites/', login:'/login/', guest:true, api:{add, remove, merge}, authed:fn, onLogin:fn, onOpen:fn}).
+   Безопасность: только textContent, id — белый список [A-Za-z0-9_-]{1,64}, URL возврата — только свой путь. */
+(function () {
+  'use strict';
+  if (window.vsFav) return;
+  var D = document, demo = location.protocol === 'file:';
+  var C = { open: '/account/favorites/', login: '/login/', guest: true, authed: null, onLogin: null, onOpen: null,
+            api: { add: '/api/v7/lk/favorites/add', remove: '/api/v7/lk/favorites/remove', merge: '/api/v7/lk/favorites/merge' } };
+  var LS = 'vs_fav_demo', GL = 'vs_fav_guest', PEND = 'vs_fav_pending', cnt = null;
+  function ss(k, v) { try { if (v === undefined) return JSON.parse(sessionStorage.getItem(k) || 'null'); if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) {} return null; }
+  function lsGet(k, def) { try { var v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? def : v; } catch (e) { return def; } }
+  function lsSet(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function okId(s) { s = String(s || ''); return /^[A-Za-z0-9_-]{1,64}$/.test(s) ? s : ''; }
+  function guestIds() { var a = lsGet(GL, []); return Array.isArray(a) ? a.filter(okId).slice(0, 200) : []; }
+  function idOf(b) {
+    var a = b.getAttribute('data-fav-id') || b.getAttribute('data-fav') || '', c;
+    if (!a && (c = b.closest('[data-id]'))) a = c.getAttribute('data-id');
+    return okId(a);
+  }
+  function isOn(b) { return b.getAttribute('aria-pressed') === 'true'; }
+  function label(b) {
+    var t = b.querySelector('.vs-fav__t'); if (t) return t;
+    for (var n = b.lastChild; n; n = n.previousSibling) { if (n.nodeType === 3 && n.nodeValue.trim()) return n; if (n.nodeType === 1) { if (n.tagName === 'SPAN' && !n.querySelector('svg') && n.textContent.trim()) return n; break; } }
+    return null;
+  }
+  function paint(b, on, pulse) {
+    b.classList.add('vs-fav'); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    var tip = on ? 'В избранном' : 'В избранное';
+    b.setAttribute('title', tip + (on ? ' — нажмите, чтобы убрать' : ''));
+    var t = label(b);
+    if (t) { if (t.nodeType === 3) t.nodeValue = ' ' + tip; else t.textContent = (/^\s/.test(t.textContent) ? ' ' : '') + tip; } else b.setAttribute('aria-label', tip);
+    if (pulse) { b.classList.remove('is-pulse'); void b.offsetWidth; b.classList.add('is-pulse'); }
+  }
+  function each(id, fn) { if (!id) return; D.querySelectorAll('.vs-fav').forEach(function (x) { if (idOf(x) === id && !x.hasAttribute('data-fav-own')) fn(x); }); }
+  function authed() {
+    if (typeof C.authed === 'function') return !!C.authed();
+    var a = D.body.getAttribute('data-auth') || D.documentElement.getAttribute('data-auth');
+    return a === null ? true : a === '1';
+  }
+  /* ---------- счётчик в шапке ---------- */
+  function count(delta) {
+    if (cnt === null) {
+      cnt = 0; D.querySelectorAll('[data-vs-fav-count]').forEach(function (e) { var n = parseInt(e.getAttribute('data-n'), 10); if (n > cnt) cnt = n; });
+      if (!authed()) cnt = Math.max(cnt, guestIds().length);
+    }
+    if (typeof delta === 'number') cnt = Math.max(0, cnt + delta);
+    D.querySelectorAll('[data-vs-fav-count]').forEach(function (e) {
+      e.textContent = cnt > 99 ? '99+' : String(cnt); e.hidden = cnt === 0; e.setAttribute('data-n', String(cnt));
+      var a = e.closest('a,button'); if (a) a.setAttribute('aria-label', cnt ? 'Избранное, ' + cnt : 'Избранное');
+      if (typeof delta === 'number' && delta > 0) { e.classList.remove('is-pop'); void e.offsetWidth; e.classList.add('is-pop'); }
+    });
+    return cnt;
+  }
+  /* ---------- тост ---------- */
+  var tbox, tmr;
+  function toast(text, act, fn) {
+    if (!tbox) { tbox = D.createElement('div'); tbox.className = 'vs-fav-toast'; tbox.setAttribute('role', 'status'); tbox.setAttribute('aria-live', 'polite'); D.body.appendChild(tbox); }
+    tbox.textContent = ''; var s = D.createElement('span'); s.textContent = text; tbox.appendChild(s);
+    if (act) { var a = D.createElement('button'); a.type = 'button'; a.className = 'vs-fav-toast__a'; a.textContent = act; a.addEventListener('click', function () { hide(); fn(); }); tbox.appendChild(a); }
+    tbox.classList.add('is-on'); clearTimeout(tmr); tmr = setTimeout(hide, 5000);
+  }
+  function hide() { if (tbox) tbox.classList.remove('is-on'); }
+  /* ---------- окно входа ---------- */
+  function back(id) { var p = location.pathname + location.search; return /^\/(?!\/)[\w\-./?=&%]*$/.test(p) ? p + (id ? '#fav=' + id : '') : '/'; }
+  function loginBox(id, on, title, text, ret) {
+    if (id) ss(PEND, { id: id, on: on, path: location.pathname });
+    if (typeof C.onLogin === 'function') return C.onLogin(function () { resume(); });
+    var w = D.createElement('div'); w.className = 'vs-fav-login'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-label', 'Вход');
+    var c = D.createElement('div'); c.className = 'vs-fav-login__c';
+    var h = D.createElement('b'); h.textContent = title || 'Войдите, чтобы сохранить в избранное';
+    var p = D.createElement('p'); p.textContent = text || 'После входа объявление сразу добавится в «Избранное» и будет на всех ваших устройствах.';
+    var go = D.createElement('a'); go.className = 'vs-fav-login__go'; go.textContent = 'Войти или зарегистрироваться';
+    go.href = C.login + (C.login.indexOf('?') < 0 ? '?' : '&') + 'return=' + encodeURIComponent(ret || back(id));
+    var no = D.createElement('button'); no.type = 'button'; no.className = 'vs-fav-login__no'; no.textContent = 'Не сейчас';
+    function close() { w.remove(); D.removeEventListener('keydown', esc); if (id) ss(PEND, null); }
+    function esc(e) { if (e.key === 'Escape') close(); }
+    no.addEventListener('click', close); w.addEventListener('click', function (e) { if (e.target === w) close(); }); D.addEventListener('keydown', esc);
+    if (demo) go.addEventListener('click', function (e) { e.preventDefault(); w.remove(); D.body.setAttribute('data-auth', '1'); merge(); resume(); });   // демо: «вход» без сервера
+    c.appendChild(h); c.appendChild(p); c.appendChild(go); c.appendChild(no); w.appendChild(c); D.body.appendChild(w); go.focus();
+  }
+  function resume() {
+    var p = ss(PEND); if (!p || p.path !== location.pathname || !authed()) return;
+    ss(PEND, null); var b = null; each(okId(p.id), function (x) { b = b || x; });
+    if (b && isOn(b) !== !!p.on) toggle(b);
+  }
+  /* ---------- сервер ---------- */
+  function post(url, body) {
+    var meta = D.querySelector('meta[name="csrf-token"]');
+    return fetch(url, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': meta ? meta.content : '' }, body: JSON.stringify(body) });
+  }
+  function send(id, on, undo) {
+    if (!authed()) {   // гость — на этом устройстве
+      var g = guestIds().filter(function (x) { return x !== id; }); if (on) g.unshift(id); lsSet(GL, g.slice(0, 200)); return;
+    }
+    if (demo || !C.api) { var m = lsGet(LS, {}); if (on) m[id] = 1; else delete m[id]; lsSet(LS, m); return; }
+    post(on ? C.api.add : C.api.remove, on ? { id: id } : { ids: [id] })
+      .then(function (r) {
+        if (r.status === 401) { undo(); loginBox(id, on); return; }
+        if (r.status === 409) return r.json().then(function (d) { undo(); toast((d && d.error && d.error.message) || 'Достигнут предел избранного'); });
+        if (!r.ok) throw 0;
+      }).catch(function () { undo(); toast('Не получилось сохранить. Проверьте интернет и нажмите ещё раз.'); });
+  }
+  /** Перенос сохранённого гостем после входа (один раз; при ошибке — останется на устройстве и попробуем в следующий раз). */
+  function merge() {
+    var g = guestIds(); if (!g.length || !authed()) return;
+    if (demo || !C.api) { var m = lsGet(LS, {}); g.forEach(function (x) { m[x] = 1; }); lsSet(LS, m); lsSet(GL, null); toast('Сохранённое на этом устройстве перенесли в «Избранное»: ' + g.length); return; }
+    post(C.api.merge, { ids: g.map(Number).filter(function (x) { return x > 0; }) }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      if (!d) return; lsSet(GL, null);
+      if (d.added) { count(d.added); toast('Сохранённое на этом устройстве перенесли в «Избранное»: ' + d.added, 'Открыть', open); }
+    }).catch(function () {});
+  }
+  /* ---------- главное ---------- */
+  function toggle(b) {
+    var id = idOf(b), on = !isOn(b), g = !authed();
+    if (g && !C.guest) { loginBox(id, on); return; }
+    var set = function (v, pulse) { paint(b, v, pulse); each(id, function (x) { if (x !== b) paint(x, v, false); }); };
+    set(on, true); count(on ? 1 : -1);
+    send(id, on, function () { set(!on, false); count(on ? -1 : 1); });
+    try { b.dispatchEvent(new CustomEvent('vs-fav-change', { bubbles: true, detail: { id: id, on: on } })); } catch (e) {}
+    if (g && on) toast('Сохранено на этом устройстве', 'Войти, чтобы не потерять', function () { loginBox(null, true, 'Сохраним навсегда', 'Войдите — объявления, сохранённые на этом устройстве, перенесутся в «Избранное» и будут на всех ваших устройствах.', back('')); });
+    else if (on) toast('Добавлено в избранное', 'Открыть', open);
+    else toast('Убрано из избранного', 'Вернуть', function () { if (!isOn(b)) toggle(b); });
+  }
+  function open() {
+    if (typeof C.onOpen === 'function') return C.onOpen();
+    if (!authed()) return headGuest();
+    if (demo) return toast('Демо: откроется Кабинет → «Избранное» (' + C.open + ')');
+    location.href = C.open;
+  }
+  function headGuest() {
+    var n = guestIds().length;
+    loginBox(null, true, 'Избранное', (n ? 'На этом устройстве сохранено: ' + n + '. ' : '') + 'Войдите — избранное будет на всех ваших устройствах, а мы подскажем, если цена снизится.', C.open);
+  }
+  /* клик — в фазе захвата: своя логика пакетов для .vs-fav не срабатывает (кроме data-fav-own) */
+  D.addEventListener('click', function (e) {
+    var h = e.target.closest && e.target.closest('[data-vs-favhead]');
+    if (h && !authed()) { e.preventDefault(); headGuest(); return; }
+    var b = e.target.closest && e.target.closest('.vs-fav'); if (!b || b.hasAttribute('data-fav-own') || b.disabled) return;
+    e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+    toggle(b);
+  }, true);
+  /* новые кнопки (выдачи рисуются скриптами) — подпись/подсказка; гость и демо — состояние из памяти устройства; свои кнопки пакетов — пульс при смене */
+  function prep(root) {
+    var g = !authed() ? guestIds() : null, m = demo ? lsGet(LS, {}) : null;
+    (root.querySelectorAll ? root.querySelectorAll('.vs-fav') : []).forEach(function (b) {
+      if (b._vsf) return; b._vsf = 1;
+      var on = isOn(b), id = idOf(b);
+      if (!b.hasAttribute('data-fav-own') && id) { if (g && g.indexOf(id) > -1) on = true; else if (m && (id in m)) on = true; }
+      paint(b, on, false);
+    });
+  }
+  var mo = window.MutationObserver && new MutationObserver(function (rs) {
+    rs.forEach(function (r) {
+      if (r.type === 'attributes') { var b = r.target; if (b.hasAttribute('data-fav-own') && r.oldValue !== b.getAttribute('aria-pressed')) paint(b, isOn(b), true); return; }
+      r.addedNodes.forEach(function (n) { if (n.nodeType === 1) { if (n.classList.contains('vs-fav')) prep(n.parentNode || n); else prep(n); if (n.querySelector && n.querySelector('[data-vs-fav-count]')) count(); } });
+    });
+  });
+  function start() {
+    prep(D); count();
+    if (mo) mo.observe(D.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-pressed'], attributeOldValue: true });
+    var m = /#fav=([A-Za-z0-9_-]{1,64})$/.exec(location.hash); if (m && !ss(PEND) && authed()) ss(PEND, { id: m[1], on: true, path: location.pathname });
+    merge(); resume();
+  }
+  if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', start); else start();
+  window.vsFav = { toggle: toggle, paint: paint, init: prep, resume: resume, toast: toast, merge: merge,
+    count: function (d) { return count(typeof d === 'number' ? d : undefined); },
+    config: function (o) { for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) C[k] = o[k]; return C; } };
+})();

@@ -1,0 +1,84 @@
+/* ВикСейл — ПОЛОСА «Ваши ВикКойны» и монета в шапке кабинета (общий компонент ядра, 18.10.2026).
+   Образец — «ВикКойны на главной», утверждён Игорем 11.10, отправлен Виктору 12.10 (ИСПРАВЛЕНИЯ, папка 5):
+   полоса сразу под шапкой, прозрачный фон + тонкая золотая рамка, монетка + золотая плашка с живым балансом,
+   «Ваши ВикКойны / Оплачивайте ими до 50% продвижения объявлений», кнопка «Как получить больше» (телефон — «Получить ещё»).
+   Монетка — утверждённая 16.10 v4.1 (вариант 1А), та же разметка, что в ядре: <span class="vs-coin"><b><i></i><i></i>18×<s></s></b></span>.
+   Ядро vs-lk-core/vs-ui этим файлом НЕ меняется: блок монетки ниже действует только внутри .vks / .vcbh (свои картинки 64/160 px).
+   Картинки: ../img/coin/ (на сайте /assets/img/coin/). Только для вошедших — показывает/прячет vs-coinbar.js. */
+
+/* ---------- монетка ВикКойн 3D (19.10) внутри полосы и чипа: лента 48 кадров, 64 px; крупная монета полосы на экранах высокой чёткости — 96 px ---------- */
+.vks .vs-coin,.vcbh .vs-coin{--vcs:url(../img/coin/vs-coin3d-spin-64.webp);display:inline-block;position:relative;overflow:hidden;font-size:var(--vs-coin-size,1.05em);font-weight:400;font-style:normal;width:1em;height:1em;margin:0;padding:0;vertical-align:middle;flex:none;pointer-events:none;line-height:0;letter-spacing:0}.vks .vs-coin:empty,.vcbh .vs-coin:empty{background:var(--vcs) 0 0/48em 1em no-repeat}.vks .vs-coin>b,.vcbh .vs-coin>b{display:block;position:absolute;left:0;top:0;margin:0;padding:0;border:0;width:48em;height:1em;background:var(--vcs) 0 0/48em 1em no-repeat;animation:vs-coin3d var(--vs-coin-speed,6s) steps(48) infinite;will-change:transform}.vks .vs-coin>b>*,.vcbh .vs-coin>b>*{display:none}@media (-webkit-min-device-pixel-ratio:1.5),(min-resolution:1.5dppx){.vks .vs-coin{--vcs:url(../img/coin/vs-coin3d-spin-96.webp)}}@keyframes vs-coin3d{to{transform:translateX(-48em)}}
+
+/* ---------- плашка баланса (.vcb) — золото на тёмно-коричневом, одинаково в обеих темах ---------- */
+@property --vk-a{syntax:'<angle>';inherits:false;initial-value:0deg}
+@keyframes vk-run{to{--vk-a:360deg}}
+.vks .vcb{--vcb-run:3000px;position:relative;display:block;flex:0 0 auto;width:var(--plate,200px);max-width:100%;aspect-ratio:2060/518;line-height:0;border-radius:6.4% / 25%;text-decoration:none;-webkit-tap-highlight-color:transparent;outline:none;isolation:isolate}
+.vcb-plate,.vks .vcb svg{position:absolute;inset:0;display:block;width:100%;height:100%;overflow:visible}
+.vcb-plate{background:url(../img/coin/vs-vikcoin-plate.png) center/100% 100% no-repeat;background-image:image-set(url(../img/coin/vs-vikcoin-plate.webp) type("image/webp"),url(../img/coin/vs-vikcoin-plate.png) type("image/png"));filter:drop-shadow(0 2px 4px rgba(0,0,0,.35))}
+:is(body.light-theme,html[data-theme=light] body) .vcb-plate{filter:drop-shadow(0 2px 4px rgba(90,55,10,.28))}
+.vks .vcb::after{content:"";position:absolute;inset:-5px;border-radius:inherit;padding:3px;filter:drop-shadow(0 0 4px #ffcf5a);background:conic-gradient(from var(--vk-a),transparent 0 62%,#ffe08a 74%,#fff 80%,#ffc94a 86%,transparent 96%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:0;transition:opacity .25s;pointer-events:none}
+.vks .vcb:hover::after,.vks .vcb:focus-visible::after{opacity:1;animation:vk-run 2.4s linear infinite}
+.vks .vcb:focus-visible{box-shadow:0 0 0 3px #047857}
+.vcb-w{transform:skewX(-20deg);animation:vcb-idle 8s ease-in-out 2s infinite}
+.vks .vcb:hover .vcb-w,.vks .vcb.vcb--up .vcb-w,.vks .vcb.vcb--down .vcb-w{animation:vcb-w 1.1s ease-out}
+@keyframes vcb-idle{0%,78%{transform:skewX(-20deg) translateX(0)}100%{transform:skewX(-20deg) translateX(var(--vcb-run))}}
+@keyframes vcb-w{from{transform:skewX(-20deg) translateX(0)}to{transform:skewX(-20deg) translateX(var(--vcb-run))}}
+.vks .vcb.vcb--up{animation:vcb-up .7s ease-out}
+.vks .vcb.vcb--down{animation:vcb-dn .5s ease-out}
+@keyframes vcb-up{40%{transform:scale(1.04);filter:drop-shadow(0 0 10px rgba(255,205,90,.9))}}
+@keyframes vcb-dn{30%{transform:translateX(-2px)}60%{transform:translateX(2px)}}
+
+/* «+N» при начислении — всплывает над плашкой и тает (место не занимает, вёрстку не сдвигает) */
+.vks-plus{position:absolute;right:6%;top:-2px;z-index:2;padding:2px 8px;border-radius:999px;background:linear-gradient(180deg,#ffe39a,#d9a040);color:#2a1606;font:700 13px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;white-space:nowrap;pointer-events:none;opacity:0;transform:translateY(0)}
+.vks-plus.is-on{animation:vks-plus 2.2s ease-out forwards}
+@keyframes vks-plus{0%{opacity:0;transform:translateY(6px)}15%{opacity:1;transform:translateY(-8px)}75%{opacity:1;transform:translateY(-14px)}100%{opacity:0;transform:translateY(-22px)}}
+
+/* ---------- полоса «Ваши ВикКойны» ---------- */
+/* 18.10: высота −50 % — утверждено Игорем (было ПК 88 / планшет 70 / телефон 54 px → стало 44 / 44 / 38 px; кнопка не ниже 32 px). Длина, порядок, элементы — без изменений. */
+.vks-host{box-sizing:border-box;width:100%;margin:12px auto 0;padding:0 16px}
+/* магазин (решение Игоря 19.10): ВикКойны в магазине не показываются — полоса и монета скрыты сразу, до скрипта (CLS 0) */
+.vks-host[hidden],.vcbh[hidden]{display:none!important}
+[data-vs-zone=shop] .vks-host,[data-vs-zone=shop] .vcbh,:root:has([data-vs-zone=shop]) .vks-host,:root:has([data-vs-zone=shop]) .vcbh{display:none!important}
+.vks{--coin:32px;--plate:108px;--vks-title:#ffd877;box-sizing:border-box;position:relative;display:flex;align-items:center;gap:6px 12px;min-height:44px;margin:4px 0 16px;padding:5px 12px;border-radius:11px;background:transparent;border:1px solid rgba(240,192,98,.5)}
+:is(body.light-theme,html[data-theme=light] body) .vks{--vks-title:#7a4f08;border-color:#d9a845}
+.vks .vcs{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+.vks .vks-coin{--vs-coin-size:var(--coin)}
+.vks-t{flex:1;min-width:0;color:#f6e7c4;font-weight:500;font-size:12px;line-height:1.25}
+:is(body.light-theme,html[data-theme=light] body) .vks-t{color:#4a3510}
+.vks-h{font-size:13px;font-weight:700;color:var(--vks-title)}
+.vks-btn{position:relative;flex:0 0 auto;display:inline-flex;align-items:center;min-height:32px;box-sizing:border-box;padding:6px 12px;border-radius:9px;background:linear-gradient(180deg,#ffd877,#d39a3a);color:#2a1606;font-weight:700;font-size:12px;line-height:1.2;text-decoration:none;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.25);transition:transform .15s}
+.vks-btn:hover{transform:translateY(-1px)}
+.vks-btn:focus-visible{outline:3px solid #047857;outline-offset:2px}
+.vks-btn::after{content:"";position:absolute;inset:-3px;border-radius:11px;padding:2px;background:conic-gradient(from var(--vk-a),transparent 0 62%,#ffe08a 74%,#fff 80%,#ffc94a 86%,transparent 96%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:0;transition:opacity .25s;pointer-events:none}
+.vks-btn:hover::after,.vks-btn:focus-visible::after{opacity:1;animation:vk-run 2.4s linear infinite}
+.vks-s{display:none}
+/* планшет и небольшие ноутбуки */
+@media (max-width:1023px){.vks{--coin:30px;--plate:96px;gap:6px 10px;min-height:44px;padding:5px 10px}}
+/* телефон: одна тонкая строка, без подписи, короткая кнопка */
+@media (max-width:599px){.vks-host{padding:0 12px;margin-top:8px}.vks{--coin:24px;--plate:78px;gap:5px;min-height:38px;padding:2px 8px;margin:2px 0 12px;border-radius:10px}.vks-t{display:none}.vks-btn{margin-left:auto;min-height:32px;padding:6px 10px;font-size:11.5px}.vks-l{display:none}.vks-s{display:inline}}
+/* в кабинете («Обзор») полоса стоит в колонке страницы — без своих полей */
+.lk-main>.vks,.vsl .vks{margin:0 0 16px}
+
+/* ---------- монета в шапке кабинета (.vcbh): монетка + баланс, ведёт в «ВикКойны» ---------- */
+.vcbh{--vs-coin-size:22px;box-sizing:border-box;display:inline-flex;align-items:center;gap:7px;flex:0 0 auto;min-height:40px;padding:0 12px 0 9px;border-radius:12px;border:1px solid rgba(240,192,98,.55);background:transparent;color:#ffd877;font:650 15px/1 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-variant-numeric:tabular-nums;text-decoration:none;white-space:nowrap;position:relative}
+:is(body.light-theme,html[data-theme=light] body) .vcbh{color:#7a4f08;border-color:#d9a845}
+.vcbh:hover{border-color:#ffd877}
+.vcbh:focus-visible{outline:3px solid #047857;outline-offset:2px}
+.vcbh::after{content:"";position:absolute;inset:-3px;border-radius:14px;padding:2px;background:conic-gradient(from var(--vk-a),transparent 0 62%,#ffe08a 74%,#fff 80%,#ffc94a 86%,transparent 96%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:0;transition:opacity .25s;pointer-events:none}
+.vcbh:hover::after,.vcbh:focus-visible::after{opacity:1;animation:vk-run 2.4s linear infinite}
+.vcbh.is-up{animation:vcb-up .7s ease-out}
+/* 18.10: в шапке «+N» выпадает ВНИЗ под кнопку — вверх он уходил за край экрана */
+.vcbh .vks-plus{right:-6px;top:calc(100% - 4px)}.vcbh .vks-plus.is-on{animation-name:vks-plus-dn}@keyframes vks-plus-dn{0%{opacity:0;transform:translateY(-6px)}15%{opacity:1;transform:translateY(6px)}75%{opacity:1;transform:translateY(12px)}100%{opacity:0;transform:translateY(20px)}}@media (prefers-reduced-motion:reduce){.vcbh .vks-plus.is-on{animation:none}}
+
+/* Защита от общего правила сайта «html body a {background/color … !important}» (нашлось на живом сайте 11.10) */
+html body a.vks-btn,html body a.vks-btn:hover,html body a.vks-btn:visited{background:linear-gradient(180deg,#ffd877,#d39a3a)!important;color:#2a1606!important;-webkit-text-fill-color:#2a1606!important;text-decoration:none!important}
+html body .vks a.vcb,html body .vks a.vcb:hover,html body .vks a.vcb:visited{background:transparent!important;text-decoration:none!important}
+html body a.vcbh,html body a.vcbh:visited{background:transparent!important;text-decoration:none!important}
+
+/* вне экрана — анимации на паузе (класс ставит vs-coinbar.js); «уменьшить движение» и печать — всё неподвижно */
+.vks.is-off .vs-coin>b,.vks.is-off .vcb-w,.vcbh.is-off .vs-coin>b{animation-play-state:paused!important}
+@media (prefers-reduced-motion:reduce){.vks .vs-coin>b,.vcbh .vs-coin>b,.vks .vcb,.vks .vcb::after,.vks .vcb-w,.vks-btn::after,.vcbh::after,.vcbh.is-up{animation:none!important}.vks-plus.is-on{animation:none;opacity:1}}
+@media print{.vks-host,.vcbh{display:none!important}}
+
+/* число объявлений в поиске (vs-coinbar.js, нижний блок): на узком поле короткая подсказка «61 620 объявлений…» — чуть мельче, чтобы влезла целиком */
+@media (max-width:420px){input[data-ph-short]::placeholder{font-size:13px;letter-spacing:-.02em}}

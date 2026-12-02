@@ -1,0 +1,30 @@
+/* ВикСейл — блок «Приложение ВикСейл» в меню кабинета v1.0 (16.10.2026). Без библиотек и без ядра (работает на любой странице ЛК).
+   Переключатель «Сообщить мне» → POST /api/v7/lk/app-notify {on}. Тексты — только textContent. */
+(function () {
+  'use strict';
+  var box = document.querySelector('[data-vsl-app]');
+  if (!box) return;
+  var sw = box.querySelector('[data-vsl-app-notify]'), note = box.querySelector('[data-vsl-app-note]');
+  if (!sw || !note) return;
+  var BASE = note.textContent;
+  /* адрес возврата после входа — только свой путь (сервер входа проверяет так же: vslSafeBack) */
+  function backUrl() { var b = location.pathname + location.search; return b.length <= 300 && /^\/(?!\/)[A-Za-z0-9\/_\-.?=&%]*$/.test(b) ? b : '/account/'; }
+  function csrf() { var m = document.querySelector('meta[name="csrf-token"]'); return (m && m.content) || window.VS_CSRF || ''; }
+  function say(t, ok) { note.textContent = t; note.classList.toggle('is-ok', !!ok); }
+  sw.addEventListener('change', function () {
+    var on = sw.checked; sw.disabled = true;
+    fetch('/api/v7/lk/app-notify', {
+      method: 'POST', credentials: 'same-origin',
+      headers: { 'Accept': 'application/json', 'Content-Type': 'application/json', 'X-CSRF-Token': csrf() },
+      body: JSON.stringify({ on: on })
+    }).then(function (r) {
+      sw.disabled = false;
+      if (r.status === 401) { location.href = '/login?back=' + encodeURIComponent(backUrl()); return; }
+      if (!r.ok) throw new Error(String(r.status));
+      say(on ? 'Готово: сообщим, как только приложение появится. Это будет одно уведомление.' : BASE, on);
+    }).catch(function () {
+      sw.disabled = false; sw.checked = !on;
+      say('Не получилось сохранить. Проверьте интернет и попробуйте ещё раз.', false);
+    });
+  });
+})();

@@ -1,0 +1,473 @@
+/*vs-unified-style 16.10*/
+/* ЕДИНЫЙ СТИЛЬ 16.10 (Игорь): токены шрифтов, цифр и главной кнопки — ОДНИ для всех пакетов. Менять только здесь.
+   Заголовки: −20 % размера, вес 650/600, межстрочный 1.2. Цифры в плитках: −10 %, вес 600, tabular-nums, −0.01em.
+   Главная кнопка: один спокойный фиолетовый (два близких оттенка, насыщенность −30 %), белый текст ≥ 5.3:1. */
+:root{--vs-fs-title:21px;--vs-fs-section:18px;--vs-fs-sub:16px;--vs-fs-title-m:18px;--vs-fw-h1:490;--vs-fw-h2:450;--vs-lh-h:1.2;
+--vs-fs-num:20px;--vs-fs-num-m:18px;--vs-fw-num:600;--vs-ls-num:-.01em;
+--vs-cta:linear-gradient(135deg,#6C5CBC 0%,#5D4DB2 100%);--vs-cta-flat:#5D4DB2;--vs-run1:#D77342;--vs-run2:#8D73DE}
+/* ВикСейл — ЯДРО личного кабинета v1.0 (16.10.2026). Префикс .vsl-  Общие стили для всех страниц ЛК (кроме «Мои объявления» v1.3, у неё свой .vsa-).
+   Палитра = утверждённая Игорем 15.10 (спокойная, контраст текста ≥ 4.5:1). Светлая тема — body.light-theme. Без color-mix/внешних шрифтов. */
+.vsl{--s0:#1C1C33;--s1:#25253F;--s2:#2D2D4C;--line:rgba(233,233,245,.09);--tx:#E9E9F5;--tx2:#B8B9D2;--mute:#9898B6;
+--acc:#A99FFF;--acc-bg:#36335F;--focus:#A99FFF;--cta:var(--vs-cta,linear-gradient(135deg,#6C5CBC 0%,#5D4DB2 100%));
+--warm-tx:#FFD9C4;--warm-bg:#3A2B3A;--ok-tx:#86D9B4;--ok-bg:#203A3A;--warn-tx:#EBC77A;--warn-bg:#3A3426;--warn-fill:#E2B85C;
+--bad-tx:#F2A7A0;--bad-bg:#3D2734;--bad-fill:#E08A82;--info-tx:#93C6EE;--info-bg:#21344F;--neu-tx:#C9CADF;--neu-bg:#33335A;
+--vip-tx:#3A2A05;--vip-bg:#E8C468;--promo-tx:#D4CCFF;--promo-bg:#36335F;--track:rgba(233,233,245,.08);--life:#8F86E8;
+--hover:rgba(169,159,255,.35);--sh:0 1px 2px rgba(0,0,0,.25),0 8px 24px rgba(0,0,0,.18);
+color:var(--tx);font-family:inherit;min-width:0;max-width:1100px;overflow-x:hidden;overflow-x:clip;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body.light-theme .vsl{--s0:var(--vs-l-bg,#FFFFFF);--s1:var(--vs-l-s1,#ECE3D8);--s2:var(--vs-l-s2,#DFD3C4);--line:rgba(27,28,51,.10);--tx:#1B1C33;--tx2:#44465F;--mute:var(--vs-l-mute,#4F5168);
+--acc:#5047C9;--acc-bg:#ECE9FF;--focus:#5047C9;--warm-tx:#86340C;--warm-bg:#F9DCCB;--ok-tx:#0F6B4B;--ok-bg:#E4F3EC;
+--warn-tx:#6E4600;--warn-bg:#FAE6C2;--warn-fill:#D49A2A;--bad-tx:#9E3A33;--bad-bg:#FBE7E4;--bad-fill:#C8645B;--info-tx:#1D5A8C;--info-bg:#E3EEF8;
+--neu-tx:#45475F;--neu-bg:#ECEEF6;--vip-tx:#5C4100;--vip-bg:#F6E3AE;--promo-tx:#4A3FB8;--promo-bg:#ECE9FF;--track:rgba(27,28,51,.08);--life:#7A71E0;
+--hover:rgba(80,71,201,.35);--sh:0 1px 2px rgba(27,28,51,.06),0 6px 20px rgba(27,28,51,.06)}
+.vsl *,.vsl *::before,.vsl *::after{box-sizing:border-box}
+.vsl [hidden]{display:none!important}
+.vsl svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.vsl-sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.vsl b,.vsl-num{font-variant-numeric:tabular-nums}
+.vsl p{margin:0}
+
+/* шапка страницы */
+.vsl-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:0 0 16px}
+.vsl-h1{display:flex;align-items:center;gap:8px;margin:0;font-size:var(--vs-fs-title,21px);line-height:var(--vs-lh-h,1.2);font-weight:var(--vs-fw-h1,490);color:var(--tx)}
+.vsl-sub{margin:4px 0 0;font-size:14px;color:var(--tx2)}
+.vsl-h2{margin:0 0 10px;font-size:var(--vs-fs-sub,16px);line-height:var(--vs-lh-h,1.2);font-weight:var(--vs-fw-h2,450);color:var(--tx)}
+
+/* кнопки + бегущий свет (структурно на базовом классе) */
+@property --vsl-a{syntax:'<angle>';initial-value:0deg;inherits:false}
+@keyframes vsl-run{to{--vsl-a:360deg}}
+html body .vsl .vsl-btn{position:relative;isolation:isolate;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:8px 16px;
+border:1px solid var(--line);border-radius:12px;background:var(--s2)!important;color:var(--tx)!important;font-family:inherit;font-size:14px;font-weight:var(--vs-fw-medium,460);line-height:1.2;
+text-decoration:none!important;cursor:pointer;white-space:nowrap;transition:transform .15s ease-out,background-color .15s}
+html body .vsl .vsl-btn::after{content:"";position:absolute;top:-1px;right:-1px;bottom:-1px;left:-1px;border-radius:inherit;padding:1px;
+background:conic-gradient(from var(--vsl-a),transparent 0 70%,var(--vs-run1,#D77342) 80%,var(--vs-run2,#8D73DE) 90%,transparent);
+-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:0;transition:opacity .2s;pointer-events:none;z-index:-1}
+html body .vsl .vsl-btn:hover::after,html body .vsl .vsl-btn:focus-visible::after{opacity:1;animation:vsl-run 2.4s linear infinite}
+html body .vsl .vsl-btn:hover{transform:translateY(-1px)}
+html body .vsl .vsl-btn:active{transform:scale(.97)}
+.vsl :focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+html body .vsl .vsl-btn--main{background:var(--cta)!important;border-color:transparent;color:#fff!important}
+html body .vsl .vsl-btn--warm{background:var(--warm-bg)!important;color:var(--warm-tx)!important;border-color:transparent}
+html body .vsl .vsl-btn--ghost{background:transparent!important}
+html body .vsl .vsl-btn--bad{color:var(--bad-tx)!important}
+html body .vsl .vsl-btn--danger{background:var(--bad-bg)!important;color:var(--bad-tx)!important;border-color:transparent}
+html body .vsl .vsl-btn--sm{min-height:34px;padding:6px 12px;font-size:13px}
+html body .vsl .vsl-btn--ic{width:40px;padding:0}
+html body .vsl .vsl-btn[disabled]{opacity:.55;cursor:default;pointer-events:none}
+html body .vsl .vsl-btn[aria-pressed=true]{background:var(--acc-bg)!important;color:var(--acc)!important}
+html body .vsl a.vsl-link{color:var(--acc)!important;background:none!important;text-decoration:underline;text-underline-offset:3px}
+@media (prefers-reduced-motion:reduce){html body .vsl .vsl-btn:hover::after,html body .vsl .vsl-btn:focus-visible::after{animation:none}html body .vsl .vsl-btn:hover{transform:none}}
+
+/* плитки «Сегодня» */
+.vsl-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:0 0 14px}
+html body .vsl .vsl-tile{display:grid;gap:2px;align-content:start;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--s1)!important;
+color:var(--tx)!important;text-align:left;text-decoration:none!important;font-family:inherit;cursor:pointer;transition:border-color .15s}
+html body .vsl .vsl-tile:hover{border-color:var(--hover)}
+html body .vsl .vsl-tile[disabled]{cursor:default}
+.vsl-tile b{font-size:var(--vs-fs-num,20px);font-weight:var(--vs-fw-num,600);line-height:1.15;font-variant-numeric:tabular-nums;letter-spacing:var(--vs-ls-num,-.01em)}
+.vsl-tile span{font-size:13px;color:var(--mute)}
+.vsl-meter{display:block;height:4px;margin-top:6px;border-radius:4px;background:var(--track);overflow:hidden}
+.vsl-meter i{display:block;height:100%;border-radius:4px;background:var(--life)}
+.vsl-meter.is-low i{background:var(--warn-fill)}.vsl-meter.is-out i{background:var(--bad-fill)}
+
+/* панели и строки */
+.vsl-panel{margin:0 0 14px;padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--s1);box-shadow:var(--sh)}
+.vsl-note{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:0 0 14px;padding:12px 14px;border-radius:14px;font-size:14px;color:var(--tx)}
+.vsl-note--promo{background:var(--promo-bg)}.vsl-note--warn{background:var(--warn-bg);border-left:3px solid var(--warn-fill)}.vsl-note--info{background:var(--info-bg)}
+.vsl-note small{display:block;margin-top:2px;font-size:12px;color:var(--tx2)}
+.vsl-rows{display:grid}
+.vsl-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.vsl-row:first-child{border-top:0}
+.vsl-row__t{font-size:15px;font-weight:var(--vs-fw-h2,450);color:var(--tx)}
+.vsl-row__x{grid-column:1;font-size:13px;color:var(--tx2)}
+.vsl-row__a{grid-row:1/span 2;grid-column:2;display:flex;gap:8px;align-items:center}
+
+/* статусы, теги, пояснения */
+.vsl-st{display:inline-flex;align-items:center;gap:6px;width:max-content;max-width:100%;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:var(--vs-fw-medium,460);line-height:1.3}
+.vsl-st::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:currentColor}
+.vsl-st--ok{background:var(--ok-bg);color:var(--ok-tx)}.vsl-st--warn{background:var(--warn-bg);color:var(--warn-tx)}
+.vsl-st--bad{background:var(--bad-bg);color:var(--bad-tx)}.vsl-st--info{background:var(--info-bg);color:var(--info-tx)}.vsl-st--neu{background:var(--neu-bg);color:var(--neu-tx)}
+.vsl-tag{display:inline-block;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:var(--vs-fw-medium,460)}
+.vsl-tag--vip{background:var(--vip-bg);color:var(--vip-tx)}.vsl-tag--promo{background:var(--promo-bg);color:var(--promo-tx)}
+.vsl-why{margin:0;padding:8px 10px;border-radius:10px;font-size:13px;line-height:1.4;color:var(--tx)}
+.vsl-why--warn{background:var(--warn-bg)}.vsl-why--bad{background:var(--bad-bg)}.vsl-why--info{background:var(--info-bg)}.vsl-why--ok{background:var(--ok-bg)}
+.vsl-up{color:var(--ok-tx)}
+
+/* сегменты (таблетка) */
+.vsl-seg{display:flex;gap:4px;margin:0 0 12px;padding:4px;border-radius:999px;background:var(--s2);overflow-x:auto;scrollbar-width:none}
+.vsl-seg::-webkit-scrollbar{display:none}
+html body .vsl .vsl-seg__b{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:6px 14px;border:0;border-radius:999px;background:transparent!important;
+color:var(--tx2)!important;font-family:inherit;font-size:14px;font-weight:var(--vs-fw-medium,460);cursor:pointer}
+html body .vsl .vsl-seg__b[aria-selected=true]{background:var(--s1)!important;color:var(--tx)!important;box-shadow:var(--sh)}
+.vsl-seg__n{min-width:22px;padding:2px 7px;border-radius:999px;background:var(--neu-bg);color:var(--neu-tx);font-size:12px;text-align:center}
+.vsl-seg__b.has-warn .vsl-seg__n{background:#E2B85C;color:#2B2000}
+
+/* поля форм */
+.vsl-field{display:grid;gap:6px;margin:0 0 14px}
+.vsl-label{font-size:14px;font-weight:var(--vs-fw-medium,460);color:var(--tx)}
+.vsl-help{font-size:12px;color:var(--mute)}
+.vsl-input,.vsl-select,.vsl-textarea{width:100%;min-height:42px;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:var(--s0);color:var(--tx);font-family:inherit;font-size:15px}
+.vsl-textarea{min-height:96px;resize:vertical}
+.vsl-input:focus,.vsl-select:focus,.vsl-textarea:focus{outline:2px solid var(--focus);outline-offset:1px}
+.vsl-input[aria-invalid=true]{border-color:var(--bad-fill)}
+.vsl-err{font-size:13px;color:var(--bad-tx)}
+.vsl-chk{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--tx2);cursor:pointer}
+.vsl-chk input{width:18px;height:18px;accent-color:var(--acc)}
+/* ПЕРЕКЛЮЧАТЕЛЬ — ЕДИНСТВЕННЫЙ вид на сайте, в кабинете и админке (Игорь 16.10, вариант № 1 «Прямоугольная клавиша»):
+   скруглённый прямоугольник 52×28, квадратный ползунок, фирменный бегущий огонёк по контуру при наведении/фокусе, мягкое заполнение
+   при включении, замок — класс .is-locked (нельзя выключить), reduced-motion — без движения. Зона нажатия по высоте 44 px.
+   Разметка: <label class="vsl-switch"><input type="checkbox" role="switch" aria-label="…"><i></i></label> (или <span class="vsl-switch">). */
+.vsl-switch{--sw-trk:#33335A;--sw-knob:#A3A3C0;--sw-line:rgba(233,233,245,.30);position:relative;display:inline-block;flex:none;width:52px;height:28px;vertical-align:middle;cursor:pointer;-webkit-tap-highlight-color:transparent}
+body.light-theme .vsl-switch{--sw-trk:#E2E4EF;--sw-knob:#6E7089;--sw-line:rgba(27,28,51,.34)}
+.vsl-switch input{position:absolute;top:-8px;left:0;width:100%;height:44px;margin:0;opacity:0;cursor:pointer;z-index:2}
+.vsl-switch i{position:absolute;top:0;right:0;bottom:0;left:0;border:1px solid var(--sw-line);border-radius:8px;background:linear-gradient(135deg,#6C5CBC 0%,#5D4DB2 100%) 0 0/0 100% no-repeat,var(--sw-trk);transition:background-size .22s ease-out,border-color .18s}
+.vsl-switch i::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:5px;background:var(--sw-knob) 50% 50%/12px 12px no-repeat;box-shadow:0 1px 2px rgba(0,0,0,.3);transition:transform .18s ease-out,background-color .18s}
+.vsl-switch input:checked+i{background-size:100% 100%;border-color:transparent}
+.vsl-switch input:checked+i::after{transform:translateX(24px);background-color:#fff}
+.vsl-switch i::before{content:"";position:absolute;top:-5px;right:-5px;bottom:-5px;left:-5px;border-radius:12px;padding:1.5px;pointer-events:none;
+background:conic-gradient(from var(--vsl-a),transparent 0 68%,var(--vs-run1,#D77342) 80%,var(--vs-run2,#8D73DE) 90%,transparent);
+-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:0;transition:opacity .2s}
+.vsl-switch:hover input:not(:disabled)+i::before,.vsl-switch input:focus-visible+i::before{opacity:1;animation:vsl-run 2.4s linear infinite}
+.vsl-switch input:focus-visible+i{outline:2px solid var(--focus,#A99FFF);outline-offset:5px}
+.vsl-switch input:disabled{cursor:not-allowed}.vsl-switch input:disabled+i{opacity:.5}
+.vsl-switch.is-locked input+i::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='3' y='7' width='10' height='7' rx='1.5' fill='%2344465F'/%3E%3Cpath d='M5.5 7V5a2.5 2.5 0 015 0v2' fill='none' stroke='%2344465F' stroke-width='1.6'/%3E%3C/svg%3E")}
+@media (prefers-reduced-motion:reduce){.vsl-switch i,.vsl-switch i::after{transition:none}.vsl-switch:hover input+i::before,.vsl-switch input:focus-visible+i::before{animation:none}}
+.vsl-opts{display:grid;gap:8px;margin:0 0 14px}
+.vsl-opt{display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;cursor:pointer;font-size:14px}
+.vsl-opt.is-on{border-color:var(--acc);background:var(--acc-bg)}
+.vsl-opt input{accent-color:var(--acc)}
+
+/* подсказка «?» */
+html body .vsl .vsl-q{display:inline-grid;place-items:center;width:20px;height:20px;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--s2)!important;color:var(--tx2)!important;
+font:var(--vs-fw-medium,460) 12px/1 inherit;font-family:inherit;cursor:pointer;vertical-align:middle}
+html body .vsl .vsl-q:hover{color:var(--tx)!important;border-color:var(--hover)}
+.vsl-pop{position:fixed;z-index:1200;max-width:min(320px,calc(100vw - 24px));padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--s2);color:var(--tx);
+font-size:13px;line-height:1.45;box-shadow:0 12px 32px rgba(0,0,0,.35)}
+.vsl-pop b{display:block;margin:0 0 4px;padding-right:26px;font-size:14px}
+.vsl-pop__x{position:absolute;top:4px;right:4px;width:32px;height:32px;padding:0;border:0;border-radius:8px;background:none;color:var(--tx2);font:400 20px/1 system-ui,sans-serif;cursor:pointer}
+.vsl-pop__x:hover,.vsl-pop__x:focus-visible{background:var(--acc-bg);color:var(--tx)}
+@media (pointer:coarse){.vsl-pop__x{width:40px;height:40px}}
+html body .vsl-pop a{color:var(--acc)!important;background:none!important;text-decoration:underline}
+
+/* короткая подсказка при наведении (data-tip) */
+.vsl-tip{position:fixed;z-index:1250;max-width:min(260px,calc(100vw - 16px));padding:6px 10px;border-radius:8px;background:#0F1024;color:#E9E9F5;font-size:12px;line-height:1.35;
+box-shadow:0 6px 18px rgba(0,0,0,.35)}
+body.light-theme .vsl-tip{background:#1B1C33;color:#fff}
+[data-tip]{cursor:help}
+/* карточка при наведении (data-card): своя форма — полоса-акцент слева, значок, переключатель в заголовке */
+.vsl-hc{position:fixed;z-index:1200;width:min(300px,calc(100vw - 16px));padding:12px 14px 12px 16px;border:1px solid var(--line);border-radius:14px;
+background:var(--s1);color:var(--tx);box-shadow:0 14px 36px rgba(0,0,0,.35);font-size:13px;line-height:1.45;max-width:none}
+.vsl-hc::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:3px;background:var(--acc)}
+.vsl-hc__h{display:flex;align-items:center;gap:8px;margin:0 0 6px}
+.vsl-hc__h b{flex:1;font-size:14px;color:var(--tx)}
+.vsl-hc__i{display:grid;place-items:center;width:26px;height:26px;border-radius:8px;background:var(--acc-bg);color:var(--acc)}
+.vsl-hc p{margin:0;color:var(--tx2)}
+html body .vsl-hc a{display:inline-block;margin-top:8px;color:var(--acc)!important;background:none!important;text-decoration:underline;text-underline-offset:3px}
+[data-card]{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+/* листание фото при наведении */
+.vsl-scrub{position:relative}
+.vsl-scrub__d{position:absolute;left:0;right:0;bottom:6px;display:flex;justify-content:center;gap:4px;pointer-events:none}
+.vsl-scrub__d i{width:14px;height:3px;border-radius:2px;background:rgba(255,255,255,.45)}
+.vsl-scrub__d i.on{background:#fff}
+
+/* меню «ещё», пусто, загрузка */
+.vsl-more{position:relative}
+.vsl-menu{position:absolute;right:0;bottom:calc(100% + 6px);z-index:30;min-width:220px;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--s2);box-shadow:0 12px 32px rgba(0,0,0,.3)}
+.vsl-menu.is-down{top:calc(100% + 6px);bottom:auto}
+html body .vsl .vsl-menu button,html body .vsl .vsl-menu a{display:flex;width:100%;padding:10px;border:0;border-radius:8px;background:transparent!important;color:var(--tx)!important;
+font-family:inherit;font-size:14px;font-weight:500;text-align:left;text-decoration:none;cursor:pointer}
+html body .vsl .vsl-menu button:hover,html body .vsl .vsl-menu a:hover,html body .vsl .vsl-menu :focus-visible{background:var(--s1)!important;outline:0}
+html body .vsl .vsl-menu .is-bad{color:var(--bad-tx)!important}
+.vsl-empty{display:grid;justify-items:center;gap:10px;padding:36px 16px;border:1px dashed var(--line);border-radius:16px;text-align:center;color:var(--tx2)}
+.vsl-empty b{font-size:17px;color:var(--tx)}
+.vsl-skel{height:120px;margin:0 0 10px;border-radius:16px;background:var(--s1);animation:vsl-br 1.4s ease-in-out infinite}
+@keyframes vsl-br{50%{opacity:.6}}
+.vsl-list{display:grid;gap:10px}
+.vsl-card{display:grid;gap:8px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--s1);box-shadow:var(--sh);transition:border-color .15s}
+.vsl-card:hover{border-color:var(--hover)}
+.vsl-acts{display:flex;flex-wrap:wrap;gap:8px;padding-top:10px;border-top:1px solid var(--line)}
+.vsl-grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+
+/* окна и уведомления (вставляются в body с классом .vsl) */
+.vsl-dlg{position:fixed;top:0;right:0;bottom:0;left:0;z-index:1000;display:grid;place-items:center;max-width:none;padding:16px;background:rgba(12,12,28,.55)}
+.vsl-dlg__box{width:min(480px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:20px;border-radius:20px;background:var(--s1);border:1px solid var(--line);color:var(--tx);box-shadow:0 20px 50px rgba(0,0,0,.4)}
+.vsl-dlg__t{margin:0 0 6px;font-size:var(--vs-fs-sub,16px);font-weight:var(--vs-fw-h2,450);color:var(--tx);line-height:var(--vs-lh-h,1.2)}
+.vsl-dlg__x{margin:0 0 14px;font-size:14px;line-height:1.45;color:var(--tx2)}
+.vsl-dlg__acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.vsl-toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));z-index:2147483100;transform:translateX(-50%);max-width:calc(100% - 32px);padding:11px 16px;
+border-radius:12px;background:#23243D;color:#fff;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.vsl-toast.is-bad{background:#5A2A33}
+
+/* меню кабинета (общий шаблон lk-nav.php) */
+.vsl-nav{display:grid;gap:2px;padding:12px;border-radius:16px;background:var(--s1);color:var(--tx)}
+.vsl-nav__g{margin:10px 0 2px;padding:0 10px;font-size:11px;font-weight:var(--vs-fw-medium,460);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+html body .vsl-nav a{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:10px;color:var(--tx)!important;background:transparent!important;text-decoration:none!important;font-size:14px}
+html body .vsl-nav a:hover{background:var(--s2)!important}
+html body .vsl-nav a[aria-current=page]{background:var(--acc-bg)!important;font-weight:var(--vs-fw-medium,460)}
+.vsl-nav__n{min-width:20px;padding:1px 7px;border-radius:999px;background:var(--neu-bg);color:var(--neu-tx);font-size:11px;font-weight:var(--vs-fw-num,600);text-align:center}
+.vsl-nav__n.is-new{background:var(--promo-bg);color:var(--promo-tx)}
+
+@media (max-width:900px){.vsl-grid2{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:600px){
+ .vsl-h1{font-size:var(--vs-fs-title-m,18px);line-height:var(--vs-lh-h,1.2)}
+ .vsl-top .vsl-btn--main{width:100%}
+ .vsl-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .vsl-tile b{font-size:var(--vs-fs-num-m,18px);font-variant-numeric:tabular-nums;letter-spacing:var(--vs-ls-num,-.01em)}
+ .vsl-panel{padding:14px}
+ .vsl-row{grid-template-columns:minmax(0,1fr)}
+ .vsl-row__a{grid-row:auto;grid-column:1}
+ .vsl-acts .vsl-btn:not(.vsl-btn--ic){flex:1}
+ .vsl-dlg{align-items:end;padding:0}
+ .vsl-dlg__box{width:100%;border-radius:20px 20px 0 0;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+}
+@media (pointer:coarse){html body .vsl .vsl-btn{min-height:44px}html body .vsl .vsl-btn--ic{width:44px}html body .vsl .vsl-seg__b{min-height:44px}html body .vsl .vsl-q{width:28px;height:28px}.vsl-input,.vsl-select,.vsl-textarea{font-size:16px}}
+@media (prefers-reduced-motion:reduce){.vsl-skel{animation:none}}
+/* ВикКойн 3D (19.10.2026) — монета из Blender: идеально круглая, ровный бортик с обеих сторон, толщина D/12, рифлёный гурт. Заменяет v4.1 (CSS-ребро).
+   Разметка прежняя: <span class="vs-coin" aria-hidden="true"></span>; ядро (VSL.coins/coinFill) ставит внутрь <b>…</b> — теперь <b> = лента 48 кадров
+   вращения (img/coin/vs-coin3d-spin-64.webp, 39,7 КБ, один файл на весь сайт), <i>/<s> внутри скрыты. Пустая монетка и «уменьшить движение» — неподвижный
+   кадр (вид 3/4: толщина и гурт видны). Размер — --vs-coin-size (1.05em от текста), скорость оборота — --vs-coin-speed. */
+:root{--vs-coin-speed:6s}.vs-coin.vs-coin{--vcs:url(../img/coin/vs-coin3d-spin-64.webp);display:inline-block;position:relative;overflow:hidden;font-size:var(--vs-coin-size,1.05em);font-weight:400;font-style:normal;width:1em;height:1em;margin:0 .26em 0 0;padding:0;vertical-align:-.16em;flex:none;pointer-events:none;line-height:0;letter-spacing:0}.vs-coin.vs-coin:empty{background:var(--vcs) 0 0/48em 1em no-repeat}.vs-coin.vs-coin>b{display:block;position:absolute;left:0;top:0;margin:0;padding:0;border:0;width:48em;height:1em;background:var(--vcs) 0 0/48em 1em no-repeat;animation:vs-coin3d var(--vs-coin-speed,6s) steps(48) infinite;will-change:transform}.vs-coin.vs-coin>b>*{display:none}@keyframes vs-coin3d{to{transform:translateX(-48em)}}.vs-coin--14{--vs-coin-size:14px}.vs-coin--16{--vs-coin-size:16px}.vs-coin--20{--vs-coin-size:20px}.vs-coin--24{--vs-coin-size:24px}@media (prefers-reduced-motion:reduce){.vs-coin.vs-coin>b{animation:none}}@media print{.vs-coin.vs-coin>b{animation:none}}
+/* ЗНАЧОК МАГАЗИНА ПРИЛОЖЕНИЙ (Игорь 16.10) — ТОЛЬКО настоящие файлы ядра img/stores/ (на сайте /img/stores/): store-appstore.svg, store-googleplay.svg,
+   store-rustore.svg, store-appgallery.svg, store-galaxy.webp. Свои «телефончики»/кружки/перерисовки не делать. Значок 20×20 по центру, пропорции не искажаются.
+   Разметка чипа: <span class="vsl-store"><img class="vsl-store__ic" src="/img/stores/store-rustore.svg" width="20" height="20" alt="">RuStore</span>
+   Только значок (в своей вёрстке): <img class="vsl-store-ic" src="/img/stores/…" width="20" height="20" alt="App Store">. --plate — светлая круглая подложка (для тёмного значка на тёмном фоне). */
+.vsl-store{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:3px 10px 3px 4px;border:1px solid var(--line,rgba(233,233,245,.09));border-radius:999px;background:var(--s1,#25253F);color:var(--tx,#E9E9F5);font-size:12px;font-weight:var(--vs-fw-medium,460);line-height:1.2;white-space:nowrap;text-decoration:none}
+body.light-theme .vsl-store{border-color:var(--line,rgba(27,28,51,.10));background:var(--s1,#FFFFFF);color:var(--tx,#1B1C33)}
+.vsl-store__ic,.vsl-store-ic{flex:none;display:block;width:20px;height:20px;object-fit:contain;object-position:center}
+.vsl-store__ic--plate,.vsl-store-ic--plate{padding:2px;border-radius:50%;background:#fff}
+/* ЛОГОТИП ВикСейл по теме (Игорь 16.10): тёмная — оригинал .vs-logo--dark; светлая — .vs-logo--light (кубик как есть, тень убрана, буквы чёрные). Разметка: две <img> подряд с этими классами. Правило только ПРЯЧЕТ лишнюю картинку (размеры/display задаёт страница), без JS — без мигания. Светлая: body.light-theme | html.light-theme | html.pre-light | html[data-theme=light]; «как в системе»: html[data-theme=system|auto] + prefers-color-scheme. */
+html:not([data-theme=light]):not([data-theme=system]):not([data-theme=auto]):not(.light-theme):not(.pre-light) body:not(.light-theme) .vs-logo--light,html[data-theme=light] .vs-logo--dark,html.light-theme .vs-logo--dark,html.pre-light .vs-logo--dark,body.light-theme .vs-logo--dark{display:none!important}
+@media (prefers-color-scheme:dark){html[data-theme=system]:not(.light-theme) body:not(.light-theme) .vs-logo--light,html[data-theme=auto]:not(.light-theme) body:not(.light-theme) .vs-logo--light{display:none!important}}
+@media (prefers-color-scheme:light){html[data-theme=system]:not(.dark-theme) body:not(.dark-theme) .vs-logo--dark,html[data-theme=auto]:not(.dark-theme) body:not(.dark-theme) .vs-logo--dark{display:none!important}}
+/* ЛОГОТИП — ОДИН стандартный размер везде (Игорь 16.10): высота --vs-logo-h (ПК 40px, как шапка главной) / --vs-logo-h-m (телефон ≤767px, 32px), ширина — по пропорции, без растягивания; письма — 32px (--vs-logo-h-mail, атрибутами). Файл — обрезанный по содержимому viksale-logo-text-293x88(-light).png, не холст 512². */
+:root{--vs-logo-h:40px;--vs-logo-h-m:32px;--vs-logo-h-mail:32px}
+img.vs-logo,img.vs-logo--dark,img.vs-logo--light{height:var(--vs-logo-h,40px)!important;width:auto!important;max-width:none!important;max-height:none!important;min-height:0!important;object-fit:contain!important}
+@media (max-width:767px){img.vs-logo,img.vs-logo--dark,img.vs-logo--light{height:var(--vs-logo-h-m,32px)!important}}
+/* ВикСейл — ИЗБРАННОЕ «сердечко», единый компонент ядра v1.0 (Игорь 16.10). Класс .vs-fav (+ vs-fav.js / vsFav.toggle()).
+   Иконка 22 px (на 10 % крупнее прежних 20), зона нажатия ≥ 40×40 (телефон 44×44). Выкл — контур толщиной 2; «в избранном» — залито
+   красным #E5484D (контраст ≥ 3:1 на светлом и тёмном фоне) с мягким красным свечением; пульс при нажатии (без движения при reduced-motion). */
+:root{--vs-fav-on:#E5484D;--vs-fav-glow:rgba(229,72,77,.55);--vs-fav-ic:22px}
+.vs-fav.vs-fav{min-width:40px!important;min-height:40px!important;display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+@media (max-width:767px){.vs-fav.vs-fav{min-width:44px!important;min-height:44px!important}}
+.vs-fav.vs-fav svg{width:var(--vs-fav-ic)!important;height:var(--vs-fav-ic)!important;flex:none;fill:none;stroke:currentColor;stroke-width:2;transition:fill .18s,stroke .18s,filter .18s}
+.vs-fav.vs-fav[aria-pressed="true"]{color:var(--vs-fav-on)}
+.vs-fav.vs-fav[aria-pressed="true"] svg,.vs-fav.vs-fav[aria-pressed="true"] svg *{fill:var(--vs-fav-on)!important;stroke:var(--vs-fav-on)!important}
+.vs-fav.vs-fav[aria-pressed="true"] svg{filter:drop-shadow(0 0 5px var(--vs-fav-glow))}
+.vs-fav.vs-fav:focus-visible{outline:2px solid var(--focus,#A99FFF);outline-offset:2px}
+.vs-fav.is-pulse svg{animation:vsFavPulse .42s cubic-bezier(.3,1.6,.5,1)}
+@keyframes vsFavPulse{0%{transform:scale(1)}40%{transform:scale(1.28)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.vs-fav.is-pulse svg{animation:none}.vs-fav.vs-fav svg{transition:none}}
+.vs-fav-toast{position:fixed;left:50%;bottom:20px;z-index:2147483000;display:flex;align-items:center;gap:14px;max-width:min(92vw,520px);padding:12px 14px 12px 16px;border-radius:12px;background:#1B1C33;color:#F2F2FA;font:500 14px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.35);transform:translate(-50%,140%);opacity:0;transition:transform .22s,opacity .22s;pointer-events:none}
+.vs-fav-toast.is-on{transform:translate(-50%,0);opacity:1;pointer-events:auto}
+.vs-fav-toast__a{flex:none;min-height:36px;padding:6px 12px;border:0;border-radius:8px;background:transparent;color:#C9C1FF;font:inherit;font-weight:var(--vs-fw-medium,460);cursor:pointer}
+.vs-fav-toast__a:hover,.vs-fav-toast__a:focus-visible{background:rgba(255,255,255,.1);outline:none}
+body.light-theme .vs-fav-toast,html[data-theme=light] .vs-fav-toast{background:#25263F}
+@media (prefers-reduced-motion:reduce){.vs-fav-toast{transition:none}}
+.vs-fav-login{position:fixed;inset:0;z-index:2147483001;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(10,10,25,.55)}
+.vs-fav-login__c{display:grid;gap:12px;width:min(100%,400px);padding:22px;border-radius:16px;background:#25253F;color:#E9E9F5;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body.light-theme .vs-fav-login__c,html[data-theme=light] .vs-fav-login__c{background:#fff;color:#1B1C33}
+.vs-fav-login__c b{font-size:18px;font-weight:var(--vs-fw-medium,460)}.vs-fav-login__c p{margin:0;color:inherit;opacity:.85}
+.vs-fav-login__go{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:10px;background:var(--vs-cta,linear-gradient(135deg,#6C5CBC 0%,#5D4DB2 100%));color:#fff;font-weight:var(--vs-fw-medium,460);text-decoration:none}
+.vs-fav-login__no{min-height:40px;border:0;background:transparent;color:inherit;font:inherit;cursor:pointer;opacity:.8}
+/* Шапка сайта: «Избранное» со счётчиком (v1.1) — красный кружок с числом, клик — сразу список */
+.vs-favhead{position:relative;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 10px;border-radius:10px;color:inherit;text-decoration:none;font-weight:500}
+.vs-favhead:hover,.vs-favhead:focus-visible{background:rgba(128,128,160,.14);outline:none}
+.vs-favhead svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:2}
+.vs-favhead__n{position:absolute;top:4px;left:21px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:var(--vs-fav-badge,#CF3037);color:#fff;font:var(--vs-fw-num,600) 11px/19px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:center;box-shadow:0 0 0 2px var(--vs-favhead-ring,#1C1C33)}
+body.light-theme .vs-favhead__n,html[data-theme=light] .vs-favhead__n{box-shadow:0 0 0 2px var(--vs-favhead-ring-l,#fff)}
+.vs-favhead__n[hidden]{display:none}
+.vs-favhead__n.is-pop{animation:vsFavPulse .42s cubic-bezier(.3,1.6,.5,1)}
+@media (max-width:767px){.vs-favhead__t{display:none}.vs-favhead{padding:0 8px}}
+@media (prefers-reduced-motion:reduce){.vs-favhead__n.is-pop{animation:none}}
+/*vs-soon-begin 16.10*/
+/* ВикСейл — надпись «Скоро / готовится / в разработке / сообщим» .vs-soon v1.0 (16.10.2026, Игорь).
+   Цвет: фирменный оранжевый кубика, приглушённый под спокойную палитру (выбор дизайнер + психолог 16.10; страница выбора — в архиве, Виктору не нужна).
+   Тёмная тема #FF9A62 (≥ 5,6:1 на всех фонах ЛК), светлая #963A08 (тема В2 «Капучино» 18.10: 7,2:1 на белом, ≥4,9:1 на чипах #DFD3C4). Зелёный не берём: он значит «уже работает».
+   Волна: буквы по очереди чуть приподнимаются (0,08em), цикл 4,8 с, только transform — без перерисовки, без нагрузки.
+   prefers-reduced-motion: reduce — без анимации, только цвет. Без JS — просто цвет (буквы делит vs-soon.js / ядро ЛК).
+   Разметка: <span class="vs-soon">Приложение готовится — сообщим!</span> — или класс vs-soon на готовом теге/плашке. */
+:root{--vs-soon-c:#FF9A62}
+[data-theme=dark],.dark-theme{--vs-soon-c:#FF9A62}
+[data-theme=light],.light-theme,.pre-light{--vs-soon-c:#963A08}
+@media (prefers-color-scheme:light){[data-theme=system]:not(.dark-theme),[data-theme=auto]:not(.dark-theme){--vs-soon-c:#963A08}}
+.vs-soon{color:var(--vs-soon-c)!important;font-weight:var(--vs-fw-medium,460)}
+.vs-soon__v{-webkit-user-select:none;user-select:none}
+.vs-soon__w{white-space:nowrap}
+.vs-soon__em{font-size:1.12em;font-weight:var(--vs-fw-medium,460)}
+.vs-soon__l{display:inline-block;animation:vsSoonWave 4.8s ease-in-out infinite;animation-delay:calc(var(--i,0) * 55ms)}
+@keyframes vsSoonWave{0%,34%,100%{transform:none}17%{transform:translateY(-.08em)}}
+.vs-sr{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
+@media (prefers-reduced-motion:reduce){.vs-soon__l{animation:none}}
+@media print{.vs-soon__l{animation:none}}
+/* v1.1 — строка «…готовится — сообщим!» ПОД значками магазинов: отдельной строкой во всю ширину, ничего не перекрывает. */
+.vs-soon-line{display:block;flex:1 1 100%;width:100%;max-width:100%;margin:8px 0 0;white-space:normal;overflow-wrap:anywhere;font-size:13px;line-height:1.45}
+/* значки магазинов, пока приложений нет: по клику окно «готовится — сообщим!» (vs-soon.js) */
+.vs-soon-store{cursor:pointer}
+.vs-soon-store:focus-visible{outline:2px solid var(--vs-soon-c);outline-offset:2px}
+:root,[data-theme=dark],.dark-theme{--vs-sd-bg:#25253F;--vs-sd-tx:#E9E9F5;--vs-sd-tx2:#B8B9D2;--vs-sd-line:rgba(233,233,245,.12);--vs-sd-b2:#36335F}
+[data-theme=light],.light-theme,.pre-light{--vs-sd-bg:#FFFFFF;--vs-sd-tx:#1B1C33;--vs-sd-tx2:#44465F;--vs-sd-line:rgba(27,28,51,.12);--vs-sd-b2:#ECE9FF}
+@media (prefers-color-scheme:light){[data-theme=system]:not(.dark-theme),[data-theme=auto]:not(.dark-theme){--vs-sd-bg:#FFFFFF;--vs-sd-tx:#1B1C33;--vs-sd-tx2:#44465F;--vs-sd-line:rgba(27,28,51,.12);--vs-sd-b2:#ECE9FF}}
+.vs-sd{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(10,10,25,.55)}
+.vs-sd__c{width:100%;max-width:400px;padding:20px;border-radius:16px;border:1px solid var(--vs-sd-line);background:var(--vs-sd-bg);color:var(--vs-sd-tx);box-shadow:0 12px 40px rgba(0,0,0,.35);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:left}
+.vs-sd__t{display:block;margin:0 0 8px;font-size:17px;line-height:1.3}
+.vs-sd__x{margin:0 0 16px;color:var(--vs-sd-tx2);font-size:14px}
+.vs-sd__x.is-ok{color:var(--vs-sd-tx)}
+.vs-sd__b{display:flex;flex-wrap:wrap;gap:8px}
+.vs-sd__b button{min-height:40px;padding:8px 16px;border:0;border-radius:10px;font:inherit;font-weight:var(--vs-fw-medium,460);cursor:pointer}
+.vs-sd__b button[hidden]{display:none}
+.vs-sd__ok{background:#5D4DB2;color:#fff}
+.vs-sd__no{background:var(--vs-sd-b2);color:var(--vs-sd-tx)}
+.vs-sd__b button:focus-visible{outline:2px solid var(--vs-soon-c);outline-offset:2px}
+.vs-sd__b button[disabled]{opacity:.6;cursor:default}
+/*vs-soon-end*/
+/*vs-ui-begin 16.10*/
+/* ВикСейл — ЕДИНЫЙ ИНТЕРФЕЙС v1.0 (16.10.2026, Игорь). Подключается ВЕЗДЕ: внутри ядра ЛК (метка vs-ui-begin) + отдельно vs-ui.min.css для страниц без ядра.
+   1) Вес шрифта — только токены --vs-fw-*: заголовки 490/450, текст 400, выделение/кнопки/вкладки/статусы 460 (--vs-fw-medium; системный шрифт Windows при 500 рисует полужирным — поэтому 460), цены и цифры 600. 700/800/900/bold/650/600 в тексте — запрещены.
+   2) .vs-tabs — общий компонент полос вкладок/чипов: плавная прокрутка, стрелки, тень-подсказка, активная вкладка в зоне видимости, ничего не режется.
+   3) .vs-status — статусы одного цвета на всём сайте: ok зелёный, wait янтарный, off серо-голубой, bad красный, broken красный мигающий.
+   4) Светлая тема = «В2 Капучино» (утверждено Игорем 18.10.2026) — ПО УМОЛЧАНИЮ для любой светлой темы, без атрибутов.
+   6) Узор на фоне — body.vs-bg-pattern (только светлая тема, по выключателю админки).  7) Бегущий огонёк на всём кликабельном — чистый CSS.
+   Тема: тёмная по умолчанию; светлая — body.light-theme / html.light / [data-theme=light] / html[data-vs-tone=light] (ставит vs-ui.js по фактическому фону). */
+
+/* ── 1. Вес шрифта ─────────────────────────────────────────────────────────── */
+:root{--vs-fw-h1:490;--vs-fw-h2:450;--vs-fw-text:400;--vs-fw-medium:460;--vs-fw-strong:460;--vs-fw-num:600}
+h1,h2{font-weight:var(--vs-fw-h1,490)}
+h3,h4,h5,h6,legend,caption{font-weight:var(--vs-fw-h2,450)}
+b,strong,th,optgroup,dt{font-weight:var(--vs-fw-strong,460)}
+/* цены и цифры — единственное место для 600 */
+.vs-num,.vsl-num,[class*="price"] b,[class*="price"] strong,[class*="amount"] b,[class*="__num"],[class*="-num"]{font-weight:var(--vs-fw-num,600)}
+
+/* ── 2. Вкладки .vs-tabs ───────────────────────────────────────────────────── */
+/* Разметка (новая): <div class="vs-tabs"><div class="vs-tabs__list" role="tablist">…кнопки…</div></div>
+   Готовые полосы (.vsl-seg, [role=tablist], *tabs*, *chips*, *seg*) vs-ui.js оборачивает сам: wrapper .vs-tabs + стрелки. */
+.vs-tabs{position:relative;display:block;min-width:0;max-width:100%}
+.vs-tabs__list,.vs-tabs>.vs-tabs__scroll:not(.vs-tabs__scroll--grid){display:flex!important;flex-wrap:nowrap!important}
+/* полоса-сетка (grid в одну строку, например полка категорий) — сетка сохраняется, добавляется только прокрутка и подсказки */
+.vs-tabs__list,.vs-tabs>.vs-tabs__scroll{overflow-x:auto!important;overflow-y:hidden;
+  -webkit-overflow-scrolling:touch;scroll-behavior:smooth;scrollbar-width:none;overscroll-behavior-x:contain;max-width:100%;min-width:0}
+.vs-tabs__list::-webkit-scrollbar,.vs-tabs>.vs-tabs__scroll::-webkit-scrollbar{display:none}
+.vs-tabs__list>*,.vs-tabs>.vs-tabs__scroll:not(.vs-tabs__scroll--grid)>*{flex:0 0 auto!important;max-width:none!important;white-space:nowrap!important;text-overflow:clip!important;overflow:visible}
+/* тень-подсказка: край полосы мягко растворяется там, где есть ещё вкладки (маска — работает на любом фоне) */
+.vs-tabs.is-l>.vs-tabs__scroll,.vs-tabs.is-l>.vs-tabs__list{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 44px);mask-image:linear-gradient(90deg,transparent 0,#000 44px)}
+.vs-tabs.is-r>.vs-tabs__scroll,.vs-tabs.is-r>.vs-tabs__list{-webkit-mask-image:linear-gradient(270deg,transparent 0,#000 44px);mask-image:linear-gradient(270deg,transparent 0,#000 44px)}
+.vs-tabs.is-l.is-r>.vs-tabs__scroll,.vs-tabs.is-l.is-r>.vs-tabs__list{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 44px,#000 calc(100% - 44px),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 44px,#000 calc(100% - 44px),transparent 100%)}
+.vs-tabs__ar{position:absolute;top:50%;z-index:2;display:none;align-items:center;justify-content:center;width:30px;height:30px;margin-top:-15px;padding:0;
+  border:1px solid var(--vs-tabs-line,rgba(233,233,245,.16));border-radius:50%;background:var(--vs-tabs-ar-bg,#2D2D4C);color:var(--vs-tabs-ar-tx,#E9E9F5);
+  box-shadow:0 2px 8px rgba(0,0,0,.28);cursor:pointer;font:inherit;line-height:1;transition:opacity .15s}
+.vs-tabs__ar svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.vs-tabs__ar--l{left:2px}.vs-tabs__ar--r{right:2px}
+.vs-tabs.is-l>.vs-tabs__ar--l,.vs-tabs.is-r>.vs-tabs__ar--r{display:inline-flex}
+.vs-tabs__ar:hover{border-color:var(--vs-tabs-acc,#A99FFF)}
+.vs-tabs__ar:focus-visible{outline:2px solid var(--vs-tabs-acc,#A99FFF);outline-offset:2px}
+:is(body.light-theme,html.light,[data-theme=light],html[data-vs-tone=light]) .vs-tabs__ar,html[data-vs-tone=light] .vs-tabs__ar{--vs-tabs-ar-bg:#FFFFFF;--vs-tabs-ar-tx:#1B1C33;--vs-tabs-line:rgba(27,28,51,.16);--vs-tabs-acc:#5047C9;box-shadow:0 2px 8px rgba(27,28,51,.14)}
+html[data-vs-tone=dark] .vs-tabs__ar{--vs-tabs-ar-bg:#2D2D4C;--vs-tabs-ar-tx:#E9E9F5;--vs-tabs-line:rgba(233,233,245,.16);--vs-tabs-acc:#A99FFF;box-shadow:0 2px 8px rgba(0,0,0,.28)}
+/* телефон/планшет пальцем — стрелки не нужны: листается пальцем, тень-подсказка остаётся */
+@media (pointer:coarse){.vs-tabs__ar{display:none!important}}
+@media (prefers-reduced-motion:reduce){.vs-tabs__list,.vs-tabs>.vs-tabs__scroll{scroll-behavior:auto}}
+/* вкладки — вес 500, активная не жирнее */
+.vs-tabs__list>*,.vs-tabs>.vs-tabs__scroll:not(.vs-tabs__scroll--grid)>*,.vsl-seg__b{font-weight:var(--vs-fw-medium,460)!important}
+
+/* ── 3. Статусы .vs-status ─────────────────────────────────────────────────── */
+/* Разметка: <span class="vs-status vs-status--ok">Активно</span>. Тоны: ok | wait | off | bad | broken.
+   vs-ui.js сам раскрашивает готовые плашки статусов по тексту (активно/на модерации/истекло…) — словарь в vs-ui.js. */
+:root,html[data-vs-tone=dark]{--vss-ok-tx:#8FDDB9;--vss-ok-bg:#1E3B33;--vss-ok-ln:rgba(143,221,185,.30);
+  --vss-wait-tx:#EDC97C;--vss-wait-bg:#3B3221;--vss-wait-ln:rgba(237,201,124,.30);
+  --vss-off-tx:#BAC5DD;--vss-off-bg:#2B3249;--vss-off-ln:rgba(186,197,221,.26);
+  --vss-bad-tx:#F4ABA4;--vss-bad-bg:#43232D;--vss-bad-ln:rgba(244,171,164,.32);--vss-bad-dot:#F07B70}
+body.light-theme,html.light,[data-theme=light],html[data-vs-tone=light]{--vss-ok-tx:#0B6646;--vss-ok-bg:#E1F3EA;--vss-ok-ln:rgba(11,102,70,.22);
+  --vss-wait-tx:#6B4300;--vss-wait-bg:#FAE5BF;--vss-wait-ln:rgba(107,67,0,.38);
+  --vss-off-tx:#3D4862;--vss-off-bg:#E6EBF4;--vss-off-ln:rgba(61,72,98,.20);
+  --vss-bad-tx:#9C2C25;--vss-bad-bg:#FBE4E1;--vss-bad-ln:rgba(156,44,37,.22);--vss-bad-dot:#D2453B}
+html[data-vs-tone=dark] body{--vss-ok-tx:#8FDDB9;--vss-ok-bg:#1E3B33;--vss-ok-ln:rgba(143,221,185,.30);--vss-wait-tx:#EDC97C;--vss-wait-bg:#3B3221;--vss-wait-ln:rgba(237,201,124,.30);
+  --vss-off-tx:#BAC5DD;--vss-off-bg:#2B3249;--vss-off-ln:rgba(186,197,221,.26);--vss-bad-tx:#F4ABA4;--vss-bad-bg:#43232D;--vss-bad-ln:rgba(244,171,164,.32);--vss-bad-dot:#F07B70}
+html[data-vs-tone=light] body{--vss-ok-tx:#0B6646;--vss-ok-bg:#E1F3EA;--vss-ok-ln:rgba(11,102,70,.22);--vss-wait-tx:#6B4300;--vss-wait-bg:#FAE5BF;--vss-wait-ln:rgba(107,67,0,.38);
+  --vss-off-tx:#3D4862;--vss-off-bg:#E6EBF4;--vss-off-ln:rgba(61,72,98,.20);--vss-bad-tx:#9C2C25;--vss-bad-bg:#FBE4E1;--vss-bad-ln:rgba(156,44,37,.22);--vss-bad-dot:#D2453B}
+.vs-status{display:inline-flex!important;align-items:center;gap:6px;width:max-content;max-width:100%;padding:3px 10px!important;border-radius:999px!important;
+  font-size:12px;font-weight:var(--vs-fw-medium,460)!important;line-height:1.35;white-space:nowrap;text-shadow:none!important;background-image:none!important}
+.vs-status::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:currentColor}
+.vs-status.vs-status--nodot::before,.vs-status:has(>svg)::before,.vs-status:has(>i)::before{display:none}
+.vs-status--ok{background-color:var(--vss-ok-bg)!important;color:var(--vss-ok-tx)!important;border:1px solid var(--vss-ok-ln)!important}
+.vs-status--wait{background-color:var(--vss-wait-bg)!important;color:var(--vss-wait-tx)!important;border:1px solid var(--vss-wait-ln)!important}
+.vs-status--off{background-color:var(--vss-off-bg)!important;color:var(--vss-off-tx)!important;border:1px solid var(--vss-off-ln)!important}
+.vs-status--bad,.vs-status--broken{background-color:var(--vss-bad-bg)!important;color:var(--vss-bad-tx)!important;border:1px solid var(--vss-bad-ln)!important}
+.vs-status--broken::before{background:var(--vss-bad-dot);box-shadow:0 0 0 0 var(--vss-bad-dot);animation:vsStatusBlink 1.4s ease-in-out infinite}
+.vs-status--broken{animation:vsStatusRing 1.4s ease-in-out infinite}
+@keyframes vsStatusBlink{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.25;transform:scale(.8)}}
+@keyframes vsStatusRing{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 0 3px var(--vss-bad-ln)}}
+/* «Уменьшить движение» — без мигания: точка заменяется восклицательным знаком, рамка двойная */
+@media (prefers-reduced-motion:reduce){.vs-status--broken,.vs-status--broken::before{animation:none!important}
+  .vs-status--broken::before{content:"!";width:auto;height:auto;background:none;color:var(--vss-bad-tx);font-weight:var(--vs-fw-num,600)}
+  .vs-status--broken{box-shadow:0 0 0 2px var(--vss-bad-ln)}}
+/* таблицы и строки: статус в ячейке не растягивается и не переносится посередине */
+td>.vs-status,li>.vs-status{vertical-align:middle}
+
+/* ── 4. Светлая тема = «В2 Капучино» (утверждено Игорем 18.10.2026; заменила «Б — кофе с молоком» от 17.10) ──────
+   ПО УМОЛЧАНИЮ для любой светлой темы: body.light-theme / html.light / [data-theme=light] / «как в системе» (vs-ui.js ставит html[data-vs-tone=light]).
+   Страница белая; карточки «капучино» #ECE3D8, плитки #E4D9CB, наведение #D9CCBC, чипы/вторичные кнопки #DFD3C4, поля #F7F2EB, рамка #CBBDAC.
+   Текст: основной #1B1C33, второй #44465F, приглушённый #4F5168 (≥4,5:1 на всех поверхностях, проверено 18.10). Тёмная тема не меняется.
+   --vs-l-* — ЕДИНСТВЕННЫЙ источник цветов светлой темы: в пакетах писать background:var(--vs-l-s1,#ECE3D8) и т. п., не числами. */
+:root{--vs-l-bg:#FFFFFF;--vs-l-white:#FFFFFF;--vs-l-s1:#ECE3D8;--vs-l-s2:#DFD3C4;--vs-l-line:rgba(60,45,30,.16);--vs-l-sh:0 1px 2px rgba(60,45,30,.10),0 6px 18px rgba(60,45,30,.08);--vs-l-hdr:rgba(255,255,255,.92);--vs-l-mute:#4F5168}
+body.light-theme,html.light body,html[data-theme=light] body,body[data-theme=light],html[data-vs-tone=light] body{background-color:var(--vs-l-bg)!important}
+:is(body.light-theme,html.light,[data-theme=light],html[data-vs-tone=light]) .vsl{--s0:var(--vs-l-bg);--s1:var(--vs-l-s1);--s2:var(--vs-l-s2);--line:var(--vs-l-line);--sh:var(--vs-l-sh);--mute:var(--vs-l-mute)}
+/* 4б. Плитки, чипы, поля: плитка #E4D9CB на белом и на карточке, наведение/фокус — темнее #D9CCBC, тень глубже, подъём 2px (без подъёма при «уменьшить движение»).
+   Пакеты со своими палитрами берут токены: background:var(--vs-l-tile,#E4D9CB) и т. д. */
+:root{--vs-l-tile:#E4D9CB;--vs-l-field:#F7F2EB;--vs-l-tile-line:#CBBDAC;--vs-l-tile-hover:#D9CCBC;--vs-l-tile-tx:#1B1C33;--vs-l-tile-tx2:#44465F;--vs-l-tile-mute:#4F5168;
+  --vs-l-tile-sh:0 1px 2px rgba(60,45,30,.10);--vs-l-tile-sh-hover:0 6px 18px rgba(60,45,30,.14),0 2px 4px rgba(60,45,30,.08);--vs-l-lift:-2px}
+@media (prefers-reduced-motion:reduce){:root{--vs-l-lift:0px}}
+:is(body.light-theme,html.light,[data-theme=light],html[data-vs-tone=light]) .vsl :is(.vsl-input,.vsl-select,.vsl-textarea){background:var(--vs-l-field);border-color:var(--vs-l-tile-line)}
+:is(body.light-theme,html.light,[data-theme=light],html[data-vs-tone=light]) .vsl :is(.vsl-input,.vsl-select,.vsl-textarea):is(:hover,:focus){background:var(--vs-l-white)}
+:is(body.light-theme,html.light,[data-theme=light],html[data-vs-tone=light]) .vsl .vsl-tile,:is(body.light-theme,html.light,[data-theme=light],html[data-vs-tone=light]) .vs-tile{background:var(--vs-l-tile)!important;border-color:var(--vs-l-tile-line);box-shadow:var(--vs-l-tile-sh);transition:background-color .15s,box-shadow .15s,transform .15s}
+:is(body.light-theme,html.light,[data-theme=light],html[data-vs-tone=light]) .vsl .vsl-tile:is(:hover,:focus-visible),:is(body.light-theme,html.light,[data-theme=light],html[data-vs-tone=light]) .vs-tile:is(:hover,:focus-visible){background:var(--vs-l-tile-hover)!important;box-shadow:var(--vs-l-tile-sh-hover);transform:translateY(var(--vs-l-lift))}
+
+/* 4в. Контраст на цвете наведения #D9CCBC (Игорь 18.10: ≥4,5:1 везде): внутри наведённой/выделенной плитки, карточки, чипа ссылка и «зелёный» темнее —
+   ссылка #5047C9 → #4038B0 (5,5:1 на #D9CCBC), зелёный #0F6B4B/#0B6646 → #0A5A3E (5,2:1). Оттенок тот же, только глубже. */
+:root{--vs-l-link-on-hover:#4038B0;--vs-l-ok-on-hover:#0A5A3E}
+:is(body.light-theme,html.light,[data-theme=light],html[data-vs-tone=light]) :is(.vs-tile,.vsl-tile,.vsl-row,[class*="tile"],[class*="card"],[class*="chip"],[class*="pill"]):is(:hover,:focus-visible,:focus-within),:is(body.light-theme,html.light,[data-theme=light],html[data-vs-tone=light]) :is(button,a[class],[role=tab],[role=button],.key):is(:hover,:focus-visible),:is(body.light-theme,html.light,[data-theme=light],html[data-vs-tone=light]) [class*="chip"]{--acc:var(--vs-l-link-on-hover);--vss-ok-tx:var(--vs-l-ok-on-hover);--ok-tx:var(--vs-l-ok-on-hover)}
+:is(body.light-theme,html.light,[data-theme=light],html[data-vs-tone=light]) :is(.vs-tile,.vsl-tile,.vsl-row,[class*="tile"],[class*="card"],[class*="chip"]):is(:hover,:focus-visible,:focus-within) :is(a:not([class]),.vsl-link,.vs-link){color:var(--vs-l-link-on-hover)!important}
+
+/* ── 5. Встроенный режим демо (embed, 17.10.2026): демо пакета внутри дашборда 59 (html.vs-embed ставит vs-ui.js / блок <script data-vs-embed>) ──
+   Демо-полоски [data-vs-demo-bar] скрывает сам блок embed. Здесь — светлая тема В2 для того, что остаётся видимым, на токенах ядра. Тёмная тема не меняется. */
+/* кнопки действий в шапке раздела — без лишней линии сверху (линия .vsl-acts нужна только в карточках) */
+.vsl-top>.vsl-acts,.vsl-top .vsl-acts{border-top:0;padding-top:0}
+/* оставшиеся полоски демо с навигацией/имитациями (49, 50 и др.) — светлые, а не чёрные */
+html.vs-embed[data-theme=light] :is(.demo-bar,.dm-bar):not([data-vs-demo-bar]){background:var(--vs-l-s2)!important;color:var(--vs-l-tile-tx2)!important;border-bottom:1px solid var(--vs-l-tile-line)}
+html.vs-embed[data-theme=light] :is(.demo-bar,.dm-bar):not([data-vs-demo-bar]) :is(a,button){background:var(--vs-l-tile)!important;color:var(--vs-l-tile-tx)!important;border-color:var(--vs-l-tile-line)!important;box-shadow:var(--vs-l-tile-sh)}
+html.vs-embed[data-theme=light] :is(.demo-bar,.dm-bar):not([data-vs-demo-bar]) :is(a,button):is(:hover,:focus-visible){background:var(--vs-l-tile-hover)!important;box-shadow:var(--vs-l-tile-sh-hover)}
+html.vs-embed[data-theme=light] :is(.demo-bar,.dm-bar):not([data-vs-demo-bar]) :is(.on,[aria-pressed=true]){background:#5047C9!important;border-color:#5047C9!important;color:#fff!important}
+/* списки разделов вне карточки (строки .vsl-row прямо на фоне) — плитки светлой темы В2 */
+html.vs-embed[data-theme=light] .vsl-rows:not(:is(.vsl-card,.vsl-panel,.vsl-box,[class*="card"]) .vsl-rows)>.vsl-row{background:var(--vs-l-tile);border:1px solid var(--vs-l-tile-line);border-radius:12px;box-shadow:var(--vs-l-tile-sh);padding:12px 14px;margin-top:8px;transition:background-color .15s,box-shadow .15s,transform .15s}
+html.vs-embed[data-theme=light] .vsl-rows:not(:is(.vsl-card,.vsl-panel,.vsl-box,[class*="card"]) .vsl-rows)>.vsl-row:is(:hover,:focus-within){background:var(--vs-l-tile-hover);box-shadow:var(--vs-l-tile-sh-hover);transform:translateY(var(--vs-l-lift))}
+
+/* ── 6. Узор на фоне (Игорь 18.10.2026): только светлая тема и только на страницах с классом body.vs-bg-pattern ──
+   Где ставить (дизайнер + маркетолог + психолог): главная, пустые состояния, вход/регистрация, «Помощь»/«О компании», витрины магазина и бизнеса, промо.
+   Где НЕ ставить: выдача/категория с фильтрами, объявление, сделка/оплата, чаты, подача объявления, админка. Класс ставит шаблон страницы,
+   если в админке включён выключатель «Узор на фоне» (vsFlag('bg_pattern'), по умолчанию ВКЛ). Тайл — отдельный кешируемый файл img/brand/vs-bg-pattern.svg
+   (7,7 КБ, gzip 2,1 КБ), прокручивается со страницей (без fixed). Карточки и плитки непрозрачные — узор виден только между ними.
+   Пустые состояния: .vsl-empty в ЛК — сам; в любом другом разделе — класс .vs-empty-pat. */
+:root{--vs-pat:url("../img/brand/vs-bg-pattern.svg")}
+:is(body.light-theme,html.light body,html[data-theme=light] body,body[data-theme=light],html[data-vs-tone=light] body).vs-bg-pattern{--vs-l-bg:transparent;background:#FFFFFF var(--vs-pat) repeat scroll!important}
+:is(body.light-theme,html.light,[data-theme=light],html[data-vs-tone=light]) :is(.vs-empty-pat,.vsl .vsl-empty){background:#FFFFFF var(--vs-pat) repeat scroll}
+
+/* ── 7. Фирменный бегущий огонёк на ВСЁМ кликабельном (Игорь 18.10.2026) — чистый CSS, без JS, одна общая анимация, структурно в ядре ──
+   Кнопки, ссылки-кнопки, карточки, плитки, чипы, вкладки, пункты меню ЛК и админки, значки магазинов и соцсетей, стрелки каруселей.
+   Мышь — при наведении; клавиатура — при фокусе; палец (hover:none) — коротко при касании; «уменьшить движение» — неподвижная подсветка.
+   Рамка появляется только при наведении/фокусе (в покое псевдоэлемента нет — ноль работы), absolute — CLS 0.
+   Специфичность 0 (:where): если у компонента свой ::after (свой огонёк, стрелка, хвостик) — он всегда главнее.
+   Не нужен огонёк — класс .vs-noglow или атрибут data-noglow. Свой ::after-значок на кликабельном — добавьте его класс в список :not ниже. */
+@property --vs-ra{syntax:'<angle>';initial-value:0deg;inherits:false}
+@keyframes vs-run{to{--vs-ra:360deg}}
+:root{--vs-run-anim:vs-run 2.4s linear infinite;--vs-run-gap:70%}
+@media (hover:none){:root{--vs-run-anim:vs-run .8s linear 1}}
+@media (prefers-reduced-motion:reduce){:root{--vs-run-anim:none;--vs-run-gap:0%}}
+:where(:is(button,[role=button],[role=tab],[role=menuitem],[role=option],[role=link],a[href],summary,label:has(>input[type=radio],>input[type=checkbox]),[onclick],[tabindex="0"],.vs-tile,.vsl-tile,.vsl-opt):not(:disabled,[aria-disabled=true],p a,small a,.vsl-sub a,figcaption a,.vs-noglow,[data-noglow],.on,.or,.sw,.tg,.locked,.is-locked,.is-off,.is-done,.is-side,.card__ph,.ia-btn,.vd-tile--static,.vkp-coin,.vma-bub,.vsm-bub,.vs-nat__i,.vs-support,.vs-switch,.vsl-switch,.vs-vip,.vs38-pm,.vsa-mod--review,.vsc-more,.vsl-app__tr,.vsl-add-sim summary,.vkp-faq summary,.vd-team__g>summary,.tick a)){position:relative}
+:where(:is(button,[role=button],[role=tab],[role=menuitem],[role=option],[role=link],a[href],summary,label:has(>input[type=radio],>input[type=checkbox]),[onclick],[tabindex="0"],.vs-tile,.vsl-tile,.vsl-opt):not(:disabled,[aria-disabled=true],p a,small a,.vsl-sub a,figcaption a,.vs-noglow,[data-noglow],.on,.or,.sw,.tg,.locked,.is-locked,.is-off,.is-done,.is-side,.card__ph,.ia-btn,.vd-tile--static,.vkp-coin,.vma-bub,.vsm-bub,.vs-nat__i,.vs-support,.vs-switch,.vsl-switch,.vs-vip,.vs38-pm,.vsa-mod--review,.vsc-more,.vsl-app__tr,.vsl-add-sim summary,.vkp-faq summary,.vd-team__g>summary,.tick a)):is(:hover,:focus-visible,:active)::after{
+  content:"";position:absolute;inset:0;z-index:1;border-radius:inherit;padding:1.5px;pointer-events:none;
+  background:conic-gradient(from var(--vs-ra),transparent 0 var(--vs-run-gap),var(--vs-run1,#D77342) 80%,var(--vs-run2,#8D73DE) 90%,transparent);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:var(--vs-run-anim)}
+/* кликабельные, у которых ::after уже занят своим значком (точка-разделитель бегущей строки .tick и т. п.), — огонёк на ::before; класс .vs-glow-b */
+:where(.tick a,.vs-glow-b){position:relative}
+:where(.tick a,.vs-glow-b):is(:hover,:focus-visible,:active)::before{content:"";position:absolute;inset:0;z-index:1;border-radius:inherit;padding:1.5px;pointer-events:none;
+  background:conic-gradient(from var(--vs-ra),transparent 0 var(--vs-run-gap),var(--vs-run1,#D77342) 80%,var(--vs-run2,#8D73DE) 90%,transparent);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:var(--vs-run-anim)}
+/* палец: «залипший» hover после касания огонёк не держит — только момент нажатия */
+@media (hover:none){:where(:hover:not(:focus-visible,:active))::after,:where(.tick a,.vs-glow-b):hover:not(:focus-visible,:active)::before{content:none}}
+/*vs-ui-end*/

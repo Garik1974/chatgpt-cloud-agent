@@ -1,0 +1,50 @@
+/* ТОЛЬКО ДЕМО (на сайт НЕ ставить): полосы между рядами для демо-страниц 44/48/51/55. На сайте полосы выводит сервер — lib/dash/VsInfeed.php (пакет 59).
+   <script src=".../assets/infeed-demo.js" data-grid="#grid" (или класс сетки: .vsf-cards) data-pg="category" data-ad=".cp-ad--native" data-img=".../assets/img/infeed/"></script> — ПОСЛЕ vs-infeed.min.js.
+   ?vsif=own — показать вместо рекламы свою полосу ВикСейл; ?vsif=none — ни рекламы, ни своей (места не выводятся, лента без пропусков). */
+(function () {
+ 'use strict';
+ var S = document.currentScript, D = document, mode = (/[?&]vsif=(own|none)/.exec(location.search) || [])[1] || '';
+ var G = S.getAttribute('data-grid'), PG = S.getAttribute('data-pg') === 'html' ? D.documentElement.getAttribute('data-pg') : S.getAttribute('data-pg') || 'category', IMG = S.getAttribute('data-img') || 'assets/img/infeed/';
+ var ADS = [{id: 101, k: 'ad1', alt: 'Пример рекламы: кухни на заказ', href: 'https://example.com/', adv: 'ООО «Пример»', erid: '2VtzqwDEMO101'},
+            {id: 102, k: 'ad2', alt: 'Пример рекламы: шины и диски', href: 'https://example.org/', adv: 'ИП Пример П. П.', erid: '2VtzqwDEMO102'}];
+ var OWN = [{id: 201, k: 'own1', alt: 'Безопасная сделка ВикСейл', href: '#safe-deal', cap: 'Подсказка ВикСейл'},
+            {id: 202, k: 'own2', alt: 'Сохраните поиск — пришлём новые объявления', href: '#saved-search', cap: 'Подсказка ВикСейл'}];
+ var CF = {home: {m: 5, mm: 4, r: 30, own: 2}, shop: {m: 2, mm: 2, own: 2}}, cf = CF[PG] || {m: 1, mm: 1, own: 1};
+ var list = PG === 'shop' || mode === 'own' ? OWN.slice(0, cf.own) : mode === 'none' ? [] : PG === 'home' ? ADS.concat(OWN.slice(0, cf.own)) : ADS.slice(0, cf.m);
+ try { var HH = JSON.parse(localStorage.getItem('vsif_hide')) || {}, now = Date.now(); list = list.filter(function (it) { return !(HH[it.id] > now); }); } catch (e) {}   // «Скрыть» (на сайте это делает сервер + компонент)
+ function el(t, c, x) { var e = D.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
+ function src(k, w) { return encodeURI(IMG + k + '-' + w + '.webp'); }   // пробелы в пути демо ломают srcset
+ function mk(i) {
+  var it = list[i], box = el('aside', 'vsif'), a = el('a', 'vsif__a'), p = el('picture'), s = el('source'), img = el('img'), cap = el('p', 'vsif__s');
+  box.setAttribute('data-id', it.id); box.setAttribute('aria-label', it.adv ? 'Реклама' : 'ВикСейл');
+  a.href = it.href; if (it.adv) { a.target = '_blank'; a.rel = 'sponsored noopener'; }
+  s.media = '(max-width:640px)'; s.type = 'image/webp'; s.srcset = src(it.k + '-m', 540) + ' 540w, ' + src(it.k + '-m', 1080) + ' 1080w'; s.sizes = '100vw';
+  p.appendChild(s); p.appendChild(img); a.appendChild(p);   // сначала в <picture>, потом адрес — иначе браузер может взять файл для ПК
+  img.src = src(it.k + '-w', 2400); img.srcset = src(it.k + '-w', 1200) + ' 1200w, ' + src(it.k + '-w', 2400) + ' 2400w'; img.sizes = '(max-width:1000px) 100vw, 75vw';
+  img.width = 2400; img.height = 400; img.alt = it.alt; img.loading = 'lazy'; img.decoding = 'async'; img.setAttribute('fetchpriority', 'low');
+
+  if (it.adv) {
+   var e1 = el('span', 'vsif__e'); e1.appendChild(el('b', null, 'Реклама')); e1.appendChild(D.createTextNode(' · erid: ' + it.erid)); cap.appendChild(e1);
+   cap.appendChild(el('span', 'vsif__v', '· ' + it.adv));
+   var inf = el('a', 'vsif__i', 'i'); inf.href = '#ad-info-' + it.id; inf.setAttribute('aria-label', 'О рекламодателе');
+   inf.addEventListener('click', function (e) { e.preventDefault(); alert('О рекламодателе (демо)\n' + it.adv + '\nИНН ЮЛ/ИП, ОГРН — из договора (пакет 41)\nerid: ' + it.erid); });
+   cap.appendChild(inf);
+  } else cap.appendChild(el('span', 'vsif__e', it.cap));
+  var x = el('button', 'vsif__x', 'Скрыть'); x.type = 'button'; x.setAttribute('data-hide', ''); x.setAttribute('aria-label', 'Скрыть эту полосу'); cap.appendChild(x);
+  box.appendChild(a); box.appendChild(cap); return box;
+ }
+ function mount(g) {
+  var x = VsInfeed(g, {it: list.map(function (x, i) { return i; }), mk: mk, f: [8, 8, 4, 3], s: [12, 12, 6, 5], n: 2, h: 7, m: cf.m, mm: cf.mm, r: cf.r || 0});   // как умолчания админки
+  window.VSIF_DEMO = x;
+  /* демо-заполнитель карточек (00_Демо-маршрутизатор) прячет лишние ячейки классом — пересчитать (на сайте: лента прячет карточки → VsInfeed(...).redo()) */
+  if (x) new MutationObserver(function (r) { for (var i = 0; i < r.length; i++) if (r[i].target.parentNode === g && !r[i].target.classList.contains('vsif')) { x.redo(); return; } }).observe(g, {attributes: true, subtree: true, attributeFilter: ['class', 'hidden']});
+ }
+ /* ленты 48/51 пересоздают сетку при каждом фильтре — подключаемся к каждой новой (на сайте сетку отдаёт сервер, вызов один) */
+ function scan() { [].forEach.call(D.querySelectorAll(G), function (g) { if (!g.__vsif) { g.__vsif = 1; mount(g); } }); }
+ function go() {
+  if (!window.VsInfeed || !D.body) return false;
+  scan(); new MutationObserver(scan).observe(D.body, {childList: true, subtree: true});
+  return true;
+ }
+ if (!go()) D.addEventListener('DOMContentLoaded', go);
+})();

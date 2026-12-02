@@ -1,0 +1,123 @@
+/* ВикСейл — «волна» по буквам для надписей .vs-soon v1.1 (16.10.2026). Без innerHTML: только createElement/textContent.
+   Делит текст .vs-soon на буквы (видимая часть aria-hidden) + полный текст для экранного диктора (.vs-sr) — читается одним куском.
+   Слово «сообщим» (с «!» после него) — чуть крупнее (.vs-soon__em). Длинный текст (> 90 знаков) — только цвет, без волны.
+   v1.1: значки магазинов, пока приложений нет, по клику показывают окно «Приложение ВикСейл готовится — сообщим!» + «Сообщить мне».
+   Новые надписи (отрисованные позже) подхватывает MutationObserver. Повторный вызов безопасен. API: window.vsSoon.scan(root), .open(). */
+(function () {
+  'use strict';
+  if (window.vsSoon && window.vsSoon.v >= 1.1) return;   /* старая 1.0 (без окна магазинов) не мешает: 1.1 работает поверх */
+  var D = document, LIM = 90, EM = /^сообщим/i;
+  function done(el) { return !!el.querySelector('.vs-soon__v') && !texts(el).length; }
+  function texts(el) {
+    var out = [], w = D.createTreeWalker(el, NodeFilter.SHOW_TEXT, null), n;
+    while ((n = w.nextNode())) {
+      var p = n.parentNode;
+      if (p && p.closest && p.closest('svg,script,style,textarea,.vs-sr,.vs-soon__v')) continue;
+      if (n.nodeValue && n.nodeValue.trim()) out.push(n);
+    }
+    return out;
+  }
+  function paint(el) {
+    if (!el || el.nodeType !== 1 || done(el)) return;
+    var full = (el.textContent || '').replace(/\s+/g, ' ').trim(); if (!full) return;
+    var wave = full.length <= LIM, i = 0;
+    texts(el).forEach(function (t) {
+      var s = t.nodeValue, vis = D.createElement('span'), sr = D.createElement('span'), fr = D.createDocumentFragment();
+      vis.className = 'vs-soon__v'; vis.setAttribute('aria-hidden', 'true');
+      sr.className = 'vs-sr'; sr.textContent = s;
+      s.split(/(\s+)/).forEach(function (wd) {
+        if (!wd) return;
+        if (/^\s+$/.test(wd)) { vis.appendChild(D.createTextNode(wd)); return; }
+        var ws = D.createElement('span'); ws.className = 'vs-soon__w' + (EM.test(wd) ? ' vs-soon__em' : '');
+        if (wave) Array.from(wd).forEach(function (ch) {
+          var l = D.createElement('span'); l.className = 'vs-soon__l'; l.textContent = ch; l.style.setProperty('--i', String(i++)); ws.appendChild(l);
+        }); else ws.textContent = wd;
+        vis.appendChild(ws);
+      });
+      fr.appendChild(sr); fr.appendChild(vis); t.parentNode.replaceChild(fr, t);
+    });
+  }
+
+  /* ===== Значки магазинов, пока приложений нет (Игорь 16.10): клик → окно «Приложение ВикСейл готовится — сообщим!» + «Сообщить мне».
+     Значки: .vsl-store, .vs-stores > li, .vsl-app__st. Не трогаем: внутри [data-apps-live] (приложение вышло) и ссылки с настоящим адресом.
+     «Сообщить мне» → POST /api/v7/lk/app-notify {on:true} (тот же адрес, что у блока «Приложение» в меню кабинета); 401 → вход и возврат. */
+  var STORE = '.vsl-store,.vs-stores>li,.vsl-app__st', dlg = null, back = null;
+  function liveLink(el) { var a = el.closest('a[href]'); if (!a) return false; var h = a.getAttribute('href') || ''; return h !== '' && h !== '#' && h.indexOf('javascript:') !== 0; }
+  function isGate(el) { return !!el && !el.closest('[data-apps-live]') && !liveLink(el); }
+  function prepStores(root) {
+    if (!root.querySelectorAll) return;
+    Array.prototype.forEach.call(root.querySelectorAll(STORE), function (el) {
+      if (el.getAttribute('data-vs-soon-store') || !isGate(el)) return;
+      el.setAttribute('data-vs-soon-store', '1'); el.classList.add('vs-soon-store');
+      if (!el.closest('a,button')) { el.setAttribute('role', 'button'); el.setAttribute('tabindex', '0'); el.setAttribute('aria-haspopup', 'dialog'); }
+    });
+  }
+  function csrf() { var m = D.querySelector('meta[name="csrf-token"]'); return (m && m.content) || window.VS_CSRF || ''; }
+  function backUrl() { var b = location.pathname + location.search; return b.length <= 300 && /^\/(?!\/)[A-Za-z0-9\/_\-.?=&%]*$/.test(b) ? b : '/account/'; }
+  function mk(tag, cls, txt) { var e = D.createElement(tag); if (cls) e.className = cls; if (txt) e.textContent = txt; return e; }
+  function close() {
+    if (!dlg) return; if (dlg.parentNode) dlg.parentNode.removeChild(dlg); dlg = null;
+    D.removeEventListener('keydown', onKey, true); if (back && back.focus) back.focus();
+  }
+  function onKey(e) {
+    if (!dlg) return;
+    if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+    if (e.key === 'Tab') {
+      var f = dlg.querySelectorAll('button:not([disabled]):not([hidden])'); if (!f.length) return; var a = f[0], z = f[f.length - 1];
+      if (e.shiftKey && D.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && D.activeElement === z) { e.preventDefault(); a.focus(); }
+    }
+  }
+  function open(store) {
+    close(); back = D.activeElement;
+    var name = store && store !== D.body ? (store.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40) : '';
+    dlg = mk('div', 'vs-sd'); dlg.setAttribute('role', 'dialog'); dlg.setAttribute('aria-modal', 'true'); dlg.setAttribute('aria-labelledby', 'vsSdT');
+    var c = mk('div', 'vs-sd__c'), t = mk('b', 'vs-sd__t vs-soon', 'Приложение ВикСейл готовится — сообщим!'); t.id = 'vsSdT';
+    var x = mk('p', 'vs-sd__x', 'Как только приложение появится' + (name ? ' в ' + name : ' в магазинах') + ', пришлём одно уведомление в кабинет и на почту.');
+    var bs = mk('div', 'vs-sd__b'), ok = mk('button', 'vs-sd__ok', 'Сообщить мне'), no = mk('button', 'vs-sd__no', 'Закрыть');
+    ok.type = 'button'; no.type = 'button'; bs.appendChild(ok); bs.appendChild(no); c.appendChild(t); c.appendChild(x); c.appendChild(bs); dlg.appendChild(c);
+    dlg.addEventListener('click', function (e) { if (e.target === dlg) close(); });
+    no.addEventListener('click', close);
+    ok.addEventListener('click', function () {
+      ok.disabled = true;
+      var fin = function () {
+        x.textContent = 'Готово: сообщим, как только приложение появится. Это будет одно уведомление.'; x.classList.add('is-ok');
+        ok.hidden = true; no.textContent = 'Хорошо'; no.focus();
+        var sw = D.querySelector('[data-vsl-app-notify]'); if (sw) sw.checked = true;
+      };
+      if (location.protocol === 'file:') { setTimeout(fin, 150); return; }   /* демо без сервера */
+      fetch('/api/v7/lk/app-notify', { method: 'POST', credentials: 'same-origin',
+        headers: { 'Accept': 'application/json', 'Content-Type': 'application/json', 'X-CSRF-Token': csrf() }, body: JSON.stringify({ on: true }) })
+        .then(function (r) {
+          if (r.status === 401) { location.href = '/login?back=' + encodeURIComponent(backUrl()); return; }
+          if (!r.ok) throw new Error(String(r.status)); fin();
+        }).catch(function () { ok.disabled = false; x.textContent = 'Не получилось сохранить. Проверьте интернет и попробуйте ещё раз.'; });
+    });
+    D.body.appendChild(dlg); paint(t); D.addEventListener('keydown', onKey, true); ok.focus();
+  }
+  function hit(e) {
+    var s = e.target && e.target.closest ? e.target.closest('[data-vs-soon-store]') : null; if (!s || !isGate(s)) return;
+    if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
+    e.preventDefault(); open(s);
+  }
+
+  function scan(root) {
+    root = root || D; prepStores(root);
+    if (root.nodeType === 1 && root.classList.contains('vs-soon')) paint(root);
+    if (root.querySelectorAll) Array.prototype.forEach.call(root.querySelectorAll('.vs-soon'), paint);
+  }
+  var q = false;
+  function later() { if (q) return; q = true; (window.requestAnimationFrame || setTimeout)(function () { q = false; scan(D); }); }
+  function start() {
+    scan(D);
+    D.addEventListener('click', hit);
+    D.addEventListener('keydown', function (e) { if (e.target && e.target.getAttribute && e.target.getAttribute('data-vs-soon-store')) hit(e); });
+    if (window.MutationObserver) new MutationObserver(function (ms) {
+      for (var k = 0; k < ms.length; k++) {
+        var m = ms[k], t = m.target;
+        if (m.addedNodes.length && !(t.closest && t.closest('.vs-soon__v,.vs-sr,.vs-sd'))) { later(); return; }
+      }
+    }).observe(D.body || D.documentElement, { childList: true, subtree: true });
+  }
+  window.vsSoon = { v: 1.1, scan: scan, paint: paint, open: function (el) { open(el || D.body); } };
+  if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', start); else start();
+})();

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ru" class="tvp" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<script src="../../00_Демо-маршрутизатор (НЕ ставить на сайт)/demo-router.js"></script><!-- ТОЛЬКО ДЕМО (приёмка 19.10): адреса сайта /, /login, /account/ ведут по «Сайту целиком»; на сайт не ставить -->
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ВикСейл Путешествия — туры, экскурсии, билеты</title>
+<meta name="description" content="Туры, экскурсии, автобусные поездки и жильё от туркомпаний из государственного реестра. Авиа- и ж/д-билеты партнёров.">
+<meta name="color-scheme" content="dark light">
+<meta name="csrf-token" content="demo">
+<!-- Фавикон C1 «максимальный» (Игорь 19.10) — один на весь сайт: ico — 44\…\assets\img\favicon, apple-touch и manifest — пакет 38 -->
+<link rel="icon" href="../../44_Главная — варианты дизайна/Вариант_1_Витрина/assets/img/favicon/favicon.ico" sizes="48x48">
+<link rel="apple-touch-icon" href="../../38_О компании, помощь, приложение/1_Файлы_для_сайта/img/apple-touch-icon.png">
+<link rel="manifest" href="../../38_О компании, помощь, приложение/1_Файлы_для_сайта/pwa/manifest.webmanifest">
+<script>/* вошедшему — «Кабинет» вместо «Войти» (только демо) */document.addEventListener("DOMContentLoaded",function(){var R=window.VSDemoRouter,a=document.querySelector("[data-vs-enter]");if(R&&a&&R.authed()){a.textContent="Кабинет";a.setAttribute("href","/account/")}});</script>
+<script>/* ДЕМО: тема как у главной (vs_theme) */(function(){try{var t=new URLSearchParams(location.search).get('theme')||localStorage.getItem('vs_theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+<link rel="stylesheet" href="../1_Файлы_для_сайта/css/vs-travel.min.css">
+</head>
+<body>
+<!-- ДЕМО-ШАПКА. На сайте — общая шапка сайта (travel/index.php подключает её через АДАПТЕР). -->
+<header class="tv-top"><div class="tv-wrap">
+ <a class="tv-logo" href="/"><img src="../../44_Главная — варианты дизайна/Вариант_1_Витрина/assets/img/cube.webp" alt="">ВикСейл <span>Путешествия</span></a>
+ <span class="tv-sp"></span>
+ <button type="button" class="tv-btn" id="tvTheme" aria-label="Сменить тему"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
+ <a class="tv-btn tv-btn--cta" href="/login?back=%2Ftravel%2F" data-vs-enter>Войти</a><!-- ПРИЁМКА 19.10: в демо — на сайт целиком (на сайте шапка общая, /account/) -->
+</div></header>
+<main id="vtr" data-api="/api/v7/travel" data-cabinet="Демо_Кабинет_туркомпании.html" data-demo data-view="list"><p class="tv-wrap tv-small">Загружаем…</p></main>
+<script>document.getElementById('tvTheme').addEventListener('click',function(){var h=document.documentElement,t=h.getAttribute('data-theme')==='light'?'dark':'light';h.setAttribute('data-theme',t);try{localStorage.setItem('vs_theme',t);}catch(e){}});</script>
+<script src="demo-places.js"></script>
+<script src="demo-mock-travel.js"></script>
+<script src="../1_Файлы_для_сайта/js/vs-travel.min.js"></script>
+</body>
+</html>

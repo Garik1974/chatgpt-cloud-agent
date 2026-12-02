@@ -1,0 +1,579 @@
+/* ВикСейл — ОБЩИЙ КОМПОНЕНТ «ПОДСКАЗКА ГОРОДОВ» v1.2 (17.10.2026: v1.2 — работает на ОБЩЕМ ДВИЖКЕ ядра «Подсказки при наборе» (vs-suggest.js: нормализация, раскладка, опечатки, ё/е, окно подсказок, клавиатура, aria, телефон во весь экран — одни для городов и текстов); + все населённые пункты с районом и регионом, районы/регионы целиком, уровни; v1.0 — решение Игоря: «набрал „Д“ — сразу города на „Д“, „Ду“ — дальше;
+   один помощник, который управляет всеми полями города на сайте»).
+   Подключение: ОДИН раз в общем шаблоне сайта, кабинета, бизнес-кабинета, магазина и admin2/_layout.php:
+     ПЕРЕД ним — общий движок: <link rel="stylesheet" href="/css/vs-suggest.min.css"> и <script src="/js/vs-suggest.min.js" defer></script> (если забыли — догрузится сам из той же папки).
+     <link rel="stylesheet" href="/css/vs-city.min.css">  и  <script src="/js/vs-city.min.js" defer></script>   (рядом с vs-phone.min.js)
+   Повторное подключение безопасно. Работает сам для полей, нарисованных позже (по фокусу), — ничего вызывать не нужно:
+     input[data-vs-city], input[name=city|city_name|to_city|from_city], input[autocomplete=address-level2] (кроме type=hidden/search-off).
+   Отключить для поля: data-vs-city="off". Слова в data-vs-city (через пробел): all — строка «Вся Россия»; geo — «Определить автоматически»;
+     strict — принимать только город из списка (иначе поле подсвечивается и id стирается).
+   data-vs-city-id="#selector" — скрытое поле, куда пишется id города (у самого поля id — в data-vs-city-id-value).
+   Ручное подключение (окно выбора города в шапке, свой список): VsCity.attach(input, {list: ulElement, all: true, geo: true, onPick: fn}).
+   Событие на поле после выбора: 'vs-city:pick' (detail {id, name, region, all}), плюс обычные 'input' и 'change' — старый код страниц
+   (который слушает input/change) продолжает работать без правок.
+   Поиск (в браузере, ≤ 5 мс на ~1100 городов): начало названия и начало любого слова («дону» → Ростов-на-Дону), ё = е, дефисы = пробелы,
+   латинская раскладка («vjc» → «мос») и транслит («moskva»), опечатки (1 ошибка с 4-й буквы, 2 — с 8-й), синонимы из админки
+   («питер», «екб», «нск»). Порядок: синоним → совпадение с начала → с начала слова → по словам → опечатка; внутри — выбиравшиеся
+   этим человеком (только в его браузере, localStorage, до 6), популярные из админки (порядок), затем по численности.
+   Данные: GET /api/v7/cities/dict (весь справочник одним ответом, кэш браузера 24 ч, версия v) — или, если городов > 5000,
+   сервер отдаёт mode:'server' и поиск идёт через GET /api/v7/cities/suggest?q= (дебаунс 100 мс, отмена старых запросов, кэш ответов).
+   Демо: window.VS_CITY_DATA до подключения (файл vs-city-demo-data.js, демо-данные; на сайте — таблица geo_cities).
+   Геолокация — ТОЛЬКО по нажатию «Определить автоматически»; координаты никуда не отправляются (ближайший город считается в браузере;
+   если координат в справочнике нет — GET /api/v7/cities/near с округлением до 0,1°).
+   Безопасность: без innerHTML/eval, текст только textContent, запросы same-origin GET, ответы проверяются по типам.
+   API: VsCity.attach(input, opts) → {open, close, destroy}; VsCity.search(q, limit) → [{id,name,region,pop}]; VsCity.ready(fn);
+        VsCity.norm(s); VsCity.recent(); VsCity.remember(city); VsCity.config({dict, suggest, near}); VsCity.byName(name). */
+(function () {
+  'use strict';
+  var W = window, D = document;
+  if (W.VsCity) return;
+
+  /* Движок ядра «Подсказки при наборе» (vs-suggest.js) нужен до работы. Если его на странице нет — догружаем из той же папки.
+     Пока он грузится, VsCity уже есть (заглушка): attach() возвращает объект {open, close, refresh, destroy}, который «оживёт» сам. */
+  var PEND = [], RDYQ = [], CALLQ = [];
+  function stubApi(input, o) {
+    var p = { open: function () { p.$o = 1; if (p.$r) p.$r.open(); }, close: function () { if (p.$r) p.$r.close(); }, refresh: function () { if (p.$r) p.$r.refresh(); else p.$f = 1; }, destroy: function () { p.$d = 1; if (p.$r) p.$r.destroy(); } };
+    PEND.push([input, o, p]); return p;
+  }
+  function later(name) { return function () { CALLQ.push([name, [].slice.call(arguments)]); }; }
+  W.VsCity = { attach: stubApi, ready: function (fn) { RDYQ.push(fn); }, norm: function (s) { return String(s == null ? '' : s).toLowerCase().replace(/ё/g, 'е').trim(); },
+    search: function () { return []; }, recent: function () { return []; }, byName: function () { return null; }, current: function () { return null; }, count: function () { return 0; },
+    remember: later('remember'), config: later('config'), header: later('header'), setCurrent: later('setCurrent'), geoBar: later('geoBar'), load: later('load'), version: '1.2', pending: true };
+  function go() { if (W.VsSuggest && W.VsSuggest.combo && !W.VsCity.__real) main(W.VsSuggest); }
+  if (W.VsSuggest && W.VsSuggest.combo) go();
+  else {
+    var ex = D.querySelector('script[src*="vs-suggest"]');
+    if (ex) { ex.addEventListener('load', go); D.addEventListener('DOMContentLoaded', go); W.addEventListener('load', go); }
+    else {
+      var me = (D.currentScript && D.currentScript.src) || '', s = D.createElement('script');
+      s.src = /vs-city(\.min)?\.js/.test(me) ? me.replace(/vs-city(\.min)?\.js/, 'vs-suggest$1.js') : '/js/vs-suggest.min.js';
+      s.onload = go; (D.head || D.documentElement).appendChild(s);
+    }
+  }
+
+  function main(SG) {
+  var T = SG.text, U = SG.ui;
+
+
+  var CFG = { dict: '/api/v7/cities/dict', suggest: '/api/v7/cities/suggest', near: '/api/v7/cities/near', where: '/api/v7/cities/where' };
+  if (W.VS_CITY_CFG && typeof W.VS_CITY_CFG === 'object') for (var ck in W.VS_CITY_CFG) if (typeof W.VS_CITY_CFG[ck] === 'string' && /^\/[A-Za-z0-9/_\-.]*$/.test(W.VS_CITY_CFG[ck])) CFG[ck] = W.VS_CITY_CFG[ck];
+  var DICT_JS = W.VS_CITY_CFG && typeof W.VS_CITY_CFG.dictScript === 'string' && location.protocol === 'file:' && /^[^:?#]+\.js$/.test(W.VS_CITY_CFG.dictScript) && W.VS_CITY_CFG.dictScript.indexOf('//') < 0 ? W.VS_CITY_CFG.dictScript : '';
+  var SEL = 'input[data-vs-city],input[name="city"],input[name="city_name"],input[name="to_city"],input[name="from_city"],input[autocomplete="address-level2"]';
+  var ALL = 'Вся Россия', LS_DICT = 'vs_city_dict_v1', LS_REC = 'vs_city_recent';
+  var OPT = { on: 1, layout: 1, typo: 1, recent: 1, limit: 10, levels: 3, geoip: 1 };   // levels: 1 — только города, 2 — + пгт, 3 — + посёлки, сёла, деревни, станицы, хутора
+  var CITIES = [], BYID = {}, SYN = [], TOP = {}, AREAS = [], MODE = 'local', READY = false, WAIT = [], loading = false, uid = 0;
+  /* тип пункта (коротко, как в ГАР): г — город, пгт — посёлок городского типа (рабочий посёлок), пос — посёлок, с — село, д — деревня, ст-ца — станица, х — хутор, аул */
+  var TYPES = { 'г': 'г.', 'пгт': 'пгт', 'пос': 'пос.', 'с': 'с.', 'д': 'д.', 'ст-ца': 'ст-ца', 'х': 'х.', 'аул': 'аул', 'сл': 'сл.', 'нп': 'нп' };
+  function lvl(t) { return !t || t === 'г' ? 1 : t === 'пгт' ? 2 : 3; }
+  /* слова-приписки, которые человек может набрать вместе с названием: «Березовский район», «Ивановка село», «г. о. Норильск» */
+  var STOP = { 'р': 1, 'н': 1, 'рн': 1, 'район': 1, 'района': 1, 'округ': 1, 'мо': 1, 'мун': 1, 'муниципальный': 1, 'го': 1, 'о': 1, 'обл': 1, 'область': 1,
+    'край': 1, 'респ': 1, 'республика': 1, 'пгт': 1, 'пос': 1, 'поселок': 1, 'п': 1, 'с': 1, 'село': 1, 'д': 1, 'дер': 1, 'деревня': 1, 'ст': 1, 'ца': 1, 'станица': 1,
+    'х': 1, 'хутор': 1, 'г': 1, 'город': 1, 'весь': 1, 'вся': 1, 'все': 1 };
+  var AREA_W = { 'район': 1, 'района': 1, 'рн': 1, 'округ': 1, 'мо': 1, 'го': 1 };
+
+  /* ---------- 1. Нормализация, раскладка, транслит — из общего движка ядра (одна на города и тексты, как VsSuggest.text) ---------- */
+  var norm = T.norm, layout = T.layout, translit = T.translit;
+  /* варианты запроса: как набран; латиница → раскладка и транслит */
+  function variants(raw) { return T.variants(raw, { layout: OPT.layout ? 1 : 0 }); }
+
+  /* ---------- 2. Данные ---------- */
+  function load(data) {
+    if (!data || typeof data !== 'object') return false;
+    if (data.opt && typeof data.opt === 'object') for (var k in OPT) if (typeof data.opt[k] === 'number') OPT[k] = data.opt[k];
+    OPT.limit = Math.min(12, Math.max(5, OPT.limit | 0));
+    MODE = data.mode === 'server' ? 'server' : data.mode === 'hybrid' ? 'hybrid' : data.mode === 'parts' ? 'parts' : 'local';
+    var R = Array.isArray(data.r) ? data.r : [], C = Array.isArray(data.c) ? data.c : [], DL = Array.isArray(data.d) ? data.d : [];
+    REGS = R; DLIST = DL; PARTS = data.parts && typeof data.parts === 'object' ? data.parts : {}; PLOADED = {};
+    PBASE = typeof data.partsBase === 'string' && /^(file:|https?:)?[^?#]*\/$/.test(data.partsBase) && data.partsBase.indexOf('..') < 0 ? data.partsBase : '';
+    TOTAL = +data.total || 0;
+    ROFF = {}; (Array.isArray(data.roff) ? data.roff : []).forEach(function (r) { if (typeof r === 'string') ROFF[r] = 1; });   // выключенные регионы
+    if (location.protocol === 'file:') { try { var dr = JSON.parse(localStorage.getItem('vsdemo_city_roff_v1')); if (Array.isArray(dr)) { ROFF = {}; dr.forEach(function (r) { if (typeof r === 'string') ROFF[r] = 1; }); } } catch (e) { } }   // демо: переключатели админки 59 в этом браузере
+    CITIES = []; BYID = {};
+    C.forEach(addRow);
+    /* районы / округа и регионы целиком — отдельные варианты «Весь Березовский р-н», «Весь Красноярский край» */
+    AREAS = [];
+    DL.forEach(function (d, i) { if (Array.isArray(d) && typeof d[0] === 'string') AREAS.push({ id: 'd' + i, kind: 'district', di: i, val: d[0].slice(0, 80), name: 'Весь ' + d[0].slice(0, 80), region: typeof R[d[1]] === 'string' ? R[d[1]] : '', w: words(d[0]) }); });
+    R.forEach(function (r, i) { if (typeof r === 'string' && !/^(Москва|Санкт-Петербург|Севастополь)$/.test(r)) AREAS.push({ id: 'r' + i, kind: 'region', val: r, name: (/обл\.|область|Респ|АО$|^Москва$|^Севастополь$/.test(r) ? 'Вся ' : 'Весь ') + r, region: '', w: words(r) }); });
+    TOP = {}; (Array.isArray(data.top) ? data.top : []).forEach(function (id, i) { TOP[id] = i + 1; });
+    SYN = []; (Array.isArray(data.syn) ? data.syn : []).forEach(function (s) { if (Array.isArray(s) && typeof s[0] === 'string' && BYID[s[1]]) SYN.push([norm(s[0]).trim(), BYID[s[1]]]); });
+    READY = true; var f = WAIT; WAIT = []; f.forEach(function (fn) { try { fn(); } catch (e) { } });
+    return true;
+  }
+  /* строка справочника → пункт: [id, название, № региона, численность, широта, долгота, тип, № района] */
+  var ROFF = {};   // регионы, выключенные в админке (нет логистики): не предлагаются в подсказке, подаче, доставке и плашке «Ваш город»
+  function roff(c) { return !!(ROFF[c.region] || (c.area === 'region' && ROFF[c.val]) || (!c.region && ROFF[c.name])); }
+  var REGS = [], DLIST = [], PARTS = {}, PLOADED = {}, PBASE = '', PWAIT = {}, TOTAL = 0, LAST_TOTAL = 0;
+  function addRow(x) {
+    if (!Array.isArray(x) || typeof x[1] !== 'string') return;
+    var R = REGS, DL = DLIST;
+    var id = typeof x[0] === 'string' && /^s\d{1,12}$/.test(x[0]) ? x[0] : +x[0] || 0, name = x[1].slice(0, 80), reg = typeof R[x[2]] === 'string' ? R[x[2]] : (typeof x[2] === 'string' ? x[2] : '');
+    var k = norm(name).trim();
+    var dd = Array.isArray(DL[x[7]]) ? DL[x[7]] : null, dist = dd && typeof dd[0] === 'string' ? dd[0].slice(0, 80) : '';
+    var t = typeof x[6] === 'string' && TYPES[x[6]] ? x[6] : 'г';
+    var c = { id: id, name: name, region: reg === name && !dist ? '' : reg, pop: +x[3] || 0, la: typeof x[4] === 'number' ? x[4] : null, lo: typeof x[5] === 'number' ? x[5] : null,
+      t: t, dist: dist, di: dd ? x[7] : -1, k: k, w: k.split(' '), rw: norm(reg).trim().split(' '), dw: dist ? words(dist) : [] };
+    CITIES.push(c); if (id) BYID[id] = c;
+  }
+  /* демо (mode 'parts'): сёла, посёлки и деревни лежат частями по первой букве и подгружаются ТОЛЬКО при наборе этой буквы */
+  function needPart(q, cb) {
+    if (MODE !== 'parts') return false;
+    var L = norm(q).replace(/ /g, '').charAt(0), f = L && PARTS[L];
+    if (!f || PLOADED[L] === 1 || !PBASE || !/^p\d{2}\.js$/.test(f)) return false;
+    (PWAIT[L] = PWAIT[L] || []).push(cb);
+    if (PLOADED[L] === 0) return true;
+    PLOADED[L] = 0;
+    var sc = D.createElement('script'); sc.src = PBASE + f; sc.async = true;
+    sc.onerror = function () { PLOADED[L] = 1; (PWAIT[L] || []).splice(0).forEach(function (fn) { try { fn(); } catch (e) { } }); };
+    (D.head || D.documentElement).appendChild(sc);
+    return true;
+  }
+  W.VsCityPart = function (L, rows) {
+    if (typeof L !== 'string' || !Array.isArray(rows) || PLOADED[L] === 1) return;
+    PLOADED[L] = 1; rows.forEach(addRow);
+    (PWAIT[L] || []).splice(0).forEach(function (fn) { try { fn(); } catch (e) { } });
+  };
+  function words(s) { return norm(s).trim().split(' ').filter(function (w) { return w && !STOP[w]; }); }
+  function lsGet(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
+  function fetchDict() {
+    if (loading || READY) return; loading = true;
+    if (DICT_JS) {   // демо (файл с диска): справочник — скриптом, по первому открытию окна или полю города
+      var sc = D.createElement('script'); sc.src = DICT_JS; sc.async = true;
+      sc.onerror = function () { READY = true; WAIT.splice(0).forEach(function (fn) { try { fn(); } catch (e) { } }); };
+      (D.head || D.documentElement).appendChild(sc); return;
+    }
+    var cached = lsGet(LS_DICT);
+    if (cached && cached.d && load(cached.d) && Date.now() - (cached.t || 0) < 864e5) return;
+    if (!W.fetch) return;
+    fetch(CFG.dict + (cached && cached.d && cached.d.v ? '?v=' + encodeURIComponent(String(cached.d.v).slice(0, 40)) : ''), { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+      .then(function (r) { if (r.status === 304) return null; if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) { if (d && d.c) { if (!READY || !cached || d.v !== cached.d.v) load(d); lsSet(LS_DICT, { t: Date.now(), d: d }); } else if (cached) lsSet(LS_DICT, { t: Date.now(), d: cached.d }); })
+      .catch(function () { /* без справочника — подсказки идут через suggest */ MODE = READY ? MODE : 'server'; if (!READY) { READY = true; WAIT.splice(0).forEach(function (fn) { fn(); }); } });
+  }
+  function ready(fn) { if (READY) fn(); else { WAIT.push(fn); fetchDict(); } }
+
+  /* ---------- 3. Поиск ---------- */
+  var osa = T.dist, prefDist = T.prefDist, allow = T.allow;   // расстояние Дамерау с отсечкой, опечатка в начале, сколько ошибок прощать — общий движок
+  function tokensMatch(toks, c) {   // каждое слово запроса — начало своего слова названия (или региона)
+    var used = {}, inName = 0, first = false;
+    for (var t = 0; t < toks.length; t++) {
+      var ok = false;
+      for (var i = 0; i < c.w.length; i++) if (!used['n' + i] && c.w[i].indexOf(toks[t]) === 0) { used['n' + i] = 1; ok = true; inName++; if (t === 0 && i === 0) first = true; break; }
+      if (!ok) for (var dI = 0; dI < c.dw.length; dI++) if (!used['d' + dI] && c.dw[dI].indexOf(toks[t]) === 0) { used['d' + dI] = 1; ok = true; break; }
+      if (!ok) for (var r = 0; r < c.rw.length; r++) if (!used['r' + r] && c.rw[r].indexOf(toks[t]) === 0) { used['r' + r] = 1; ok = true; break; }
+      if (!ok) return 0;
+    }
+    return inName ? (first ? 560 : 520) : 0;
+  }
+  var recCache = null;
+  function recent() { if (!OPT.recent) return []; if (!recCache) { var r = lsGet(LS_REC); recCache = Array.isArray(r) ? r.filter(function (x) { return x && typeof x.n === 'string'; }).slice(0, 6) : []; } return recCache; }
+  function remember(c) {
+    if (!c || !c.name || c.all || !OPT.recent) return;
+    if (c.area) return;
+    var r = recent().filter(function (x) { return !(x.n === c.name && (x.r || '') === (c.region || '') && (x.d || '') === (c.dist || '')); });
+    r.unshift({ i: c.id || 0, n: String(c.name).slice(0, 80), r: String(c.region || '').slice(0, 80), d: String(c.dist || '').slice(0, 80), t: c.t || '' }); recCache = r.slice(0, 6); lsSet(LS_REC, recCache);
+  }
+  function recIdx(c) { var r = recent(); for (var i = 0; i < r.length; i++) if (r[i].n === c.name && (r[i].r || '') === (c.region || '') && (r[i].d || '') === (c.dist || '')) return i; return -1; }
+  var PREF = '';
+  function prefReg() { var r = recent(); return r.length ? (r[0].r || r[0].n) : PREF; }   // регион последнего выбора — «ближе к выбранному региону» выше
+  function bonus(c) {
+    var s = Math.log(c.pop + 10) / Math.LN10 * 25, ri = recIdx(c), pr = prefReg();
+    if (ri > -1) s += 400 - ri * 20;
+    if (pr && (c.region === pr || (!c.region && c.name === pr))) s += 120;
+    s += c.t === 'г' ? 60 : c.t === 'пгт' ? 30 : 0;
+    if (TOP[c.id]) s += 260 - TOP[c.id] * 8;
+    return s;
+  }
+  /* основной поиск: возвращает [{c, score, hl:[from,to], how}] */
+  function find(raw, limit) {
+    limit = limit || OPT.limit;
+    var vs = variants(raw), res = [], seen = {};
+    if (!vs.length) return res;
+    function add(c, sc, hl, how) { if ((!c.area && lvl(c.t) > OPT.levels) || roff(c)) return; var key = c.name + '|' + c.region + '|' + (c.dist || ''); if (seen[key] && seen[key].score >= sc) return; var o = { c: c, score: sc + bonus(c), hl: hl, how: how, rec: recIdx(c) > -1 }; if (seen[key]) res.splice(res.indexOf(seen[key]), 1); seen[key] = o; res.push(o); }
+    vs.forEach(function (q, vi) {
+      var pen = vi * 30, all = q.split(' '), toks = all.filter(function (w) { return !STOP[w]; }), wantArea = all.some(function (w) { return AREA_W[w]; });
+      if (!toks.length || all.length === 1) toks = all;
+      if (toks.length !== all.length) q = toks.join(' ');   // «ивановка с», «березовский район» → без приписок
+      SYN.forEach(function (s) { if (s[0] === q || (q.length >= 2 && s[0].indexOf(q) === 0)) add(s[1], 1100 - pen, null, 'syn'); });
+      for (var i = 0; i < CITIES.length && !wantArea; i++) {   // «березовский район» — сначала районы и их пункты, не одноимённые города
+        var c = CITIES[i];
+        if (c.k.indexOf(q) === 0) { add(c, 1000 - pen, [0, q.length], 'start'); continue; }
+        var pos = c.k.indexOf(' ' + q);
+        if (pos > -1) { add(c, 640 - pen, [pos + 1, pos + 1 + q.length], 'word'); continue; }
+        if (toks.length > 1) { var t = tokensMatch(toks, c); if (t) add(c, t - pen, null, 'words'); }
+      }
+      /* район или регион целиком + пункты района («березовский», «березовский район», «таймырский») */
+      if (q.length >= 3) AREAS.forEach(function (a) {
+        var rw = a.region ? words(a.region) : [];
+        var ok = toks.every(function (tk) { return a.w.some(function (w) { return w.indexOf(tk) === 0; }) || rw.some(function (w) { return w.indexOf(tk) === 0; }); })
+          && toks.some(function (tk) { return a.w.some(function (w) { return w.indexOf(tk) === 0; }); });
+        if (!ok) return;
+        add({ id: a.id, name: a.name, val: a.val, region: a.region, area: a.kind, pop: 0, t: '', k: norm(a.name).trim() }, (wantArea ? 980 : a.kind === 'region' ? 300 : 450) - pen, null, 'area');
+        if (a.kind === 'district') CITIES.forEach(function (c) { if (c.di === a.di) add(c, (wantArea ? 600 : 360) - pen, null, 'dist'); });
+      });
+    });
+    if (OPT.typo && res.length < 5) {
+      vs.forEach(function (q) {
+        var m = allow(q); if (!m) return;
+        for (var i = 0; i < CITIES.length; i++) { var c = CITIES[i]; if (lvl(c.t) > Math.min(2, OPT.levels)) continue; var d = prefDist(q, c.k, m); if (d <= m) add(c, 300 - d * 60, null, 'typo'); }
+      });
+    }
+    res.sort(function (a, b) { return b.score - a.score || a.c.name.localeCompare(b.c.name, 'ru') || a.c.region.localeCompare(b.c.region, 'ru'); });
+    LAST_TOTAL = res.length;
+    return res.slice(0, limit);
+  }
+  function nearest(raw, n) {   // «Не нашли» — ближайшие по написанию
+    var q = variants(raw)[0] || '', out = [];
+    if (q.length < 2) return out;
+    var mx = Math.max(1, Math.floor(q.length / 3));
+    CITIES.forEach(function (c) { if (lvl(c.t) > Math.min(2, OPT.levels) || roff(c)) return; var d = prefDist(q, c.k, mx); if (d <= mx) out.push({ c: c, score: 100 - d * 30 + bonus(c) / 10 }); });
+    out.sort(function (a, b) { return b.score - a.score; });
+    return out.slice(0, n || 3);
+  }
+  function popular(limit) {
+    var r = [], seen = {};
+    recent().forEach(function (x) { var c = (x.i && BYID[x.i]) || byName(x.n, x.r) || { id: x.i, name: x.n, region: x.r, dist: x.d || '', t: x.t || 'г' }; seen[c.name + '|' + (c.region || '') + '|' + (c.dist || '')] = 1; r.push({ c: c, how: 'recent' }); });
+    var t = CITIES.filter(function (c) { return TOP[c.id] && !roff(c); }).sort(function (a, b) { return TOP[a.id] - TOP[b.id]; });
+    if (PREF && !ROFF[PREF]) t = CITIES.filter(function (c) { return c.region === PREF && lvl(c.t) <= Math.min(2, OPT.levels); }).sort(function (a, b) { return b.pop - a.pop; }).slice(0, 8).concat(t);
+    if (t.length < 8) t = t.concat(CITIES.filter(function (c) { return c.t === 'г'; }).sort(function (a, b) { return b.pop - a.pop; }).slice(0, 12));
+    t.forEach(function (c) { var k = c.name + '|' + (c.region || '') + '|' + (c.dist || ''); if (!seen[k]) { seen[k] = 1; r.push({ c: c, how: 'top' }); } });
+    return r.slice(0, limit || 12);
+  }
+  function byName(name, region) {
+    var k = norm(name).trim(); if (!k) return null; var hit = null;
+    for (var i = 0; i < CITIES.length; i++) if (CITIES[i].k === k) { if (region == null || CITIES[i].region === region) return CITIES[i]; if (!hit || CITIES[i].pop > hit.pop) hit = CITIES[i]; }
+    return hit;
+  }
+  /* серверный режим (справочник слишком большой или не загрузился) */
+  var SCACHE = {};
+  function serverFind(raw, cb, ctl) {
+    var q = String(raw).slice(0, 60).trim(); if (!q) { cb([]); return; }
+    if (SCACHE[q]) { cb(SCACHE[q]); return; }
+    if (ctl.ac && ctl.ac.abort) ctl.ac.abort();
+    ctl.ac = W.AbortController ? new AbortController() : null;
+    fetch(CFG.suggest + '?q=' + encodeURIComponent(q) + '&lv=' + OPT.levels + (prefReg() ? '&near=' + encodeURIComponent(prefReg().slice(0, 60)) : ''), { credentials: 'same-origin', headers: { Accept: 'application/json' }, signal: ctl.ac ? ctl.ac.signal : undefined })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        var items = (d && Array.isArray(d.items) ? d.items : []).filter(function (x) { return x && typeof x.name === 'string'; }).slice(0, 12)
+          .map(function (x) {
+            var s = function (v) { return typeof v === 'string' ? v.slice(0, 80) : ''; }, area = x.kind === 'district' || x.kind === 'region' ? x.kind : '';
+            var c = { id: area || /^s\d{1,12}$/.test(String(x.id)) ? String(x.id).slice(0, 20) : +x.id || 0, name: area ? 'Весь ' + s(x.name) : s(x.name), val: s(x.name), region: s(x.region), dist: s(x.district), t: TYPES[x.type] ? x.type : 'г', pop: +x.pop || 0, area: area };
+            c.k = norm(c.name).trim(); return { c: c, how: area ? 'area' : (x.how || 'start'), hl: null };
+          });
+        SCACHE[q] = items; cb(items);
+      })
+      .catch(function () { });
+  }
+
+  /* ---------- 3б. «Рядом с вами» (18.10, решение Игоря): первая строка пустого поля — город по местоположению ----------
+     Источник по порядку: 1) сервер GET /api/v7/cities/where — город по IP ЛОКАЛЬНОЙ базой GeoIP на нашем сервере (без внешних запросов;
+     IP не хранится); если базы нет — город из профиля или последнего объявления (только вошедшему); 2) window.VS_CITY_HINT {name, region}
+     или атрибут поля data-vs-city-near="Город|Регион" (шаблон кладёт из профиля); 3) город шапки. Ответ сервера помнится на сеанс.
+     Геолокация браузера — ТОЛЬКО по строке «Определить точно» (запрос разрешения браузера), сама не запускается. */
+  var WHERE = null, WHERE_Q = null, LS_WH = 'vs_city_where';
+  function whereGet(cb) {
+    if (WHERE !== null) { cb(WHERE); return; }
+    try { var ss = JSON.parse(sessionStorage.getItem(LS_WH) || 'null'); if (ss && typeof ss === 'object') { WHERE = ss.item || false; cb(WHERE); return; } } catch (e) { }
+    if (WHERE_Q) { WHERE_Q.push(cb); return; }
+    WHERE_Q = [cb];
+    function fin(it) {
+      WHERE = it && typeof it.name === 'string' && it.name ? { name: it.name.slice(0, 80), region: typeof it.region === 'string' ? it.region.slice(0, 80) : '', id: it.id || 0, src: typeof it.src === 'string' ? it.src.slice(0, 12) : 'ip' } : false;
+      try { sessionStorage.setItem(LS_WH, JSON.stringify({ item: WHERE || null })); } catch (e) { }
+      var q = WHERE_Q; WHERE_Q = null; q.forEach(function (f) { try { f(WHERE); } catch (e) { } });
+    }
+    if (W.VS_CITY_WHERE_DEMO) { setTimeout(function () { fin(W.VS_CITY_WHERE_DEMO); }, 60); return; }
+    if (!W.fetch || location.protocol === 'file:') { fin(null); return; }
+    fetch(CFG.where, { credentials: 'same-origin', headers: { Accept: 'application/json' } }).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) { fin(d && d.item); }).catch(function () { fin(null); });
+  }
+  function hintOf(input) {
+    var a = input.getAttribute('data-vs-city-near');
+    if (a) { var p = a.split('|'); return { name: p[0].slice(0, 80), region: (p[1] || '').slice(0, 80), src: 'profile' }; }
+    var h = W.VS_CITY_HINT; if (h && typeof h.name === 'string') return { name: h.name.slice(0, 80), region: typeof h.region === 'string' ? h.region.slice(0, 80) : '', src: h.src === 'ads' ? 'ads' : 'profile' };
+    var c = current(); return c && c.kind !== 'region' && c.kind !== 'district' ? { name: c.name, region: c.region || '', src: 'header' } : null;
+  }
+  function distKm(a, b) { if (a.la == null || b.la == null) return 1e9; var dx = (a.lo - b.lo) * Math.cos(a.la * Math.PI / 180), dy = a.la - b.la; return Math.sqrt(dx * dx + dy * dy) * 111; }
+  /* пустое поле: [местоположение] → [что в поле сейчас] → регион целиком + крупные города региона → крупные города рядом → вы выбирали / популярные */
+  var NEAR_CAP = { ip: 'По вашему местоположению', profile: 'Из вашего профиля', ads: 'Из ваших объявлений', header: 'Выбран на сайте' };
+  function nearRows(base, curName) {
+    var out = [], seen = {};
+    function key(c) { return c.name + '|' + (c.region || '') + '|' + (c.dist || ''); }
+    function add(c, cap, how) { if (!c || roff(c)) return; var k = key(c); if (seen[k]) return; seen[k] = 1; out.push({ c: c, how: how || 'near', cap: cap }); }
+    var bc = base ? byName(base.name, base.region || null) : null;
+    if (bc) add(bc, NEAR_CAP[base.src] || NEAR_CAP.ip, 'geo');
+    var cur = curName ? byName(curName) : null;
+    if (cur) add(cur, 'Сейчас в поле', 'cur');
+    var ref = bc || cur;
+    if (ref && ref.region) {
+      var reg = ref.region;
+      AREAS.forEach(function (a) { if (a.kind === 'region' && a.val === reg && !roff(a)) { var k = 'area|' + a.val; if (!seen[k]) { seen[k] = 1; out.push({ c: { id: a.id, name: a.name, val: a.val, region: '', area: 'region', k: norm(a.name).trim() }, how: 'area', cap: reg }); } } });
+      CITIES.filter(function (c) { return c.region === reg && c.t === 'г' && !roff(c); }).sort(function (a, b) { return b.pop - a.pop; }).slice(0, 5).forEach(function (c) { add(c, reg); });
+      if (ref.la != null) CITIES.filter(function (c) { return c.region !== reg && c.t === 'г' && c.pop >= 100000 && !roff(c) && c.la != null; })
+        .map(function (c) { return { c: c, d: distKm(ref, c) }; }).filter(function (x) { return x.d < 1500; }).sort(function (a, b) { return a.d - b.d; }).slice(0, 4).forEach(function (x) { add(x.c, 'Крупные города рядом'); });
+    }
+    popular(10).forEach(function (x) { add(x.c, x.how === 'recent' ? 'Вы выбирали' : 'Популярные города', x.how); });
+    return out.slice(0, 18);
+  }
+
+  /* ---------- 4. Интерфейс ---------- */
+  var el = U.el, isPhone = U.isPhone, darkOf = U.darkOf;   // общий движок (окно подсказок рисует VsSuggest.combo)
+  function plural(n) { var a = n % 10, b = n % 100; return a === 1 && b !== 11 ? 'вариант' : a >= 2 && a <= 4 && (b < 10 || b >= 20) ? 'варианта' : 'вариантов'; }
+
+  /* поле города: окно подсказок — общий движок ядра (VsSuggest.combo: список под полем, телефон во весь экран, ↑ ↓ Enter Esc Tab, aria);
+     здесь — только данные городов, строки «Вся Россия» / «Определить автоматически», выбор и проверка поля */
+  function attach(input, o) {
+    if (!input || input.tagName !== 'INPUT') return null;
+    if (input.__vsCity) return input.__vsCity;
+    o = o || {};
+    var words = (input.getAttribute('data-vs-city') || '').toLowerCase().split(/\s+/);
+    var opt = {
+      all: o.all != null ? !!o.all : words.indexOf('all') > -1, geo: o.geo != null ? !!o.geo : words.indexOf('geo') > -1,
+      strict: o.strict != null ? !!o.strict : words.indexOf('strict') > -1, mode: o.mode || (words.indexOf('addr') > -1 ? 'addr' : words.indexOf('multi') > -1 ? 'multi' : ''), list: o.list || null, onPick: typeof o.onPick === 'function' ? o.onPick : null,
+      idField: o.idField || (input.getAttribute('data-vs-city-id') ? D.querySelector(input.getAttribute('data-vs-city-id')) : null)
+    };
+    var inline = !!opt.list, timer = 0, srv = {}, api = null, active = false;
+
+    function rowOf(x, qn, cap) {   // результат поиска → строка окна подсказок
+      var c = x.c, dshow = c.dist && norm(c.dist).indexOf(c.k || norm(c.name).trim()) < 0 ? c.dist : '';   // «Норильск — г. о. Норильск» → без повтора
+      var tail = [dshow, c.region].filter(Boolean).join(', ');
+      return { text: c.name, hl: x.hl, sub: tail, ic: c.area ? 'area' : '', pre: !c.area && c.t && c.t !== 'г' ? (TYPES[c.t] || '') : '',
+        tag: x.rec && qn ? 'вы выбирали' : x.how === 'typo' ? 'может быть' : '', aria: (c.area ? '' : (TYPES[c.t] || 'г.') + ' ') + c.name + (tail ? ', ' + tail : ''),
+        cap: cap, c: c, how: x.how, rec: x.rec };
+    }
+    function rows(list, q) {
+      var qn = norm(q).trim(), out = [];
+      if (opt.all && (!qn || norm(ALL).indexOf(qn) === 0 || 'россия'.indexOf(qn) === 0)) out.push({ act: 'all', text: ALL });
+      if (opt.geo && !qn) out.push({ act: 'geo', text: 'Определить точно', sub: 'браузер спросит разрешение' });
+      list.forEach(function (x) { out.push(rowOf(x, qn, qn ? '' : (x.how === 'recent' ? 'Вы выбирали' : PREF && x.c.region === PREF ? PREF : 'Популярные города'))); });
+      return out;
+    }
+    function emptyOf(q) {
+      var near = nearest(q, 3).map(function (x) { x.how = 'typo'; return rowOf(x, norm(q).trim(), ''); });
+      return { b: 'Не нашли «' + q.trim().slice(0, 40) + '»?', t: ' Проверьте написание.', cap: near.length ? 'Может быть, вы искали' : '', items: near };
+    }
+    function qOf(v) {   // addr — город в начале полного адреса («Город, улица, дом»): подсказываем до первой запятой; multi — список через запятую: последний кусок
+      if (opt.mode === 'addr') return v.indexOf(',') > -1 ? null : v;
+      if (opt.mode === 'multi') return v.slice(v.lastIndexOf(',') + 1).replace(/^\s+/, '');
+      return v;
+    }
+    function more(list, q) {   // «Ивановка»: найдено 268 — показаны первые 30, подсказка уточнить
+      if (LAST_TOTAL > list.length && list.length) { var o = rows(list, q), i = o.length - list.length; o[i].cap = 'Найдено ' + LAST_TOTAL + ' — показаны первые ' + list.length + '. Уточните: «' + q.trim().split(' ')[0] + ' Оренбургский» — район или регион'; return o; }
+      return rows(list, q);
+    }
+    function source(q, done) {
+      var qn = norm(q).trim(), lim = inline || isPhone() ? 30 : OPT.limit;
+      if (MODE === 'server' && qn) {   // сайт: в браузере базы нет; запрос — со 2-й буквы, ответ — до 12 строк (≈ 1–2 КБ), повторные — из памяти
+        if (qn.replace(/ /g, '').length < 2) { done(rows(popular(inline ? 12 : 10).filter(function (x) { return norm(x.c.name).indexOf(qn) === 0; }), q), { empty: { b: 'Наберите ещё букву', t: ' — подскажем город, посёлок или село.', items: [] } }); return; }
+        serverFind(q, function (r) { done(rows(r, q), r.length ? {} : { empty: emptyOf(q) }); }, srv); return;
+      }
+      if (!inline && !opt.mode && READY && MODE !== 'server' && (!qn || (fresh && byName(q)))) {   // 18.10: пустое поле (или фокус на уже выбранном городе) — «рядом с вами»
+        var curV = qn ? q : '', paint = function (w) { done(nearOut(nearRows(w || hintOf(input), curV)), {}); };
+        paint(WHERE || null); if (WHERE === null) whereGet(function (w) { if (w && (fresh || !norm(input.value).trim())) paint(w); });
+        return;
+      }
+      if (!qn) { done(rows(popular(inline ? 12 : 10), ''), {}); return; }
+      if (needPart(q, function () { source(q, done); })) { var r0 = find(q, lim); done(more(r0, q), {}); return; }   // пока часть грузится — города и пгт сразу
+      var r = find(q, lim);
+      done(more(r, q), r.length ? {} : { empty: emptyOf(q) });
+      if (MODE === 'hybrid' && OPT.levels > 1 && qn.length >= 2) {   // города и пгт — в браузере сразу; сёла и деревни — с сервера, дописываются
+        clearTimeout(timer);
+        timer = setTimeout(function () { serverFind(q, function (s) {
+          var seen = {}, m = r.slice(); m.forEach(function (x) { seen[x.c.name + '|' + x.c.region + '|' + (x.c.dist || '')] = 1; });
+          s.forEach(function (x) { var k = x.c.name + '|' + x.c.region + '|' + (x.c.dist || ''); if (!seen[k] && (x.c.area || lvl(x.c.t) <= OPT.levels)) { seen[k] = 1; m.push(x); } });
+          if (m.length !== r.length) done(rows(m.slice(0, lim), q), m.length ? {} : { empty: emptyOf(q) });   // устаревший ответ движок отбросит сам
+        }, srv); }, 100);
+      }
+    }
+    var GEO_ROW = { act: 'geo', text: 'Определить точно', sub: 'браузер спросит разрешение' };
+    function nearOut(list) {   // строки окна: «Определить точно» — сразу после места (геолокация браузера только по нажатию)
+      var out = [], put = false;
+      if (opt.all) out.push({ act: 'all', text: ALL });
+      list.forEach(function (x, i) { var r = rowOf(x, '', x.cap); if (x.how === 'geo' && x.cap === NEAR_CAP.ip) r.tag = 'по IP'; out.push(r); if (i === 0 && x.how === 'geo') { out.push(GEO_ROW); put = true; } });
+      if (!put) out.splice(opt.all ? 1 : 0, 0, GEO_ROW);
+      return out;
+    }
+    var fresh = D.activeElement === input;   // поле могли подключить уже в фокусе (догрузка по первому касанию)
+    input.addEventListener('focus', function () { fresh = true; });
+    input.addEventListener('input', function (e) { if (e.isTrusted !== false) fresh = false; });
+    function pick(it, a) {
+      if (it.act === 'geo') { locate(); return; }
+      var c = it.act === 'all' ? { id: 0, name: ALL, region: '', all: true } : it.c;
+      set(c); remember(c);
+      a.close();
+      if (inline) { input.value = ''; a.refresh(); }
+      if (opt.onPick) opt.onPick({ id: c.id || 0, name: c.area ? (c.val || c.name) : c.name, region: c.region || '', district: c.dist || '', type: c.t || 'г', kind: c.area || (c.all ? 'all' : 'settlement'), all: !!c.all });
+    }
+    function set(c) {
+      if (c.area) {   // «Весь Березовский р-н»: в поле — название района/региона, в событии — kind и id
+        input.value = c.val || c.name; input.setAttribute('data-vs-city-id-value', String(c.id)); input.setAttribute('data-vs-city-kind', c.area);
+        if (opt.idField) opt.idField.value = '';
+        ['input', 'change'].forEach(function (t) { input.dispatchEvent(new Event(t, { bubbles: true })); });
+        input.dispatchEvent(new CustomEvent('vs-city:pick', { bubbles: true, detail: { id: c.id, name: c.val || c.name, region: c.region || '', kind: c.area, all: false } }));
+        return;
+      }
+      input.removeAttribute('data-vs-city-kind');
+      if (opt.mode && !c.all) {   // адрес / список городов: вставляем город и даём писать дальше
+        var v = input.value;
+        input.value = opt.mode === 'addr' ? c.name + ', ' : (v.lastIndexOf(',') > -1 ? v.slice(0, v.lastIndexOf(',') + 1) + ' ' : '') + c.name + ', ';
+        ['input', 'change'].forEach(function (t) { input.dispatchEvent(new Event(t, { bubbles: true })); });
+        input.dispatchEvent(new CustomEvent('vs-city:pick', { bubbles: true, detail: { id: c.id || 0, name: c.name, region: c.region || '', all: false } }));
+        return;
+      }
+      input.value = c.all ? (inline ? '' : ALL) : c.name;
+      input.setAttribute('data-vs-city-id-value', String(c.id || 0)); input.removeAttribute('aria-invalid');
+      if (opt.idField) opt.idField.value = c.id ? String(c.id) : '';
+      ['input', 'change'].forEach(function (t) { input.dispatchEvent(new Event(t, { bubbles: true })); });
+      input.dispatchEvent(new CustomEvent('vs-city:pick', { bubbles: true, detail: { id: c.id || 0, name: c.name, region: c.region || '', district: c.dist || '', type: c.t || 'г', kind: c.all ? 'all' : 'settlement', all: !!c.all } }));
+    }
+    function locate() {
+      api.say('Определяем город…');
+      if (!navigator.geolocation) { api.msg('Браузер не умеет определять место — выберите город из списка.'); return; }
+      navigator.geolocation.getCurrentPosition(function (p) {
+        var la = p.coords.latitude, lo = p.coords.longitude, best = null, bd = 1e9;
+        CITIES.forEach(function (c) { if (c.la == null || roff(c)) return; var dx = (c.lo - lo) * Math.cos(la * Math.PI / 180), dy = c.la - la, d = dx * dx + dy * dy; if (d < bd) { bd = d; best = c; } });
+        if (best && Math.sqrt(bd) * 111 < 150) { api.say('Похоже, вы в городе ' + best.name + '.'); pickCity(best); return; }
+        fetch(CFG.near + '?lat=' + la.toFixed(1) + '&lng=' + lo.toFixed(1), { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (d) { if (d && d.item && typeof d.item.name === 'string') pickCity(byName(d.item.name, d.item.region) || { id: +d.item.id || 0, name: d.item.name, region: d.item.region || '' }); else api.msg('Не удалось определить город — выберите из списка.'); })
+          .catch(function () { api.msg('Не удалось определить город — выберите из списка.'); });
+      }, function () { api.msg('Доступ к месту не дан — выберите город из списка.'); }, { timeout: 8000, maximumAge: 600000, enableHighAccuracy: false });
+    }
+    function pickCity(c) { set(c); remember(c); api.close(); if (inline) { input.value = ''; api.refresh(); } if (opt.onPick) opt.onPick({ id: c.id || 0, name: c.name, region: c.region || '', all: false }); }
+    function check() {   // поле без выбора из списка: точное совпадение → id; strict — подсветка
+      var v = input.value.trim(); if (!v || v === ALL || opt.mode) return;
+      var c = READY ? byName(v) : null;
+      if (c) { input.setAttribute('data-vs-city-id-value', String(c.id)); if (opt.idField) opt.idField.value = String(c.id); input.removeAttribute('aria-invalid'); }
+      else { input.removeAttribute('data-vs-city-id-value'); if (opt.idField) opt.idField.value = ''; if (opt.strict) input.setAttribute('aria-invalid', 'true'); }
+    }
+    api = SG.combo(input, {
+      cls: 'vs-city', list: opt.list, label: 'Населённые пункты', sheetLabel: 'Выбор города', inLabel: 'Город', ph: 'Город, посёлок, село или район', autocap: 'words',
+      ready: function (fn) { if (READY || !inline || active || D.activeElement === input) ready(fn); }, on: function () { return !READY || !!OPT.on; }, qOf: qOf, source: source,   // окно в шапке: справочник — только когда человек открыл окно (главная не тяжелеет)
+      delay: function (q) { return MODE === 'server' && norm(q).trim() ? 100 : 0; },
+      enter: function (items, v) { return items[0] && items[0].act && norm(v).trim() && items[1] ? 1 : 0; },
+      say: function (n) { return n ? 'Найдено: ' + n + ' ' + plural(n) + '. Стрелки вверх и вниз — выбор, Enter — подтвердить.' : 'Ничего не найдено.'; },
+      onPick: pick, onBlur: check, onDestroy: function () { delete input.__vsCity; }
+    });
+    if (!api) return null;
+    if (inline) input.addEventListener('focus', function () { if (!active) { active = true; api.refresh(); } });
+    input.__vsCity = api;
+    return api;
+  }
+
+  /* ---------- 5. Кнопка города в общей шапке («Вся Россия») ----------
+     Разметка шапки: <button data-vs-city-btn> … <span data-vs-city-name>Вся Россия</span></button> + <input type="hidden" name="city" data-vs-city-value>.
+     Старая разметка главной тоже понимается: #cityBtn / #cityName / #cityInput (если на странице нет своего окна #cityDlg).
+     Окно рисует компонент; выбор хранится в localStorage 'vs_city' (тот же ключ, что у главной), событие на document — 'vs-city:change' {name, id, all}. */
+  var HB = null;
+  function headerBtn(btn) {
+    if (!btn || btn.__vsCityBtn) return; btn.__vsCityBtn = 1; btn.setAttribute('data-vs-city', ''); btn.setAttribute('aria-haspopup', 'dialog');
+    var nameEl = btn.querySelector('[data-vs-city-name]') || D.getElementById('cityName');
+    var form = btn.closest('form'), hid = (form && form.querySelector('input[type=hidden][data-vs-city-value],input[type=hidden][name=city]')) || D.getElementById('cityInput');
+    var cur = null; try { cur = localStorage.getItem('vs_city'); } catch (e) { cur = null; }   // строка, как у главной (store.set('vs_city', name))
+    function show(n) { n = typeof n === 'string' && n && n.length <= 80 ? n : ALL; if (nameEl) nameEl.textContent = n; if (hid) hid.value = n === ALL ? '' : n; btn.setAttribute('aria-label', 'Город: ' + n + '. Выбрать город'); }
+    show(cur);
+    btn.addEventListener('click', function (e) {
+      e.preventDefault();
+      if (!HB) {
+        var dlg = el('dialog', 'vs-city-dlg'), hd = el('div', 'vs-city-dlg__h'), tt = el('h2', 'vs-city-dlg__t', 'Город или регион'), x = el('button', 'vs-city__clr vs-city-dlg__x');
+        tt.id = 'vsCityDlgT'; dlg.setAttribute('aria-labelledby', tt.id); x.type = 'button'; x.setAttribute('aria-label', 'Закрыть');
+        var bd = el('div', 'vs-city-dlg__b'), lb = el('label', 'vs-city__sr', 'Найти город'), inp = el('input', 'vs-city__in vs-city-dlg__in'), ul = el('ul');
+        inp.type = 'search'; inp.id = 'vsCityDlgIn'; lb.htmlFor = inp.id; inp.placeholder = 'Город, посёлок, село или район'; inp.maxLength = 60;
+        hd.appendChild(tt); hd.appendChild(x); bd.appendChild(lb); bd.appendChild(inp); bd.appendChild(ul); dlg.appendChild(hd); dlg.appendChild(bd); D.body.appendChild(dlg);
+        x.addEventListener('click', function () { dlg.close(); });
+        dlg.addEventListener('click', function (ev) { if (ev.target === dlg) dlg.close(); });
+        HB = { dlg: dlg, inp: inp, api: null, btn: null };
+        HB.api = attach(inp, { list: ul, all: true, geo: OPT.geo !== 0, onPick: function (c) {
+          dlg.close(); setCurrent(c);
+          if (HB.btn) try { HB.btn.focus(); } catch (e3) { }
+        } });
+      }
+      var dk = darkOf(btn); HB.dlg.classList.toggle('vs-city--dark', dk); HB.dlg.classList.toggle('vs-city--light', !dk);
+      HB.btn = btn; HB.inp.value = '';
+      if (HB.dlg.showModal) HB.dlg.showModal(); else HB.dlg.setAttribute('open', '');
+      HB.api.refresh(); try { HB.inp.focus(); } catch (e4) { }
+    });
+    btn.__vsCityShow = show;
+  }
+  function headerScan() {
+    [].forEach.call(D.querySelectorAll('[data-vs-city-btn]'), headerBtn);
+    var cb = D.getElementById('cityBtn'); if (cb && !D.getElementById('cityDlg')) headerBtn(cb);   // главная со своим окном (#cityDlg) подключает помощника сама
+  }
+
+
+  /* ---------- 6. Плашка «Ваш город — Норильск, Красноярский край?» (первый заход, один раз) ----------
+     Сервер определяет регион/город по IP ОФЛАЙН-базой (GET /api/v7/cities/where; IP не хранится и никуда не отправляется).
+     Показывается только если: в админке включено (opt.geoip), город ещё не выбран (localStorage 'vs_city' пуст), плашку ещё не закрывали
+     ('vs_city_geo' в localStorage), на странице есть кнопка города шапки. Не модальная, не мешает: «Да» / «Выбрать другой» / «×».
+     Выбор хранится в localStorage как необходимая настройка сайта (не cookie, без отслеживания). Демо: window.VS_CITY_GEO_DEMO = {name, region}. */
+  var LS_CUR = 'vs_city_cur', LS_GEO = 'vs_city_geo';
+  function lsRaw(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { } return null; }
+  function current() {   // выбранный город/район/регион (шапка): {name, region, district, id, kind}
+    var n = lsRaw('vs_city'); if (!n || n === ALL) return null;
+    var c = lsGet(LS_CUR); if (c && c.name === n) return c;
+    return { name: n, region: '', district: '', id: 0, kind: 'settlement' };
+  }
+  function setCurrent(c) {   // общий выбор для шапки, выдачи и подачи объявления
+    var n = c && !c.all ? String(c.name || '').slice(0, 80) : ALL;
+    lsRaw('vs_city', n);
+    if (n === ALL) lsRaw(LS_CUR, null); else lsSet(LS_CUR, { name: n, region: String(c.region || '').slice(0, 80), district: String(c.district || c.dist || '').slice(0, 80), id: c.id || 0, kind: c.kind || 'settlement' });
+    [].forEach.call(D.querySelectorAll('[data-vs-city-btn],#cityBtn'), function (b) { if (b.__vsCityShow) b.__vsCityShow(n); });
+    D.dispatchEvent(new CustomEvent('vs-city:change', { detail: { name: n, id: c && c.id || 0, region: c && c.region || '', district: c && (c.district || c.dist) || '', kind: c && c.kind || (n === ALL ? 'all' : 'settlement'), all: n === ALL } }));
+    fillDefaults();
+  }
+  /* подача объявления и другие формы: поле с data-vs-city-default получает город из шапки, если пустое (человек может изменить) */
+  function fillDefaults(root) {
+    var c = current(); if (!c || c.kind === 'region' || c.kind === 'district') return;
+    [].forEach.call((root || D).querySelectorAll('input[data-vs-city-default]'), function (i) {
+      if (i.value || i.__vsCityDef) return; i.__vsCityDef = 1; i.value = c.name;
+      if (c.id) i.setAttribute('data-vs-city-id-value', String(c.id));
+      i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+  }
+  function geoBar() {
+    if (!OPT.geoip || lsRaw('vs_city') || lsRaw(LS_GEO) || D.getElementById('vsCityGeo')) return;
+    var btn = D.querySelector('[data-vs-city-btn],#cityBtn'); if (!btn) return;
+    function show(g) {
+      if (!g || typeof g.name !== 'string' || !g.name || lsRaw('vs_city')) return;
+      if (ROFF[g.region] || ROFF[g.name]) return;   // регион выключен — плашку не показываем, остаётся «Вся Россия»
+      var name = g.name.slice(0, 80), reg = typeof g.region === 'string' ? g.region.slice(0, 80) : '', dist = typeof g.district === 'string' ? g.district.slice(0, 80) : '';
+      var bar = el('div', 'vs-city-geo'); bar.id = 'vsCityGeo'; bar.setAttribute('role', 'region'); bar.setAttribute('aria-label', 'Ваш город');
+      var dk = darkOf(btn); bar.classList.add(dk ? 'vs-city--dark' : 'vs-city--light');
+      var t = el('p', 'vs-city-geo__t'); t.appendChild(D.createTextNode('Ваш город — ')); t.appendChild(el('b', null, name)); if (reg && reg !== name) t.appendChild(D.createTextNode(', ' + reg)); t.appendChild(D.createTextNode('?'));
+      var yes = el('button', 'vs-city-geo__b vs-city-geo__b--main', 'Да'), other = el('button', 'vs-city-geo__b', 'Выбрать другой'), x = el('button', 'vs-city-geo__x');
+      yes.type = other.type = x.type = 'button'; x.setAttribute('aria-label', 'Закрыть');
+      function done() { lsRaw(LS_GEO, '1'); if (bar.parentNode) bar.parentNode.removeChild(bar); }
+      yes.addEventListener('click', function () { var c = byName(name, reg) || { name: name, region: reg, dist: dist, id: +g.id || 0 }; remember(c); setCurrent({ name: c.name, region: c.region || reg, district: c.dist || dist, id: c.id || 0, kind: 'settlement' }); done(); });
+      other.addEventListener('click', function () { PREF = reg; done(); try { btn.click(); } catch (e) { } });
+      x.addEventListener('click', done);
+      bar.appendChild(t); var row = el('div', 'vs-city-geo__r'); row.appendChild(yes); row.appendChild(other); bar.appendChild(row); bar.appendChild(x);
+      D.body.appendChild(bar); PREF = reg;
+    }
+    if (W.VS_CITY_GEO_PRE) { show(W.VS_CITY_GEO_PRE); return; }   // загрузчик vs-city-boot уже спросил сервер
+    if (W.VS_CITY_GEO_DEMO) { show(W.VS_CITY_GEO_DEMO); return; }
+    if (!W.fetch) return;
+    fetch(CFG.where, { credentials: 'same-origin', headers: { Accept: 'application/json' } }).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) { if (d && d.item) show(d.item); }).catch(function () { });   // сервер сам не отвечает, если плашка выключена в админке
+  }
+
+  function auto(t) {
+    if (!t || t.tagName !== 'INPUT' || t.__vsCity || t.type === 'hidden' || t.readOnly || t.disabled) return;
+    if (!t.matches || !t.matches(SEL) || t.getAttribute('data-vs-city') === 'off' || !OPT.on) return;
+    attach(t, {});
+  }
+  D.addEventListener('focusin', function (e) { auto(e.target); }, true);
+  if (W.MutationObserver) { var fdT = 0; new MutationObserver(function () { if (!fdT) fdT = setTimeout(function () { fdT = 0; fillDefaults(); }, 150); }).observe(D.documentElement, { childList: true, subtree: true }); }
+  if (W.VS_CITY_DATA) load(W.VS_CITY_DATA);
+  function boot() { headerScan(); fillDefaults(); setTimeout(geoBar, 600); auto(D.activeElement); }   // справочник заранее НЕ грузим: только когда человек открыл выбор города или начал набирать (лёгкая страница)
+  if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', boot); else boot();
+
+  var REAL = {
+    attach: attach, ready: ready, norm: norm, recent: recent, remember: remember, byName: byName,
+    search: function (q, limit) { return find(q, limit).map(function (x) { return { id: x.c.id, name: x.c.name, type: x.c.area || x.c.t, district: x.c.dist || '', region: x.c.region, pop: x.c.pop, how: x.how }; }); },
+    config: function (o) { if (o && typeof o === 'object') for (var k in CFG) if (typeof o[k] === 'string' && /^\/[A-Za-z0-9/_\-.]*$/.test(o[k])) CFG[k] = o[k]; },
+    header: headerBtn, current: current, setCurrent: setCurrent, geoBar: geoBar, load: load, count: function () { return CITIES.length; }, version: '1.2', engine: SG.version, __real: true
+  };
+  W.VsCity = REAL;
+  CALLQ.splice(0).forEach(function (x) { try { REAL[x[0]].apply(null, x[1]); } catch (e) { } });
+  PEND.splice(0).forEach(function (x) { if (x[2].$d) return; var r = attach(x[0], x[1]); x[2].$r = r; if (r && x[2].$o) r.open(); else if (r && x[2].$f) r.refresh(); });
+  RDYQ.splice(0).forEach(function (fn) { ready(fn); });
+  }
+})();

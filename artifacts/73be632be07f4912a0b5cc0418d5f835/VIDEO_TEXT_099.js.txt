@@ -1,0 +1,91 @@
+/* ВикСейл — СПРАВОЧНИК ТРАНСПОРТА В БРАУЗЕРЕ v1.0 (18.10.2026). Ядро ЛК. Решение Игоря 17–18.10: «как у крупных досок — полный список марок,
+   моделей, поколений и модификаций; сайт максимально лёгкий». Поэтому в браузер ЦЕЛИКОМ справочник не грузится:
+     • сразу — только список марок раздела (легковые ≈ 10–15 КБ, сжатый ≈ 5 КБ);
+     • модели + поколения + модификации ОДНОЙ марки — отдельным запросом в момент выбора марки (кэш браузера 24 ч по версии).
+   Сайт: GET /api/v7/veh/makes?tr=cars|moto|truck|water   ·   GET /api/v7/veh/make?tr=cars&s=toyota   (api/v7/veh.php, пакет 48)
+   Демо: window.VS_PICK_BASE + 'veh-<tr>.js' и 'veh-<tr>-<марка>.js' (обёртки VsPick.feed — работают и с file://).
+   Подписи — понятным языком: «2.0 л, 146 л. с.» + «бензин, вариатор, полный привод». Нужен vs-pick.js (окно и поиск — общий движок VsSuggest).
+   API (всё асинхронно, cb(список для VsPick.attach)):
+     VsVeh.makes(tr, cb) · VsVeh.models(tr, марка, cb) · VsVeh.gens(tr, 'марка:модель', cb) · VsVeh.mods(tr, 'марка:модель:поколение', cb)
+     VsVeh.name(tr, код) → название, если уже загружено (иначе '') · VsVeh.make(tr, марка, cb) — сырая часть · VsVeh.BODY / FUEL / GB / DR — подписи.
+   Коды: марка 'toyota', модель 'toyota:camry', поколение 'toyota:camry:xv70', модификация 'toyota:camry:xv70:25p-at-181-fwd' — те же, что в
+   фильтрах 48 (?brand=…&model=…), в подаче 29 и в таблицах vs_veh_* (sql/veh_install.sql). */
+(function () {
+  'use strict';
+  var W = window;
+  if (W.VsVeh) return;
+  var TRS = { cars: 1, moto: 1, truck: 1, water: 1 };
+  var BODY = { sedan: 'седан', hatchback: 'хэтчбек', liftback: 'лифтбек', wagon: 'универсал', suv: 'внедорожник', coupe: 'купе', cabrio: 'кабриолет', minivan: 'минивэн', pickup: 'пикап', van: 'фургон', microbus: 'микроавтобус', limousine: 'лимузин', roadster: 'родстер', targa: 'тарга', chassis: 'шасси' };
+  var FUEL = { p: 'бензин', d: 'дизель', h: 'гибрид', ph: 'подключаемый гибрид', e: 'электро', g: 'газ', er: 'электро с запасом хода' };
+  var GB = { mt: 'механика', at: 'автомат', cvt: 'вариатор', amt: 'робот', e: 'редуктор' };
+  var DR = { fwd: 'передний привод', rwd: 'задний привод', awd: 'полный привод' };
+  var MAKES = {}, NAMES = {};
+  function P() { return W.VsPick; }
+  function ok(tr) { return TRS[tr] ? tr : 'cars'; }
+  function okCode(s) { return typeof s === 'string' && /^[a-z0-9-]{1,60}$/.test(s); }
+  function str(v, n) { return typeof v === 'string' ? v.slice(0, n) : ''; }
+  function years(a, b) { return a ? a + '–' + (b || 'н. в.') : ''; }
+
+  function makes(tr, cb) {
+    tr = ok(tr);
+    if (MAKES[tr]) { cb(MAKES[tr]); return; }
+    P().load('veh:' + tr, { script: 'veh-' + tr + '.js', url: '/api/v7/veh/makes?tr=' + tr }, function (d) {
+      var out = [];
+      (d && Array.isArray(d.b) ? d.b : []).forEach(function (x) {
+        if (!Array.isArray(x) || !okCode(x[0])) return;
+        var it = { id: x[0], n: str(x[1], 60), ru: str(x[2], 60), syn: str(x[3], 300), c: str(x[4], 30), p: +x[5] || 0, nm: +x[6] || 0, ks: str(x[7], 200) };
+        NAMES[tr + '|' + it.id] = it.n; out.push(it);
+      });
+      MAKES[tr] = out; cb(out);
+    });
+  }
+  function make(tr, s, cb) {
+    tr = ok(tr); if (!okCode(s)) { cb(null); return; }
+    P().load('veh:' + tr + ':' + s, { script: 'veh-' + tr + '-' + s + '.js', url: '/api/v7/veh/make?tr=' + tr + '&s=' + s }, function (d) {
+      if (!d || !Array.isArray(d.m)) { cb(null); return; }
+      if (!d._ix) {   // один раз раскладываем по кодам
+        d._ix = {};
+        d.m.forEach(function (m) {
+          if (!Array.isArray(m) || !okCode(m[0])) return;
+          var mc = s + ':' + m[0]; d._ix[mc] = m; NAMES[tr + '|' + mc] = str(m[1], 80);
+          (Array.isArray(m[7]) ? m[7] : []).forEach(function (g) {
+            if (!Array.isArray(g) || !okCode(g[0])) return;
+            var gc = mc + ':' + g[0]; d._ix[gc] = g; NAMES[tr + '|' + gc] = str(g[1], 80) + (g[2] ? ' (' + years(g[2], g[3]) + ')' : '');
+            (Array.isArray(g[5]) ? g[5] : []).forEach(function (x) { if (Array.isArray(x) && okCode(x[0])) { var c = gc + ':' + x[0]; d._ix[c] = x; NAMES[tr + '|' + c] = modName(x); } });
+          });
+        });
+      }
+      cb(d);
+    });
+  }
+  function modName(x) { var v = +x[1] || 0; return (v ? v.toFixed(1) + ' л' : (x[2] === 'e' ? 'электро' : '')) + (x[4] ? (v || x[2] === 'e' ? ', ' : '') + x[4] + ' л. с.' : ''); }
+  function modSub(x) { return [FUEL[x[2]], GB[x[3]], DR[x[5]]].filter(Boolean).join(', '); }
+  function models(tr, s, cb) {
+    make(tr, s, function (d) {
+      if (!d) { cb([]); return; }
+      cb(d.m.filter(function (m) { return Array.isArray(m) && okCode(m[0]); }).map(function (m) {
+        return { id: s + ':' + m[0], n: str(m[1], 80), syn: str(m[2], 300), p: +m[3] || 0, y0: +m[4] || 0, y1: +m[5] || 0, k: str(m[6], 20), sub: m[4] ? years(m[4], m[5]) : '' };
+      }));
+    });
+  }
+  function gens(tr, mc, cb) {
+    var p = String(mc).split(':');
+    make(tr, p[0], function (d) {
+      var m = d && d._ix[mc]; if (!m) { cb([]); return; }
+      cb((m[7] || []).filter(function (g) { return Array.isArray(g) && okCode(g[0]); }).map(function (g) {
+        var b = str(g[4], 120).split(',').map(function (x) { return BODY[x]; }).filter(Boolean);
+        return { id: mc + ':' + g[0], n: str(g[1], 80), sub: [years(g[2], g[3]), b.join(', ')].filter(Boolean).join(' · '), y0: +g[2] || 0, y1: +g[3] || 0, bodies: str(g[4], 120), syn: String(g[2] || '') };
+      }));
+    });
+  }
+  function mods(tr, gc, cb) {
+    var p = String(gc).split(':');
+    make(tr, p[0], function (d) {
+      var g = d && d._ix[gc]; if (!g) { cb([]); return; }
+      cb((g[5] || []).filter(function (x) { return Array.isArray(x) && okCode(x[0]); }).map(function (x) {
+        return { id: gc + ':' + x[0], n: modName(x), sub: modSub(x), vol: +x[1] || 0, fuel: x[2], gb: x[3], hp: +x[4] || 0, dr: x[5], syn: [FUEL[x[2]], GB[x[3]], DR[x[5]]].join('|') };
+      }));
+    });
+  }
+  W.VsVeh = { v: 1, makes: makes, make: make, models: models, gens: gens, mods: mods, name: function (tr, c) { return NAMES[ok(tr) + '|' + c] || ''; }, modName: modName, modSub: modSub, BODY: BODY, FUEL: FUEL, GB: GB, DR: DR };
+})();

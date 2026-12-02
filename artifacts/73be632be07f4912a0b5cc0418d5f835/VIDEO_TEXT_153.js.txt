@@ -1,0 +1,73 @@
+/* ВикСейл — «Полоса между рядами» (место №5 home_feed_inline, раздел админки «Баннеры» пакета 59). 19.10.2026. Без библиотек.
+   Одна функция на ВСЕ ленты карточек: VsInfeed(сетка, настройки). Сама считает колонки (1/2/3/4/5), ставит полосу ПОСЛЕ ЦЕЛОГО РЯДА,
+   при смене ширины/колонок переставляет те же узлы (картинка не грузится заново), при перерисовке ленты (фильтр, «Показать ещё») ставит заново
+   — не чаще раза за кадр и до отрисовки (CLS 0).
+   Настройки (на сайте их отдаёт lib/dash/VsInfeed.php из админки «Баннеры» → «Полоса между рядами — правила Расстановщика»):
+     f, s — первая полоса после f рядов, дальше через s; индекс массива = число колонок (0/1 — список, 2 — телефон, 3 и больше — планшет, ПК);
+     m — максимум полос (выдача 1), mm — на телефоне (2 колонки и меньше), r — «на порцию из r рядов» (главная: 30);
+     n — рядов до нативной карточки (помечена data-ad): полоса сдвигается на ряд ниже (до 3 раз), иначе её нет;
+     h — дней для «Скрыть»; it — узлы полос от сервера (или номера + mk(k) — только демо).
+   Полоса — только если выше целые ряды и ниже есть хотя бы один ряд (без пустых строк).
+   Показ: видно ≥ 50 % ≥ 1 с при активной вкладке → один раз → POST /api/v7/banners?action=seen {ids} (sendBeacon, пачкой).
+   «Скрыть»: полоса прячется сразу; сервер (сессия) и браузер (localStorage vsif_hide, без персональных данных) не показывают её h дней. */
+(function (W, D) {
+ 'use strict';
+ var L = [], Q = [], IO = null, API = '/api/v7/banners?action=', HK = 'vsif_hide', H = {}, rq = 0;
+ try { H = JSON.parse(localStorage.getItem(HK)) || {}; } catch (e) {}
+ function beacon(a, o) { try { navigator.sendBeacon(API + a, new Blob([JSON.stringify(o)], {type: 'application/json'})); } catch (e) {} }
+ function cols(g) { var t = getComputedStyle(g).gridTemplateColumns; return t && t !== 'none' ? t.trim().split(/\s+/).length : 1; }
+ function pick(a, n) { return a[Math.min(n, a.length - 1)]; }
+ function flush() { if (Q.length) beacon('seen', {ids: Q.splice(0, 10)}); }
+ function watch(el) {
+  if (el.getAttribute('data-seen') || !W.IntersectionObserver) return;
+  IO = IO || new IntersectionObserver(function (es) {
+   es.forEach(function (e) {
+    var t = e.target;
+    if (e.intersectionRatio >= 0.5 && !D.hidden) {
+     if (!t._vt) t._vt = setTimeout(function () {
+      t._vt = 0; if (D.hidden) return;                                              // вкладку свернули за эту секунду — показа нет
+      t.setAttribute('data-seen', '1'); IO.unobserve(t);
+      var id = +t.getAttribute('data-id'); if (id > 0 && Q.push(id) > 4) flush();
+     }, 1000);
+    } else { clearTimeout(t._vt); t._vt = 0; }
+   });
+  }, {threshold: [0, 0.5]});
+  IO.observe(el);
+ }
+ function place(x) {
+  var g = x.g, o = x.o, n, i, j, k, r, a, sh, kids, rows, f, s, m;
+  if (!g.isConnected) { x.mo.disconnect(); L.splice(L.indexOf(x), 1); return; }   // сетку заменили целиком — забыть её
+  n = cols(g);
+  kids = [].filter.call(g.children, function (c) { return !c.classList.contains('vsif') && c.getClientRects().length; });   // только видимые карточки
+  rows = Math.floor(kids.length / n); f = pick(o.f, n); s = pick(o.s, n); m = (n < 3 ? o.mm : o.m) * (o.r ? Math.max(1, Math.ceil(rows / o.r)) : 1);
+  x.mo.disconnect();
+  for (k = 0, r = f; r < rows && k < m && k < x.it.length; k++, r += s) {
+   for (sh = 0; sh < 4; sh++) {                                                      // нативная карточка рядом (±n рядов) — на ряд ниже
+    for (a = 0, j = Math.max(0, (r - o.n) * n); j < Math.min(kids.length, (r + o.n) * n); j++) if (kids[j].hasAttribute('data-ad')) { a = 1; break; }
+    if (!a) break; r++;
+   }
+   if (a || r >= rows) break;
+   i = x.el[k] || (x.el[k] = x.it[k].nodeType ? x.it[k] : o.mk(k));
+   if (kids[r * n] !== i.nextSibling) g.insertBefore(i, kids[r * n]);
+   watch(i);
+  }
+  for (; k < x.it.length; k++) { i = x.el[k] || (x.it[k].nodeType && x.it[k]); if (i && i.parentNode === g) g.removeChild(i); }   // лишние — убрать
+  x.n = n; x.mo.observe(g, {childList: true});
+ }
+ W.VsInfeed = function (g, o) {
+  var now = Date.now(), it = (o && o.it || []).filter(function (e) { return !e.nodeType || !(H[e.getAttribute('data-id')] > now); });   // «Скрыть» в этом браузере
+  if (!g || !it.length) return null;
+  var x = {g: g, o: o, it: it, el: [], n: 0};
+  x.mo = new MutationObserver(function () { if (!x.q) x.q = requestAnimationFrame(function () { x.q = 0; place(x); }); });   // не чаще раза за кадр, до отрисовки
+  L.push(x); place(x); return {redo: function () { place(x); }};
+ };
+ D.addEventListener('click', function (e) {
+  var b = e.target.closest && e.target.closest('.vsif [data-hide]'), sb, id, x; if (!b) return; e.preventDefault();
+  sb = b.closest('.vsif'); sb.hidden = true; id = sb.getAttribute('data-id');
+  for (x = 0; x < L.length; x++) if (L[x].g === sb.parentNode) { H[id] = Date.now() + 864e5 * (L[x].o.h || 7); break; }
+  try { localStorage.setItem(HK, JSON.stringify(H)); } catch (er) {}
+  beacon('hide', {id: +id});
+ });
+ W.addEventListener('resize', function () { if (!rq) rq = requestAnimationFrame(function () { rq = 0; L.slice().forEach(function (x) { if (!x.g.isConnected || cols(x.g) !== x.n) place(x); }); }); });
+ W.addEventListener('pagehide', flush); D.addEventListener('visibilitychange', function () { if (D.hidden) flush(); });
+})(window, document);
