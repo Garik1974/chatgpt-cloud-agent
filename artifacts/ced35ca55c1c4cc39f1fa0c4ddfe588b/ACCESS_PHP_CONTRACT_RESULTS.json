@@ -1,0 +1,185 @@
+{
+  "schema": "viksale-access-php-contracts/v1",
+  "job_id": "ced35ca55c1c4cc39f1fa0c4ddfe588b",
+  "status": "PASS_SYNTHETIC_PHP",
+  "input_archive": {
+    "size_bytes": 34849,
+    "sha256": "20c62f5ceb1906ab1f5b89e6c0f35488de6fc7fe1ac817e21f1d3d7eab242f6f"
+  },
+  "input_manifest": {
+    "size_bytes": 904,
+    "sha256": "0d23de0a0d9faeb804c8f65ee478789da8a692c3c2947fac27bb955e2561b71d"
+  },
+  "lint": [
+    {
+      "file": "candidate/lib/dash/VsDashAccess.php",
+      "exit_code": 0,
+      "stderr_empty": true,
+      "pass": true
+    },
+    {
+      "file": "baseline/lib/dash/VsDashAccess.php",
+      "exit_code": 0,
+      "stderr_empty": true,
+      "pass": true
+    },
+    {
+      "file": "tests/access_contracts.php",
+      "exit_code": 0,
+      "stderr_empty": true,
+      "pass": true
+    }
+  ],
+  "runs": [
+    {
+      "test_count": 25,
+      "passed": 25,
+      "failed": 0,
+      "failed_cases": [],
+      "results": {
+        "setup_owner_finance_no_code": "PASS",
+        "setup_accountant_finance_no_code": "PASS",
+        "setup_admin_finance_no_code": "PASS",
+        "setup_all_entry_scopes_no_code": "PASS",
+        "setup_foreign_roles_still_denied": "PASS",
+        "setup_owner_entry_truthful_audit": "PASS",
+        "setup_repeated_view_no_second_entry": "PASS",
+        "setup_unauthorized_entry_denied": "PASS",
+        "restore_owner_requires_code": "PASS",
+        "restore_accountant_requires_code": "PASS",
+        "restore_admin_scope_requires_code": "PASS",
+        "restore_gate_api_code_required": "PASS",
+        "restore_fresh_bound_finance_code": "PASS",
+        "restore_passive_poll_does_not_extend": "PASS",
+        "restore_expired_code_denied": "PASS",
+        "restore_wrong_admin_code_denied": "PASS",
+        "restore_login_code_not_finance": "PASS",
+        "restoring_after_setup_needs_new_gate": "PASS",
+        "restore_owner_entry_code_audit": "PASS",
+        "restore_admin_without_pass_denied": "PASS",
+        "restore_admin_pass_limited_to_key": "PASS",
+        "restore_admin_valid_pass_and_code": "PASS",
+        "restore_other_scope_role_rules": "PASS",
+        "restore_admin_login_shared_scope_unchanged": "PASS",
+        "restore_missing_setting_fails_closed": "PASS"
+      },
+      "mode": "candidate",
+      "exit_code": 0
+    },
+    {
+      "test_count": 25,
+      "passed": 18,
+      "failed": 7,
+      "failed_cases": [
+        "setup_owner_finance_no_code",
+        "setup_accountant_finance_no_code",
+        "setup_admin_finance_no_code",
+        "setup_all_entry_scopes_no_code",
+        "setup_owner_entry_truthful_audit",
+        "setup_repeated_view_no_second_entry",
+        "restoring_after_setup_needs_new_gate"
+      ],
+      "results": {
+        "setup_owner_finance_no_code": "FAIL",
+        "setup_accountant_finance_no_code": "FAIL",
+        "setup_admin_finance_no_code": "FAIL",
+        "setup_all_entry_scopes_no_code": "FAIL",
+        "setup_foreign_roles_still_denied": "PASS",
+        "setup_owner_entry_truthful_audit": "FAIL",
+        "setup_repeated_view_no_second_entry": "FAIL",
+        "setup_unauthorized_entry_denied": "PASS",
+        "restore_owner_requires_code": "PASS",
+        "restore_accountant_requires_code": "PASS",
+        "restore_admin_scope_requires_code": "PASS",
+        "restore_gate_api_code_required": "PASS",
+        "restore_fresh_bound_finance_code": "PASS",
+        "restore_passive_poll_does_not_extend": "PASS",
+        "restore_expired_code_denied": "PASS",
+        "restore_wrong_admin_code_denied": "PASS",
+        "restore_login_code_not_finance": "PASS",
+        "restoring_after_setup_needs_new_gate": "FAIL",
+        "restore_owner_entry_code_audit": "PASS",
+        "restore_admin_without_pass_denied": "PASS",
+        "restore_admin_pass_limited_to_key": "PASS",
+        "restore_admin_valid_pass_and_code": "PASS",
+        "restore_other_scope_role_rules": "PASS",
+        "restore_admin_login_shared_scope_unchanged": "PASS",
+        "restore_missing_setting_fails_closed": "PASS"
+      },
+      "mode": "baseline",
+      "exit_code": 2
+    }
+  ],
+  "errors": [],
+  "site_sdk_calls": 0,
+  "database_connections": 0,
+  "provider_requests": 0,
+  "messages": 0,
+  "production_application_bootstrap_executed": false,
+  "production_acceptance": false,
+  "started_at_utc": "2026-12-02T22:51:02.224006+00:00",
+  "input_files_verified_before": 5,
+  "runtime_files_verified_before": 79,
+  "candidate_pin": {
+    "size_bytes": 42969,
+    "sha256": "4ea9e43cf979426e64b31873b3dc0d35a45161e2c84b0982c2335e1543b11b18"
+  },
+  "baseline_pin": {
+    "size_bytes": 42848,
+    "sha256": "3fbd199c209d958091fc0bbab369791672210e688fdf5d6d063849b4105e34bc"
+  },
+  "source_review": {
+    "decision": "ACCEPT_FOR_OFFLINE_PHP_GATE",
+    "baseline_pin": {
+      "size_bytes": 42848,
+      "sha256": "3fbd199c209d958091fc0bbab369791672210e688fdf5d6d063849b4105e34bc"
+    },
+    "candidate_pin": {
+      "size_bytes": 42969,
+      "sha256": "4ea9e43cf979426e64b31873b3dc0d35a45161e2c84b0982c2335e1543b11b18"
+    },
+    "owner_instruction": "Temporarily pause additional entry codes until explicit owner restore command; setup_mode already enabled; preserve password, roles, sessions, audit and always-confirm sensitive actions.",
+    "changed_functions": [
+      "vsdScopeNeeded",
+      "vsdFinanceEnter audit label"
+    ],
+    "unchanged_functions": [
+      "vsdGateOk",
+      "vsdFinanceAllowed",
+      "vsdConfirm",
+      "vsdConfirmBound",
+      "vsdCodeSend",
+      "vsdCodeCheck"
+    ]
+  },
+  "isolation": {
+    "no_ini": true,
+    "extension": "mbstring",
+    "open_basedir": [
+      "fresh_stage",
+      "verified_runtime"
+    ],
+    "environment_keys": [
+      "PATH",
+      "SystemRoot",
+      "TEMP",
+      "TMP",
+      "WINDIR"
+    ],
+    "network_functions_disabled": true,
+    "allow_url_fopen": false,
+    "allow_url_include": false
+  },
+  "expected_error_log_bytes": 0,
+  "input_files_verified_after": 5,
+  "runtime_files_verified_after": 79,
+  "input_files_unchanged": true,
+  "runtime_files_unchanged": true,
+  "elapsed_seconds": 0.574,
+  "finished_at_utc": "2026-12-02T22:51:02.797593+00:00",
+  "limitations": [
+    "Finite synthetic contracts on a pinned offline PHP runtime, not a live MySQL or full HTTP acceptance.",
+    "No site files, authentication settings, database rows, provider requests or notifications are changed.",
+    "Exact access file is linted; extracted access functions execute with synthetic roles, session stamps, settings and audit stubs. Full application route is not executed."
+  ]
+}
