@@ -1,0 +1,160 @@
+{
+  "schema": "viksale-checklist-mango-pause-offline-validation/v1",
+  "status": "PASS",
+  "all_tests_passed": true,
+  "source_read_jobs": [
+    "71d7f0bf338e4ecabcf5cbe94805ef8d",
+    "22b4b617e9e8435c92abeac54959cf69",
+    "0a3e59019910480c8aa225fa3ef2bfaa"
+  ],
+  "candidate_pins": {
+    "admin-checklist.html": {
+      "size_bytes": 635215,
+      "sha256": "43cbf5467905a0c5f8fc4d17b9179f6348a63c5458679beb6b11aafe6ef43dfc"
+    }
+  },
+  "baseline_pins": {
+    "admin-checklist.html": {
+      "size_bytes": 629098,
+      "sha256": "216d95859036fdca48087224b8d81162f48dcccca1a611bb9ab52d4eed07ee95"
+    }
+  },
+  "dependency_pins": {
+    "lib/telephony/VsMango.php": {
+      "size_bytes": 8287,
+      "sha256": "68a009bb90d6668a9191f9d5b34063ce37182c1c64b3aa8bd6075dd2ede32934"
+    },
+    "lib/telephony/VsTel.php": {
+      "size_bytes": 85118,
+      "sha256": "114da05f7282f7ea472e03a6eca23cd99f383de9bd9e1c658b64b27463cf0d67"
+    },
+    "lib/dash/VsDashPhone.php": {
+      "size_bytes": 118214,
+      "sha256": "2c60494fbf5505f1feeefd6bbb63b5ac960f801569b2a80dd2176d3da1f00ada"
+    },
+    "api/v7/admin-phone.php": {
+      "size_bytes": 9345,
+      "sha256": "30dafdbc5b4fa6fbaed48c17c8c53b5c088ae2cd4e5478b6f17e67048b7d37eb"
+    },
+    "admin2/assets/vs-dash-phone.min.js": {
+      "size_bytes": 112838,
+      "sha256": "6110bf52342641cbd66ee8c3ab6b79b4c3350830038d6b67d34cc851c51e8e31"
+    },
+    "admin2/_layout.php": {
+      "size_bytes": 16634,
+      "sha256": "bd754bb73b156e002caa21995fae6ae85cde9e2ca122c090c61da7f9885eb261"
+    }
+  },
+  "scope": {
+    "structural_validation_only": true,
+    "site_requests": 0,
+    "provider_requests": 0,
+    "production_database_connections": 0,
+    "configuration_writes": 0,
+    "sms_sent": 0,
+    "php_executions": 0,
+    "javascript_executions": 0
+  },
+  "suites": [
+    {
+      "id": "checklist_html_structure",
+      "status": "PASS",
+      "runtime": {
+        "name": "python",
+        "version": "3.12.16"
+      },
+      "checks": [
+        {
+          "name": "exact_repository_baseline_bytes_and_sha256",
+          "passed": true
+        },
+        {
+          "name": "exact_repository_git_blob",
+          "passed": true
+        },
+        {
+          "name": "single_exact_documentary_insertion",
+          "passed": true
+        },
+        {
+          "name": "removing_new_event_restores_all_baseline_bytes",
+          "passed": true
+        },
+        {
+          "name": "event49_is_newest_with_48_historical_events_preserved",
+          "passed": true
+        },
+        {
+          "name": "126_cards_and_their_attributes_preserved",
+          "passed": true
+        },
+        {
+          "name": "517_controls_and_their_attributes_preserved",
+          "passed": true
+        },
+        {
+          "name": "all_published_statuses_preserved",
+          "passed": true
+        },
+        {
+          "name": "AP008_verifying_AP009_fixing_preserved",
+          "passed": true
+        },
+        {
+          "name": "completed_progress_remains_6_of_126",
+          "passed": true
+        },
+        {
+          "name": "all_original_dom_ids_preserved",
+          "passed": true
+        },
+        {
+          "name": "all_script_blocks_byte_identical",
+          "passed": true
+        },
+        {
+          "name": "all_style_blocks_byte_identical",
+          "passed": true
+        },
+        {
+          "name": "personal_marks_storage_contract_preserved",
+          "passed": true
+        },
+        {
+          "name": "new_fragment_has_balanced_static_html_tags",
+          "passed": true
+        },
+        {
+          "name": "new_event_adds_no_executable_elements_or_controls",
+          "passed": true
+        },
+        {
+          "name": "document_time_is_explicit_Moscow_time",
+          "passed": true
+        },
+        {
+          "name": "documentary_pause_and_acceptance_limits_explicit",
+          "passed": true
+        },
+        {
+          "name": "final_off_and_zero_attempted_sms_documented",
+          "passed": true
+        },
+        {
+          "name": "stage_source_links_have_exact_paths_and_safe_target",
+          "passed": true
+        }
+      ],
+      "source_report_pin": {
+        "size_bytes": 4058,
+        "sha256": "98633df9032e0492544860a63399c3d707e00264b45217c3c340d5b3c0f5445d"
+      }
+    }
+  ],
+  "limits": [
+    "PASS applies only to local static HTML structure and preservation, not application or public e-mail end-to-end acceptance.",
+    "Documented live observations were supplied by the root session; this validator did not repeat UI, provider or database actions.",
+    "Hosting preimage, six installed runtime dependency hashes, backup and post-install readback remain the protected installer responsibility.",
+    "No personal browser marks or localStorage were read, cleared or rewritten."
+  ]
+}
