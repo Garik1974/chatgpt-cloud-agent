@@ -1,0 +1,458 @@
+{
+  "schema": "viksale-mango-sms-recipient-fix-offline-validation/v1",
+  "status": "PASS",
+  "all_tests_passed": true,
+  "source_read_jobs": [
+    "22b4b617e9e8435c92abeac54959cf69",
+    "71d7f0bf338e4ecabcf5cbe94805ef8d"
+  ],
+  "candidate_pins": {
+    "admin2/assets/vs-dash-phone.min.js": {
+      "size_bytes": 112838,
+      "sha256": "6110bf52342641cbd66ee8c3ab6b79b4c3350830038d6b67d34cc851c51e8e31"
+    },
+    "admin2/_layout.php": {
+      "size_bytes": 16634,
+      "sha256": "bd754bb73b156e002caa21995fae6ae85cde9e2ca122c090c61da7f9885eb261"
+    }
+  },
+  "baseline_pins": {
+    "admin2/assets/vs-dash-phone.min.js": {
+      "size_bytes": 112792,
+      "sha256": "13522acf926b146bbc7fd5dea4c68b7e6dedce1652ad70ce7f2869301b921ad2"
+    },
+    "admin2/_layout.php": {
+      "size_bytes": 16634,
+      "sha256": "e7bd39166ebf251ac2b7e414503891fd17d7ffa3cf0b97e183beead31f8c01ca"
+    }
+  },
+  "dependency_pins": {
+    "lib/telephony/VsMango.php": {
+      "size_bytes": 8287,
+      "sha256": "68a009bb90d6668a9191f9d5b34063ce37182c1c64b3aa8bd6075dd2ede32934"
+    },
+    "lib/telephony/VsTel.php": {
+      "size_bytes": 85118,
+      "sha256": "114da05f7282f7ea472e03a6eca23cd99f383de9bd9e1c658b64b27463cf0d67"
+    },
+    "lib/dash/VsDashPhone.php": {
+      "size_bytes": 118214,
+      "sha256": "2c60494fbf5505f1feeefd6bbb63b5ac960f801569b2a80dd2176d3da1f00ada"
+    },
+    "api/v7/admin-phone.php": {
+      "size_bytes": 9345,
+      "sha256": "30dafdbc5b4fa6fbaed48c17c8c53b5c088ae2cd4e5478b6f17e67048b7d37eb"
+    }
+  },
+  "scope": {
+    "synthetic_fixtures_only": true,
+    "site_requests": 0,
+    "provider_requests": 0,
+    "production_database_connections": 0,
+    "configuration_writes": 0,
+    "sms_sent": 0
+  },
+  "suites": [
+    {
+      "id": "recipient_normalization_ui",
+      "status": "PASS",
+      "source_report_pin": {
+        "size_bytes": 2143,
+        "sha256": "5e1feb8a6ebc5b7467ec4e70b04b46c19a9b0d9fb2410b14036f0b2a1d91c82b"
+      },
+      "runtime": {
+        "name": "node",
+        "version": "v24.22.3"
+      },
+      "checks": [
+        {
+          "name": "original_bug_reproduced_with_actual_php_presentation_function",
+          "passed": true
+        },
+        {
+          "name": "formatted_saved_recipient_renders_and_sends_only_canonical_payload",
+          "passed": true
+        },
+        {
+          "name": "normalization_precedes_strict_filter_deduplication_and_ten_number_limit",
+          "passed": true
+        },
+        {
+          "name": "unsaved_target_and_wrong_mode_still_block_without_action",
+          "passed": true
+        },
+        {
+          "name": "only_exact_number_preprocessing_and_loader_version_changed",
+          "passed": true
+        }
+      ]
+    }
+  ],
+  "source_reports": {
+    "recipient_normalization_ui": {
+      "pin": {
+        "size_bytes": 2143,
+        "sha256": "5e1feb8a6ebc5b7467ec4e70b04b46c19a9b0d9fb2410b14036f0b2a1d91c82b"
+      },
+      "report": {
+        "schema": "viksale-sms-recipient-format-regression/v1",
+        "status": "PASS",
+        "all_checks_passed": true,
+        "runtime": {
+          "name": "node",
+          "version": "v24.22.3"
+        },
+        "actual_php_formatter_used": true,
+        "formatter_source_pin": {
+          "size_bytes": 118214,
+          "sha256": "2c60494fbf5505f1feeefd6bbb63b5ac960f801569b2a80dd2176d3da1f00ada"
+        },
+        "original_bug_reproduced": true,
+        "checks": [
+          {
+            "name": "original_bug_reproduced_with_actual_php_presentation_function",
+            "passed": true
+          },
+          {
+            "name": "formatted_saved_recipient_renders_and_sends_only_canonical_payload",
+            "passed": true
+          },
+          {
+            "name": "normalization_precedes_strict_filter_deduplication_and_ten_number_limit",
+            "passed": true
+          },
+          {
+            "name": "unsaved_target_and_wrong_mode_still_block_without_action",
+            "passed": true
+          },
+          {
+            "name": "only_exact_number_preprocessing_and_loader_version_changed",
+            "passed": true
+          }
+        ],
+        "files": [
+          {
+            "path": "admin2/assets/vs-dash-phone.min.js",
+            "baseline": {
+              "size_bytes": 112792,
+              "sha256": "13522acf926b146bbc7fd5dea4c68b7e6dedce1652ad70ce7f2869301b921ad2"
+            },
+            "candidate": {
+              "size_bytes": 112838,
+              "sha256": "6110bf52342641cbd66ee8c3ab6b79b4c3350830038d6b67d34cc851c51e8e31"
+            }
+          },
+          {
+            "path": "admin2/_layout.php",
+            "baseline": {
+              "size_bytes": 16634,
+              "sha256": "e7bd39166ebf251ac2b7e414503891fd17d7ffa3cf0b97e183beead31f8c01ca"
+            },
+            "candidate": {
+              "size_bytes": 16634,
+              "sha256": "bd754bb73b156e002caa21995fae6ae85cde9e2ca122c090c61da7f9885eb261"
+            }
+          }
+        ],
+        "scope": {
+          "synthetic_fixtures_only": true,
+          "site_requests": 0,
+          "provider_requests": 0,
+          "production_database_connections": 0,
+          "configuration_writes": 0,
+          "sms_sent": 0
+        },
+        "limitations": [
+          "Actual extracted PHP presentation helper and actual JS panel/normalizer are exercised with synthetic input only.",
+          "No browser rendering or backend/provider execution is claimed; send, nonce and backend guards remain unchanged."
+        ]
+      }
+    }
+  },
+  "independent_source_review": {
+    "pin": {
+      "size_bytes": 7227,
+      "sha256": "97b0a28feb09813dbdac24a1de9397e12e8d7c6d386302200837315929b274cf"
+    },
+    "report": {
+      "schema": "viksale-sms-recipient-fix-independent-review/v1",
+      "status": "PASS_NO_BLOCKING_FINDINGS",
+      "all_checks_passed": true,
+      "reviewer": "read_context_security",
+      "scope": "Local independent source review of exact frozen JavaScript/layout delta, the new focused regression harness/report and the two-file protected installer template. No test re-execution, SDK import, live site, provider, database, browser, GitHub or job action by this reviewer.",
+      "artifacts": [
+        {
+          "file": "vs-dash-phone.candidate.min.js",
+          "size_bytes": 112838,
+          "sha256": "6110bf52342641cbd66ee8c3ab6b79b4c3350830038d6b67d34cc851c51e8e31"
+        },
+        {
+          "file": "layout.candidate.php",
+          "size_bytes": 16634,
+          "sha256": "bd754bb73b156e002caa21995fae6ae85cde9e2ca122c090c61da7f9885eb261"
+        },
+        {
+          "file": "install_template.py",
+          "size_bytes": 25449,
+          "sha256": "ee9eb2ac6160785e85fea305631512b6acec91ca45d9a52349f00ef84fae32b5"
+        },
+        {
+          "file": "REGRESSION_VALIDATION.json",
+          "size_bytes": 2143,
+          "sha256": "5e1feb8a6ebc5b7467ec4e70b04b46c19a9b0d9fb2410b14036f0b2a1d91c82b"
+        },
+        {
+          "file": "test_recipient.cjs",
+          "size_bytes": 8073,
+          "sha256": "faf463536b34abbda0fd4459989dad74b70164bacae36b5b8c131186278a4229"
+        },
+        {
+          "file": "INSTALLER_TEMPLATE_CHECK.json",
+          "size_bytes": 4116,
+          "sha256": "bc22ad07db197a0dc975e501c70863c56081f48e77ca90c970116dba2981d5dc"
+        }
+      ],
+      "findings": [],
+      "checks": [
+        {
+          "name": "actual_backend_presentation_contract",
+          "passed": true,
+          "evidence": "Existing vsdpMango returns test_numbers through vsdpPretty11. The regression extracts that actual formatter from the pinned handler and generates synthetic formatted +7 input. The old panel reproduces the empty list; the fixed panel produces canonical 11-digit payload."
+        },
+        {
+          "name": "normalization_of_saved_numbers_only",
+          "passed": true,
+          "evidence": "The only JS replacement adds string-only mapping through unchanged existing xt before strict /^7\\d{10}$/ filtering, normalized deduplication and slice(0,10). No free-form target, synthetic/user number constant or new input path is added."
+        },
+        {
+          "name": "existing_send_guards_preserved",
+          "passed": true,
+          "evidence": "Exact one-replacement reconstruction matches the entire candidate byte-for-byte. Owner/test visibility, saved-target membership check, secure nonce, pending/terminal locks, same-payload native confirmation and no-auto-retry behavior are unchanged."
+        },
+        {
+          "name": "loader_only_asset_version",
+          "passed": true,
+          "evidence": "Exact one-replacement reconstruction matches the full loader: phone asset version changes sms2 to sms3, PHP and all other assets are unchanged."
+        },
+        {
+          "name": "focused_regression_evidence",
+          "passed": true,
+          "evidence": "Inspected five PASS cases in the pinned report and the actual harness: old-bug reproduction, formatted canonical payload with duplicate-click suppression, normalization/dedup/type/max10 bounds, outsider/wrong-mode/empty rejection and exact scope/full JS syntax. No broad suite rerun required."
+        },
+        {
+          "name": "installer_exact_scope_and_dependencies",
+          "passed": true,
+          "evidence": "Only admin2/assets/vs-dash-phone.min.js then admin2/_layout.php are replace targets. Exact before/after sizes and hashes match local files. Four unchanged PHP runtime/handler/router dependencies are separately stat/hash checked before any writes."
+        },
+        {
+          "name": "installer_authorization_and_evidence_binding",
+          "passed": true,
+          "evidence": "Final JOB_ID/MANIFEST_PIN, job/stream/repo/branch/site/machine scope, pinned manifest, all review booleans and the new recipient-only evidence schema/pins/suite/zero-side-effect claims are required before SDK calls. Template bindings remain intentionally empty."
+        },
+        {
+          "name": "installer_backups_cas_and_readback",
+          "passed": true,
+          "evidence": "Both preimages are stat/hash/read verified and captured before any write. Each path gets an immediate prewrite hash, one guarded SDK write, exact native receipt-linked backup verification, bounded known-content reconciliation and final post-all-writes hash/readback. Any error stops further writes; no automatic write retry, fallback create or rollback."
+        },
+        {
+          "name": "installer_bounded_side_effects",
+          "passed": true,
+          "evidence": "Allowed SDK calls are capabilities=1, stat=10, hash=12, read_to_file=6, write_file=2, total=31. Deadline 180s and outer timeout contract 240s. No application request, SQL, PHP execution, SMS/provider call, feature activation or key/config changes."
+        }
+      ],
+      "candidate_files": [
+        {
+          "path": "admin2/assets/vs-dash-phone.min.js",
+          "baseline": {
+            "size_bytes": 112792,
+            "sha256": "13522acf926b146bbc7fd5dea4c68b7e6dedce1652ad70ce7f2869301b921ad2"
+          },
+          "candidate": {
+            "size_bytes": 112838,
+            "sha256": "6110bf52342641cbd66ee8c3ab6b79b4c3350830038d6b67d34cc851c51e8e31"
+          },
+          "changes": [
+            {
+              "from": "var phones = (Array.isArray(l.test_numbers) ? l.test_numbers : []).filter(function (phone, index, values) {return typeof phone === \"string\" && /^7\\d{10}$/.test(phone) && values.indexOf(phone) === index;}).slice(0, 10);",
+              "to": "var phones = (Array.isArray(l.test_numbers) ? l.test_numbers : []).map(function (phone) {return typeof phone === \"string\" ? xt(phone) : \"\";}).filter(function (phone, index, values) {return /^7\\d{10}$/.test(phone) && values.indexOf(phone) === index;}).slice(0, 10);"
+            }
+          ]
+        },
+        {
+          "path": "admin2/_layout.php",
+          "baseline": {
+            "size_bytes": 16634,
+            "sha256": "e7bd39166ebf251ac2b7e414503891fd17d7ffa3cf0b97e183beead31f8c01ca"
+          },
+          "candidate": {
+            "size_bytes": 16634,
+            "sha256": "bd754bb73b156e002caa21995fae6ae85cde9e2ca122c090c61da7f9885eb261"
+          },
+          "changes": [
+            {
+              "from": "/admin2/assets/vs-dash-phone.min.js?v=59.20261202.sms2",
+              "to": "/admin2/assets/vs-dash-phone.min.js?v=59.20261202.sms3"
+            }
+          ]
+        }
+      ],
+      "limits": [
+        "This approval reviews an unbound installer template. Root must bind the final job ID, manifest pin and matching evidence/manifest before publication; no runnable bound job was executed or published here.",
+        "Native files_v2 backup-to-commit CAS is relied upon. The caller-precheck-to-native-backup race remains possible; mismatch is detected and stops further writes, as documented by the installer.",
+        "The two replacements are sequential and not atomic; a partial install is possible and is explicitly reported. JavaScript is first, its asset version is last.",
+        "The unchanged SMS action retains session-and-nonce-scoped once semantics and the existing non-atomic cross-session cooldown. This UI fix makes no stronger delivery, idempotency or quota guarantee.",
+        "Focused synthetic local results are not live rendering, provider readiness, successful SMS sending or delivery confirmation."
+      ],
+      "source_changes_by_reviewer": false
+    }
+  },
+  "installer_review": {
+    "pin": {
+      "size_bytes": 4116,
+      "sha256": "bc22ad07db197a0dc975e501c70863c56081f48e77ca90c970116dba2981d5dc"
+    },
+    "report": {
+      "status": "PASS_TEMPLATE_REQUIRES_FINAL_BINDINGS",
+      "source_template": "sms_fix/install_sms_test_ui.template.py",
+      "source_template_pin": {
+        "size_bytes": 25117,
+        "sha256": "a436b20da4866af40bb62ef55e333f9504e88533d75be8ff2cc4e21e308f58f7"
+      },
+      "candidate_template": "sms_test_ui/fix_recipient/install_template.py",
+      "candidate_template_pin": {
+        "size_bytes": 25449,
+        "sha256": "ee9eb2ac6160785e85fea305631512b6acec91ca45d9a52349f00ef84fae32b5"
+      },
+      "plan": [
+        [
+          "admin2/assets/vs-dash-phone.min.js",
+          "replace"
+        ],
+        [
+          "admin2/_layout.php",
+          "replace"
+        ]
+      ],
+      "baseline_pins": {
+        "admin2/assets/vs-dash-phone.min.js": {
+          "size_bytes": 112792,
+          "sha256": "13522acf926b146bbc7fd5dea4c68b7e6dedce1652ad70ce7f2869301b921ad2"
+        },
+        "admin2/_layout.php": {
+          "size_bytes": 16634,
+          "sha256": "e7bd39166ebf251ac2b7e414503891fd17d7ffa3cf0b97e183beead31f8c01ca"
+        }
+      },
+      "dependency_pins": {
+        "lib/telephony/VsMango.php": {
+          "size_bytes": 8287,
+          "sha256": "68a009bb90d6668a9191f9d5b34063ce37182c1c64b3aa8bd6075dd2ede32934"
+        },
+        "lib/telephony/VsTel.php": {
+          "size_bytes": 85118,
+          "sha256": "114da05f7282f7ea472e03a6eca23cd99f383de9bd9e1c658b64b27463cf0d67"
+        },
+        "lib/dash/VsDashPhone.php": {
+          "size_bytes": 118214,
+          "sha256": "2c60494fbf5505f1feeefd6bbb63b5ac960f801569b2a80dd2176d3da1f00ada"
+        },
+        "api/v7/admin-phone.php": {
+          "size_bytes": 9345,
+          "sha256": "30dafdbc5b4fa6fbaed48c17c8c53b5c088ae2cd4e5478b6f17e67048b7d37eb"
+        }
+      },
+      "source_read_jobs": [
+        "22b4b617e9e8435c92abeac54959cf69",
+        "71d7f0bf338e4ecabcf5cbe94805ef8d"
+      ],
+      "method_limits": {
+        "capabilities": 1,
+        "stat": 10,
+        "hash": 12,
+        "read_to_file": 6,
+        "write_file": 2
+      },
+      "maximum_sdk_calls": 31,
+      "call_accounting": {
+        "four_dependencies": [
+          "stat x4",
+          "hash x4"
+        ],
+        "two_all_preimages": [
+          "stat x2",
+          "hash x2",
+          "read_to_file x2"
+        ],
+        "two_prewrite_cas_checks": [
+          "hash x2"
+        ],
+        "two_replacements": [
+          "write_file x2"
+        ],
+        "two_reconciliations": [
+          "stat x2",
+          "hash x2",
+          "read_to_file x2"
+        ],
+        "two_final_readbacks": [
+          "stat x2",
+          "hash x2",
+          "read_to_file x2"
+        ],
+        "capabilities": [
+          "capabilities x1"
+        ]
+      },
+      "checks": {
+        "python_compile_without_execution": true,
+        "final_bindings_required_before_sdk_import": true,
+        "only_two_replace_paths": true,
+        "four_readonly_dependencies_disjoint_from_write_plan": true,
+        "no_sdk_or_runtime_invocation": true,
+        "authorization_backup_cas_readback_guards_preserved": true,
+        "evidence_contract_scoped_to_new_ui_regression": true,
+        "exact_local_candidate_pins_verified": true,
+        "all_other_function_control_flow_identical": true
+      },
+      "binding_required": [
+        "JOB_ID",
+        "MANIFEST_PIN"
+      ],
+      "output_report": "MANGO_SMS_RECIPIENT_FIX_INSTALLATION.json",
+      "output_directory_prefix": "mango_sms_recipient_fix_install_",
+      "offline_evidence_input": "MANGO_SMS_RECIPIENT_FIX_VALIDATION.json",
+      "bundle_schema": "mango-sms-recipient-fix-install-bundle/v1",
+      "offline_evidence_schema": "viksale-mango-sms-recipient-fix-offline-validation/v1",
+      "installation_schema": "viksale-mango-sms-recipient-fix-protected-installation/v1",
+      "offline_suite_ids": [
+        "recipient_normalization_ui"
+      ],
+      "note": "Single new UI regression suite covers formatted recipients; exact hashes and source_read_jobs pin the unchanged backend/runtime dependencies. No prior full install proof is reused as proof of changed UI. Root reported prior four-file install all files exact despite terminal runner RemoteDisconnected; this follow-up does not repeat its writes.",
+      "candidate_pins": {
+        "admin2/assets/vs-dash-phone.min.js": {
+          "size_bytes": 112838,
+          "sha256": "6110bf52342641cbd66ee8c3ab6b79b4c3350830038d6b67d34cc851c51e8e31"
+        },
+        "admin2/_layout.php": {
+          "size_bytes": 16634,
+          "sha256": "bd754bb73b156e002caa21995fae6ae85cde9e2ca122c090c61da7f9885eb261"
+        }
+      }
+    }
+  },
+  "root_review": {
+    "status": "PASS",
+    "checks": [
+      "exact existing normalizer added before strict saved-recipient filter",
+      "only phone asset version bumped",
+      "all previously deployed backend guards pinned as read-only dependencies",
+      "independent source and installer reviews inspected",
+      "no real target number in release inputs",
+      "only final job and manifest constants bound"
+    ]
+  },
+  "limitations": [
+    "Focused synthetic contract regression only; live page must still verify selected recipient and provider readiness.",
+    "Previous four-file installation was verified by exact final readbacks and successful report despite later runner transport error. This job does not repeat those backend writes."
+  ]
+}
