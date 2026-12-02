@@ -1,0 +1,1887 @@
+{
+  "schema": "viksale-coins-report-synthetic-php-validation/v1",
+  "job_id": "aeb64657d4744743a4a547c43b9432b3",
+  "status": "PASS_SYNTHETIC_PHP",
+  "input_archive": {
+    "size_bytes": 226022,
+    "sha256": "c2af1817731efca48709c22772b70cbf471ab9a8af9ce6c76170a77350535e63"
+  },
+  "input_manifest": {
+    "size_bytes": 6215,
+    "sha256": "433f6f67230dbc21776c59facdc79eb100bada0be8952369fc3bd9c8ee19c7c0"
+  },
+  "harness_template": {
+    "size_bytes": 14093,
+    "sha256": "01b735cc977d5cef29ef0148867da6b2803e5142a3e116e2aa889f7ccce6c132"
+  },
+  "runtime_record": {
+    "size_bytes": 13429,
+    "sha256": "83a7b1d90315668dbaeb7018d6c844945688a8e8448cd1d636b5a94f009fe6e0"
+  },
+  "runtime_archive_sha256": "c1f9280588b7b6ad7b518969022f0b0175f106fab9d0639ad0e4ce7cd47ac1ed",
+  "input_file_count_verified_before": 27,
+  "input_file_count_verified_after": 27,
+  "runtime_file_count_verified_before": 79,
+  "runtime_file_count_verified_after": 79,
+  "lint": [
+    {
+      "path": "candidate/api/v7/_acc_lib.php",
+      "pass": true,
+      "exit_code": 0,
+      "stderr": ""
+    },
+    {
+      "path": "source/api/v7/_acc_lib.php",
+      "pass": true,
+      "exit_code": 0,
+      "stderr": ""
+    },
+    {
+      "path": "tests/php_projection_case.php",
+      "pass": true,
+      "exit_code": 0,
+      "stderr": ""
+    }
+  ],
+  "cases": [
+    {
+      "case": "projection_all",
+      "pass": true,
+      "exit_code": 0,
+      "stderr": "",
+      "evidence": {
+        "schema": "coins-report-php-projection-case/v1",
+        "case": "projection_all",
+        "status": "PASS",
+        "checks": {
+          "credit_total_from_sql_result": true,
+          "lot_count_from_sql_result": true,
+          "whole_coin_rows_equal_total": true,
+          "all_known_kinds_present": true,
+          "period_movements_kept_separate": true,
+          "current_stock_separate_from_selected_period": true,
+          "period_and_segment_preserved": true,
+          "one_query_per_coin_projection": true,
+          "ambiguous_useful_in_generic_kind_once": true,
+          "same_action_two_lots_preserved": true,
+          "unknown_source_preserved_in_other": true,
+          "synthetic_common_loaded": true,
+          "no_forbidden_calls": true
+        },
+        "observed": {
+          "credited": [
+            {
+              "key": "contact",
+              "title": "Новичку: подтверждение телефона или e-mail",
+              "amount": 50,
+              "count": 1
+            },
+            {
+              "key": "first_ad",
+              "title": "Новичку: первое объявление",
+              "amount": 0,
+              "count": 0
+            },
+            {
+              "key": "invitee",
+              "title": "Приглашённому другу",
+              "amount": 0,
+              "count": 0
+            },
+            {
+              "key": "useful_profile",
+              "title": "Заполненный профиль",
+              "amount": 200,
+              "count": 2
+            },
+            {
+              "key": "useful_photos",
+              "title": "Объявления с 5+ фото",
+              "amount": 0,
+              "count": 0
+            },
+            {
+              "key": "useful_reply",
+              "title": "Быстрый ответ покупателю",
+              "amount": 10,
+              "count": 1
+            },
+            {
+              "key": "useful",
+              "title": "Полезные действия (вид не определён)",
+              "amount": 270,
+              "count": 3
+            },
+            {
+              "key": "social",
+              "title": "Привязка соцсети",
+              "amount": 0,
+              "count": 0
+            },
+            {
+              "key": "referral",
+              "title": "За друзей (пригласившему)",
+              "amount": 0,
+              "count": 0
+            },
+            {
+              "key": "topup",
+              "title": "За пополнение Кошелька",
+              "amount": 0,
+              "count": 0
+            },
+            {
+              "key": "manual",
+              "title": "Ручные (Бухгалтер)",
+              "amount": 0,
+              "count": 0
+            },
+            {
+              "key": "promo",
+              "title": "Акции и подарки к оплате",
+              "amount": 60,
+              "count": 1
+            },
+            {
+              "key": "vip",
+              "title": "VIP-клиентам (ежемесячно)",
+              "amount": 20,
+              "count": 1
+            },
+            {
+              "key": "restore",
+              "title": "Вернулись после отказа",
+              "amount": 0,
+              "count": 0
+            },
+            {
+              "key": "photo_pack",
+              "title": "Подарок за пакет фото",
+              "amount": 0,
+              "count": 0
+            },
+            {
+              "key": "other",
+              "title": "Прочее",
+              "amount": 70,
+              "count": 1
+            }
+          ],
+          "credited_total": 680,
+          "review_now": 11,
+          "spent": 40,
+          "expired": 7,
+          "cancelled": 3,
+          "restored": 2,
+          "circulation": 600,
+          "share_pct": "0.0",
+          "share_limit": 50,
+          "over50_count": 0,
+          "forbidden_count": 0
+        },
+        "queries": [
+          {
+            "kind": "unchanged_summary_collaborator",
+            "sql_sha256": "571dad408c9e2e6e48c5128b7f8fbaee673239446308adfc01e4323d40786d1b",
+            "params": [
+              "paid",
+              "active",
+              "scheduled",
+              "completed",
+              "expired",
+              "partially_refunded",
+              "refunded",
+              "2026-11-30 21:00:00",
+              "2026-12-02 21:00:00"
+            ]
+          },
+          {
+            "kind": "unchanged_summary_collaborator",
+            "sql_sha256": "036bb6d677618c99bc7690117c6d7693ee97f17a8676e459da8d6daaeb724c0a",
+            "params": [
+              "2026-11-30 21:00:00",
+              "2026-12-02 21:00:00"
+            ]
+          },
+          {
+            "kind": "unchanged_summary_collaborator",
+            "sql_sha256": "5b2124eea7fe1374c88703437e086167040551837ad366588dd3ca94adac05bc",
+            "params": [
+              "2026-11-30 21:00:00",
+              "2026-12-02 21:00:00"
+            ]
+          },
+          {
+            "kind": "unchanged_summary_collaborator",
+            "sql_sha256": "22eb66e7bca8dde26eba246783050f62c80c92884138bf2d4e673d80c941ccea",
+            "params": [
+              "2026-11-30 21:00:00",
+              "2026-12-02 21:00:00"
+            ]
+          },
+          {
+            "kind": "credits",
+            "sql_sha256": "7d2e147f1f32ceaddb1ab3aded61713323bf12b2db2b81ab9f54b265868e158e",
+            "params": [
+              "2026-11-30 21:00:00",
+              "2026-12-02 21:00:00"
+            ]
+          },
+          {
+            "kind": "moves",
+            "sql_sha256": "e7e7509d2801faab8537abd135a22288b54a8c99cb118eccf2c61a3df0e68802",
+            "params": [
+              "2026-11-30 21:00:00",
+              "2026-12-02 21:00:00"
+            ]
+          },
+          {
+            "kind": "circulation",
+            "sql_sha256": "3e548d9a4f6e6c94717ecbd384727d3cd2f589d42669d3bfd7f7712d6a9006b8",
+            "params": []
+          },
+          {
+            "kind": "review",
+            "sql_sha256": "533c592731ec602b622c003a6178471e18054c07f98e108dc0ba1dcb6f80539a",
+            "params": []
+          },
+          {
+            "kind": "unchanged_summary_collaborator",
+            "sql_sha256": "7df76f9873f1bc5bbc4f669e64063886ddea10e0146284f469f4d4596b594ca4",
+            "params": [
+              "paid",
+              "active",
+              "scheduled",
+              "completed",
+              "expired",
+              "partially_refunded",
+              "refunded",
+              "2026-11-30 21:00:00",
+              "2026-12-02 21:00:00",
+              "ad_banner",
+              "ad_video",
+              "ad_text",
+              "ad_special",
+              "ad_mailing",
+              "site_link",
+              "supporter",
+              "topup",
+              "ppr_advance",
+              "launch",
+              "promo_price"
+            ]
+          },
+          {
+            "kind": "unchanged_summary_collaborator",
+            "sql_sha256": "c05dd57101cb2c0c6b1e3bfad845871ae2c0225fd892c66b5238c72854afffa4",
+            "params": [
+              "paid",
+              "active",
+              "scheduled",
+              "completed",
+              "expired",
+              "partially_refunded",
+              "refunded",
+              "2026-11-30 21:00:00",
+              "2026-12-02 21:00:00"
+            ]
+          },
+          {
+            "kind": "unchanged_summary_collaborator",
+            "sql_sha256": "ec66499c1217761e4715a035cdfddc93dadc9426dffd33d319e86e931e92bcac",
+            "params": [
+              "2026-11-30 21:00:00",
+              "2026-12-02 21:00:00"
+            ]
+          },
+          {
+            "kind": "unchanged_summary_collaborator",
+            "sql_sha256": "e42c8a94bbb1db5ec6ab9873e0be3c9d86c3494f76d6f57a300530b966857f9e",
+            "params": [
+              "paid",
+              "active",
+              "scheduled",
+              "completed",
+              "expired",
+              "partially_refunded",
+              "refunded",
+              "2026-11-30 21:00:00",
+              "2026-12-02 21:00:00"
+            ]
+          },
+          {
+            "kind": "unchanged_summary_collaborator",
+            "sql_sha256": "e9b6eb0b4e0f5b848e15aa3719276cc7f21b148516713b4bc8c5deadfd887139",
+            "params": [
+              "2026-11-30 21:00:00",
+              "2026-12-02 21:00:00"
+            ]
+          },
+          {
+            "kind": "unchanged_summary_collaborator",
+            "sql_sha256": "833c35653dc6a924d009c4566f88ed6a5554cf6e72c80340319e011a03eb8364",
+            "params": [
+              "2026-11-30 21:00:00",
+              "2026-12-02 21:00:00"
+            ]
+          },
+          {
+            "kind": "unchanged_summary_collaborator",
+            "sql_sha256": "42f8a21be6ea611ecaf2bd4604304139a444edc7a45e8921fe5ed9b0205e6599",
+            "params": []
+          }
+        ],
+        "real_database_connections": 0,
+        "business_mutations": 0,
+        "production_bootstrap_executed": false,
+        "provider_requests": 0,
+        "messages": 0
+      }
+    },
+    {
+      "case": "projection_private",
+      "pass": true,
+      "exit_code": 0,
+      "stderr": "",
+      "evidence": {
+        "schema": "coins-report-php-projection-case/v1",
+        "case": "projection_private",
+        "status": "PASS",
+        "checks": {
+          "credit_total_from_sql_result": true,
+          "lot_count_from_sql_result": true,
+          "whole_coin_rows_equal_total": true,
+          "all_known_kinds_present": true,
+          "period_movements_kept_separate": true,
+          "current_stock_separate_from_selected_period": true,
+          "period_and_segment_preserved": true,
+          "one_query_per_coin_projection": true,
+          "synthetic_common_loaded": true,
+          "no_forbidden_calls": true
+        },
+        "observed": {
+          "credited": [
+            {
+              "key": "contact",
+              "title": "Новичку: подтверждение телефона или e-mail",
+              "amount": 50,
+              "count": 1
+            },
+            {
+              "key": "first_ad",
+              "title": "Новичку: первое объявление",
+              "amount": 0,
+              "count": 0
+            },
+            {
+              "key": "invitee",
+              "title": "Приглашённому другу",
+              "amount": 0,
+              "count": 0
+            },
+            {
+              "key": "useful_profile",
+              "title": "Заполненный профиль",
+              "amount": 200,
+              "count": 2
+            },
+            {
+              "key": "useful_photos",
+              "title": "Объявления с 5+ фото",
+              "amount": 0,
+              "count": 0
+            },
+            {
+              "key": "useful_reply",
+              "title": "Быстрый ответ покупателю",
+              "amount": 10,
+              "count": 1
+            },
+            {
+              "key": "useful",
+              "title": "Полезные действия (вид не определён)",
+              "amount": 40,
+              "count": 1
+            },
+            {
+              "key": "social",
+              "title": "Привязка соцсети",
+              "amount": 0,
+              "count": 0
+            },
+            {
+              "key": "referral",
+              "title": "За друзей (пригласившему)",
+              "amount": 0,
+              "count": 0
+            },
+            {
+              "key": "topup",
+              "title": "За пополнение Кошелька",
+              "amount": 0,
+              "count": 0
+            },
+            {
+              "key": "manual",
+              "title": "Ручные (Бухгалтер)",
+              "amount": 0,
+              "count": 0
+            },
+            {
+              "key": "promo",
+              "title": "Акции и подарки к оплате",
+              "amount": 60,
+              "count": 1
+            },
+            {
+              "key": "vip",
+              "title": "VIP-клиентам (ежемесячно)",
+              "amount": 0,
+              "count": 0
+            },
+            {
+              "key": "restore",
+              "title": "Вернулись после отказа",
+              "amount": 0,
+              "count": 0
+            },
+            {
+              "key": "photo_pack",
+              "title": "Подарок за пакет фото",
+              "amount": 0,
+              "count": 0
+            },
+            {
+              "key": "other",
+              "title": "Прочее",
+              "amount": 0,
+              "count": 0
+            }
+          ],
+          "credited_total": 360,
+          "review_now": 11,
+          "spent": 40,
+          "expired": 7,
+          "cancelled": 3,
+          "restored": 2,
+          "circulation": 600,
+          "share_pct": "0.0",
+          "share_limit": 50,
+          "over50_count": 0,
+          "forbidden_count": 0
+        },
+        "queries": [
+          {
+            "kind": "unchanged_summary_collaborator",
+            "sql_sha256": "4501ed8cacf228661af238b5c8443e80ff209f7cb892a833558899da2b681c2c",
+            "params": [
+              "paid",
+              "active",
+              "scheduled",
+              "completed",
+              "expired",
+              "partially_refunded",
+              "refunded",
+              "2026-11-30 21:00:00",
+              "2026-12-02 21:00:00"
+            ]
+          },
+          {
+            "kind": "unchanged_summary_collaborator",
+            "sql_sha256": "d064baa597b39b896b0889aed75ef2dfecd8689e20f403dba99db039db610a4c",
+            "params": [
+              "2026-11-30 21:00:00",
+              "2026-12-02 21:00:00"
+            ]
+          },
+          {
+            "kind": "unchanged_summary_collaborator",
+            "sql_sha256": "d8f52a5f224d5cc0fbb6346156cfca9ca3b0e422077e08941744c3302b403048",
+            "params": [
+              "2026-11-30 21:00:00",
+              "2026-12-02 21:00:00"
+            ]
+          },
+          {
+            "kind": "unchanged_summary_collaborator",
+            "sql_sha256": "ab7513bfc2a97ddad2d8e64c0b1e2b58d8ebafd2757b6671aa223312e7ace25c",
+            "params": [
+              "2026-11-30 21:00:00",
+              "2026-12-02 21:00:00"
+            ]
+          },
+          {
+            "kind": "credits",
+            "sql_sha256": "46eaa86de2c8baa3dd3f594ecaf48cb9cd62d9b2e4cf2bbdc87e9861036ef754",
+            "params": [
+              "2026-11-30 21:00:00",
+              "2026-12-02 21:00:00"
+            ]
+          },
+          {
+            "kind": "moves",
+            "sql_sha256": "f98540747f6e6aa1b5310f937a13fff7a52c742ab9fbd2023632c8ddf7917a4e",
+            "params": [
+              "2026-11-30 21:00:00",
+              "2026-12-02 21:00:00"
+            ]
+          },
+          {
+            "kind": "circulation",
+            "sql_sha256": "fe793cb1994f46f413a3f7d4cc304e05585c0f7033d4d994cf8d30faa90422c3",
+            "params": []
+          },
+          {
+            "kind": "review",
+            "sql_sha256": "992ea3d43308f64aae0fa0445c5a6adce6504ead17c44b3ec87a01a6625421f0",
+            "params": []
+          },
+          {
+            "kind": "unchanged_summary_collaborator",
+            "sql_sha256": "aa65ee30afc07288d5787b701ae82cd2c7ff58caa2d677bf800231342e026735",
+            "params": [
+              "paid",
+              "active",
+              "scheduled",
+              "completed",
+              "expired",
+              "partially_refunded",
+              "refunded",
+              "2026-11-30 21:00:00",
+              "2026-12-02 21:00:00",
+              "ad_banner",
+              "ad_video",
+              "ad_text",
+              "ad_special",
+              "ad_mailing",
+              "site_link",
+              "supporter",
+              "topup",
+              "ppr_advance",
+              "launch",
+              "promo_price"
+            ]
+          },
+          {
+            "kind": "unchanged_summary_collaborator",
+            "sql_sha256": "455505872e463117c96ee649ea28e1092d7275f644aab5350cb42ec7b69ba2ab",
+            "params": [
+              "paid",
+              "active",
+              "scheduled",
+              "completed",
+              "expired",
+              "partially_refunded",
+              "refunded",
+              "2026-11-30 21:00:00",
+              "2026-12-02 21:00:00"
+            ]
+          },
+          {
+            "kind": "unchanged_summary_collaborator",
+            "sql_sha256": "547c4df3373e67b5a158a5677cd1f2a2625ed23285ef0bc870a5c4dc085998e3",
+            "params": [
+              "2026-11-30 21:00:00",
+              "2026-12-02 21:00:00"
+            ]
+          },
+          {
+            "kind": "unchanged_summary_collaborator",
+            "sql_sha256": "c1c544bcb43354807968044c42600ea6001dc544c46b5bca2570f2f61cf760e8",
+            "params": [
+              "paid",
+              "active",
+              "scheduled",
+              "completed",
+              "expired",
+              "partially_refunded",
+              "refunded",
+              "2026-11-30 21:00:00",
+              "2026-12-02 21:00:00"
+            ]
+          },
+          {
+            "kind": "unchanged_summary_collaborator",
+            "sql_sha256": "50ee6b7dfad4676050bf4290b8f06372710726cace872eeaae6c859ccdca7511",
+            "params": [
+              "2026-11-30 21:00:00",
+              "2026-12-02 21:00:00"
+            ]
+          },
+          {
+            "kind": "unchanged_summary_collaborator",
+            "sql_sha256": "716ef7b67a96ee8f75a19bd43917b0c763b3341f4e03fafb544384393de3dcee",
+            "params": [
+              "2026-11-30 21:00:00",
+              "2026-12-02 21:00:00"
+            ]
+          },
+          {
+            "kind": "unchanged_summary_collaborator",
+            "sql_sha256": "42f8a21be6ea611ecaf2bd4604304139a444edc7a45e8921fe5ed9b0205e6599",
+            "params": []
+          }
+        ],
+        "real_database_connections": 0,
+        "business_mutations": 0,
+        "production_bootstrap_executed": false,
+        "provider_requests": 0,
+        "messages": 0
+      }
+    },
+    {
+      "case": "projection_business",
+      "pass": true,
+      "exit_code": 0,
+      "stderr": "",
+      "evidence": {
+        "schema": "coins-report-php-projection-case/v1",
+        "case": "projection_business",
+        "status": "PASS",
+        "checks": {
+          "credit_total_from_sql_result": true,
+          "lot_count_from_sql_result": true,
+          "whole_coin_rows_equal_total": true,
+          "all_known_kinds_present": true,
+          "period_movements_kept_separate": true,
+          "current_stock_separate_from_selected_period": true,
+          "period_and_segment_preserved": true,
+          "one_query_per_coin_projection": true,
+          "synthetic_common_loaded": true,
+          "no_forbidden_calls": true
+        },
+        "observed": {
+          "credited": [
+            {
+              "key": "contact",
+              "title": "Новичку: подтверждение телефона или e-mail",
+              "amount": 0,
+              "count": 0
+            },
+            {
+              "key": "first_ad",
+              "title": "Новичку: первое объявление",
+              "amount": 0,
+              "count": 0
+            },
+            {
+              "key": "invitee",
+              "title": "Приглашённому другу",
+              "amount": 0,
+              "count": 0
+            },
+            {
+              "key": "useful_profile",
+              "title": "Заполненный профиль",
+              "amount": 0,
+              "count": 0
+            },
+            {
+              "key": "useful_photos",
+              "title": "Объявления с 5+ фото",
+              "amount": 0,
+              "count": 0
+            },
+            {
+              "key": "useful_reply",
+              "title": "Быстрый ответ покупателю",
+              "amount": 0,
+              "count": 0
+            },
+            {
+              "key": "useful",
+              "title": "Полезные действия (вид не определён)",
+              "amount": 230,
+              "count": 2
+            },
+            {
+              "key": "social",
+              "title": "Привязка соцсети",
+              "amount": 0,
+              "count": 0
+            },
+            {
+              "key": "referral",
+              "title": "За друзей (пригласившему)",
+              "amount": 0,
+              "count": 0
+            },
+            {
+              "key": "topup",
+              "title": "За пополнение Кошелька",
+              "amount": 0,
+              "count": 0
+            },
+            {
+              "key": "manual",
+              "title": "Ручные (Бухгалтер)",
+              "amount": 0,
+              "count": 0
+            },
+            {
+              "key": "promo",
+              "title": "Акции и подарки к оплате",
+              "amount": 0,
+              "count": 0
+            },
+            {
+              "key": "vip",
+              "title": "VIP-клиентам (ежемесячно)",
+              "amount": 20,
+              "count": 1
+            },
+            {
+              "key": "restore",
+              "title": "Вернулись после отказа",
+              "amount": 0,
+              "count": 0
+            },
+            {
+              "key": "photo_pack",
+              "title": "Подарок за пакет фото",
+              "amount": 0,
+              "count": 0
+            },
+            {
+              "key": "other",
+              "title": "Прочее",
+              "amount": 70,
+              "count": 1
+            }
+          ],
+          "credited_total": 320,
+          "review_now": 11,
+          "spent": 40,
+          "expired": 7,
+          "cancelled": 3,
+          "restored": 2,
+          "circulation": 600,
+          "share_pct": "0.0",
+          "share_limit": 50,
+          "over50_count": 0,
+          "forbidden_count": 0
+        },
+        "queries": [
+          {
+            "kind": "unchanged_summary_collaborator",
+            "sql_sha256": "d77cfd0347cf0f46fe88b75b157df20e82d74df00e1785df85a21ecf59df19eb",
+            "params": [
+              "paid",
+              "active",
+              "scheduled",
+              "completed",
+              "expired",
+              "partially_refunded",
+              "refunded",
+              "2026-11-30 21:00:00",
+              "2026-12-02 21:00:00"
+            ]
+          },
+          {
+            "kind": "unchanged_summary_collaborator",
+            "sql_sha256": "ff571c068da13032d73ad13c3c08711617a47c764603ce8fbf31fe8acfce655b",
+            "params": [
+              "2026-11-30 21:00:00",
+              "2026-12-02 21:00:00"
+            ]
+          },
+          {
+            "kind": "unchanged_summary_collaborator",
+            "sql_sha256": "1ee696bf4c9e9edee7a948dd9e8eedc24f1814a2109d1669cee81e71995d67e6",
+            "params": [
+              "2026-11-30 21:00:00",
+              "2026-12-02 21:00:00"
+            ]
+          },
+          {
+            "kind": "unchanged_summary_collaborator",
+            "sql_sha256": "7f30dc1fb33538e06384dc28593f18b57faa749a49a0686ba215577d6666349f",
+            "params": [
+              "2026-11-30 21:00:00",
+              "2026-12-02 21:00:00"
+            ]
+          },
+          {
+            "kind": "credits",
+            "sql_sha256": "9a5860acbf931202038bf7f59a91a86566530eaf94fa5293d27a780cafaf57c8",
+            "params": [
+              "2026-11-30 21:00:00",
+              "2026-12-02 21:00:00"
+            ]
+          },
+          {
+            "kind": "moves",
+            "sql_sha256": "0d5dbd9bd1b44dafab94eae6f213754261b55c05258cd33a19a4c9d00a88a4ff",
+            "params": [
+              "2026-11-30 21:00:00",
+              "2026-12-02 21:00:00"
+            ]
+          },
+          {
+            "kind": "circulation",
+            "sql_sha256": "7e25ed08e897f0c52cd8a857b003682f410079a20600c95745721b4293276065",
+            "params": []
+          },
+          {
+            "kind": "review",
+            "sql_sha256": "6faee2e55e3fbfc14deca07709d8e427cc094534fe834cfe5560ff5002ec2213",
+            "params": []
+          },
+          {
+            "kind": "unchanged_summary_collaborator",
+            "sql_sha256": "7d171d8d50e3526c88aeb270396d2e7f95417e244c656919f842c072cd887f03",
+            "params": [
+              "paid",
+              "active",
+              "scheduled",
+              "completed",
+              "expired",
+              "partially_refunded",
+              "refunded",
+              "2026-11-30 21:00:00",
+              "2026-12-02 21:00:00",
+              "ad_banner",
+              "ad_video",
+              "ad_text",
+              "ad_special",
+              "ad_mailing",
+              "site_link",
+              "supporter",
+              "topup",
+              "ppr_advance",
+              "launch",
+              "promo_price"
+            ]
+          },
+          {
+            "kind": "unchanged_summary_collaborator",
+            "sql_sha256": "1e197f65dd91b694162edbbbb98636e347b7c4e66dab7335f656b898f8ea3cb0",
+            "params": [
+              "paid",
+              "active",
+              "scheduled",
+              "completed",
+              "expired",
+              "partially_refunded",
+              "refunded",
+              "2026-11-30 21:00:00",
+              "2026-12-02 21:00:00"
+            ]
+          },
+          {
+            "kind": "unchanged_summary_collaborator",
+            "sql_sha256": "8c7e7e190f445a3f49d012016b06686da1a01359ff1598c3c84d9c224a23fe3d",
+            "params": [
+              "2026-11-30 21:00:00",
+              "2026-12-02 21:00:00"
+            ]
+          },
+          {
+            "kind": "unchanged_summary_collaborator",
+            "sql_sha256": "04b7c7f92d482e1c6fcf30ee08169fe44254421e5fd7c499c5f9f9f44d70a950",
+            "params": [
+              "paid",
+              "active",
+              "scheduled",
+              "completed",
+              "expired",
+              "partially_refunded",
+              "refunded",
+              "2026-11-30 21:00:00",
+              "2026-12-02 21:00:00"
+            ]
+          },
+          {
+            "kind": "unchanged_summary_collaborator",
+            "sql_sha256": "edf29f1161b49e9ddf72c68d026ec9af30fcd0f47ba9bfcc38553883364dd3ef",
+            "params": [
+              "2026-11-30 21:00:00",
+              "2026-12-02 21:00:00"
+            ]
+          },
+          {
+            "kind": "unchanged_summary_collaborator",
+            "sql_sha256": "abd7bfb9b86609ac7c139397365bbcfa9f0e76b8399d5bc79b9945b81da2a4a9",
+            "params": [
+              "2026-11-30 21:00:00",
+              "2026-12-02 21:00:00"
+            ]
+          },
+          {
+            "kind": "unchanged_summary_collaborator",
+            "sql_sha256": "42f8a21be6ea611ecaf2bd4604304139a444edc7a45e8921fe5ed9b0205e6599",
+            "params": []
+          }
+        ],
+        "real_database_connections": 0,
+        "business_mutations": 0,
+        "production_bootstrap_executed": false,
+        "provider_requests": 0,
+        "messages": 0
+      }
+    },
+    {
+      "case": "projection_empty",
+      "pass": true,
+      "exit_code": 0,
+      "stderr": "",
+      "evidence": {
+        "schema": "coins-report-php-projection-case/v1",
+        "case": "projection_empty",
+        "status": "PASS",
+        "checks": {
+          "credit_total_from_sql_result": true,
+          "lot_count_from_sql_result": true,
+          "whole_coin_rows_equal_total": true,
+          "all_known_kinds_present": true,
+          "period_movements_kept_separate": true,
+          "current_stock_separate_from_selected_period": true,
+          "period_and_segment_preserved": true,
+          "one_query_per_coin_projection": true,
+          "synthetic_common_loaded": true,
+          "no_forbidden_calls": true
+        },
+        "observed": {
+          "credited": [
+            {
+              "key": "contact",
+              "title": "Новичку: подтверждение телефона или e-mail",
+              "amount": 0,
+              "count": 0
+            },
+            {
+              "key": "first_ad",
+              "title": "Новичку: первое объявление",
+              "amount": 0,
+              "count": 0
+            },
+            {
+              "key": "invitee",
+              "title": "Приглашённому другу",
+              "amount": 0,
+              "count": 0
+            },
+            {
+              "key": "useful_profile",
+              "title": "Заполненный профиль",
+              "amount": 0,
+              "count": 0
+            },
+            {
+              "key": "useful_photos",
+              "title": "Объявления с 5+ фото",
+              "amount": 0,
+              "count": 0
+            },
+            {
+              "key": "useful_reply",
+              "title": "Быстрый ответ покупателю",
+              "amount": 0,
+              "count": 0
+            },
+            {
+              "key": "useful",
+              "title": "Полезные действия (вид не определён)",
+              "amount": 0,
+              "count": 0
+            },
+            {
+              "key": "social",
+              "title": "Привязка соцсети",
+              "amount": 0,
+              "count": 0
+            },
+            {
+              "key": "referral",
+              "title": "За друзей (пригласившему)",
+              "amount": 0,
+              "count": 0
+            },
+            {
+              "key": "topup",
+              "title": "За пополнение Кошелька",
+              "amount": 0,
+              "count": 0
+            },
+            {
+              "key": "manual",
+              "title": "Ручные (Бухгалтер)",
+              "amount": 0,
+              "count": 0
+            },
+            {
+              "key": "promo",
+              "title": "Акции и подарки к оплате",
+              "amount": 0,
+              "count": 0
+            },
+            {
+              "key": "vip",
+              "title": "VIP-клиентам (ежемесячно)",
+              "amount": 0,
+              "count": 0
+            },
+            {
+              "key": "restore",
+              "title": "Вернулись после отказа",
+              "amount": 0,
+              "count": 0
+            },
+            {
+              "key": "photo_pack",
+              "title": "Подарок за пакет фото",
+              "amount": 0,
+              "count": 0
+            },
+            {
+              "key": "other",
+              "title": "Прочее",
+              "amount": 0,
+              "count": 0
+            }
+          ],
+          "credited_total": 0,
+          "review_now": 0,
+          "spent": 0,
+          "expired": 0,
+          "cancelled": 0,
+          "restored": 0,
+          "circulation": 0,
+          "share_pct": "0.0",
+          "share_limit": 50,
+          "over50_count": 0,
+          "forbidden_count": 0
+        },
+        "queries": [
+          {
+            "kind": "unchanged_summary_collaborator",
+            "sql_sha256": "571dad408c9e2e6e48c5128b7f8fbaee673239446308adfc01e4323d40786d1b",
+            "params": [
+              "paid",
+              "active",
+              "scheduled",
+              "completed",
+              "expired",
+              "partially_refunded",
+              "refunded",
+              "2026-11-30 21:00:00",
+              "2026-12-02 21:00:00"
+            ]
+          },
+          {
+            "kind": "unchanged_summary_collaborator",
+            "sql_sha256": "036bb6d677618c99bc7690117c6d7693ee97f17a8676e459da8d6daaeb724c0a",
+            "params": [
+              "2026-11-30 21:00:00",
+              "2026-12-02 21:00:00"
+            ]
+          },
+          {
+            "kind": "unchanged_summary_collaborator",
+            "sql_sha256": "5b2124eea7fe1374c88703437e086167040551837ad366588dd3ca94adac05bc",
+            "params": [
+              "2026-11-30 21:00:00",
+              "2026-12-02 21:00:00"
+            ]
+          },
+          {
+            "kind": "unchanged_summary_collaborator",
+            "sql_sha256": "22eb66e7bca8dde26eba246783050f62c80c92884138bf2d4e673d80c941ccea",
+            "params": [
+              "2026-11-30 21:00:00",
+              "2026-12-02 21:00:00"
+            ]
+          },
+          {
+            "kind": "credits",
+            "sql_sha256": "7d2e147f1f32ceaddb1ab3aded61713323bf12b2db2b81ab9f54b265868e158e",
+            "params": [
+              "2026-11-30 21:00:00",
+              "2026-12-02 21:00:00"
+            ]
+          },
+          {
+            "kind": "moves",
+            "sql_sha256": "e7e7509d2801faab8537abd135a22288b54a8c99cb118eccf2c61a3df0e68802",
+            "params": [
+              "2026-11-30 21:00:00",
+              "2026-12-02 21:00:00"
+            ]
+          },
+          {
+            "kind": "circulation",
+            "sql_sha256": "3e548d9a4f6e6c94717ecbd384727d3cd2f589d42669d3bfd7f7712d6a9006b8",
+            "params": []
+          },
+          {
+            "kind": "review",
+            "sql_sha256": "533c592731ec602b622c003a6178471e18054c07f98e108dc0ba1dcb6f80539a",
+            "params": []
+          },
+          {
+            "kind": "unchanged_summary_collaborator",
+            "sql_sha256": "7df76f9873f1bc5bbc4f669e64063886ddea10e0146284f469f4d4596b594ca4",
+            "params": [
+              "paid",
+              "active",
+              "scheduled",
+              "completed",
+              "expired",
+              "partially_refunded",
+              "refunded",
+              "2026-11-30 21:00:00",
+              "2026-12-02 21:00:00",
+              "ad_banner",
+              "ad_video",
+              "ad_text",
+              "ad_special",
+              "ad_mailing",
+              "site_link",
+              "supporter",
+              "topup",
+              "ppr_advance",
+              "launch",
+              "promo_price"
+            ]
+          },
+          {
+            "kind": "unchanged_summary_collaborator",
+            "sql_sha256": "c05dd57101cb2c0c6b1e3bfad845871ae2c0225fd892c66b5238c72854afffa4",
+            "params": [
+              "paid",
+              "active",
+              "scheduled",
+              "completed",
+              "expired",
+              "partially_refunded",
+              "refunded",
+              "2026-11-30 21:00:00",
+              "2026-12-02 21:00:00"
+            ]
+          },
+          {
+            "kind": "unchanged_summary_collaborator",
+            "sql_sha256": "ec66499c1217761e4715a035cdfddc93dadc9426dffd33d319e86e931e92bcac",
+            "params": [
+              "2026-11-30 21:00:00",
+              "2026-12-02 21:00:00"
+            ]
+          },
+          {
+            "kind": "unchanged_summary_collaborator",
+            "sql_sha256": "e42c8a94bbb1db5ec6ab9873e0be3c9d86c3494f76d6f57a300530b966857f9e",
+            "params": [
+              "paid",
+              "active",
+              "scheduled",
+              "completed",
+              "expired",
+              "partially_refunded",
+              "refunded",
+              "2026-11-30 21:00:00",
+              "2026-12-02 21:00:00"
+            ]
+          },
+          {
+            "kind": "unchanged_summary_collaborator",
+            "sql_sha256": "e9b6eb0b4e0f5b848e15aa3719276cc7f21b148516713b4bc8c5deadfd887139",
+            "params": [
+              "2026-11-30 21:00:00",
+              "2026-12-02 21:00:00"
+            ]
+          },
+          {
+            "kind": "unchanged_summary_collaborator",
+            "sql_sha256": "833c35653dc6a924d009c4566f88ed6a5554cf6e72c80340319e011a03eb8364",
+            "params": [
+              "2026-11-30 21:00:00",
+              "2026-12-02 21:00:00"
+            ]
+          },
+          {
+            "kind": "unchanged_summary_collaborator",
+            "sql_sha256": "42f8a21be6ea611ecaf2bd4604304139a444edc7a45e8921fe5ed9b0205e6599",
+            "params": []
+          }
+        ],
+        "real_database_connections": 0,
+        "business_mutations": 0,
+        "production_bootstrap_executed": false,
+        "provider_requests": 0,
+        "messages": 0
+      }
+    },
+    {
+      "case": "projection_fractional",
+      "pass": true,
+      "exit_code": 0,
+      "stderr": "",
+      "evidence": {
+        "schema": "coins-report-php-projection-case/v1",
+        "case": "projection_fractional",
+        "status": "PASS",
+        "checks": {
+          "credit_total_from_sql_result": true,
+          "lot_count_from_sql_result": true,
+          "fractional_display_preserves_original_units_and_total": true,
+          "all_known_kinds_present": true,
+          "period_movements_kept_separate": true,
+          "current_stock_separate_from_selected_period": true,
+          "period_and_segment_preserved": true,
+          "one_query_per_coin_projection": true,
+          "synthetic_common_loaded": true,
+          "no_forbidden_calls": true
+        },
+        "observed": {
+          "credited": [
+            {
+              "key": "contact",
+              "title": "Новичку: подтверждение телефона или e-mail",
+              "amount": 1,
+              "count": 1
+            },
+            {
+              "key": "first_ad",
+              "title": "Новичку: первое объявление",
+              "amount": 0,
+              "count": 0
+            },
+            {
+              "key": "invitee",
+              "title": "Приглашённому другу",
+              "amount": 0,
+              "count": 0
+            },
+            {
+              "key": "useful_profile",
+              "title": "Заполненный профиль",
+              "amount": 0,
+              "count": 0
+            },
+            {
+              "key": "useful_photos",
+              "title": "Объявления с 5+ фото",
+              "amount": 0,
+              "count": 0
+            },
+            {
+              "key": "useful_reply",
+              "title": "Быстрый ответ покупателю",
+              "amount": 0,
+              "count": 0
+            },
+            {
+              "key": "useful",
+              "title": "Полезные действия (вид не определён)",
+              "amount": 0,
+              "count": 0
+            },
+            {
+              "key": "social",
+              "title": "Привязка соцсети",
+              "amount": 0,
+              "count": 0
+            },
+            {
+              "key": "referral",
+              "title": "За друзей (пригласившему)",
+              "amount": 0,
+              "count": 0
+            },
+            {
+              "key": "topup",
+              "title": "За пополнение Кошелька",
+              "amount": 0,
+              "count": 0
+            },
+            {
+              "key": "manual",
+              "title": "Ручные (Бухгалтер)",
+              "amount": 0,
+              "count": 0
+            },
+            {
+              "key": "promo",
+              "title": "Акции и подарки к оплате",
+              "amount": 1,
+              "count": 1
+            },
+            {
+              "key": "vip",
+              "title": "VIP-клиентам (ежемесячно)",
+              "amount": 0,
+              "count": 0
+            },
+            {
+              "key": "restore",
+              "title": "Вернулись после отказа",
+              "amount": 0,
+              "count": 0
+            },
+            {
+              "key": "photo_pack",
+              "title": "Подарок за пакет фото",
+              "amount": 0,
+              "count": 0
+            },
+            {
+              "key": "other",
+              "title": "Прочее",
+              "amount": 0,
+              "count": 0
+            }
+          ],
+          "credited_total": 3,
+          "review_now": 11,
+          "spent": 40,
+          "expired": 7,
+          "cancelled": 3,
+          "restored": 2,
+          "circulation": 600,
+          "share_pct": "0.0",
+          "share_limit": 50,
+          "over50_count": 0,
+          "forbidden_count": 0
+        },
+        "queries": [
+          {
+            "kind": "unchanged_summary_collaborator",
+            "sql_sha256": "571dad408c9e2e6e48c5128b7f8fbaee673239446308adfc01e4323d40786d1b",
+            "params": [
+              "paid",
+              "active",
+              "scheduled",
+              "completed",
+              "expired",
+              "partially_refunded",
+              "refunded",
+              "2026-11-30 21:00:00",
+              "2026-12-02 21:00:00"
+            ]
+          },
+          {
+            "kind": "unchanged_summary_collaborator",
+            "sql_sha256": "036bb6d677618c99bc7690117c6d7693ee97f17a8676e459da8d6daaeb724c0a",
+            "params": [
+              "2026-11-30 21:00:00",
+              "2026-12-02 21:00:00"
+            ]
+          },
+          {
+            "kind": "unchanged_summary_collaborator",
+            "sql_sha256": "5b2124eea7fe1374c88703437e086167040551837ad366588dd3ca94adac05bc",
+            "params": [
+              "2026-11-30 21:00:00",
+              "2026-12-02 21:00:00"
+            ]
+          },
+          {
+            "kind": "unchanged_summary_collaborator",
+            "sql_sha256": "22eb66e7bca8dde26eba246783050f62c80c92884138bf2d4e673d80c941ccea",
+            "params": [
+              "2026-11-30 21:00:00",
+              "2026-12-02 21:00:00"
+            ]
+          },
+          {
+            "kind": "credits",
+            "sql_sha256": "7d2e147f1f32ceaddb1ab3aded61713323bf12b2db2b81ab9f54b265868e158e",
+            "params": [
+              "2026-11-30 21:00:00",
+              "2026-12-02 21:00:00"
+            ]
+          },
+          {
+            "kind": "moves",
+            "sql_sha256": "e7e7509d2801faab8537abd135a22288b54a8c99cb118eccf2c61a3df0e68802",
+            "params": [
+              "2026-11-30 21:00:00",
+              "2026-12-02 21:00:00"
+            ]
+          },
+          {
+            "kind": "circulation",
+            "sql_sha256": "3e548d9a4f6e6c94717ecbd384727d3cd2f589d42669d3bfd7f7712d6a9006b8",
+            "params": []
+          },
+          {
+            "kind": "review",
+            "sql_sha256": "533c592731ec602b622c003a6178471e18054c07f98e108dc0ba1dcb6f80539a",
+            "params": []
+          },
+          {
+            "kind": "unchanged_summary_collaborator",
+            "sql_sha256": "7df76f9873f1bc5bbc4f669e64063886ddea10e0146284f469f4d4596b594ca4",
+            "params": [
+              "paid",
+              "active",
+              "scheduled",
+              "completed",
+              "expired",
+              "partially_refunded",
+              "refunded",
+              "2026-11-30 21:00:00",
+              "2026-12-02 21:00:00",
+              "ad_banner",
+              "ad_video",
+              "ad_text",
+              "ad_special",
+              "ad_mailing",
+              "site_link",
+              "supporter",
+              "topup",
+              "ppr_advance",
+              "launch",
+              "promo_price"
+            ]
+          },
+          {
+            "kind": "unchanged_summary_collaborator",
+            "sql_sha256": "c05dd57101cb2c0c6b1e3bfad845871ae2c0225fd892c66b5238c72854afffa4",
+            "params": [
+              "paid",
+              "active",
+              "scheduled",
+              "completed",
+              "expired",
+              "partially_refunded",
+              "refunded",
+              "2026-11-30 21:00:00",
+              "2026-12-02 21:00:00"
+            ]
+          },
+          {
+            "kind": "unchanged_summary_collaborator",
+            "sql_sha256": "ec66499c1217761e4715a035cdfddc93dadc9426dffd33d319e86e931e92bcac",
+            "params": [
+              "2026-11-30 21:00:00",
+              "2026-12-02 21:00:00"
+            ]
+          },
+          {
+            "kind": "unchanged_summary_collaborator",
+            "sql_sha256": "e42c8a94bbb1db5ec6ab9873e0be3c9d86c3494f76d6f57a300530b966857f9e",
+            "params": [
+              "paid",
+              "active",
+              "scheduled",
+              "completed",
+              "expired",
+              "partially_refunded",
+              "refunded",
+              "2026-11-30 21:00:00",
+              "2026-12-02 21:00:00"
+            ]
+          },
+          {
+            "kind": "unchanged_summary_collaborator",
+            "sql_sha256": "e9b6eb0b4e0f5b848e15aa3719276cc7f21b148516713b4bc8c5deadfd887139",
+            "params": [
+              "2026-11-30 21:00:00",
+              "2026-12-02 21:00:00"
+            ]
+          },
+          {
+            "kind": "unchanged_summary_collaborator",
+            "sql_sha256": "833c35653dc6a924d009c4566f88ed6a5554cf6e72c80340319e011a03eb8364",
+            "params": [
+              "2026-11-30 21:00:00",
+              "2026-12-02 21:00:00"
+            ]
+          },
+          {
+            "kind": "unchanged_summary_collaborator",
+            "sql_sha256": "42f8a21be6ea611ecaf2bd4604304139a444edc7a45e8921fe5ed9b0205e6599",
+            "params": []
+          }
+        ],
+        "real_database_connections": 0,
+        "business_mutations": 0,
+        "production_bootstrap_executed": false,
+        "provider_requests": 0,
+        "messages": 0
+      }
+    },
+    {
+      "case": "credit_query_failure",
+      "pass": true,
+      "exit_code": 0,
+      "stderr": "",
+      "evidence": {
+        "schema": "coins-report-php-projection-case/v1",
+        "case": "credit_query_failure",
+        "status": "PASS",
+        "checks": {
+          "failure_propagated_without_zero_report": true,
+          "no_later_coin_queries": true,
+          "synthetic_common_loaded": true,
+          "no_forbidden_calls": true
+        },
+        "observed": null,
+        "queries": [
+          {
+            "kind": "unchanged_summary_collaborator",
+            "sql_sha256": "571dad408c9e2e6e48c5128b7f8fbaee673239446308adfc01e4323d40786d1b",
+            "params": [
+              "paid",
+              "active",
+              "scheduled",
+              "completed",
+              "expired",
+              "partially_refunded",
+              "refunded",
+              "2026-11-30 21:00:00",
+              "2026-12-02 21:00:00"
+            ]
+          },
+          {
+            "kind": "unchanged_summary_collaborator",
+            "sql_sha256": "036bb6d677618c99bc7690117c6d7693ee97f17a8676e459da8d6daaeb724c0a",
+            "params": [
+              "2026-11-30 21:00:00",
+              "2026-12-02 21:00:00"
+            ]
+          },
+          {
+            "kind": "unchanged_summary_collaborator",
+            "sql_sha256": "5b2124eea7fe1374c88703437e086167040551837ad366588dd3ca94adac05bc",
+            "params": [
+              "2026-11-30 21:00:00",
+              "2026-12-02 21:00:00"
+            ]
+          },
+          {
+            "kind": "unchanged_summary_collaborator",
+            "sql_sha256": "22eb66e7bca8dde26eba246783050f62c80c92884138bf2d4e673d80c941ccea",
+            "params": [
+              "2026-11-30 21:00:00",
+              "2026-12-02 21:00:00"
+            ]
+          },
+          {
+            "kind": "credits",
+            "sql_sha256": "7d2e147f1f32ceaddb1ab3aded61713323bf12b2db2b81ab9f54b265868e158e",
+            "params": [
+              "2026-11-30 21:00:00",
+              "2026-12-02 21:00:00"
+            ]
+          }
+        ],
+        "real_database_connections": 0,
+        "business_mutations": 0,
+        "production_bootstrap_executed": false,
+        "provider_requests": 0,
+        "messages": 0
+      }
+    },
+    {
+      "case": "period_moscow_bounds",
+      "pass": true,
+      "exit_code": 0,
+      "stderr": "",
+      "evidence": {
+        "schema": "coins-report-php-projection-case/v1",
+        "case": "period_moscow_bounds",
+        "status": "PASS",
+        "checks": {
+          "period_success": true,
+          "exact_moscow_exclusive_bounds": true,
+          "period_checks_no_sql": true,
+          "synthetic_common_loaded": true,
+          "no_forbidden_calls": true
+        },
+        "observed": {
+          "from": "2026-12-01",
+          "to": "2026-12-02",
+          "a": "2026-11-30 21:00:00",
+          "b": "2026-12-02 21:00:00"
+        },
+        "queries": [],
+        "real_database_connections": 0,
+        "business_mutations": 0,
+        "production_bootstrap_executed": false,
+        "provider_requests": 0,
+        "messages": 0
+      }
+    },
+    {
+      "case": "period_reversed",
+      "pass": true,
+      "exit_code": 0,
+      "stderr": "",
+      "evidence": {
+        "schema": "coins-report-php-projection-case/v1",
+        "case": "period_reversed",
+        "status": "PASS",
+        "checks": {
+          "period_success": true,
+          "exact_moscow_exclusive_bounds": true,
+          "period_checks_no_sql": true,
+          "synthetic_common_loaded": true,
+          "no_forbidden_calls": true
+        },
+        "observed": {
+          "from": "2026-12-01",
+          "to": "2026-12-02",
+          "a": "2026-11-30 21:00:00",
+          "b": "2026-12-02 21:00:00"
+        },
+        "queries": [],
+        "real_database_connections": 0,
+        "business_mutations": 0,
+        "production_bootstrap_executed": false,
+        "provider_requests": 0,
+        "messages": 0
+      }
+    },
+    {
+      "case": "period_366_days",
+      "pass": true,
+      "exit_code": 0,
+      "stderr": "",
+      "evidence": {
+        "schema": "coins-report-php-projection-case/v1",
+        "case": "period_366_days",
+        "status": "PASS",
+        "checks": {
+          "period_success": true,
+          "inclusive_366_days": true,
+          "period_checks_no_sql": true,
+          "synthetic_common_loaded": true,
+          "no_forbidden_calls": true
+        },
+        "observed": {
+          "from": "2025-12-01",
+          "to": "2026-12-01",
+          "a": "2025-11-30 21:00:00",
+          "b": "2026-12-01 21:00:00"
+        },
+        "queries": [],
+        "real_database_connections": 0,
+        "business_mutations": 0,
+        "production_bootstrap_executed": false,
+        "provider_requests": 0,
+        "messages": 0
+      }
+    },
+    {
+      "case": "period_367_days_denied",
+      "pass": true,
+      "exit_code": 0,
+      "stderr": "",
+      "evidence": {
+        "schema": "coins-report-php-projection-case/v1",
+        "case": "period_367_days_denied",
+        "status": "PASS",
+        "checks": {
+          "period_rejected": true,
+          "period_checks_no_sql": true,
+          "synthetic_common_loaded": true,
+          "no_forbidden_calls": true
+        },
+        "observed": null,
+        "queries": [],
+        "real_database_connections": 0,
+        "business_mutations": 0,
+        "production_bootstrap_executed": false,
+        "provider_requests": 0,
+        "messages": 0
+      }
+    },
+    {
+      "case": "invalid_calendar_denied",
+      "pass": true,
+      "exit_code": 0,
+      "stderr": "",
+      "evidence": {
+        "schema": "coins-report-php-projection-case/v1",
+        "case": "invalid_calendar_denied",
+        "status": "PASS",
+        "checks": {
+          "period_rejected": true,
+          "period_checks_no_sql": true,
+          "synthetic_common_loaded": true,
+          "no_forbidden_calls": true
+        },
+        "observed": null,
+        "queries": [],
+        "real_database_connections": 0,
+        "business_mutations": 0,
+        "production_bootstrap_executed": false,
+        "provider_requests": 0,
+        "messages": 0
+      }
+    }
+  ],
+  "errors": [],
+  "site_sdk_calls": 0,
+  "real_database_connections": 0,
+  "provider_requests": 0,
+  "messages": 0,
+  "production_application_bootstrap_executed": false,
+  "production_acceptance": false,
+  "whole_production_http_request_zero_writes_claimed": false,
+  "limitations": [
+    "Finite synthetic library projection, not a live native API request or production acceptance.",
+    "Exact accounting library uses explicit synthetic common, DB and fee collaborators.",
+    "Access checks, sessions and surrounding summary SQL are not executed against a real backend.",
+    "Previously executed SQLite result fixtures test deduplication; no MySQL grammar/optimizer validation is claimed.",
+    "No real financial, provider, export, notification or activation operation."
+  ],
+  "harness_file_pin": {
+    "size_bytes": 17237,
+    "sha256": "9e4c7c891ece8da11f7e98a93a800a40db7d5f5694e23fb317c16a495256f4cc"
+  },
+  "harness_utf8_lf_pin": {
+    "size_bytes": 17024,
+    "sha256": "c060aceb4f1a6ae6d9230a827426765d3cc4c5345ec61add1a01052821138c65"
+  },
+  "candidate_pins": [
+    {
+      "path": "admin2/assets/vs-dash-acc.js",
+      "size_bytes": 189866,
+      "sha256": "0ee0a4c1782491628359f50e21bc1cb8701dafbed03776dd989761f8031c6a64",
+      "git_blob": "cedb865286954d67c459fda56d22465b278de602"
+    },
+    {
+      "path": "api/v7/_acc_lib.php",
+      "size_bytes": 70213,
+      "sha256": "fcc8225d8c633b858e0cc55289aa8365ece9309791042b63bc5fc88ed0d3b4b4",
+      "git_blob": "cc4446f73ae168563167224bd62a6e1411e5b685"
+    }
+  ],
+  "preimage_pins": [
+    {
+      "path": "admin2/assets/vs-dash-acc.js",
+      "size_bytes": 183647,
+      "sha256": "7ca53a064edb7440abd304705cbbf112814ab2e3798c2e2052ce8901340d6eb8"
+    },
+    {
+      "path": "api/v7/_acc_lib.php",
+      "size_bytes": 69981,
+      "sha256": "69753f55f0cadeb657e35247ff60fe12d2af42ed9e46458ca48861b94043e6a0"
+    }
+  ],
+  "nonexecuted_dependency_evidence": {
+    "admin2/_layout.php": {
+      "size_bytes": 17244,
+      "sha256": "0cd7f75be2248863220834c1a23851f24e6d66059c025df06fe8a3a8db8ccb13"
+    },
+    "api/v7/_acc_client.php": {
+      "size_bytes": 5841,
+      "sha256": "57bb03b7efa72561065eb234c037f0479444cd8c85d8cdd62555ce1ebbc44a63"
+    },
+    "api/v7/_acc_coins.php": {
+      "size_bytes": 9424,
+      "sha256": "81cf37ebf4c00a8970ad40a1f647e9fcdfc05dc7728b398474782179d9e5a620"
+    },
+    "api/v7/_acc_native.php": {
+      "size_bytes": 4523,
+      "sha256": "fbc0b4322364925d1da8d100425e53f08b364695ddac31e78da6968750f304a6"
+    },
+    "api/v7/admin-acc.php": {
+      "size_bytes": 6331,
+      "sha256": "377faa76f5f091c102fcc4df25b270695649f9f9604fc121fb715fe2b98dbd22"
+    },
+    "lib/dash/menu59.json": {
+      "size_bytes": 77996,
+      "sha256": "9eb93cc917a513f6e408f9129137d07b7ed638c38d9f913be1d539c19ea5ca6d"
+    }
+  },
+  "frozen_manifest_pin": {
+    "size_bytes": 4045,
+    "sha256": "97edd1444584b67d7fd842225b2aaf5b882d7de80ed20bef2ce06fcad81312a6"
+  },
+  "source_binding_pin": {
+    "size_bytes": 4832,
+    "sha256": "f52d2706b8958b4420f47b8c88c348bf0068a59acd2b0475b5a7a0c58b416aa2"
+  },
+  "independent_review_pin": {
+    "size_bytes": 6376,
+    "sha256": "50d021fc8cee975470b2190507b8e2ac7a956a598951a6acbc028572679a6224"
+  },
+  "tests_pins": {
+    "tests/report_contracts.cjs": {
+      "size_bytes": 18683,
+      "sha256": "32d6172cc32eab45641757307e61c95ae1c04bbc078866c1db26cb76d59e0adc"
+    },
+    "tests/dom_stub.js": {
+      "size_bytes": 6801,
+      "sha256": "7b32448f319137f75a7a8d28e83666bc5dea8b2e0d7854d5bb0569a0a6e13de2"
+    },
+    "tests/summary_fixture.json": {
+      "size_bytes": 2012,
+      "sha256": "69f6b8f064965f7e6ded263608ba4dfdd2e6074e970f933ebf939f4be2cdd065"
+    },
+    "tests/sql_projection_contracts.py": {
+      "size_bytes": 10511,
+      "sha256": "efcde15cdfca281e2ac3a8d5270ce86a57a17ad07e5dcdf0f2d4f969b9bb8eda"
+    },
+    "tests/SQL_PROJECTION_FIXTURE.json": {
+      "size_bytes": 4469,
+      "sha256": "b5f72b3ce73e744f448acf56bff0777f0f04a5c1a0795ceebfe1a99396e1ab92"
+    },
+    "tests/php_projection_case.php": {
+      "size_bytes": 12533,
+      "sha256": "348cd1ddf01e7d6d0ca74e55fa3c3d8947a43ea46cfd23ba2fef918bd7ff3c20"
+    },
+    "tests/run_projection_contracts.py": {
+      "size_bytes": 3975,
+      "sha256": "587d63d176a3ef61cc335fc29b1f5866829cba8d0ced67ff5848a0859dbe2646"
+    }
+  },
+  "prior_local_proofs": {
+    "node_cases": 21,
+    "sqlite_cases": 22,
+    "rerun_on_windows": false,
+    "node_report": {
+      "size_bytes": 4781,
+      "sha256": "7f27b6b5f4681971b880e969d652c5c4ee4d5fb60203e97e17e3e952f50b94dc"
+    },
+    "sql_report": {
+      "size_bytes": 8519,
+      "sha256": "1ff543fb832ed3797bbe113e5356375311ef7150fa1384492b3df0b250c377f4"
+    }
+  },
+  "php_options": {
+    "no_ini": true,
+    "extension": "mbstring",
+    "open_basedir_scope": [
+      "fresh_stage",
+      "verified_runtime"
+    ],
+    "temporary_directory": "fresh_stage/tmp",
+    "disabled_functions": [
+      "exec",
+      "shell_exec",
+      "system",
+      "passthru",
+      "proc_open",
+      "popen",
+      "pcntl_exec",
+      "curl_exec",
+      "curl_multi_exec",
+      "fsockopen",
+      "pfsockopen",
+      "stream_socket_client",
+      "socket_create",
+      "socket_connect",
+      "mail"
+    ],
+    "allow_url_fopen": false,
+    "allow_url_include": false,
+    "environment_keys": [
+      "PATH",
+      "TEMP",
+      "TMP",
+      "SystemRoot",
+      "WINDIR"
+    ],
+    "application_environment": "No site environment or credentials inherited; PHP fixtures supply synthetic server/session state."
+  },
+  "fixture_files_unchanged": true,
+  "input_files_unchanged": true,
+  "runtime_files_unchanged": true,
+  "elapsed_seconds": 6.084,
+  "finished_at_utc": "2026-12-02T20:29:03.049039+00:00"
+}
