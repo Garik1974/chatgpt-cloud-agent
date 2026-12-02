@@ -1,0 +1,314 @@
+{
+  "schema": "viksale-mango-sms-readonly/v1",
+  "status": "READONLY_COMPLETE",
+  "started_at_utc": "2026-12-02T11:21:24.899303+00:00",
+  "stream_id": "stream_224b355297",
+  "site_origin": "https://cc131013.tw1.ru",
+  "files": [
+    {
+      "path": "bootstrap.php",
+      "status": "VERIFIED_SOURCE_READ",
+      "functions": {
+        "feature": {
+          "first_line": 99,
+          "last_line": 109,
+          "source": "function feature(string $name): bool {\n        static $cache = null;\n        if ($cache === null) {\n            $cache = [];\n            try {\n                $rows = db()->query(\"SELECT `k`,`v` FROM `vs_settings` WHERE `k` LIKE 'feature.%'\")->fetchAll();\n                foreach ($rows as $r) $cache[$r['k']] = (string)$r['v'];\n            } catch (Throwable $e) { }\n        }\n        return filter_var($cache['feature.' . $name] ?? '0', FILTER_VALIDATE_BOOLEAN);\n    }",
+          "status": "EXTRACTED_SCREENED_FUNCTION"
+        }
+      },
+      "size_bytes": 10736,
+      "sha256": "b57da7e02330d71da829a05a48aed8ba81c39030af9d91121c2c12e566b068d7",
+      "matches_prior_snapshot": true
+    },
+    {
+      "path": "lib/telephony/VsTel.php",
+      "status": "VERIFIED_SOURCE_READ",
+      "functions": {
+        "vsTelOn": {
+          "first_line": 80,
+          "last_line": 80,
+          "source": "function vsTelOn(string $f): bool { return function_exists('feature') && filter_var(feature('telephony.' . $f), FILTER_VALIDATE_BOOLEAN); }",
+          "status": "EXTRACTED_SCREENED_FUNCTION"
+        },
+        "vsTelConf": {
+          "first_line": 83,
+          "last_line": 89,
+          "source": "function vsTelConf(bool $reset = false): array {\n    static $c = null; if ($c !== null && !$reset) return $c;\n    $c = [];\n    try { foreach (vsTelDb()->query('SELECT k, v, enc, mask FROM vs_tel_conf')->fetchAll(PDO::FETCH_ASSOC) as $r) $c[$r['k']] = $r; }\n    catch (Throwable $e) { error_log('[tel] conf: ' . get_class($e)); }\n    return $c;\n}",
+          "status": "EXTRACTED_SCREENED_FUNCTION"
+        },
+        "vsTelGet": {
+          "first_line": 90,
+          "last_line": 94,
+          "source": "function vsTelGet(string $k, $def = null) {\n    $c = vsTelConf();\n    if (isset($c[$k]) && $c[$k]['v'] !== null) { $v = json_decode((string)$c[$k]['v'], true); return $v === null && $c[$k]['v'] !== 'null' ? $def : $v; }\n    return array_key_exists($k, VSTEL_DEFAULTS) ? VSTEL_DEFAULTS[$k] : $def;\n}",
+          "status": "EXTRACTED_SCREENED_FUNCTION"
+        },
+        "vsTelMode": {
+          "first_line": 165,
+          "last_line": 165,
+          "source": "function vsTelMode(): string { $m = (string)vsTelGet('mango.mode', 'off'); return in_array($m, ['off', 'test', 'work'], true) ? $m : 'off'; }",
+          "status": "EXTRACTED_SCREENED_FUNCTION"
+        },
+        "vsTelTestNumbers": {
+          "first_line": 166,
+          "last_line": 166,
+          "source": "function vsTelTestNumbers(): array { $o = []; foreach ((array)vsTelGet('mango.test_numbers', []) as $n) { $d = PhoneUtil::to11((string)$n); if (preg_match('/^7\\d{10}$/', $d)) $o[$d] = true; } return array_slice(array_keys($o), 0, 10); }",
+          "status": "EXTRACTED_SCREENED_FUNCTION"
+        },
+        "vsTelModeAllows": {
+          "first_line": 168,
+          "last_line": 171,
+          "source": "function vsTelModeAllows(?string $p11): bool {\n    $m = vsTelMode(); if ($m === 'work') return true;\n    return $m === 'test' && $p11 !== null && in_array(PhoneUtil::to11($p11), vsTelTestNumbers(), true);\n}",
+          "status": "EXTRACTED_SCREENED_FUNCTION"
+        },
+        "vsTelEnc": {
+          "first_line": 124,
+          "last_line": 127,
+          "source": "function vsTelEnc(string $aad, string $plain): string {\n    $n = random_bytes(SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_NPUBBYTES);\n    return $n . sodium_crypto_aead_xchacha20poly1305_ietf_encrypt($plain, 'vs58|' . $aad . '|v1', $n, vsTelKey());\n}",
+          "status": "EXTRACTED_SCREENED_FUNCTION"
+        },
+        "vsTelDec": {
+          "first_line": 128,
+          "last_line": 134,
+          "source": "function vsTelDec(string $aad, ?string $blob): ?string {\n    if ($blob === null || $blob === '') return null;\n    $nl = SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_NPUBBYTES;\n    if (strlen($blob) <= $nl) return null;\n    $p = sodium_crypto_aead_xchacha20poly1305_ietf_decrypt(substr($blob, $nl), 'vs58|' . $aad . '|v1', substr($blob, 0, $nl), vsTelKey());\n    return $p === false ? null : $p;\n}",
+          "status": "EXTRACTED_SCREENED_FUNCTION"
+        },
+        "vsTelSaveSecret": {
+          "first_line": 145,
+          "last_line": 153,
+          "source": "function vsTelSaveSecret(string $name, string $value, int $adminId): string {\n    if (!in_array($name, VSTEL_SECRETS, true)) throw new InvalidArgumentException('BAD_NAME');\n    $blob = vsTelEnc($name, $value); $mask = vsTelMask($value);\n    vsTelDb()->prepare('INSERT INTO vs_tel_conf (k, v, enc, mask, updated_by, updated_at) VALUES (?, NULL, ?, ?, ?, UTC_TIMESTAMP())\n                        ON DUPLICATE KEY UPDATE v = NULL, enc = VALUES(enc), mask = VALUES(mask), updated_by = VALUES(updated_by), updated_at = UTC_TIMESTAMP()')\n        ->execute([$name, $blob, $mask, $adminId]);\n    vsTelConf(true);\n    return $mask;\n}",
+          "status": "EXTRACTED_SCREENED_FUNCTION"
+        },
+        "vsTelSecret": {
+          "first_line": 137,
+          "last_line": 144,
+          "source": "function vsTelSecret(string $name): ?string {\n    if (!in_array($name, VSTEL_SECRETS, true)) return null;\n    if (($name === 'mango.api_key' || $name === 'mango.api_salt') && vsTelMode() === 'test') $name = str_replace('mango.', 'mango.test_', $name);   // режим «тест» — тестовые ключи\n    $c = vsTelConf(); if (empty($c[$name]['enc'])) return null;\n    try { $p = vsTelDec($name, $c[$name]['enc']); }\n    catch (Throwable $e) { error_log('[tel] secret: ' . $e->getMessage()); return null; }\n    return ($p === null || $p === '') ? null : $p;\n}",
+          "status": "EXTRACTED_SCREENED_FUNCTION"
+        },
+        "vsTelKeysSet": {
+          "first_line": 154,
+          "last_line": 154,
+          "source": "function vsTelKeysSet(): bool { return vsTelSecret('mango.api_key') !== null && vsTelSecret('mango.api_salt') !== null; }",
+          "status": "EXTRACTED_SCREENED_FUNCTION"
+        },
+        "vsTelReady": {
+          "first_line": 181,
+          "last_line": 185,
+          "source": "function vsTelReady(): bool {\n    if (vsTelMode() === 'off' || !vsTelKeysSet()) return false;\n    $t = vsTelGet('test.last', null);\n    return is_array($t) && !empty($t['ok']);\n}",
+          "status": "EXTRACTED_SCREENED_FUNCTION"
+        },
+        "vsTelMethodOk": {
+          "first_line": 213,
+          "last_line": 219,
+          "source": "function vsTelMethodOk(string $m): bool {\n    if ($m === 'call') return vsTelVerifyNumber() !== '' && vsTelMode() !== 'off' && vsTelKeysSet();   // номер из файла 12.10 не используем (17.10)\n    $base = vsTelReady() && (string)vsTelGet('mango.extension', '') !== '';\n    if ($m === 'voice') return $base && vsTelVerifyNumber() !== '' && vsTelOn('voice_codes') && (string)vsTelGet('mango.code_ivr', '') !== '' && vsTelBudgetOk('calls');\n    if ($m === 'sms') return $base && vsTelOn('sms_codes') && vsTelBudgetOk('sms');\n    return false;\n}",
+          "status": "EXTRACTED_SCREENED_FUNCTION"
+        },
+        "vsTelSmsAvailable": {
+          "first_line": 220,
+          "last_line": 220,
+          "source": "function vsTelSmsAvailable(): bool { return vsTelMethodOk('sms'); }",
+          "status": "EXTRACTED_SCREENED_FUNCTION"
+        },
+        "vsTelTest": {
+          "first_line": 774,
+          "last_line": 798,
+          "source": "function vsTelTest(int $adminId): array {\n    $out = ['ok' => false, 'steps' => []];\n    if (!vsTelKeysSet()) { $out['steps'][] = ['t' => 'Ключи API', 'ok' => false, 'x' => 'Не введены или не расшифровываются']; vsTelSet('test.last', ['ok' => false, 'at' => time()], $adminId); return $out; }\n    $out['steps'][] = ['t' => 'Ключи API', 'ok' => true, 'x' => 'Введены'];\n    $b = VsMango::call('account/balance', []);\n    $out['steps'][] = ['t' => 'Подпись и доступ', 'ok' => $b['ok'], 'x' => $b['ok'] ? 'Манго принял запрос (' . $b['ms'] . ' мс)' : ($b['http'] === 0 ? 'Нет связи с Манго' : 'Отказ: код ' . ($b['result'] ?? $b['http']))];\n    if ($b['ok'] && isset($b['data']['balance'])) vsTelSet('balance.cache', ['ok' => true, 'balance' => round((float)$b['data']['balance'], 2), 'currency' => 'RUB', 'at' => time()], null);\n    $lines = [];\n    if ($b['ok']) {\n        $l = VsMango::call('incominglines', []);\n        foreach ((array)($l['data']['lines'] ?? []) as $x) if (is_array($x)) $lines[PhoneUtil::to11((string)($x['number'] ?? ''))] = (string)($x['schema_name'] ?? '');\n        $out['steps'][] = ['t' => 'Номера АТС', 'ok' => $l['ok'], 'x' => $l['ok'] ? 'Найдено номеров: ' . count($lines) : 'Не получили список номеров'];\n        $vn = vsTelVerifyNumber();\n        if ($vn !== '') $out['steps'][] = ['t' => 'Номер подтверждения', 'ok' => isset($lines[$vn]), 'x' => isset($lines[$vn]) ? 'Есть в АТС' : 'Нет среди номеров АТС — проверьте цифры'];\n        else $out['steps'][] = ['t' => 'Номер подтверждения', 'ok' => true, 'warn' => true, 'x' => 'Не задан — входящий звонок и звонок-код выключены, работает запасной способ (SMS или e-mail)'];\n        $sup = vsTelSupportNumber();\n        if ($sup !== '') $out['steps'][] = ['t' => 'Телефон поддержки', 'ok' => true, 'x' => (isset($lines[$sup]) ? 'Есть в АТС' : 'Не найден в АТС') . ' — только для звонков в поддержку, в подтверждении не участвует'];\n        $miss = array_values(array_filter(vsTelPool(), fn($n) => !isset($lines[$n])));\n        if (vsTelPool() !== []) $out['steps'][] = ['t' => 'Подменные номера', 'ok' => $miss === [], 'x' => $miss === [] ? 'Все ' . count(vsTelPool()) . ' есть в АТС' : 'Нет в АТС: ' . count($miss)];\n    }\n    $out['ok'] = !in_array(false, array_column($out['steps'], 'ok'), true);\n    vsTelSet('test.last', ['ok' => $out['ok'], 'at' => time()], $adminId);\n    vsTelAudit($adminId, 'test', 'Проверка подключения: ' . ($out['ok'] ? 'работает' : 'есть ошибки'));\n    return $out;\n}",
+          "status": "EXTRACTED_SCREENED_FUNCTION"
+        },
+        "vsTelBudgetOk": {
+          "first_line": 511,
+          "last_line": 521,
+          "source": "function vsTelBudgetOk(string $kind, bool $after = false): bool {\n    try { $B = vsTelBudget(); } catch (Throwable $e) { error_log('[tel] budget: ' . get_class($e)); return true; }\n    $p = max($kind === 'sms' ? $B['sms_pct'] : $B['calls_pct'], $B['month_pct']); $w = (int)vsTelGet('budget.warn_pct');\n    $name = $kind === 'sms' ? 'SMS' : 'исходящие звонки';\n    if ($p >= 100) {\n        vsTelAlert('tel_balance', 'ТРЕВОГА. Телефония: потолок расходов достигнут — ' . $name . ' выключены', 'Сайт сам перешёл на бесплатные способы: входящий звонок на наш номер и чат. Поднять потолок — «Телефония и SMS → Баланс и лимиты».', 'budget100:' . $kind . ':' . vsTelMskDate(), 'warn');\n        return false;\n    }\n    if ($after && $p >= $w) vsTelAlert('tel_balance', 'Телефония: израсходовано ' . $p . ' % потолка (' . $name . ')', 'При 100 % платные способы выключатся сами. Проверьте, не атака ли это (вкладка «SMS и коды»).', 'budget' . $w . ':' . $kind . ':' . vsTelMskDate());\n    return true;\n}",
+          "status": "EXTRACTED_SCREENED_FUNCTION"
+        }
+      },
+      "size_bytes": 85097,
+      "sha256": "a342011b295d91a27bb9ed143f8f75a80d95b4e63a95d543204884ef9b9a18b6",
+      "matches_prior_snapshot": true
+    },
+    {
+      "path": "lib/telephony/VsMango.php",
+      "status": "VERIFIED_SOURCE_READ",
+      "functions": {
+        "call": {
+          "first_line": 33,
+          "last_line": 76,
+          "source": "function call(string $path, array $payload): array\n    {\n        if (!in_array($path, VSMANGO_PATHS, true)) return self::out(false, 0, null, [], 0, 'BAD_PATH');\n        if (!function_exists('curl_init')) return self::out(false, 0, null, [], 0, 'NO_CURL');\n        $key = vsTelSecret('mango.api_key'); $salt = vsTelSecret('mango.api_salt');\n        if ($key === null || $salt === null) return self::out(false, 0, null, [], 0, 'NO_KEYS');\n        if (self::paused()) return self::out(false, 0, null, [], 0, 'PAUSED');\n\n        $json = $payload === [] ? '{}' : (string)json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);\n        $body = http_build_query(['vpbx_api_key' => $key, 'sign' => self::sign($key, $json, $salt), 'json' => $json], '', '&');\n        sodium_memzero($salt);\n        $read = in_array($path, VSMANGO_READ, true);\n        $delays = [0, 400000, 1200000];\n        $res = self::out(false, 0, null, [], 0, 'NET');\n        for ($i = 0; $i < 3; $i++) {\n            if ($delays[$i] > 0) usleep($delays[$i]);\n            $t0 = microtime(true);\n            $ch = curl_init(VSMANGO_BASE . $path);\n            curl_setopt_array($ch, [\n                CURLOPT_POST => true, CURLOPT_POSTFIELDS => $body, CURLOPT_RETURNTRANSFER => true,\n                CURLOPT_CONNECTTIMEOUT => 3, CURLOPT_TIMEOUT => 6, CURLOPT_FOLLOWLOCATION => false,\n                CURLOPT_PROTOCOLS => CURLPROTO_HTTPS, CURLOPT_SSL_VERIFYPEER => true, CURLOPT_SSL_VERIFYHOST => 2,\n                CURLOPT_HTTPHEADER => ['Content-Type: application/x-www-form-urlencoded', 'Accept: application/json'],\n            ]);\n            $raw = curl_exec($ch);\n            $errno = curl_errno($ch);\n            $http = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);\n            curl_close($ch);\n            $ms = (int)round((microtime(true) - $t0) * 1000);\n            $data = is_string($raw) ? json_decode($raw, true, 8) : null;\n            $data = is_array($data) ? $data : [];\n            $result = isset($data['result']) && is_numeric($data['result']) ? (int)$data['result'] : null;\n            $ok = $errno === 0 && $http >= 200 && $http < 300 && ($result === null || $result === 1000);\n            self::log($path, $errno ? 0 : $http, $result, $ms, $i + 1);\n            $res = self::out($ok, $errno ? 0 : $http, $result, $data, $ms, $ok ? '' : ($errno ? 'NET' : 'API'));\n            if ($ok) break;\n            $notSent = in_array($errno, [6, 7], true);                          // CURLE_COULDNT_RESOLVE_HOST, CURLE_COULDNT_CONNECT — запрос не ушёл\n            $retry = $read ? ($errno !== 0 || $http >= 500) : $notSent;\n            if (!$retry) break;\n        }\n        sodium_memzero($key);\n        self::breaker($res['ok']);\n        return $res;\n    }",
+          "declared_class": "VsMango",
+          "status": "EXTRACTED_SCREENED_FUNCTION"
+        }
+      },
+      "size_bytes": 7457,
+      "sha256": "587e57793d728a52fc79bab194665c2d323917fc6852c4e43af0185732c03460",
+      "matches_prior_snapshot": null
+    },
+    {
+      "path": "lib/dash/VsDashPhone.php",
+      "status": "VERIFIED_SOURCE_READ",
+      "functions": {
+        "vsdpFlagOn": {
+          "first_line": 351,
+          "last_line": 351,
+          "source": "function vsdpFlagOn(string $f): bool { return function_exists('feature') && filter_var(feature($f), FILTER_VALIDATE_BOOLEAN); }",
+          "status": "EXTRACTED_SCREENED_FUNCTION"
+        },
+        "vsdpMango": {
+          "first_line": 413,
+          "last_line": 434,
+          "source": "function vsdpMango(array $A): array {\n    if (!function_exists('vsTelStatus')) vslErr(409, 'NO_TEL', 'Сначала установите пакет 58');\n    $c = vsTelConf(); $k = fn($n) => ['mask' => $c[$n]['mask'] ?? null, 'at' => !empty($c[$n]['updated_at']) ? vslMsk($c[$n]['updated_at'], 'Y-m-d H:i') : null];\n    $t = vsTelGet('test.last', null); $st = vsTelStatus();\n    return ['can' => vsdpMangoCan($A), 'status' => $st, 'mode' => vsTelMode(),\n        'keys' => ['work' => ['key' => $k('mango.api_key'), 'salt' => $k('mango.api_salt')], 'test' => ['key' => $k('mango.test_api_key'), 'salt' => $k('mango.test_api_salt')]],\n        'events_url' => VSTEL_EVENTS_URL, 'support' => vsdpPretty11(vsTelSupportNumber()),\n        'verify' => ($v = PhoneUtil::to11((string)vsTelGet('mango.verify_number', ''))) !== '' ? vsdpPretty11($v) : '', 'verify_ok' => vsTelVerifyNumber() !== '',\n        'extension' => (string)vsTelGet('mango.extension', ''), 'code_ivr' => (string)vsTelGet('mango.code_ivr', ''), 'sms_sender' => (string)vsTelGet('mango.sms_sender', ''),\n        'pool' => array_map('vsdpPretty11', vsTelPool()), 'scheme' => (string)vsTelGet('masking.mode', 'callback'), 'trial' => (bool)vsTelGet('mango.trial', true),\n        'test_numbers' => array_map(fn($n) => vsdpPretty11($n), vsTelTestNumbers()),\n        'test' => is_array($t) ? ['ok' => !empty($t['ok']), 'at' => date('Y-m-d H:i', (int)($t['at'] ?? 0)), 'steps' => isset($t['steps']) ? (array)$t['steps'] : null] : null,\n        // 17.10 вечер — «5 шагов»: шаг 2 — куда Манго переадресует звонки на номер поддержки (сайт это НЕ включает — памятка + сверка в «Проверить»)\n        // 17.10 ночь — «Манго ДАСТ номера»: номер для переадресации, номер для SMS, номер подтверждения (галочка «тот же, что для SMS»)\n        'fwd_line' => ($x = PhoneUtil::to11((string)vsTelGet('mango.fwd_line', ''))) !== '' ? vsdpPretty11($x) : '',\n        'sms_number' => ($x = PhoneUtil::to11((string)vsTelGet('mango.sms_number', ''))) !== '' ? vsdpPretty11($x) : '', 'verify_same_sms' => (bool)vsTelGet('mango.verify_same_sms', false),\n        'forward' => vsdpFwdOut(vsdpMangoCan($A)['edit']), 'hours' => (array)vsTelGet('support.hours', ['mode' => 'always', 'from' => '09:00', 'to' => '21:00', 'days' => [1, 2, 3, 4, 5, 6, 7]]),\n        'after' => (string)vsTelGet('support.after', 'robot'), 'wait_sec' => (int)vsTelGet('support.wait_sec', 20),\n        // шаг 4 — SMS: тот же выключатель, что «Настройки → Выключатели → Коды в SMS» (один флаг telephony.sms_codes); потолок — в штуках, рубли только в «Финансах»\n        'sms_on' => vsdpFlagOn('telephony.sms_codes'), 'sms_cap_day' => (int)(vsdpLimits()[0]['cap'] ?? 0), 'sms_used_day' => (int)(vsdpLimits()[0]['used'] ?? 0),\n        'fallback' => vsTelVerifyNumber() === '' ? (vsTelMethodOk('sms') ? 'sms' : 'email') : null];\n}",
+          "status": "EXTRACTED_SCREENED_FUNCTION"
+        },
+        "vsdpMangoSave": {
+          "first_line": 616,
+          "last_line": 686,
+          "source": "function vsdpMangoSave(array $A, array $in): void {\n    if (!function_exists('vsTelSet')) vslErr(409, 'NO_TEL', 'Сначала установите пакет 58');\n    $can = vsdpMangoCan($A); $ch = []; $set = fn($k, $v) => vsTelSet($k, $v, $A['id']); $conf = '';   // один код на всё сохранение\n    if (array_key_exists('test_numbers', $in)) {                                                   // тестовые номера сотрудников: Владелец; Администратор — в наладке\n        if (!$can['test_numbers']) vslErr(403, 'FORBIDDEN', 'Тестовые номера меняет Владелец (Администратор — только в режиме наладки)');\n        $list = []; foreach (array_slice((array)$in['test_numbers'], 0, 10) as $n) { $d = vsdpMangoNum($n, 'Тестовый номер сотрудника'); if ($d !== '') $list[$d] = true; }\n        $ch['mango.test_numbers'] = array_keys($list); $conf = $conf ?: 'normal';\n    }\n    if (array_key_exists('mode', $in)) {                                                           // режим: «работает» — только Владелец/Бухгалтер кодом\n        $m = (string)$in['mode']; if (!in_array($m, ['off', 'test', 'work'], true) || !in_array($m, $can['modes'], true)) vslErr(403, 'FORBIDDEN', 'Этот режим включают Владелец или Бухгалтер');\n        if ($m === 'work') { if (empty(vsTelConf()['mango.api_key']['enc'])) vslErr(409, 'NO_KEYS', 'Сначала введите рабочие ключи Манго'); $conf = 'always'; } else $conf = $conf ?: 'normal';\n        if ($m === 'test' && !vsTelTestNumbers() && empty($ch['mango.test_numbers'])) vslErr(409, 'NO_TEST_NUMBERS', 'Сначала впишите хотя бы один тестовый номер сотрудника');\n        $ch['mango.mode'] = $m;\n    }\n    $own = ['fwd_line' => 'mango.fwd_line', 'sms_number' => 'mango.sms_number', 'verify_same_sms' => 'mango.verify_same_sms', 'verify' => 'mango.verify_number', 'extension' => 'mango.extension', 'code_ivr' => 'mango.code_ivr', 'sms_sender' => 'mango.sms_sender', 'pool' => 'masking.pool', 'scheme' => 'masking.mode', 'trial' => 'mango.trial',\n            'forward' => 'support.forward', 'hours' => 'support.hours', 'after' => 'support.after', 'wait_sec' => 'support.wait_sec', 'sms_on' => 'flags.telephony.sms_codes'];\n    if (array_intersect(array_keys($own), array_keys($in))) {\n        if (!$can['edit']) vslErr(403, 'FORBIDDEN', 'Номера и настройки Манго меняет только Владелец');\n        if (array_key_exists('fwd_line', $in)) $ch['mango.fwd_line'] = vsdpMangoNum($in['fwd_line'], 'Номер для переадресации');\n        if (array_key_exists('sms_number', $in)) $ch['mango.sms_number'] = vsdpMangoNum($in['sms_number'], 'Номер для SMS');\n        if (array_key_exists('verify_same_sms', $in)) $ch['mango.verify_same_sms'] = $in['verify_same_sms'] === true;\n        if (array_key_exists('verify', $in)) $ch['mango.verify_number'] = vsdpMangoNum($in['verify'], 'Номер подтверждения');\n        if (!empty($ch['mango.verify_same_sms'])) $ch['mango.verify_number'] = $ch['mango.sms_number'] ?? PhoneUtil::to11((string)vsTelGet('mango.sms_number', ''));   // «тот же, что для SMS» — решает сервер\n        if (array_key_exists('extension', $in)) { $s = trim((string)$in['extension']); if ($s !== '' && !preg_match('/^[0-9]{1,6}$/', $s)) vslErr(422, 'BAD_INPUT', 'Внутренний номер сотрудника — 1–6 цифр, например 1 или 101'); $ch['mango.extension'] = $s; }\n        if (array_key_exists('code_ivr', $in)) { $s = trim((string)$in['code_ivr']); if ($s !== '' && !preg_match('/^\\d{2,11}$/', $s)) vslErr(422, 'BAD_INPUT', 'Номер меню «Наберите код» — только цифры, например 500'); $ch['mango.code_ivr'] = $s; }\n        if (array_key_exists('sms_sender', $in)) { $s = trim((string)$in['sms_sender']); if ($s !== '' && !preg_match('/^[A-Za-z0-9 ._-]{2,11}$/', $s)) vslErr(422, 'BAD_INPUT', 'Имя отправителя: латиница и цифры, до 11 знаков, как согласовано в Манго'); $ch['mango.sms_sender'] = $s; }\n        if (array_key_exists('pool', $in)) { $p = []; foreach (array_slice((array)$in['pool'], 0, 200) as $n) { $d = vsdpMangoNum($n, 'Подменный номер'); if ($d !== '') $p[$d] = true; } $ch['masking.pool'] = array_keys($p); }\n        if (array_key_exists('scheme', $in)) { if (!in_array($in['scheme'], ['callback', 'virtual'], true)) vslErr(422, 'BAD_INPUT', 'Схема звонков'); $ch['masking.mode'] = $in['scheme']; }\n        if (array_key_exists('trial', $in)) $ch['mango.trial'] = $in['trial'] === true;\n        if (array_key_exists('forward', $in)) {                                                   // шаг 2: до 5 номеров по очереди; маски (•••) от не-Владельца сюда не доходят — правит только Владелец\n            $fw = [];\n            foreach (array_slice((array)$in['forward'], 0, 5) as $r) {\n                if (!is_array($r)) continue; $k = in_array($r['kind'] ?? '', ['mobile', 'staff', 'group'], true) ? $r['kind'] : 'mobile';\n                if ($k === 'staff') { $n = preg_replace('/\\D/', '', (string)($r['num'] ?? '')); if (!preg_match('/^\\d{2,6}$/', $n)) vslErr(422, 'BAD_INPUT', 'Сотрудник Манго: короткий номер 2–6 цифр, например 101'); }\n                else $n = vsdpMangoNum($r['num'] ?? '', 'Куда переадресовывать', false);\n                $fw[] = ['num' => $n, 'who' => vslText((string)($r['who'] ?? ''), 40), 'kind' => $k];\n            }\n            $ch['support.forward'] = $fw;\n        }\n        if (array_key_exists('hours', $in)) {\n            $hh = (array)$in['hours']; $tm = fn($t) => preg_match('/^([01]\\d|2[0-3]):[0-5]\\d$/', (string)$t) ? (string)$t : vslErr(422, 'BAD_TIME', 'Проверьте часы работы');\n            $days = array_values(array_unique(array_filter(array_map('intval', (array)($hh['days'] ?? [])), fn($d) => $d >= 1 && $d <= 7)));\n            $mode = ($hh['mode'] ?? '') === 'hours' ? 'hours' : 'always';\n            if ($mode === 'hours' && !$days) vslErr(422, 'BAD_TIME', 'Отметьте хотя бы один рабочий день');\n            $ch['support.hours'] = ['mode' => $mode, 'from' => $tm($hh['from'] ?? '09:00'), 'to' => $tm($hh['to'] ?? '21:00'), 'days' => $days ?: [1, 2, 3, 4, 5, 6, 7]];\n        }\n        if (array_key_exists('after', $in)) $ch['support.after'] = $in['after'] === 'voicemail' ? 'voicemail' : 'robot';\n        if (array_key_exists('wait_sec', $in)) $ch['support.wait_sec'] = in_array((int)$in['wait_sec'], [15, 20, 30], true) ? (int)$in['wait_sec'] : 20;\n        if (array_key_exists('sms_on', $in)) {                                                    // шаг 4: тот же флаг, что «Настройки → Выключатели → Коды в SMS»\n            if ($in['sms_on'] === true && trim((string)($ch['mango.extension'] ?? vsTelGet('mango.extension', ''))) === '') vslErr(409, 'NO_EXTENSION', 'Сначала шаг 2 → «Дополнительно» → внутренний номер сотрудника «Сайт»: от его имени уходят SMS');\n            if (!function_exists('settingSet')) vslErr(409, 'FLAGS_FILE', 'Выключатели на этом сайте меняются в файле настроек (config/tariffs_v7.php)');\n            $smsOn = $in['sms_on'] === true;\n        }\n        $vn = $ch['mango.verify_number'] ?? PhoneUtil::to11((string)vsTelGet('mango.verify_number', ''));\n        foreach ((array)($ch['support.forward'] ?? vsTelGet('support.forward', [])) as $r) if (is_array($r) && $vn !== '' && ($r['num'] ?? '') === $vn) vslErr(422, 'BAD_INPUT', 'Номер подтверждения не может совпадать с вашим сотовым из шага 3');\n        if ($vn !== '' && in_array($vn, $ch['masking.pool'] ?? vsTelPool(), true)) vslErr(422, 'BAD_INPUT', 'Номер подтверждения не может быть подменным — нужны разные номера');\n        $conf = $conf ?: 'normal';\n    }\n    if (!$ch && !isset($smsOn)) vslErr(422, 'EMPTY', 'Нечего сохранять');\n    if ($conf === 'always') vsdConfirm($A, 'Манго: режим «работает»', true);                     // «работает» — код ВСЕГДА (как ключи)\n    elseif ($conf !== '') vsdConfirm($A, 'Манго: настройки подключения');                         // наладка — без кода, иначе код из письма\n    $before = vsdpMango($A); foreach ($ch as $k => $v) $set($k, $v);\n    if (isset($smsOn) && vsdpFlagOn('telephony.sms_codes') !== $smsOn) { settingSet('flags.telephony.sms_codes', $smsOn); $ch['sms_on'] = $smsOn; }\n    if (isset($ch['mango.mode']) || isset($ch['mango.verify_number'])) vsTelSet('test.last', ['ok' => false, 'at' => time()], $A['id']);   // новое состояние — снова «Проверить подключение»\n    vsTelAudit($A['id'], 'settings', 'Подключение Манго (дашборд): ' . implode(', ', array_keys($ch)));\n    vsdLog($A, 'phone_mango', implode(',', array_keys($ch))); $after = vsdpMango($A); unset($before['can'], $after['can'], $before['keys'], $after['keys']);\n    $before['test_numbers'] = count($before['test_numbers']) . ' шт.'; $after['test_numbers'] = count($after['test_numbers']) . ' шт.';   // номера сотрудников в журнал не пишем\n    $before['forward'] = count($before['forward']) . ' шт.'; $after['forward'] = count($after['forward']) . ' шт.'; unset($before['test'], $after['test'], $before['sms_used_day'], $after['sms_used_day']);\n    vsdOA($A, 'contact', 'change', 'Подключение Манго', $before, $after);\n    if (isset($ch['mango.mode']) || isset($ch['mango.verify_number']) || isset($ch['masking.pool'])) vsdAlarm($A, 'Манго: изменено ' . implode(', ', array_keys($ch)));\n}",
+          "status": "EXTRACTED_SCREENED_FUNCTION"
+        },
+        "vsdpMangoTest": {
+          "first_line": 757,
+          "last_line": 801,
+          "source": "function vsdpMangoTest(array $A): array {\n    if (!vsdpMangoCan($A)['check']) vslErr(403, 'FORBIDDEN', 'Недостаточно прав');\n    if (!function_exists('vsTelTest')) vslErr(409, 'NO_TEL', 'Пакет 58 не установлен');\n    vslRate('phone_test', $A['id'], 6, 600);\n    if (vsTelMode() === 'off') return ['ok' => false, 'steps' => [['g' => 1, 't' => 'Режим', 'ok' => false, 'x' => 'Сейчас «не подключено» — в шаге 5 выберите «тест» или «работает» и нажмите «Применить режим»']], 'status' => vsTelStatus()];\n    $t = vsTelTest($A['id']);\n    $G = ['Ключи API' => 1, 'Подпись и доступ' => 1, 'Номера АТС' => 2, 'Телефон поддержки' => 2, 'Номер подтверждения' => 2, 'Подменные номера' => 2];\n    $steps = array_map(fn($x) => ['g' => $G[$x['t']] ?? 1, 't' => $x['t'], 'ok' => (bool)$x['ok'], 'warn' => !empty($x['warn']), 'x' => (string)($x['x'] ?? '')], $t['steps']);\n    $accessOk = (bool)array_filter($steps, fn($x) => $x['t'] === 'Подпись и доступ' && $x['ok']);\n    /* шаг 2 — куда Манго ведёт 653-95-47: схема на номере (incominglines) и есть ли наши номера у сотрудников АТС (config/users/request, только чтение) */\n    $fw = array_values(array_filter((array)vsTelGet('support.forward', []), 'is_array'));\n    if ($accessOk && class_exists('VsMango')) {\n        $sup = vsTelSupportNumber(); $sch = null;\n        $l = VsMango::call('incominglines', []); foreach ((array)($l['data']['lines'] ?? []) as $x) if (is_array($x) && PhoneUtil::to11((string)($x['number'] ?? '')) === $sup) $sch = (string)($x['schema_name'] ?? '');\n        $lines = []; foreach ((array)($l['data']['lines'] ?? []) as $x) if (is_array($x)) $lines[PhoneUtil::to11((string)($x['number'] ?? ''))] = true;\n        foreach (['mango.fwd_line' => 'Номер для переадресации', 'mango.sms_number' => 'Номер для SMS'] as $ck => $ct) {\n            $n = PhoneUtil::to11((string)vsTelGet($ck, ''));\n            $steps[] = $n === '' ? ['g' => 2, 't' => $ct, 'ok' => true, 'warn' => true, 'x' => 'Пока не вписан — впишите, когда Манго выдаст']\n                                 : ['g' => 2, 't' => $ct, 'ok' => isset($lines[$n]) || !$l['ok'], 'warn' => !$l['ok'], 'x' => !$l['ok'] ? 'Манго не отдал список номеров — сверьте в кабинете («Номера»)' : (isset($lines[$n]) ? 'Есть в АТС' : 'Нет среди номеров вашей АТС — проверьте цифры')];\n        }\n        if ($sch !== null) $steps[] = ['g' => 2, 't' => 'Номер сайта (поддержка)', 'ok' => true, 'warn' => false, 'x' => 'На номере 499 653-95-47 в Манго стоит схема «' . vslText($sch, 60) . '»'];\n        if ($fw) {\n            $u = VsMango::call('config/users/request', []); $have = []; $ext = [];\n            foreach ((array)($u['data']['users'] ?? []) as $usr) {\n                if (!is_array($usr)) continue; $tel = (array)($usr['telephony'] ?? []); if (!empty($tel['extension'])) $ext[(string)$tel['extension']] = true;\n                foreach ((array)($tel['numbers'] ?? []) as $n) if (is_array($n) && ($n['status'] ?? 'on') === 'on' && ($n['protocol'] ?? 'tel') === 'tel') $have[PhoneUtil::to11((string)($n['number_normalized'] ?? $n['number'] ?? ''))] = true;\n            }\n            if (!$u['ok']) $steps[] = ['g' => 3, 't' => 'Куда переводятся разговоры', 'ok' => true, 'warn' => true, 'x' => 'Манго не отдал список сотрудников — сверьте вручную в кабинете Манго («Сотрудники»)'];\n            else foreach ($fw as $i => $r) {\n                $k = $r['kind'] ?? 'mobile'; $n = (string)($r['num'] ?? ''); $nm = ($i + 1) . '-й номер' . (!empty($r['who']) ? ' (' . vslText((string)$r['who'], 40) . ')' : '');\n                if ($k === 'group') { $steps[] = ['g' => 3, 't' => $nm, 'ok' => true, 'warn' => true, 'x' => 'Группа — состав группы сверьте в кабинете Манго («Группы»)']; continue; }\n                $ok = $k === 'staff' ? isset($ext[$n]) : isset($have[$n]);\n                $steps[] = ['g' => 3, 't' => $nm, 'ok' => $ok, 'warn' => false, 'x' => $ok ? 'Есть у сотрудника в Манго — звонки могут на него идти' : 'В Манго ни у одного сотрудника нет этого номера: «Сотрудники» → карточка → номера телефонов → добавить'];\n            }\n        } else $steps[] = ['g' => 3, 't' => 'Куда переводятся разговоры', 'ok' => true, 'warn' => true, 'x' => 'Памятка пуста. Разговоры идут так, как настроено в кабинете Манго'];\n    }\n    /* шаг 4 — SMS */\n    if (vsdpFlagOn('telephony.sms_codes')) { $e = trim((string)vsTelGet('mango.extension', '')); $sn = (string)vsTelGet('mango.sms_sender', '');\n        $steps[] = ['g' => 4, 't' => 'SMS', 'ok' => $e !== '', 'warn' => false, 'x' => $e !== '' ? 'Включены, отправитель: ' . ($sn !== '' ? $sn : 'подпись Манго по умолчанию') : 'Включены, но нет сотрудника «Сайт» (шаг 2 → «Дополнительно») — SMS не уйдут']; }\n    else $steps[] = ['g' => 4, 't' => 'SMS', 'ok' => true, 'warn' => true, 'x' => 'Выключены — запасного способа нет, только звонок или e-mail'];\n    $ok = (bool)$t['ok'] && !in_array(false, array_column($steps, 'ok'), true);\n    vsTelSet('test.last', ['ok' => $ok, 'at' => time(), 'steps' => $steps], $A['id']);       // в шагах — только маски и названия, без полных номеров\n    vsdLog($A, 'phone_mango_test', $ok ? 'ok' : 'fail');\n    return ['ok' => $ok, 'at' => vslMsk(gmdate('Y-m-d H:i:s'), 'Y-m-d H:i'), 'steps' => $steps, 'status' => vsTelStatus()];\n}",
+          "status": "EXTRACTED_SCREENED_FUNCTION"
+        }
+      },
+      "size_bytes": 107393,
+      "sha256": "c27c705032bb6f9e55f9bda27f8c1bf4c6437f349407040f6a0d6cc165490044",
+      "matches_prior_snapshot": true
+    },
+    {
+      "path": "api/v7/lk-register-lib.php",
+      "status": "VERIFIED_SOURCE_READ",
+      "functions": {
+        "vsrSmsReady": {
+          "first_line": 129,
+          "last_line": 129,
+          "source": "function vsrSmsReady(): bool { return function_exists('vsTelMethodOk') && class_exists('VsMango') && vsTelMethodOk('sms'); }",
+          "status": "EXTRACTED_SCREENED_FUNCTION"
+        },
+        "vsrConfFlags": {
+          "first_line": 132,
+          "last_line": 138,
+          "source": "function vsrConfFlags(): array {\n        $sms = vslOn('lk_reg.sms_code') && vsrSmsReady();\n        $mail = vslOn('lk_reg.email_confirm_phone');\n        $call = vslOn('lk_reg.phone_call');\n        if (!$sms && !$mail && !$call) $mail = true;                      // ни одного способа — e-mail остаётся всегда\n        return ['sms_code' => $sms, 'email_confirm' => $mail, 'phone_call' => $call, 'show_unverified_phone' => vslOn('lk_reg.show_unverified_phone')];\n    }",
+          "status": "EXTRACTED_SCREENED_FUNCTION"
+        }
+      },
+      "size_bytes": 50686,
+      "sha256": "0e0ebface7e35e1ee314b4a458d7638e06162f359f07b246865120d3dd6a4228",
+      "matches_prior_snapshot": true
+    }
+  ],
+  "database": {
+    "connected": true,
+    "schema_complete": true,
+    "selected_schema": {
+      "vs_settings": "CREATE TABLE `vs_settings` (\n  `k` varchar(190) NOT NULL,\n  `v` json NOT NULL,\n  `updated_by` bigint unsigned DEFAULT NULL,\n  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,\n  PRIMARY KEY (`k`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci",
+      "vs_tel_conf": "CREATE TABLE `vs_tel_conf` (\n  `k` varchar(48) NOT NULL,\n  `v` text,\n  `enc` varbinary(512) DEFAULT NULL,\n  `mask` varchar(16) DEFAULT NULL,\n  `updated_by` bigint unsigned DEFAULT NULL,\n  `updated_at` datetime NOT NULL,\n  PRIMARY KEY (`k`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+    },
+    "feature_rows": [],
+    "feature_missing": [
+      "feature.telephony.sms_codes",
+      "feature.lk_reg.sms_code"
+    ],
+    "tel_rows": [
+      {
+        "k": "mango.extension",
+        "row_present": true,
+        "extension": "1"
+      },
+      {
+        "k": "mango.sms_sender",
+        "row_present": true,
+        "equals_expected_COM_PRO": true,
+        "empty": false
+      },
+      {
+        "k": "mango.test_numbers",
+        "row_present": true,
+        "count": 0,
+        "contains_suffix_7045": false,
+        "numbers_not_exported": true
+      },
+      {
+        "k": "test.last",
+        "row_present": true,
+        "ok": false,
+        "at": 1796209831
+      }
+    ],
+    "tel_missing": [
+      "mango.mode"
+    ],
+    "key_presence_only": [
+      {
+        "k": "mango.api_key",
+        "row_present": true,
+        "encrypted_present": true
+      },
+      {
+        "k": "mango.api_salt",
+        "row_present": true,
+        "encrypted_present": true
+      }
+    ],
+    "key_missing": [
+      "mango.test_api_key",
+      "mango.test_api_salt"
+    ]
+  },
+  "site_writes": 0,
+  "database_writes": 0,
+  "provider_requests": 0,
+  "sms_sent": 0,
+  "php_executions": 0,
+  "secret_values_exported": 0,
+  "decryption_checked": false,
+  "job_id": "e5034d9136e248c392baf5a54adc5b75",
+  "capabilities": {
+    "handler_version": "2.4.1",
+    "api_version": 2,
+    "php_version": "8.5.13",
+    "sapi": "apache2handler",
+    "features": {
+      "sha256": true,
+      "database": true,
+      "database_write": true,
+      "database_table_backups": true,
+      "database_idempotency": false
+    }
+  },
+  "raw_source_cleanup_complete": true,
+  "finished_at_utc": "2026-12-02T11:21:31.750814+00:00",
+  "elapsed_seconds": 6.852,
+  "sdk_calls": {
+    "capabilities": 1,
+    "stat": 5,
+    "hash": 10,
+    "read_to_file": 5,
+    "db_ping": 1,
+    "db_schema": 7,
+    "db_query": 3
+  },
+  "limits": {
+    "deadline_seconds": 180,
+    "outer_timeout_recommended": 240,
+    "max_file_bytes": 200000,
+    "max_total_bytes": 700000,
+    "max_schema_pages": 10,
+    "method_calls": {
+      "capabilities": 1,
+      "stat": 5,
+      "hash": 10,
+      "read_to_file": 5,
+      "db_ping": 1,
+      "db_schema": 10,
+      "db_query": 3
+    }
+  },
+  "limitations": [
+    "Only fixed site paths, selected named function text, selected settings and encrypted-presence booleans are returned.",
+    "Source inspection does not execute PHP or verify live web-process function loading, decryption, provider access or SMS delivery.",
+    "The literal screen is conservative and can suppress harmless code; it does not prove absence of obfuscated secrets.",
+    "Read size/hash checks bound accepted content; an in-flight SDK call is bounded by the outer job timeout.",
+    "No API keys, salts, ciphertexts, key masks, credential files, cookies, OTP values or test phone numbers are exported.",
+    "This script never changes mode/flags or bypasses the native confirmation required for work-mode changes."
+  ]
+}
