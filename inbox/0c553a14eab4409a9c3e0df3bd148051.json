@@ -1,9 +1,0 @@
-{
-  "schema": "chat-cloud-job/v2",
-  "job_id": "0c553a14eab4409a9c3e0df3bd148051",
-  "stream_id": "stream_224b355297",
-  "operation": "python",
-  "filename": "probe_php_runtime.py",
-  "timeout_seconds": 60,
-  "python_code": "import json,os,shutil,stat,socket\nfrom pathlib import Path\nassert os.name == 'nt' and socket.gethostname().upper() == 'GARIK'\nassert os.environ.get('CLOUD_AGENT_JOB_ID') == '0c553a14eab4409a9c3e0df3bd148051'\nassert os.environ.get('CLOUD_AGENT_STREAM_ID') == 'stream_224b355297'\nfound = shutil.which('php')\npaths = [Path(found)] if found else []\npaths += [Path(p) for p in (r'C:\\php\\php.exe', r'C:\\xampp\\php\\php.exe', r'C:\\tools\\php\\php.exe', r'C:\\Program Files\\PHP\\php.exe')]\nrows=[]\nfor p in dict.fromkeys(paths):\n row={'path':str(p),'exists':False}\n try:\n  s=p.lstat();row.update(exists=True,regular=stat.S_ISREG(s.st_mode),link=stat.S_ISLNK(s.st_mode) or bool(getattr(s,'st_file_attributes',0)&0x400),size=s.st_size)\n except FileNotFoundError:pass\n except OSError as e:row['error_type']=type(e).__name__\n rows.append(row)\nr={'schema':'php-cli-runtime-probe/v1','status':'AVAILABLE' if any(r.get('regular') and not r.get('link') for r in rows) else 'NOT_FOUND_IN_BOUNDED_LOCATIONS','files':rows,'executions':0,'network_calls':0,'site_operations':0,'environment_values_exported':0}\nout=Path(os.environ['CLOUD_AGENT_OUTPUT_DIR'])/'PHP_RUNTIME_PROBE.json'\nwith out.open('x',encoding='utf-8') as f:json.dump(r,f,ensure_ascii=False,indent=2)\nprint(json.dumps({'status':r['status'],'locations_checked':len(rows)}))\n"
-}
