@@ -1,0 +1,176 @@
+{
+  "schema": "viksale-home-php-contracts/v1",
+  "job_id": "24603ec5e1cf4c86a5fee16be198ae2d",
+  "status": "FAIL_SYNTHETIC_PHP",
+  "input_archive": {
+    "size_bytes": 61232,
+    "sha256": "2d0e1cc7845be54546e420167e314d0a41bafacc38d6a909fdeece38bdfed32e"
+  },
+  "input_manifest": {
+    "size_bytes": 2262,
+    "sha256": "af852c8dbdb1332902afa24640d80ddd79ca5166d81b1ad6b805c2ddae7e1db8"
+  },
+  "lint": [
+    {
+      "file": "candidate/api/v7/home-strips.php",
+      "exit_code": 0,
+      "stderr_empty": true,
+      "pass": true
+    },
+    {
+      "file": "candidate/index.php",
+      "exit_code": 0,
+      "stderr_empty": true,
+      "pass": true
+    },
+    {
+      "file": "candidate/lib/VsHomeStripRead.php",
+      "exit_code": 0,
+      "stderr_empty": true,
+      "pass": true
+    },
+    {
+      "file": "candidate/lib/VsPublicShell.php",
+      "exit_code": 0,
+      "stderr_empty": true,
+      "pass": true
+    },
+    {
+      "file": "candidate/lib_layout.php",
+      "exit_code": 0,
+      "stderr_empty": true,
+      "pass": true
+    },
+    {
+      "file": "tests/home_shell_test.php",
+      "exit_code": 0,
+      "stderr_empty": true,
+      "pass": true
+    }
+  ],
+  "runs": [
+    {
+      "status": "PASS",
+      "count": 33,
+      "cases": [
+        "authenticated shell",
+        "CSRF attribute escapes",
+        "live count",
+        "native tariff value",
+        "live home data untouched",
+        "guest unavailable count",
+        "unknown tariff not substituted with example",
+        "actual zero count",
+        "zero tariff stays valid",
+        "invalid tariff rejected",
+        "local public photo",
+        "reject photo https://evil.test/a.webp",
+        "reject photo //evil.test/a.webp",
+        "reject photo /uploads/../a.webp",
+        "reject photo /uploads/%2e%2e/a.webp",
+        "reject photo /uploads/a%2fb.webp",
+        "reject photo /uploads/a.webp?x=1",
+        "home switch blocks all shop queries",
+        "module switch blocks catalog queries",
+        "shop bounded six products",
+        "shop payload finite public fields",
+        "newest-stock-visible-group constraints",
+        "missing-photo-stock-price filtering",
+        "native travel thresholds before data",
+        "empty destinations hide strip",
+        "unknown city never called your city",
+        "native min-price and strict registry stamp",
+        "unknown price and actual total preserved",
+        "explicit city uses native-known result",
+        "failure closes strip with no private error",
+        "server omits switched-off strip before layout",
+        "live feed marker preserved by strip hydration",
+        "strip JSON cannot escape script node"
+      ],
+      "mode": "candidate",
+      "exit_code": 0
+    }
+  ],
+  "errors": [
+    {
+      "class": "Stop",
+      "code": "CANDIDATE_FAILURE"
+    }
+  ],
+  "site_sdk_calls": 0,
+  "database_connections": 0,
+  "provider_requests": 0,
+  "messages": 0,
+  "production_application_bootstrap_executed": false,
+  "production_acceptance": false,
+  "started_at_utc": "2026-12-02T23:14:19.602080+00:00",
+  "input_files_verified_before": 13,
+  "runtime_files_verified_before": 79,
+  "candidate_pins": {
+    "api/v7/home-strips.php": {
+      "size_bytes": 835,
+      "sha256": "11eb27c6c396fb805e291a2f7ddeca289e5b88a29ca18e566cc1cc5d03ce050c"
+    },
+    "assets/vs-acct.min.js": {
+      "size_bytes": 2768,
+      "sha256": "f73f3c929125de561f1d41c83d6d6bf52d7d0ee90727c293080317eda4a0f083"
+    },
+    "assets/vs-home-strips-live.css": {
+      "size_bytes": 554,
+      "sha256": "901566f5053379ef49508241365b5829b983f7da6b2557f95c86a71e9a30280a"
+    },
+    "assets/vs-home-strips-live.js": {
+      "size_bytes": 7854,
+      "sha256": "9c0bed883c00a70bf194d35b7fce6f03daceaa55ee37eb06e76996dc24df2770"
+    },
+    "index.php": {
+      "size_bytes": 59082,
+      "sha256": "bd5cb9f2e3099ad53fd695120781a1a2caa799601e25c774402601259f624dc6"
+    },
+    "lib/VsHomeStripRead.php": {
+      "size_bytes": 5972,
+      "sha256": "de3c26889a2b1ff2c3bb5c767a99fd75b20ed4a51d472fd8b101ac07eaa46a89"
+    },
+    "lib/VsPublicShell.php": {
+      "size_bytes": 2802,
+      "sha256": "be39631fe8679f7a65e9952803920969e8115874d2adc4d067730a52cb79e45f"
+    },
+    "lib_layout.php": {
+      "size_bytes": 13669,
+      "sha256": "407927a4be9f92131b7353667056adca058ae1f0afae124f3cf39d35a8762bbe"
+    },
+    "templates/_header.html": {
+      "size_bytes": 1771,
+      "sha256": "729afe96e54dd383c0caf8eaf9799ab2233a30dd50d8f0df53d1297c8dc93da0"
+    },
+    "templates/home.html": {
+      "size_bytes": 75390,
+      "sha256": "f6f1dadd3725129dd9accfbb3196605c573dfd81d1a551f689d02a21c9418b0c"
+    }
+  },
+  "isolation": {
+    "no_ini": true,
+    "extension": "mbstring",
+    "open_basedir": [
+      "fresh_stage",
+      "verified_runtime"
+    ],
+    "environment_keys": [
+      "PATH",
+      "SystemRoot",
+      "TEMP",
+      "TMP",
+      "WINDIR"
+    ],
+    "network_functions_disabled": true,
+    "allow_url_fopen": false,
+    "allow_url_include": false
+  },
+  "elapsed_seconds": 0.958,
+  "finished_at_utc": "2026-12-02T23:14:20.559956+00:00",
+  "limitations": [
+    "Finite synthetic contracts on a pinned offline PHP runtime, not a live MySQL or full HTTP acceptance.",
+    "No site files, authentication settings, database rows, provider requests or notifications are changed.",
+    "Exact five candidate PHP files and the fixture are linted; two pure library files execute with synthetic native seams. Full application routes and bootstrap are not executed."
+  ]
+}
