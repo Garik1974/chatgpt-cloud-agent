@@ -1,0 +1,740 @@
+{
+  "schema": "viksale-mango-sms-test-ui-offline-validation/v1",
+  "status": "PASS",
+  "all_tests_passed": true,
+  "source_read_jobs": [
+    "71d7f0bf338e4ecabcf5cbe94805ef8d",
+    "f11f00fea95f4ce39ad930cb184d7c9f",
+    "4b586765f1f744828921f726c9470ca3"
+  ],
+  "candidate_pins": {
+    "lib/dash/VsDashPhone.php": {
+      "size_bytes": 118214,
+      "sha256": "2c60494fbf5505f1feeefd6bbb63b5ac960f801569b2a80dd2176d3da1f00ada"
+    },
+    "api/v7/admin-phone.php": {
+      "size_bytes": 9345,
+      "sha256": "30dafdbc5b4fa6fbaed48c17c8c53b5c088ae2cd4e5478b6f17e67048b7d37eb"
+    },
+    "admin2/assets/vs-dash-phone.min.js": {
+      "size_bytes": 112792,
+      "sha256": "13522acf926b146bbc7fd5dea4c68b7e6dedce1652ad70ce7f2869301b921ad2"
+    },
+    "admin2/_layout.php": {
+      "size_bytes": 16634,
+      "sha256": "e7bd39166ebf251ac2b7e414503891fd17d7ffa3cf0b97e183beead31f8c01ca"
+    }
+  },
+  "baseline_pins": {
+    "lib/dash/VsDashPhone.php": {
+      "size_bytes": 112266,
+      "sha256": "ad9c479271d6c62743f4b98e74debcdf59fc4f25937e7419ec274ea52f8347d5"
+    },
+    "api/v7/admin-phone.php": {
+      "size_bytes": 9198,
+      "sha256": "47f86ab5cf5f4f27b82e7e591a48a8c2e9dbcba6293d7a1182b00abc7f2e96ad"
+    },
+    "admin2/assets/vs-dash-phone.min.js": {
+      "size_bytes": 109335,
+      "sha256": "7d5953d27653c842fdf55f9939654356aad7a97e02c5e5b37e66ac1948705d42"
+    },
+    "admin2/_layout.php": {
+      "size_bytes": 16622,
+      "sha256": "9fc93ba48a7e2989b99ae03852e590f075b0433930bb00eaf62dbe93fbfc7970"
+    }
+  },
+  "dependency_pins": {
+    "lib/telephony/VsMango.php": {
+      "size_bytes": 8287,
+      "sha256": "68a009bb90d6668a9191f9d5b34063ce37182c1c64b3aa8bd6075dd2ede32934"
+    },
+    "lib/telephony/VsTel.php": {
+      "size_bytes": 85118,
+      "sha256": "114da05f7282f7ea472e03a6eca23cd99f383de9bd9e1c658b64b27463cf0d67"
+    }
+  },
+  "scope": {
+    "synthetic_fixtures_only": true,
+    "site_requests": 0,
+    "provider_requests": 0,
+    "production_database_connections": 0,
+    "configuration_writes": 0,
+    "sms_sent": 0
+  },
+  "suites": [
+    {
+      "id": "manual_sms_backend",
+      "status": "PASS",
+      "source_report_pin": {
+        "size_bytes": 2780,
+        "sha256": "28bc80e63a4151aed74b8d7b5af6c11a5030a10d9f0c4f5abc4921768e8d453d"
+      },
+      "runtime": {
+        "name": "php",
+        "version": "8.2.36"
+      },
+      "checks": [
+        {
+          "name": "owner-only, including setup roles",
+          "passed": true
+        },
+        {
+          "name": "strict phone/nonce payload and fixed text",
+          "passed": true
+        },
+        {
+          "name": "mode/allowlist/feature/extension/readiness fail closed",
+          "passed": true
+        },
+        {
+          "name": "budget cap, malformed value and read failure block",
+          "passed": true
+        },
+        {
+          "name": "confirmation retry, persisted nonce, accepted status and replay block",
+          "passed": true
+        },
+        {
+          "name": "provider false and post-accept log exception retain once marker",
+          "passed": true
+        },
+        {
+          "name": "cooldown failure also consumes this attempt",
+          "passed": true
+        },
+        {
+          "name": "inactive session cannot reserve/send",
+          "passed": true
+        },
+        {
+          "name": "native_same_nonce_concurrency",
+          "passed": true
+        },
+        {
+          "name": "router_native_guards_preserved",
+          "passed": true
+        },
+        {
+          "name": "complete_php_syntax",
+          "passed": true
+        }
+      ],
+      "assertions": 64
+    },
+    {
+      "id": "manual_sms_ui",
+      "status": "PASS",
+      "source_report_pin": {
+        "size_bytes": 2151,
+        "sha256": "3136183b5a95e57b0afaaa15181f246b67eeb90ffd103186610d0c3655056429"
+      },
+      "runtime": {
+        "name": "node",
+        "version": "v24.22.3"
+      },
+      "checks": [
+        {
+          "name": "complete_candidate_syntax_and_exact_two_insertions",
+          "passed": true
+        },
+        {
+          "name": "owner_edit_and_test_mode_required_for_panel",
+          "passed": true
+        },
+        {
+          "name": "only_saved_valid_string_recipients_and_empty_list_block",
+          "passed": true
+        },
+        {
+          "name": "single_nonce_payload_and_pending_duplicate_suppression",
+          "passed": true
+        },
+        {
+          "name": "ambiguous_provider_result_is_locked_without_delivery_or_retry_claim",
+          "passed": true
+        },
+        {
+          "name": "network_or_preflight_errors_never_automatically_resubmit",
+          "passed": true
+        },
+        {
+          "name": "native_confirmation_cancel_unlocks_before_provider_and_next_click_has_new_nonce",
+          "passed": true
+        },
+        {
+          "name": "missing_secure_random_source_never_calls_action",
+          "passed": true
+        },
+        {
+          "name": "unchanged_native_W_retains_one_payload_through_confirmation",
+          "passed": true
+        },
+        {
+          "name": "loader_changes_only_phone_asset_version_and_preserves_php",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "sms_target_guard",
+      "status": "PASS",
+      "source_report_pin": {
+        "size_bytes": 7309,
+        "sha256": "c0b46a99e159a1cd88928214804047c9206ae3ebc7672754cef7eda9e71e159c"
+      },
+      "runtime": {
+        "name": "php",
+        "version": "8.2.36"
+      },
+      "checks": [
+        {
+          "name": "off_denies_all_sms_families_before_keys_transport",
+          "passed": true
+        },
+        {
+          "name": "test_allows_only_normalized_whitelisted_recipient",
+          "passed": true
+        },
+        {
+          "name": "test_denies_unlisted_missing_malformed_and_empty_allowlist",
+          "passed": true
+        },
+        {
+          "name": "policy_errors_and_unknown_mode_fail_closed",
+          "passed": true
+        },
+        {
+          "name": "work_preserves_existing_transport_payload_behavior",
+          "passed": true
+        },
+        {
+          "name": "read_only_provider_methods_remain_unchanged",
+          "passed": true
+        }
+      ],
+      "assertions": 143,
+      "reexecuted": false
+    }
+  ],
+  "source_reports": {
+    "backend": {
+      "status": "PASS",
+      "runtime": "PHP 8.2.36",
+      "scope": "Extracted actual candidate action + actual mode/allowlist/readiness helpers; native local file sessions; synthetic phone only; rate storage, provider, budget and audit mocked; no DB/network/live site calls.",
+      "unit": {
+        "status": "PASS",
+        "scenarios": 8,
+        "assertions": 64,
+        "cases": [
+          "owner-only, including setup roles",
+          "strict phone/nonce payload and fixed text",
+          "mode/allowlist/feature/extension/readiness fail closed",
+          "budget cap, malformed value and read failure block",
+          "confirmation retry, persisted nonce, accepted status and replay block",
+          "provider false and post-accept log exception retain once marker",
+          "cooldown failure also consumes this attempt",
+          "inactive session cannot reserve/send"
+        ]
+      },
+      "native_same_nonce_concurrency": {
+        "status": "PASS",
+        "processes": 2,
+        "results": [
+          {
+            "result": "SMS_TEST_USED",
+            "sends": 0,
+            "rates": 0
+          },
+          {
+            "result": "accepted",
+            "sends": 1,
+            "rates": 1
+          }
+        ],
+        "total_provider_calls": 1,
+        "total_rate_reservations": 1
+      },
+      "router_static": {
+        "status": "PASS",
+        "method_csrf_session_role_gates": "preserved",
+        "new_action": "POST only"
+      },
+      "lint": [
+        {
+          "file": "VsDashPhone.candidate.php",
+          "result": "PASS"
+        },
+        {
+          "file": "admin-phone.candidate.php",
+          "result": "PASS"
+        },
+        {
+          "file": "test_manual_sms.php",
+          "result": "PASS"
+        }
+      ],
+      "artifacts": [
+        {
+          "file": "VsDashPhone.baseline.php",
+          "bytes": 112266,
+          "sha256": "ad9c479271d6c62743f4b98e74debcdf59fc4f25937e7419ec274ea52f8347d5"
+        },
+        {
+          "file": "VsDashPhone.candidate.php",
+          "bytes": 118214,
+          "sha256": "2c60494fbf5505f1feeefd6bbb63b5ac960f801569b2a80dd2176d3da1f00ada"
+        },
+        {
+          "file": "admin-phone.baseline.php",
+          "bytes": 9198,
+          "sha256": "47f86ab5cf5f4f27b82e7e591a48a8c2e9dbcba6293d7a1182b00abc7f2e96ad"
+        },
+        {
+          "file": "admin-phone.candidate.php",
+          "bytes": 9345,
+          "sha256": "30dafdbc5b4fa6fbaed48c17c8c53b5c088ae2cd4e5478b6f17e67048b7d37eb"
+        },
+        {
+          "file": "test_manual_sms.php",
+          "bytes": 12085,
+          "sha256": "e85a34055a932c9e8b79561d45f0a43cbb40f902d0097823605c2eee3d72f7d1"
+        }
+      ],
+      "limits": [
+        "The existing vslRate is not atomic across separate PHP sessions; this patch guarantees once per nonce in the native session and retains the existing per-owner 10-minute cooldown.",
+        "Accepted means provider acceptance only; delivery_confirmed=false is not a delivery failure claim.",
+        "Native once marker persists on provider false/exception and cooldown rejection."
+      ]
+    },
+    "frontend": {
+      "schema": "viksale-test-sms-ui-validation/v1",
+      "status": "PASS",
+      "all_checks_passed": true,
+      "runtime": {
+        "name": "node",
+        "version": "v24.22.3"
+      },
+      "baseline": {
+        "size_bytes": 109335,
+        "sha256": "7d5953d27653c842fdf55f9939654356aad7a97e02c5e5b37e66ac1948705d42"
+      },
+      "candidate": {
+        "size_bytes": 112792,
+        "sha256": "13522acf926b146bbc7fd5dea4c68b7e6dedce1652ad70ce7f2869301b921ad2"
+      },
+      "complete_candidate_syntax": true,
+      "checks": [
+        {
+          "name": "complete_candidate_syntax_and_exact_two_insertions",
+          "passed": true
+        },
+        {
+          "name": "owner_edit_and_test_mode_required_for_panel",
+          "passed": true
+        },
+        {
+          "name": "only_saved_valid_string_recipients_and_empty_list_block",
+          "passed": true
+        },
+        {
+          "name": "single_nonce_payload_and_pending_duplicate_suppression",
+          "passed": true
+        },
+        {
+          "name": "ambiguous_provider_result_is_locked_without_delivery_or_retry_claim",
+          "passed": true
+        },
+        {
+          "name": "network_or_preflight_errors_never_automatically_resubmit",
+          "passed": true
+        },
+        {
+          "name": "native_confirmation_cancel_unlocks_before_provider_and_next_click_has_new_nonce",
+          "passed": true
+        },
+        {
+          "name": "missing_secure_random_source_never_calls_action",
+          "passed": true
+        },
+        {
+          "name": "unchanged_native_W_retains_one_payload_through_confirmation",
+          "passed": true
+        },
+        {
+          "name": "loader_changes_only_phone_asset_version_and_preserves_php",
+          "passed": true
+        }
+      ],
+      "scope": {
+        "synthetic_fixtures_only": true,
+        "site_requests": 0,
+        "provider_requests": 0,
+        "production_database_connections": 0,
+        "configuration_writes": 0,
+        "sms_sent": 0
+      },
+      "limitations": [
+        "UI helpers and transport are local mocks; this is not browser rendering or live backend acceptance.",
+        "The server must enforce owner, native confirmation, current test mode/allowlist, nonce reservation and cooldown before provider calls.",
+        "Loader baseline is a prior verified installation snapshot; deployment requires matching live preimage pins."
+      ]
+    },
+    "runtime": {
+      "schema": "mango-sms-recipient-guard-validation/v1",
+      "status": "PASS",
+      "source_changes": [
+        "lib/telephony/VsMango.php",
+        "lib/telephony/VsTel.php"
+      ],
+      "site_writes": 0,
+      "real_provider_requests": 0,
+      "real_database_connections": 0,
+      "real_sms_sent": 0,
+      "lint": [
+        {
+          "name": "VsMango.candidate.php",
+          "exit_code": 0,
+          "pass": true
+        },
+        {
+          "name": "VsTel.candidate.php",
+          "exit_code": 0,
+          "pass": true
+        },
+        {
+          "name": "guard_harness.php",
+          "exit_code": 0,
+          "pass": true
+        },
+        {
+          "name": "VsTel.policy.candidate.fixture.php",
+          "exit_code": 0,
+          "pass": true
+        }
+      ],
+      "pins": {
+        "/workspace/scratch/341f0089e8d9/sms_fix/VsMango.baseline.php": {
+          "size_bytes": 7457,
+          "sha256": "587e57793d728a52fc79bab194665c2d323917fc6852c4e43af0185732c03460"
+        },
+        "/workspace/scratch/341f0089e8d9/sms_fix/mango_guard/VsMango.candidate.php": {
+          "size_bytes": 8287,
+          "sha256": "68a009bb90d6668a9191f9d5b34063ce37182c1c64b3aa8bd6075dd2ede32934"
+        },
+        "/workspace/scratch/341f0089e8d9/sms_fix/ui/VsTel.baseline.php": {
+          "size_bytes": 85097,
+          "sha256": "a342011b295d91a27bb9ed143f8f75a80d95b4e63a95d543204884ef9b9a18b6"
+        },
+        "/workspace/scratch/341f0089e8d9/sms_fix/mango_guard/VsTel.candidate.php": {
+          "size_bytes": 85118,
+          "sha256": "114da05f7282f7ea472e03a6eca23cd99f383de9bd9e1c658b64b27463cf0d67"
+        }
+      },
+      "policy_fixtures_are_exact_source_functions": true,
+      "only_reviewed_changes": true,
+      "baseline_unguarded_sms": {
+        "schema": "mango-sms-recipient-guard-tests/v1",
+        "status": "FAIL",
+        "scenario_count": 6,
+        "scenarios": [
+          "off_denies_all_sms_families_before_keys_transport",
+          "test_allows_only_normalized_whitelisted_recipient",
+          "test_denies_unlisted_missing_malformed_and_empty_allowlist",
+          "policy_errors_and_unknown_mode_fail_closed",
+          "work_preserves_existing_transport_payload_behavior",
+          "read_only_provider_methods_remain_unchanged"
+        ],
+        "assertions": 143,
+        "failures": [
+          "off:vs47reg-:denied",
+          "off:vs47reg-:no_transport",
+          "off:vs47reg-:no_keys_or_db",
+          "off:vs58sms-:denied",
+          "off:vs58sms-:no_transport",
+          "off:vs58sms-:no_keys_or_db",
+          "off:vs58sec-:denied",
+          "off:vs58sec-:no_transport",
+          "off:vs58sec-:no_keys_or_db",
+          "off:vs58tst-:denied",
+          "off:vs58tst-:no_transport",
+          "off:vs58tst-:no_keys_or_db",
+          "test_deny:vs47reg-:denied",
+          "test_deny:vs47reg-:no_transport",
+          "test_deny:vs47reg-:no_keys_or_db",
+          "test_deny:vs58sms-:denied",
+          "test_deny:vs58sms-:no_transport",
+          "test_deny:vs58sms-:no_keys_or_db",
+          "test_deny:vs58sec-:denied",
+          "test_deny:vs58sec-:no_transport",
+          "test_deny:vs58sec-:no_keys_or_db",
+          "test_deny:vs58tst-:denied",
+          "test_deny:vs58tst-:no_transport",
+          "test_deny:vs58tst-:no_keys_or_db",
+          "test_bad_type_or_value:denied",
+          "test_bad_type_or_value:no_transport",
+          "test_bad_type_or_value:no_keys_or_db",
+          "test_bad_type_or_value:denied",
+          "test_bad_type_or_value:no_transport",
+          "test_bad_type_or_value:no_keys_or_db",
+          "test_bad_type_or_value:denied",
+          "test_bad_type_or_value:no_transport",
+          "test_bad_type_or_value:no_keys_or_db",
+          "test_bad_type_or_value:denied",
+          "test_bad_type_or_value:no_transport",
+          "test_bad_type_or_value:no_keys_or_db",
+          "test_bad_type_or_value:denied",
+          "test_bad_type_or_value:no_transport",
+          "test_bad_type_or_value:no_keys_or_db",
+          "test_empty_allowlist:denied",
+          "test_empty_allowlist:no_transport",
+          "test_empty_allowlist:no_keys_or_db",
+          "test_missing_recipient:denied",
+          "test_missing_recipient:no_transport",
+          "test_missing_recipient:no_keys_or_db",
+          "policy_exception:mango.mode:denied",
+          "policy_exception:mango.mode:no_transport",
+          "policy_exception:mango.mode:no_keys_or_db",
+          "policy_exception:mango.test_numbers:denied",
+          "policy_exception:mango.test_numbers:no_transport",
+          "policy_exception:mango.test_numbers:no_keys_or_db",
+          "unknown_mode:denied",
+          "unknown_mode:no_transport",
+          "unknown_mode:no_keys_or_db"
+        ],
+        "real_provider_requests": 0,
+        "real_database_connections": 0,
+        "real_sms_sent": 0,
+        "all_transport_calls_are_local_mocks": true,
+        "php_version": "8.2.36",
+        "exit_code": 1
+      },
+      "baseline_integer_phone_keys": {
+        "schema": "mango-sms-recipient-guard-tests/v1",
+        "status": "FAIL",
+        "scenario_count": 6,
+        "scenarios": [
+          "off_denies_all_sms_families_before_keys_transport",
+          "test_allows_only_normalized_whitelisted_recipient",
+          "test_denies_unlisted_missing_malformed_and_empty_allowlist",
+          "policy_errors_and_unknown_mode_fail_closed",
+          "work_preserves_existing_transport_payload_behavior",
+          "read_only_provider_methods_remain_unchanged"
+        ],
+        "assertions": 143,
+        "failures": [
+          "test_allow:vs47reg-:allowed",
+          "test_allow:vs47reg-:one_mock_request",
+          "test_allow:vs47reg-:normal_key_selection",
+          "test_allow:vs47reg-:payload_preserved",
+          "test_allow:vs58sms-:allowed",
+          "test_allow:vs58sms-:one_mock_request",
+          "test_allow:vs58sms-:normal_key_selection",
+          "test_allow:vs58sms-:payload_preserved",
+          "test_allow:vs58sec-:allowed",
+          "test_allow:vs58sec-:one_mock_request",
+          "test_allow:vs58sec-:normal_key_selection",
+          "test_allow:vs58sec-:payload_preserved",
+          "test_allow:vs58tst-:allowed",
+          "test_allow:vs58tst-:one_mock_request",
+          "test_allow:vs58tst-:normal_key_selection",
+          "test_allow:vs58tst-:payload_preserved",
+          "allowlist:all_numbers_are_strings",
+          "allowlist:normalized_duplicate_removed",
+          "allowlist:tenth_allowed_eleventh_denied"
+        ],
+        "real_provider_requests": 0,
+        "real_database_connections": 0,
+        "real_sms_sent": 0,
+        "all_transport_calls_are_local_mocks": true,
+        "php_version": "8.2.36",
+        "exit_code": 1
+      },
+      "candidate": {
+        "schema": "mango-sms-recipient-guard-tests/v1",
+        "status": "PASS",
+        "scenario_count": 6,
+        "scenarios": [
+          "off_denies_all_sms_families_before_keys_transport",
+          "test_allows_only_normalized_whitelisted_recipient",
+          "test_denies_unlisted_missing_malformed_and_empty_allowlist",
+          "policy_errors_and_unknown_mode_fail_closed",
+          "work_preserves_existing_transport_payload_behavior",
+          "read_only_provider_methods_remain_unchanged"
+        ],
+        "assertions": 143,
+        "failures": [],
+        "real_provider_requests": 0,
+        "real_database_connections": 0,
+        "real_sms_sent": 0,
+        "all_transport_calls_are_local_mocks": true,
+        "php_version": "8.2.36",
+        "exit_code": 0
+      },
+      "limitations": [
+        "Full candidates linted on PHP 8.2.36; this does not assert the hosting PHP version.",
+        "Behavior runs the actual VsMango class with synthetic curl/db/settings and exact policy functions; no real credentials, network or DB are used.",
+        "Caller payload families are exercised at their shared transport boundary; complete UI/login/profile flows are not executed.",
+        "No SMS has been sent and no site feature, mode, key or allowlist has been changed."
+      ]
+    }
+  },
+  "independent_source_review": {
+    "schema": "viksale-manual-test-sms-independent-review/v1",
+    "status": "PASS_NO_BLOCKING_FINDINGS",
+    "reviewer": "read_context_security",
+    "scope": "Independent local source/diff review of frozen handler, router, frontend and loader; validation evidence inspected, not independently rerun. No live site, database, provider, deployment job or SMS action performed by this review.",
+    "artifacts": [
+      {
+        "file": "VsDashPhone.candidate.php",
+        "bytes": 118214,
+        "sha256": "2c60494fbf5505f1feeefd6bbb63b5ac960f801569b2a80dd2176d3da1f00ada"
+      },
+      {
+        "file": "admin-phone.candidate.php",
+        "bytes": 9345,
+        "sha256": "30dafdbc5b4fa6fbaed48c17c8c53b5c088ae2cd4e5478b6f17e67048b7d37eb"
+      },
+      {
+        "file": "js/vs-dash-phone.candidate.min.js",
+        "bytes": 112792,
+        "sha256": "13522acf926b146bbc7fd5dea4c68b7e6dedce1652ad70ce7f2869301b921ad2"
+      },
+      {
+        "file": "loader/layout.candidate.php",
+        "bytes": 16634,
+        "sha256": "e7bd39166ebf251ac2b7e414503891fd17d7ffa3cf0b97e183beead31f8c01ca"
+      }
+    ],
+    "findings": [],
+    "checks": [
+      {
+        "name": "authorization_and_request_contract",
+        "result": "PASS",
+        "evidence": "Native router login/role/session and POST vslInput CSRF flow preserved. vsdpMangoCan edit is owner only, including setup mode. Only phone:string and nonce:32 lowercase hex accepted; unexpected fields rejected."
+      },
+      {
+        "name": "pre_send_guards",
+        "result": "PASS",
+        "evidence": "Fresh telephony config is read. Test mode, saved recipient allowlist, telephony.sms_codes flag, 1-6 digit extension, existing readiness and explicit valid budget percentages below 100 are required before confirm/reservation/send. Budget read failures and malformed values block."
+      },
+      {
+        "name": "confirmation_and_one_attempt",
+        "result": "PASS",
+        "evidence": "Existing vsdConfirm runs before reservation. Active native PHP session checks/reserves nonce; session_write_close must return true before native owner cooldown or provider call. No marker removal on cooldown, provider or logging failure. Same nonce replay is rejected."
+      },
+      {
+        "name": "provider_contract_and_uncertainty",
+        "result": "PASS",
+        "evidence": "One vsSmsSend call uses kind=test and a fixed non-OTP message. No free text, batch loop or alternate provider path added. Provider false or exception remains terminal and is reported as uncertain. Response uses delivery_confirmed:false; accepted never means delivered."
+      },
+      {
+        "name": "frontend_retry_control",
+        "result": "PASS",
+        "evidence": "Owner/test-only panel chooses from valid saved numbers. Crypto generates one nonce/payload per click. Pending and terminal state lock controls. Unchanged native W reuses that payload through CONFIRM_REQUIRED. Only native pre-provider cancellation unlocks; no automatic resend or reload after result."
+      },
+      {
+        "name": "loader_scope",
+        "result": "PASS",
+        "evidence": "The only loader change is vs-dash-phone asset version 59.1 to 59.20261202.sms2; existing PHP/nonce markup is unchanged."
+      },
+      {
+        "name": "existing_central_guard_dependency",
+        "result": "PASS",
+        "evidence": "Review relies on previously installed VsTel string-preserving allowlist and central VsMango commands/sms mode/recipient guard; these are declared in PHP_MANIFEST.json."
+      }
+    ],
+    "validation_evidence": {
+      "php_report": {
+        "file": "PHP_VALIDATION.json",
+        "bytes": 2780,
+        "sha256": "28bc80e63a4151aed74b8d7b5af6c11a5030a10d9f0c4f5abc4921768e8d453d"
+      },
+      "php_reported_results": "8 focused groups / 64 assertions; native file-session 2-process same-nonce check yielded one mocked provider and one rate call; 3 PHP lint passes; preserved router guards inspected.",
+      "ui_report": {
+        "file": "js/UI_VALIDATION.json",
+        "bytes": 2151,
+        "sha256": "3136183b5a95e57b0afaaa15181f246b67eeb90ffd103186610d0c3655056429"
+      },
+      "ui_reported_results": "10 focused checks, complete JS syntax, actual unchanged W payload retention through confirmation, exact two insertions and loader-only asset version change.",
+      "tests_inspected": "test_manual_sms.php extracts the actual candidate action and actual installed mode/allowlist/readiness helpers. Provider/rate/budget/audit are local mocks; native file sessions exercise marker persistence. UI report uses local mocks and no network."
+    },
+    "limits": [
+      "Once protection is scoped to the same nonce in the same native PHP session with session locking and persisted session storage; it is not a durable global provider idempotency key across sessions or session expiry.",
+      "The existing per-owner 1-per-600-second vslRate remains non-atomic across separate PHP sessions. No global cross-session exactly-once or atomic financial quota guarantee is claimed.",
+      "Provider acceptance is separate from delivery. Provider false or later logging failure can leave the actual SMS outcome unknown; the attempt remains consumed.",
+      "Local evidence is not a live browser, database, provider or delivery test. Deployment must match the recorded live preimage pins and required installed dependency hashes."
+    ],
+    "required_installed_dependencies": {
+      "lib/telephony/VsTel.php": "114da05f7282f7ea472e03a6eca23cd99f383de9bd9e1c658b64b27463cf0d67",
+      "lib/telephony/VsMango.php": "68a009bb90d6668a9191f9d5b34063ce37182c1c64b3aa8bd6075dd2ede32934"
+    },
+    "source_changes_by_reviewer": false
+  },
+  "installer_review": {
+    "schema": "viksale-manual-sms-installer-source-review/v1",
+    "status": "PASS_SOURCE_REVIEW",
+    "reviewed_file": "sms_fix/install_sms_test_ui.template.py",
+    "template_pin": {
+      "size_bytes": 25117,
+      "sha256": "a436b20da4866af40bb62ef55e333f9504e88533d75be8ff2cc4e21e308f58f7"
+    },
+    "method": "Read-only complete delta review against previously reviewed four-file protected installer; local Python AST syntax check, never executed installer.",
+    "required_fixes": [],
+    "checks": {
+      "syntax_valid": true,
+      "unbound_template_fails_before_sdk": true,
+      "exact_four_replacement_paths_and_order": true,
+      "guard_and_helper_dependencies_pinned_before_any_write": true,
+      "manifest_and_evidence_require_same_dependency_pins": true,
+      "all_preimages_checked_before_any_write": true,
+      "prewrite_hash_and_native_backup_receipt_verification_unchanged": true,
+      "postwrite_and_final_exact_readbacks_unchanged": true,
+      "sdk_only_writes_no_new_side_effects": true,
+      "method_bounds_sum_to_49": true,
+      "no_retry_or_automatic_rollback": true
+    },
+    "write_order": [
+      "lib/dash/VsDashPhone.php",
+      "api/v7/admin-phone.php",
+      "admin2/assets/vs-dash-phone.min.js",
+      "admin2/_layout.php"
+    ],
+    "method_limits": {
+      "capabilities": 1,
+      "stat": 14,
+      "hash": 18,
+      "read_to_file": 12,
+      "write_file": 4
+    },
+    "dependency_pins": {
+      "lib/telephony/VsMango.php": {
+        "size_bytes": 8287,
+        "sha256": "68a009bb90d6668a9191f9d5b34063ce37182c1c64b3aa8bd6075dd2ede32934"
+      },
+      "lib/telephony/VsTel.php": {
+        "size_bytes": 85118,
+        "sha256": "114da05f7282f7ea472e03a6eca23cd99f383de9bd9e1c658b64b27463cf0d67"
+      }
+    },
+    "limitations": [
+      "Final JOB_ID/MANIFEST_PIN/AFTER_PINS binding and review/evidence assembly remain with root.",
+      "Dependencies are checked before installation; concurrent changes afterwards are not prevented by this script.",
+      "Sequential replacement and caller-read-to-SDK-backup race limits remain accurately documented in the installer."
+    ],
+    "site_writes": 0,
+    "provider_requests": 0,
+    "jobs_published": 0
+  },
+  "root_review": {
+    "status": "PASS",
+    "native_guards_preserved": true,
+    "fixed_single_sms_with_once_nonce": true,
+    "style_and_architecture_preserved": true,
+    "cache_fix_scoped_to_phone_asset": true
+  },
+  "limitations": [
+    "Offline PHP8.2.36/Node tests do not prove live Mango acceptance or delivery.",
+    "Once guarantee is per nonce in one native session; existing cross-session cooldown is not atomic.",
+    "No SMS or provider request was made by tests or installer."
+  ]
+}
