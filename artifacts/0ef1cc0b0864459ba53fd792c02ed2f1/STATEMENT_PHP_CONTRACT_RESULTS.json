@@ -1,0 +1,371 @@
+{
+  "schema": "viksale-statement-php-contracts/v1",
+  "job_id": "0ef1cc0b0864459ba53fd792c02ed2f1",
+  "status": "PASS_SYNTHETIC_PHP",
+  "input_archive": {
+    "size_bytes": 56957,
+    "sha256": "5616aa12fa2d63ba5283136cbdb2e0c15cbdb3dd81594c9c2580258ad35f8879"
+  },
+  "input_manifest": {
+    "size_bytes": 1297,
+    "sha256": "b07f2d01e1e6a5159ba02ae42b62f3e17591f73a812f54f3de16c7605a3b7dc8"
+  },
+  "lint": [
+    {
+      "mode": "candidate",
+      "file": "_acc_lib.php",
+      "exit_code": 0,
+      "stderr_empty": true,
+      "pass": true
+    },
+    {
+      "mode": "candidate",
+      "file": "_acc_client.php",
+      "exit_code": 0,
+      "stderr_empty": true,
+      "pass": true
+    },
+    {
+      "mode": "candidate",
+      "file": "_lk_common.php",
+      "exit_code": 0,
+      "stderr_empty": true,
+      "pass": true
+    },
+    {
+      "mode": "candidate",
+      "file": "php_contract_cases.php",
+      "exit_code": 0,
+      "stderr_empty": true,
+      "pass": true
+    },
+    {
+      "mode": "baseline",
+      "file": "_acc_lib.php",
+      "exit_code": 0,
+      "stderr_empty": true,
+      "pass": true
+    },
+    {
+      "mode": "baseline",
+      "file": "_acc_client.php",
+      "exit_code": 0,
+      "stderr_empty": true,
+      "pass": true
+    },
+    {
+      "mode": "baseline",
+      "file": "_lk_common.php",
+      "exit_code": 0,
+      "stderr_empty": true,
+      "pass": true
+    },
+    {
+      "mode": "baseline",
+      "file": "php_contract_cases.php",
+      "exit_code": 0,
+      "stderr_empty": true,
+      "pass": true
+    }
+  ],
+  "runs": [
+    {
+      "mode": "candidate",
+      "status": "PASS",
+      "cases": [
+        {
+          "name": "empty_complete_statement",
+          "status": "PASS"
+        },
+        {
+          "name": "order_and_canonical_spend_count_once",
+          "status": "PASS"
+        },
+        {
+          "name": "multiple_lot_spends_for_one_order_are_not_deduplicated",
+          "status": "PASS"
+        },
+        {
+          "name": "all_existing_movement_signs_preserved",
+          "status": "PASS"
+        },
+        {
+          "name": "order_without_canonical_movement_does_not_invent_expense",
+          "status": "PASS"
+        },
+        {
+          "name": "money_totals_statuses_and_wallet_behavior_unchanged",
+          "status": "PASS"
+        },
+        {
+          "name": "done_paid_order_retains_money_total",
+          "status": "PASS"
+        },
+        {
+          "name": "missing_user_refused",
+          "status": "PASS"
+        },
+        {
+          "name": "wallet_exactly_5000_complete",
+          "status": "PASS"
+        },
+        {
+          "name": "wallet_5001_refused_without_partial_statement",
+          "status": "PASS"
+        },
+        {
+          "name": "orders_exactly_5000_complete",
+          "status": "PASS"
+        },
+        {
+          "name": "orders_5001_refused_without_partial_statement",
+          "status": "PASS"
+        },
+        {
+          "name": "topups_exactly_5000_complete",
+          "status": "PASS"
+        },
+        {
+          "name": "topups_5001_refused_without_partial_statement",
+          "status": "PASS"
+        },
+        {
+          "name": "coins_exactly_5000_complete",
+          "status": "PASS"
+        },
+        {
+          "name": "coins_5001_refused_without_partial_statement",
+          "status": "PASS"
+        },
+        {
+          "name": "receipts_exactly_5000_complete",
+          "status": "PASS"
+        },
+        {
+          "name": "receipts_5001_refused_without_partial_statement",
+          "status": "PASS"
+        },
+        {
+          "name": "read_failure_does_not_return_partial_rows",
+          "status": "PASS"
+        },
+        {
+          "name": "route_statement_overflow_refuses_before_output_or_audit",
+          "status": "PASS"
+        },
+        {
+          "name": "route_csv_overflow_refuses_before_output_or_audit",
+          "status": "PASS"
+        },
+        {
+          "name": "route_xlsx_overflow_refuses_before_output_or_audit",
+          "status": "PASS"
+        },
+        {
+          "name": "route_pdf_overflow_refuses_before_output_or_audit",
+          "status": "PASS"
+        },
+        {
+          "name": "route_statement_owner_allowed_masked",
+          "status": "PASS"
+        },
+        {
+          "name": "route_statement_accountant_allowed_masked",
+          "status": "PASS"
+        },
+        {
+          "name": "route_wrong_role_refused_before_read",
+          "status": "PASS"
+        },
+        {
+          "name": "route_disabled_feature_refused_before_read",
+          "status": "PASS"
+        },
+        {
+          "name": "route_wrong_http_method_refused_before_read",
+          "status": "PASS"
+        }
+      ],
+      "production_calls": 0,
+      "database_connections": 0,
+      "exit_code": 0
+    },
+    {
+      "mode": "baseline",
+      "status": "FAIL",
+      "cases": [
+        {
+          "name": "empty_complete_statement",
+          "status": "PASS"
+        },
+        {
+          "name": "order_and_canonical_spend_count_once",
+          "status": "FAIL",
+          "error": "RuntimeException: canonical expense: expected 9, got 18"
+        },
+        {
+          "name": "multiple_lot_spends_for_one_order_are_not_deduplicated",
+          "status": "FAIL",
+          "error": "RuntimeException: all canonical lots counted: expected 9, got 18"
+        },
+        {
+          "name": "all_existing_movement_signs_preserved",
+          "status": "FAIL",
+          "error": "RuntimeException: outflow: expected 5, got 8"
+        },
+        {
+          "name": "order_without_canonical_movement_does_not_invent_expense",
+          "status": "FAIL",
+          "error": "RuntimeException: ledger-only total: expected 0, got 9"
+        },
+        {
+          "name": "money_totals_statuses_and_wallet_behavior_unchanged",
+          "status": "FAIL",
+          "error": "RuntimeException: money and coins totals: expected {\"paid\":\"170.00\",\"refunded\":\"15.00\",\"coins_in\":0,\"coins_out\":5}, got {\"paid\":\"170.00\",\"refunded\":\"15.00\",\"coins_in\":0,\"coins_out\":10}"
+        },
+        {
+          "name": "done_paid_order_retains_money_total",
+          "status": "FAIL",
+          "error": "RuntimeException: completed paid service remains in payment totals: expected \"70.00\", got \"0.00\""
+        },
+        {
+          "name": "missing_user_refused",
+          "status": "PASS"
+        },
+        {
+          "name": "wallet_exactly_5000_complete",
+          "status": "PASS"
+        },
+        {
+          "name": "wallet_5001_refused_without_partial_statement",
+          "status": "FAIL",
+          "error": "RuntimeException: Expected explicit REPORT_TOO_LARGE refusal"
+        },
+        {
+          "name": "orders_exactly_5000_complete",
+          "status": "PASS"
+        },
+        {
+          "name": "orders_5001_refused_without_partial_statement",
+          "status": "FAIL",
+          "error": "RuntimeException: Expected explicit REPORT_TOO_LARGE refusal"
+        },
+        {
+          "name": "topups_exactly_5000_complete",
+          "status": "PASS"
+        },
+        {
+          "name": "topups_5001_refused_without_partial_statement",
+          "status": "FAIL",
+          "error": "RuntimeException: Expected explicit REPORT_TOO_LARGE refusal"
+        },
+        {
+          "name": "coins_exactly_5000_complete",
+          "status": "PASS"
+        },
+        {
+          "name": "coins_5001_refused_without_partial_statement",
+          "status": "FAIL",
+          "error": "RuntimeException: Expected explicit REPORT_TOO_LARGE refusal"
+        },
+        {
+          "name": "receipts_exactly_5000_complete",
+          "status": "PASS"
+        },
+        {
+          "name": "receipts_5001_refused_without_partial_statement",
+          "status": "FAIL",
+          "error": "RuntimeException: Expected explicit REPORT_TOO_LARGE refusal"
+        },
+        {
+          "name": "read_failure_does_not_return_partial_rows",
+          "status": "PASS"
+        }
+      ],
+      "production_calls": 0,
+      "database_connections": 0,
+      "exit_code": 1
+    }
+  ],
+  "errors": [],
+  "site_sdk_calls": 0,
+  "database_connections": 0,
+  "provider_requests": 0,
+  "messages": 0,
+  "production_application_bootstrap_executed": false,
+  "production_acceptance": false,
+  "started_at_utc": "2026-12-02T22:09:22.828501+00:00",
+  "input_files_verified_before": 7,
+  "runtime_files_verified_before": 79,
+  "candidate_pin": {
+    "size_bytes": 71023,
+    "sha256": "a06c837a1bdde5a99894cdb05d565a5584ad327c9795d914eed964e58b1a0486"
+  },
+  "baseline_pin": {
+    "size_bytes": 70213,
+    "sha256": "fcc8225d8c633b858e0cc55289aa8365ece9309791042b63bc5fc88ed0d3b4b4"
+  },
+  "source_review": {
+    "schema": "viksale-statement-source-review/v1",
+    "decision": "ACCEPT_FOR_OFFLINE_PHP_GATE",
+    "candidate_pin": {
+      "size_bytes": 71023,
+      "sha256": "a06c837a1bdde5a99894cdb05d565a5584ad327c9795d914eed964e58b1a0486"
+    },
+    "baseline_pin": {
+      "size_bytes": 70213,
+      "sha256": "fcc8225d8c633b858e0cc55289aa8365ece9309791042b63bc5fc88ed0d3b4b4"
+    },
+    "changes": [
+      "Canonical coin movement totals counted once; order discount remains informational",
+      "All five statement collections use sentinel5001 with explicit422 before partial output",
+      "Paid status done included: confirmed active-to-done writer leaves paid amounts unchanged"
+    ],
+    "baseline_source_commit": "aaf6ee0571cdfe8b472cecf216cdb7fb33a8ddda",
+    "current_baseline_verified_job": "b8eddd5e063a46bcb6e00ee99aa32e33",
+    "done_evidence": {
+      "source": "pay/support-gifts.php",
+      "blob": "e9ddd712506ce2557fd056dabc0c535dc94d2827",
+      "observed_lines": [
+        616,
+        617
+      ],
+      "schema_job": "559e00cd88cf4eeb8bfc63b936414e1c"
+    },
+    "prior_agent_checks": {
+      "SQL": 14,
+      "Node": 4,
+      "scope": "Original two statement changes. Root adds one PHP regression for done status."
+    },
+    "production_mutation": false
+  },
+  "isolation": {
+    "no_ini": true,
+    "extension": "mbstring",
+    "open_basedir": [
+      "fresh_stage",
+      "verified_runtime"
+    ],
+    "environment_keys": [
+      "PATH",
+      "SystemRoot",
+      "TEMP",
+      "TMP",
+      "WINDIR"
+    ],
+    "network_functions_disabled": true,
+    "allow_url_fopen": false,
+    "allow_url_include": false
+  },
+  "input_files_verified_after": 7,
+  "runtime_files_verified_after": 79,
+  "input_files_unchanged": true,
+  "runtime_files_unchanged": true,
+  "elapsed_seconds": 1.769,
+  "finished_at_utc": "2026-12-02T22:09:24.596823+00:00",
+  "limitations": [
+    "Finite synthetic contracts on a pinned offline PHP runtime, not a live MySQL or full HTTP acceptance.",
+    "No site files, authentication settings, database rows, provider requests or notifications are changed.",
+    "Original accounting client route and library execute with synthetic bootstrap, rows and audit sink."
+  ]
+}
