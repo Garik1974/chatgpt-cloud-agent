@@ -1,0 +1,112 @@
+{
+  "schema": "ap009-event47-checklist-installation/v1",
+  "job_id": "eae8031ec2304d1b8ab3d49c105ccf1a",
+  "stream_id": "stream_224b355297",
+  "site_origin": "https://cc131013.tw1.ru",
+  "source_project_commit": "e5137f14adac8562dcf513f3618309855e3e30d7",
+  "started_at_utc": "2026-12-02T06:41:22.567196+00:00",
+  "status": "ALL_SELECTED_FILES_INSTALLED_AND_VERIFIED",
+  "stage": "complete",
+  "files": [
+    {
+      "path": "admin-checklist.html",
+      "mode": "replace",
+      "expected_before": {
+        "size_bytes": 616542,
+        "sha256": "f37ee40936818915234ae2fb41f2a980253ac27a856fff797bef85bb4fa80747"
+      },
+      "expected_after": {
+        "size_bytes": 621814,
+        "sha256": "2ba2bbc4cfc3a1224b88f64c009cb20aeed1c94e2d1f098d8a4d541b1df95f0c"
+      },
+      "status": "INSTALLED_BACKED_UP_VERIFIED",
+      "write_attempts": 1,
+      "committed_receipt_verified": true,
+      "exact_candidate_readback": true,
+      "observed_before": {
+        "size_bytes": 616542,
+        "sha256": "f37ee40936818915234ae2fb41f2a980253ac27a856fff797bef85bb4fa80747"
+      },
+      "prewrite_backup": {
+        "name": "BACKUP_00_admin-checklist.html",
+        "size_bytes": 616542,
+        "sha256": "f37ee40936818915234ae2fb41f2a980253ac27a856fff797bef85bb4fa80747"
+      },
+      "write_started_at_utc": "2026-12-02T06:41:23.212391+00:00",
+      "sdk_backup": {
+        "remote_path": "admin-checklist.html",
+        "backup_path": "C:\\Users\\igor_\\Desktop\\CloudAgent_Windows_x64_v1.19.2\\backups\\site_files\\20261202T064123213857Z-d93c3c\\admin-checklist.html.bak",
+        "created_at": "2026-12-02T06:41:23.351407+00:00",
+        "size_bytes": 616542,
+        "sha256": "f37ee40936818915234ae2fb41f2a980253ac27a856fff797bef85bb4fa80747",
+        "receipt_linked": true,
+        "exact_bytes_verified": true,
+        "exported_backup": "BACKUP_00_admin-checklist.html"
+      },
+      "reconciliation_attempted": true,
+      "observed_after": {
+        "size_bytes": 621814,
+        "sha256": "2ba2bbc4cfc3a1224b88f64c009cb20aeed1c94e2d1f098d8a4d541b1df95f0c"
+      },
+      "postwrite_relation": "CANDIDATE_BYTES",
+      "postwrite_readback": {
+        "name": "POSTREAD_00_admin-checklist.html",
+        "size_bytes": 621814,
+        "sha256": "2ba2bbc4cfc3a1224b88f64c009cb20aeed1c94e2d1f098d8a4d541b1df95f0c"
+      }
+    }
+  ],
+  "errors": [],
+  "sdk_calls": {
+    "capabilities": 1,
+    "stat": 2,
+    "hash": 3,
+    "read_to_file": 2,
+    "write_file": 1
+  },
+  "method_limits": {
+    "capabilities": 1,
+    "stat": 2,
+    "hash": 3,
+    "read_to_file": 2,
+    "write_file": 1
+  },
+  "maximum_sdk_calls": 9,
+  "site_write_attempts": 1,
+  "confirmed_commits": 1,
+  "verified_files": 1,
+  "all_preimages_verified_before_writes": true,
+  "write_retries": 0,
+  "access_retries": 0,
+  "rollback_calls": 0,
+  "database_calls": 0,
+  "application_requests": 0,
+  "provider_requests": 0,
+  "php_executions": 0,
+  "browser_actions": 0,
+  "feature_activation": false,
+  "configuration_changes": false,
+  "full_ap009_acceptance": false,
+  "review": {
+    "tests_passed": true,
+    "independent_all_checks_passed": true,
+    "root_approved": true
+  },
+  "manifest_pin": {
+    "size_bytes": 830693,
+    "sha256": "08a4b470a4ce246b6beb9cfb3a20d947042120d5fc9ab986d2fe8c104069c415"
+  },
+  "finished_at_utc": "2026-12-02T06:41:24.454179+00:00",
+  "elapsed_seconds": 1.887,
+  "sdk_call_total": 9,
+  "limitations": [
+    "Only the exact reviewed checklist path; no business HTTP, PHP execution, SQL, provider calls, auth-state changes or feature activation.",
+    "The SDK creates and verifies native backup and protects backup-to-commit with CAS; caller-read-to-SDK-backup race remains possible and backup mismatch stops further writes.",
+    "All preimages and native missing results precede every write. New-file races fail through overwrite=False; mode is never switched.",
+    "One exact protected file change. Confirmed commit, verified file and attempted write are recorded separately.",
+    "After a write attempt, bounded reads reconcile known versions; unknown content is never exported. Never retry or roll back automatically.",
+    "Local deadline is checked before SDK calls; an in-flight call is bounded by the outer timeout. Failed/late reconciliation leaves an honest unresolved result.",
+    "SDK counts are top-level; native internal upload chunks, HTTP and logging are not counted separately.",
+    "Exact file installation is not native UI, accounting totals or full AP009 acceptance. Accountant feature remains unchanged."
+  ]
+}
