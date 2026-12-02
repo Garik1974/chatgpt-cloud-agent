@@ -1,0 +1,143 @@
+{
+  "schema": "viksale-receipts-path-diagnostic/v1",
+  "job_id": "b933bb23ed3448cea7e146b12dd13faf",
+  "stream_id": "stream_224b355297",
+  "site_origin": "https://cc131013.tw1.ru",
+  "status": "DIAGNOSTIC_CAPTURED_READ_ONLY",
+  "started_at_utc": "2026-12-02T18:35:48.732561+00:00",
+  "sdk_calls": {
+    "capabilities": 1,
+    "list_all": 1,
+    "stat": 2
+  },
+  "observations": {
+    "capabilities": {
+      "outcome": "RETURNED",
+      "metadata": {
+        "recognized_shape": true,
+        "versions": {
+          "handler_version": "2.4.1",
+          "php_version": "8.5.13"
+        },
+        "features": {
+          "sha256": true,
+          "resumable_upload": true,
+          "zip_create": true,
+          "database": true,
+          "database_write": true,
+          "database_table_backups": true,
+          "database_idempotency": false
+        }
+      }
+    },
+    "lib_listing": {
+      "outcome": "RETURNED",
+      "metadata": {
+        "directory": "lib",
+        "method": "list_all",
+        "all_other_names_exported": false,
+        "recognized_shape": true,
+        "complete_by_list_all_contract": true,
+        "receipts_exact_matches": [],
+        "pagination_controls": {},
+        "entry_count": 58,
+        "entries_with_usable_exact_names": 58,
+        "receipts_absent_from_complete_listing": true
+      }
+    },
+    "parent_stat": {
+      "outcome": "EXCEPTION",
+      "error": {
+        "message_exported": false,
+        "chain": [
+          {
+            "class": "SbxFileNotFoundError"
+          }
+        ]
+      }
+    },
+    "child_stat": {
+      "outcome": "EXCEPTION",
+      "error": {
+        "message_exported": false,
+        "chain": [
+          {
+            "class": "SbxError"
+          }
+        ]
+      }
+    }
+  },
+  "errors": [],
+  "fixed_paths": {
+    "listing": "lib",
+    "parent": "lib/receipts",
+    "child": "lib/receipts/ReceiptProvider.php"
+  },
+  "site_write_attempts": 0,
+  "database_calls": 0,
+  "application_requests": 0,
+  "provider_requests": 0,
+  "browser_actions": 0,
+  "source_reads": 0,
+  "feature_activation": false,
+  "installation_performed": false,
+  "public_sdk_methods": {
+    "candidate_count": 1,
+    "methods": {
+      "write_file": {
+        "parameters": [
+          {
+            "name": "self",
+            "kind": "POSITIONAL_OR_KEYWORD",
+            "required": true
+          },
+          {
+            "name": "path",
+            "kind": "POSITIONAL_OR_KEYWORD",
+            "required": true
+          },
+          {
+            "name": "source",
+            "kind": "POSITIONAL_OR_KEYWORD",
+            "required": true
+          },
+          {
+            "name": "overwrite",
+            "kind": "POSITIONAL_OR_KEYWORD",
+            "required": false,
+            "default": false
+          },
+          {
+            "name": "upload_id",
+            "kind": "POSITIONAL_OR_KEYWORD",
+            "required": false,
+            "default": null
+          },
+          {
+            "name": "chunk_size",
+            "kind": "POSITIONAL_OR_KEYWORD",
+            "required": false,
+            "default": "NONSCALAR_DEFAULT_OMITTED"
+          }
+        ],
+        "doc": {
+          "characters": 76,
+          "text": "Upload with resume/SHA-256; overwrite first creates a verified local backup.",
+          "truncated": false
+        }
+      }
+    },
+    "method_bodies_called": 0
+  },
+  "finished_at_utc": "2026-12-02T18:35:49.029054+00:00",
+  "elapsed_seconds": 0.297,
+  "sdk_call_total": 4,
+  "limitations": [
+    "No SbxError is converted to absence. Listing completeness and exact matches are separate evidence.",
+    "Four logical SDK calls maximum; list_all may internally paginate. No API retry is implemented.",
+    "Stat errors remain observations, not an installation or permission decision.",
+    "Public signatures/docstrings are static metadata. No discovered SDK method body is called.",
+    "No remote content, unrelated listing names, raw exception messages or response bodies are exported."
+  ]
+}
