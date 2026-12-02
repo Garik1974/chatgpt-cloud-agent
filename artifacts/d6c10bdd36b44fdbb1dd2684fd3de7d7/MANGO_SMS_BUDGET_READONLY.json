@@ -1,0 +1,135 @@
+{
+  "schema": "viksale-mango-sms-budget-readonly/v1",
+  "status": "READONLY_COMPLETE",
+  "started_at_utc": "2026-12-02T12:18:18.582083+00:00",
+  "stream_id": "stream_224b355297",
+  "site_origin": "https://cc131013.tw1.ru",
+  "period": {
+    "month_moscow": "2026-12",
+    "today_moscow": "2026-12-02",
+    "from_utc_inclusive": "2026-11-30 21:00:00",
+    "to_utc_exclusive": "2026-12-31 21:00:00"
+  },
+  "database": {
+    "connected": true,
+    "selected_schema": {
+      "vs_sms_log": {
+        "create_sql_sha256": "0bd459ac669055d153120e5daa032b6a012ebec34a64cadd413e4b6c6f927cc7",
+        "create_sql_literals_redacted": "CREATE TABLE `vs_sms_log` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `verification_id` bigint unsigned DEFAULT NULL,\n  `kind` varchar(16) DEFAULT NULL,\n  `phone_hash` char(64) NOT NULL,\n  `phone_mask` varchar(24) DEFAULT NULL,\n  `ip` varbinary(16) DEFAULT NULL,\n  `device_id` char(36) DEFAULT NULL,\n  `purpose` enum('<omitted>','<omitted>','<omitted>','<omitted>') DEFAULT NULL,\n  `result` enum('<omitted>','<omitted>','<omitted>','<omitted>','<omitted>') DEFAULT NULL,\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  `command_id` varchar(40) DEFAULT NULL,\n  `status` varchar(16) DEFAULT NULL,\n  `result_code` varchar(64) DEFAULT NULL,\n  `cost_kop` int unsigned NOT NULL DEFAULT '<omitted>',\n  `updated_at` datetime DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  KEY `phone_hash` (`phone_hash`,`created_at`),\n  KEY `ip` (`ip`,`created_at`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+      },
+      "vs_tel_audit": {
+        "create_sql_sha256": "1b97f2a4220dc1f5407458d83aee794e67c3188e7c1f19c78feb56f1ccd50adb",
+        "create_sql_literals_redacted": "CREATE TABLE `vs_tel_audit` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `admin_id` bigint unsigned DEFAULT NULL,\n  `action` varchar(32) NOT NULL,\n  `note` varchar(255) NOT NULL,\n  `created_at` datetime NOT NULL,\n  PRIMARY KEY (`id`),\n  KEY `idx_time` (`created_at`)\n) ENGINE=InnoDB AUTO_INCREMENT=10 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+      },
+      "vs_tel_conf": {
+        "create_sql_sha256": "7a56ab4836091a36fa873bef888f1a68ddf172c7581baa44f1063d41ddfa7f12",
+        "create_sql_literals_redacted": "CREATE TABLE `vs_tel_conf` (\n  `k` varchar(48) NOT NULL,\n  `v` text,\n  `enc` varbinary(512) DEFAULT NULL,\n  `mask` varchar(16) DEFAULT NULL,\n  `updated_by` bigint unsigned DEFAULT NULL,\n  `updated_at` datetime NOT NULL,\n  PRIMARY KEY (`k`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+      },
+      "vs_tel_tariffs": {
+        "create_sql_sha256": "ca21535cc7ea8f8eb7f54c39af369de104136f758e92bc2d38d54a86267ff109",
+        "create_sql_literals_redacted": "CREATE TABLE `vs_tel_tariffs` (\n  `id` int unsigned NOT NULL AUTO_INCREMENT,\n  `plan` varchar(120) NOT NULL,\n  `abon_kop` int unsigned NOT NULL,\n  `pkg_min` int unsigned NOT NULL,\n  `pkg_kop` int unsigned NOT NULL,\n  `min_kop` int unsigned NOT NULL,\n  `sms_kop` int unsigned NOT NULL,\n  `sender_kop_month` int unsigned NOT NULL,\n  `label_kop` int unsigned NOT NULL,\n  `number_city_kop` int unsigned NOT NULL,\n  `number_mobile_kop` int unsigned NOT NULL,\n  `valid_from` date NOT NULL,\n  `note` varchar(255) NOT NULL DEFAULT '<omitted>',\n  `created_by` bigint unsigned DEFAULT NULL,\n  `created_at` datetime NOT NULL,\n  PRIMARY KEY (`id`),\n  KEY `idx_from` (`valid_from`)\n) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci"
+      }
+    },
+    "schema_pages_read": 6,
+    "selected_config": [
+      {
+        "k": "mango.mode",
+        "row_present": true,
+        "value": "test"
+      },
+      {
+        "k": "mango.sms_sender",
+        "row_present": true,
+        "equals_expected_COM_PRO": true
+      },
+      {
+        "k": "mango.trial",
+        "row_present": true,
+        "value": false
+      }
+    ],
+    "missing_config_keys": [
+      "budget.month_rub",
+      "budget.sms_rub_day",
+      "budget.calls_rub_day"
+    ],
+    "applicable_tariff": {
+      "id": 1,
+      "abon_kop": 484000,
+      "pkg_min": 150,
+      "pkg_kop": 30000,
+      "min_kop": 197,
+      "sms_kop": 1300,
+      "sender_kop_month": 800000,
+      "label_kop": 32,
+      "number_city_kop": 105000,
+      "number_mobile_kop": 95000,
+      "valid_from": "2026-10-13",
+      "plan": "Виртуальная АТС до 3 сотрудников"
+    },
+    "tariff_row_present": true,
+    "sms_month_by_status": [],
+    "sms_month_totals": {
+      "row_count": 0,
+      "cost_kop": 0,
+      "test_count": 0,
+      "test_cost_kop": 0,
+      "budget_cost_kop": 0
+    },
+    "queries_completed": 3
+  },
+  "site_writes": 0,
+  "database_writes": 0,
+  "provider_requests": 0,
+  "sms_sent_by_this_job": 0,
+  "php_executions": 0,
+  "secret_values_exported": 0,
+  "phone_values_exported": 0,
+  "job_id": "d6c10bdd36b44fdbb1dd2684fd3de7d7",
+  "capabilities": {
+    "database": true
+  },
+  "finished_at_utc": "2026-12-02T12:18:20.653365+00:00",
+  "elapsed_seconds": 2.071,
+  "sdk_calls": {
+    "capabilities": 1,
+    "db_ping": 1,
+    "db_schema": 6,
+    "db_query": 3
+  },
+  "limits": {
+    "deadline_seconds": 180,
+    "outer_timeout_seconds": 240,
+    "maximum_sdk_calls": 15,
+    "method_calls": {
+      "capabilities": 1,
+      "db_ping": 1,
+      "db_schema": 10,
+      "db_query": 3
+    },
+    "schema_pages": 10,
+    "tables_per_schema_page": 100,
+    "query_max_rows": [
+      8,
+      1,
+      10
+    ],
+    "query_max_bytes": [
+      8192,
+      4096,
+      8192
+    ],
+    "report_bytes": 131072
+  },
+  "limitations": [
+    "Exactly three bounded SELECTs: six non-secret configuration keys, one applicable tariff numeric row/date and screened plan name, monthly SMS aggregates by safe status bucket.",
+    "No phone, mask, phone hash, command ID, message text, tariff note, audit rows, credentials, ciphertext, API key, salt, cookie or OTP is selected/exported.",
+    "Schema discovery is at most 10 pages of 100 tables; only four named schemas are retained, with all SQL string literals redacted.",
+    "Tariff row absence can cause the application's source-defined fallback tariff; this diagnostic does not execute PHP or substitute a tariff row.",
+    "Call-minute usage is intentionally not queried. Fixed fees plus logged SMS are only a lower bound, not an exact runtime monthly percentage. A lower bound below the limit does not prove SMS availability.",
+    "Monthly test_count is a log aggregate, not proof of provider delivery or a specific attempt. An unlogged external request cannot be excluded from these rows alone; the observed pre-provider UI error is separate evidence.",
+    "Moscow period is fixed at job start using UTC+03:00. The queries are read-only and are not a transactional snapshot across tables.",
+    "Tariff plan name is length/character/token screened; unexpected names are suppressed. No source files are read or exported.",
+    "An in-flight SDK call is bounded by the outer timeout; no access retries, writes, PHP execution, provider calls or SMS are performed."
+  ]
+}
