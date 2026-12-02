@@ -1,0 +1,152 @@
+<?php
+/**
+ * ВикСейл — окно «Вход или регистрация»: общие функции (пакет 47, правка 19.10.2026). Файл: /api/v7/lk-enter-lib.php
+ * ДОПОЛНЕНИЕ к lk-register-lib.php (его НЕ менять): те же таблицы (vs_reg_codes), тот же «перец» V7_PEPPER, те же лимиты и тексты.
+ * Отличие от шага «Телефон» регистрации: код на e-mail отправляется ЛЮБОМУ правильному адресу — и знакомому, и новому (это вход),
+ * поэтому здесь нет проверки «адрес занят» (её делает vsrEmailCheck при создании профиля). Ответы одинаковые для знакомых и новых.
+ * Правила кода ЕР-17: функции в function_exists, время в БД — UTC.
+ */
+if (!defined('VSE_NEW_TTL')) define('VSE_NEW_TTL', 900);   // сколько после кода можно заполнять «Создать аккаунт» (15 минут)
+
+if (!function_exists('vseTarget')) {
+    /** Что ввёл человек: e-mail (есть «@») или мобильный номер +79XXXXXXXXX. Возвращает ['ch' => 'sms'|'email', 'to' => …]. */
+    function vseTarget($raw): array {
+        $v = trim(vslText($raw, 254));
+        if (strpos($v, '@') !== false) {
+            $e = mb_strtolower($v);
+            if (mb_strlen($e) > 254 || !filter_var($e, FILTER_VALIDATE_EMAIL) || preg_match('~[<>()"\s]~', $e)) vslErr(422, 'BAD_LOGIN', 'Похоже, в адресе опечатка. Пример: name@mail.ru');
+            return ['ch' => 'email', 'to' => $e];
+        }
+        $p = vslPhone($v);
+        if ($p === null || !preg_match('~^\+79\d{9}$~', $p)) vslErr(422, 'BAD_LOGIN', 'Введите мобильный номер (+7 9…) или e-mail');
+        return ['ch' => 'sms', 'to' => $p];
+    }
+}
+if (!function_exists('vseMailSend')) {
+    /** АДАПТЕР почты — та же функция сайта, что у vsrMailSendCode (vslpMail → sendMail). Письмо — только код, без ссылок и персональных данных. */
+    function vseMailSend(string $email, string $code): bool {
+        $subj = 'ВикСейл: код ' . $code;
+        $text = "Здравствуйте!\n\nВаш код для входа на ВикСейл: " . $code . "\nОн действует 10 минут. Никому его не сообщайте — сотрудники ВикСейл его никогда не спрашивают.\n\n" .
+                "Если вы не входили на ВикСейл — просто удалите это письмо.";
+        try {
+            if (function_exists('vslpMail')) { vslpMail($email, $subj, $text); return true; }
+            if (function_exists('sendMail')) { return sendMail($email, $subj, $text) !== false; }
+        } catch (Throwable $e) { error_log('[enter] mail: ' . get_class($e)); return false; }
+        error_log('[enter] нет функции отправки письма (sendMail) — АДАПТЕР vseMailSend');
+        return false;
+    }
+}
+if (!function_exists('vsaoNativeMailCodeSend')) {
+    /** Код на e-mail: те же правила, что vsrCodeSend (60 с между кодами, 5 в час на адрес, 20 в час с IP, старый код гаснет, в БД только HMAC). */
+    function vsaoNativeMailCodeSend(string $email): array {
+        if (!vsrConfFlags()['email_confirm']) vslErr(503, 'CHANNEL_OFF', 'Этот способ сейчас недоступен — введите номер телефона');
+        $th = vsrHmac('email|' . $email);
+        $sess = vsrSessHash(); $ip = (string)($_SERVER['REMOTE_ADDR'] ?? ''); $ipH = $ip !== '' ? vsrHmac('ip|' . $ip) : null;
+        $pdo = db();
+        $q = $pdo->prepare('SELECT COALESCE(TIMESTAMPDIFF(SECOND, MAX(created_at), UTC_TIMESTAMP()), 99999) FROM vs_reg_codes WHERE target_hash = ?'); $q->execute([$th]);
+        $ago = (int)$q->fetchColumn();
+        if ($ago < VSR_CODE_RESEND) vslErr(429, 'RESEND_WAIT', 'Новый код можно запросить чуть позже', ['wait' => VSR_CODE_RESEND - $ago]);
+        $q = $pdo->prepare('SELECT COUNT(*) FROM vs_reg_codes WHERE target_hash = ? AND created_at > UTC_TIMESTAMP() - INTERVAL 1 HOUR'); $q->execute([$th]);
+        if ((int)$q->fetchColumn() >= VSR_CODE_PER_HOUR) vslErr(429, 'RATE_LIMIT', 'Слишком много кодов за час. Попробуйте позже', ['wait' => 3600]);
+        if ($ipH !== null) {
+            $q = $pdo->prepare('SELECT COUNT(*) FROM vs_reg_codes WHERE ip_hash = ? AND created_at > UTC_TIMESTAMP() - INTERVAL 1 HOUR'); $q->execute([$ipH]);
+            if ((int)$q->fetchColumn() >= 20) vslErr(429, 'RATE_LIMIT', 'Слишком много кодов с вашей сети. Попробуйте позже', ['wait' => 3600]);
+        }
+        $code = str_pad((string)random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+        $pdo->prepare("UPDATE vs_reg_codes SET status = 'expired' WHERE sess_hash = ? AND channel = 'email' AND status = 'sent'")->execute([$sess]);
+        $pdo->prepare("INSERT INTO vs_reg_codes (channel, target_hash, sess_hash, ip_hash, code_hash, attempts, status, expires_at, created_at)
+                       VALUES ('email', ?, ?, ?, ?, 0, 'sent', UTC_TIMESTAMP() + INTERVAL " . (int)VSR_CODE_TTL . ' SECOND, UTC_TIMESTAMP())')
+            ->execute([$th, $sess, $ipH, vsrHmac('code|' . $code . '|' . $sess)]);
+        $id = (int)$pdo->lastInsertId();
+        $ok = vseMailSend($email, $code);
+        $code = '';
+        if (!$ok) {
+            $pdo->prepare("UPDATE vs_reg_codes SET status = 'failed' WHERE id = ?")->execute([$id]);
+            if (function_exists('vslAudit')) vslAudit(0, 'enter.code_failed', ['channel' => 'email']);
+            vslErr(503, 'SEND_FAILED', 'Не получилось отправить код. Попробуйте ещё раз');
+        }
+        if (function_exists('vslAudit')) vslAudit(0, 'enter.code_sent', ['channel' => 'email']);   // без адреса и без кода
+        return ['sent' => true, 'ttl' => VSR_CODE_TTL, 'resend' => VSR_CODE_RESEND, 'length' => 6, 'masked' => vsrMaskEmail($email)];
+    }
+}
+if (!function_exists('vseMailCodeCheck')) {
+    /** Проверка кода из письма — та же логика, что vsrCodeCheck (одноразово, hash_equals, 5 попыток, 10 минут, только в своей сессии). */
+    function vseMailCodeCheck(string $email, $raw): void {
+        $code = is_string($raw) ? preg_replace('~\D~', '', $raw) : '';
+        if (!preg_match('~^\d{6}$~', (string)$code)) vslErr(422, 'BAD_CODE', 'Код — 6 цифр', ['tries_left' => null]);
+        $th = vsrHmac('email|' . $email); $sess = vsrSessHash(); $pdo = db();
+        $pdo->beginTransaction();
+        try {
+            $st = $pdo->prepare("SELECT id, code_hash, attempts, status, expires_at < UTC_TIMESTAMP() AS old FROM vs_reg_codes
+                                 WHERE sess_hash = ? AND channel = 'email' AND target_hash = ? AND status IN ('sent','locked') ORDER BY id DESC LIMIT 1 FOR UPDATE");
+            $st->execute([$sess, $th]); $v = $st->fetch(PDO::FETCH_ASSOC);
+            if (!$v) { $pdo->commit(); vslErr(409, 'NO_CODE', 'Сначала нажмите «Получить код»'); }
+            if ($v['status'] === 'locked' || (int)$v['attempts'] >= VSR_CODE_TRIES) { $pdo->commit(); vslErr(429, 'TOO_MANY_TRIES', 'Пять неверных попыток. Запросите новый код', ['tries_left' => 0]); }
+            if ((int)$v['old'] === 1) { $pdo->prepare("UPDATE vs_reg_codes SET status = 'expired' WHERE id = ?")->execute([$v['id']]); $pdo->commit(); vslErr(410, 'CODE_EXPIRED', 'Срок кода истёк — запросите новый'); }
+            if (!hash_equals((string)$v['code_hash'], vsrHmac('code|' . $code . '|' . $sess))) {
+                $att = (int)$v['attempts'] + 1;
+                $pdo->prepare('UPDATE vs_reg_codes SET attempts = ?, status = ? WHERE id = ?')->execute([$att, $att >= VSR_CODE_TRIES ? 'locked' : 'sent', $v['id']]);
+                $pdo->commit();
+                if ($att >= VSR_CODE_TRIES) vslErr(429, 'TOO_MANY_TRIES', 'Пять неверных попыток. Запросите новый код', ['tries_left' => 0]);
+                vslErr(422, 'BAD_CODE', 'Код не подходит', ['tries_left' => VSR_CODE_TRIES - $att]);
+            }
+            $pdo->prepare("UPDATE vs_reg_codes SET status = 'used', used_at = UTC_TIMESTAMP() WHERE id = ?")->execute([$v['id']]);
+            $pdo->commit();
+        } catch (VslFail $e) { throw $e; } catch (Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); throw $e; }
+        session_regenerate_id(true);
+        if (function_exists('vslAudit')) vslAudit(0, 'enter.code_ok', ['channel' => 'email']);
+    }
+}
+if (!function_exists('vsePhoneProven')) {
+    /** Звонок пакета телефона (выключатель lk_reg.phone_call): номер подтверждён в этой сессии не раньше VSR_PHONE_TTL назад и совпадает с введённым. */
+    function vsePhoneProven(string $e164): bool {
+        $pv = $_SESSION['phone_verified'] ?? null;
+        return is_array($pv) && ($pv['purpose'] ?? '') === 'register' && (time() - (int)($pv['at'] ?? 0)) <= VSR_PHONE_TTL
+            && is_string($pv['phone'] ?? null) && vslPhone((string)$pv['phone']) === $e164;
+    }
+}
+if (!function_exists('vseBack')) {
+    /** Куда вернуть после входа — только свой путь (то же правило, что backUrl() ядра и vslSafeBack). */
+    function vseBack($raw): string {
+        $b = is_string($raw) ? $raw : '';
+        return strlen($b) <= 300 && preg_match('~^/(?!/)[A-Za-z0-9/_\-.?=&%]*$~', $b) ? $b : '/account/';
+    }
+}
+if (!function_exists('vseFlags')) {
+    /** Что показать в «Создать аккаунт» — только выключатели, без сумм (суммы — vslReferralTerms() из tariff()). */
+    function vseFlags(): array {
+        $f = vsrFlags();
+        return ['business_card' => (bool)$f['business_card'], 'ref_field' => (bool)$f['ref_field'], 'password' => vslOn('lk_reg.password_at_register'),
+                'helper' => function_exists('vsmPickHelper'), 'email_required' => (bool)$f['email_required']];
+    }
+}
+if (!function_exists('vseAfterProof')) {
+    /** Код подтверждён. Знакомый (номер в users.phone ИЛИ подтверждённый e-mail) → вход. Новый → отметка в сессии на 15 минут и данные для формы.
+        Адрес есть в профиле, но НЕ подтверждён → не входим (иначе владелец почты попадёт в чужой профиль, где адрес вписали без проверки). */
+    function vseAfterProof(array $t, $backRaw): array {
+        $pdo = db(); $uid = 0;
+        if ($t['ch'] === 'sms') {
+            $st = $pdo->prepare('SELECT id FROM ' . VSR_T_USERS . ' WHERE phone IN (?, ?) AND deleted_at IS NULL LIMIT 1');
+            $st->execute([$t['to'], vslPhoneKey($t['to'])]); $uid = (int)($st->fetchColumn() ?: 0);
+        } else {
+            $st = $pdo->prepare('SELECT id, email_verified_at FROM ' . VSR_T_USERS . ' WHERE LOWER(email) = ? AND deleted_at IS NULL LIMIT 1');
+            $st->execute([$t['to']]); $u = $st->fetch(PDO::FETCH_ASSOC);
+            if ($u && empty($u['email_verified_at'])) vslErr(409, 'EMAIL_NOT_CONFIRMED', 'Эта почта ещё не подтверждена у существующего профиля. Обратитесь в поддержку.');
+            $uid = $u ? (int)$u['id'] : 0;
+        }
+        if ($uid > 0) {
+            if (vsrUserBlocked($uid)) vslErr(403, 'ACCOUNT_LOCKED', 'Вход в этот профиль ограничен. Напишите в поддержку.');
+            unset($_SESSION['phone_verified'], $_SESSION['vse_new'], $_SESSION['vse_login'], $_SESSION['vsr_code_sess']);
+            vsrLogin($uid); session_regenerate_id(true);
+            if (function_exists('vslAudit')) vslAudit($uid, 'login.code', ['channel' => $t['ch']]);
+            return ['known' => true, 'next' => vseBack($backRaw)];
+        }
+        if ($t['ch'] === 'email') {
+            if (!vsrEmailAllowed($t['to'])) vslErr(422, 'EMAIL_NOT_RU', 'Для регистрации нужен адрес российского почтового сервиса. Или войдите по номеру телефона.');
+            vsrEmailCheck($t['to']);   // адрес удалённого профиля / на карантине 90 дней (пакет 13) → 409 EMAIL_UNAVAILABLE сразу, а не на «Создать аккаунт»
+        }
+        $_SESSION['vse_new'] = ['ch' => $t['ch'], 'to' => $t['to'], 'at' => time()];
+        return ['known' => false, 'channel' => $t['ch'], 'need' => $t['ch'] === 'sms' ? 'email' : 'phone',
+                'flags' => vseFlags(), 'terms' => vslReferralTerms(), 'ref' => vsrSessionRef()];
+    }
+}
