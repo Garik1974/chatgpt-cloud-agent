@@ -1,0 +1,16 @@
+[
+  {"name":"one_digit","input":"1","client_ok":true,"server_ok":true,"normalized":"1"},
+  {"name":"two_digits","input":"12","client_ok":true,"server_ok":true,"normalized":"12"},
+  {"name":"six_digits","input":"123456","client_ok":true,"server_ok":true,"normalized":"123456"},
+  {"name":"leading_zero_preserved","input":"01","client_ok":true,"server_ok":true,"normalized":"01"},
+  {"name":"empty_keeps_clear_behavior","input":"","client_ok":true,"server_ok":true,"normalized":""},
+  {"name":"ascii_outer_whitespace_trimmed","input":" \t1\r\n ","client_ok":true,"server_ok":true,"normalized":"1"},
+  {"name":"ascii_whitespace_only_clears","input":" \t\r\n ","client_ok":true,"server_ok":true,"normalized":""},
+  {"name":"seven_digits_rejected","input":"1234567","client_ok":false,"server_ok":false},
+  {"name":"arabic_digit_rejected","input":"١","client_ok":false,"server_ok":false},
+  {"name":"fullwidth_digit_rejected","input":"１","client_ok":false,"server_ok":false},
+  {"name":"internal_space_rejected","input":"1 2","client_ok":false,"server_ok":false},
+  {"name":"letters_rejected","input":"a1","client_ok":false,"server_ok":false},
+  {"name":"internal_newline_rejected","input":"1\n2","client_ok":false,"server_ok":false},
+  {"name":"existing_unicode_trim_difference","input":" 1 ","client_ok":true,"server_ok":false,"normalized":"1"}
+]
