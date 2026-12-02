@@ -1,0 +1,264 @@
+<?php
+declare(strict_types=1);
+/**
+ * ВикСейл — пакет 55, «Деньги магазина»: 5 лёгких ботов магазина (19.10.2026). Запуск — cron/shop-money-bots.php --bot=<код> (через диспетчер 56).
+ * Лёгкие: каждый берёт не больше 200 записей за проход, работает только при включённом разделе, держит замок (второй экземпляр не стартует),
+ * не грузит сайт (запросы по индексам, без полных обходов). Деньги сами НЕ переводят: выплаты уходят только после «Утвердить» Бухгалтера/Владельца.
+ *
+ *  shop_cashier  «Кассир магазина»    — чек агента (54-ФЗ: признак агента, данные продавца) на каждую оплату и чек возврата — через кассу 70.
+ *  shop_payouts  «Выплаты»            — переводит заказы в «можно выплатить», готовит черновик реестра выплат, после утверждения отправляет в банк, сверяет итог.
+ *  shop_refunds  «Возвраты и споры»   — отправляет возвраты в банк, следит за сроком 10 дней, держит деньги при споре, возвращает комиссию продавцу по правилу.
+ *  shop_recon    «Сверка с банком»    — раз в сутки: банк ↔ журнал заказов ↔ чеки; расхождения — тревога.
+ *  shop_admin    «Администратор магазина» (ГЛАВНЫЙ) — следит за 4 ботами: пульс, ошибки, зависшие очереди; перезапуск; самоисправление настроек
+ *                (атомарная замена, при сбое — прежняя версия); тревоги Владельцу и Бухгалтеру через 62; сам подчинён Главному боту 56.
+ */
+require_once __DIR__ . '/VsShopMoney.php';
+
+function vssmBotOn(string $bot): bool {
+    $j = json_decode((string)vssmMeta('bots', '{}'), true);
+    return is_array($j) && !empty($j[$bot]);
+}
+/** Замок: GET_LOCK MySQL (освобождается сам при обрыве соединения). */
+function vssmLock(string $bot): bool { return (int)vssmVal('SELECT GET_LOCK(?, 0)', ['vssm_' . $bot]) === 1; }
+function vssmUnlock(string $bot): void { vssmVal('SELECT RELEASE_LOCK(?)', ['vssm_' . $bot]); }
+function vssmBeat(string $bot, array $res): void {
+    $all = json_decode((string)vssmMeta('beats', '{}'), true); if (!is_array($all)) $all = [];
+    $all[$bot] = ['at' => vssmNow(), 'ok' => empty($res['err']), 'n' => (int)($res['n'] ?? 0), 'err' => (string)($res['err'] ?? '')];
+    vssmMetaSet('beats', json_encode($all, JSON_UNESCAPED_UNICODE), null);
+}
+
+/** Точка входа: запустить одного бота. */
+function vssmBotRun(string $bot, bool $manual = false): array {
+    if (!in_array($bot, VSSM_BOTS, true)) return ['err' => 'BAD_BOT'];
+    if (!vssmOn()) return ['off' => 1, 'msg' => 'раздел выключен'];
+    if (!vssmBotOn($bot)) return ['off' => 1, 'msg' => 'бот выключен'];
+    if (!vssmLock($bot)) return ['busy' => 1];
+    try {
+        $fn = ['shop_cashier' => 'vssmBotCashier', 'shop_payouts' => 'vssmBotPayouts', 'shop_refunds' => 'vssmBotRefunds', 'shop_recon' => 'vssmBotRecon', 'shop_admin' => 'vssmBotAdmin'][$bot];
+        $r = $fn($manual);
+        vssmBeat($bot, $r);
+        return $r;
+    } catch (Throwable $e) {
+        error_log($bot . ': ' . get_class($e));                                                          // без текста (может содержать данные)
+        vssmBeat($bot, ['err' => substr(get_class($e), 0, 40)]);
+        vssmBotLog($bot, 'bad', 'Сбой прохода — Администратор магазина проверит и перезапустит');
+        throw $e;
+    } finally { vssmUnlock($bot); }
+}
+
+/* ===== Кассир магазина ===== */
+function vssmBotCashier(bool $manual): array {
+    $n = 0; $miss = 0;
+    // 1) оплаты без чека агента: выдать через кассу 70 (агентский чек: receipts70.agent). Нет функции кассы — тревога, не «молчим».
+    foreach (vssmRows("SELECT order_id, seller_id, paid_kop FROM vs_shopm_orders WHERE receipt_id IS NULL AND status NOT IN ('wait_pay','canceled') ORDER BY order_id LIMIT 200") as $o) {
+        if (!function_exists('vsrcAgentReceipt') || !function_exists('vslOn') || !vslOn('receipts70.agent')) { $miss++; continue; }
+        $seller = vssmSellerReq((int)$o['seller_id']);
+        $rid = (int)vsrcAgentReceipt(vssmAgentReceiptData((int)$o['order_id'], $seller), 'sm:rc:' . $o['order_id']);   // 70: пишет vs_receipts, отправляет, ключ повтора
+        if ($rid > 0) { vssmDb()->prepare('UPDATE vs_shopm_orders SET receipt_id = ? WHERE order_id = ? AND receipt_id IS NULL')->execute([$rid, (int)$o['order_id']]); $n++; }
+    }
+    // 2) возвраты без чека возврата
+    foreach (vssmRows("SELECT r.id, r.order_id, r.amount_kop, o.receipt_id FROM vs_shopm_refunds r JOIN vs_shopm_orders o ON o.order_id = r.order_id WHERE r.status = 'done' AND r.receipt_id IS NULL ORDER BY r.id LIMIT 200") as $r) {
+        if (!function_exists('vsrcAgentRefundReceipt') || !$r['receipt_id']) { $miss++; continue; }
+        $rid = (int)vsrcAgentRefundReceipt((int)$r['receipt_id'], (int)$r['amount_kop'], 'sm:rr:' . $r['id']);
+        if ($rid > 0) { vssmDb()->prepare('UPDATE vs_shopm_refunds SET receipt_id = ? WHERE id = ? AND receipt_id IS NULL')->execute([$rid, (int)$r['id']]); $n++; }
+    }
+    if ($miss) vssmAlert('sm.no_agent_receipt', 'day:' . gmdate('Y-m-d'), ['n' => $miss]);
+    vssmBotLog('shop_cashier', $miss ? 'warn' : 'ok', 'Чеков агента выдано: ' . $n . ($miss ? '; ждут кассу 70 (агентские чеки): ' . $miss : ''), $n);
+    return ['n' => $n, 'wait' => $miss];
+}
+
+/* ===== Выплаты ===== */
+function vssmBotPayouts(bool $manual): array {
+    $pdo = vssmDb(); $cfg = vssmPayoutCfg(); $n = 0;
+    // 1) «получено» автоматически через N дней после доставки (если покупатель не нажал и спора нет). АДАПТЕР: delivered_at — пакет 55/61.
+    $auto = max(1, min(14, (int)vssmMeta('auto_receive_days', '3')));
+    foreach (vssmRows("SELECT m.order_id FROM vs_shopm_orders m JOIN vs_shop_orders o ON o.id = m.order_id WHERE m.status = 'paid' AND o.delivered_at IS NOT NULL AND o.delivered_at < UTC_TIMESTAMP() - INTERVAL ? DAY LIMIT 200", [$auto]) as $r)
+        vssmMarkReceived((int)$r['order_id']);
+    // 2) холд кончился, спора и незакрытых возвратов нет → «можно выплатить»
+    $st = $pdo->prepare("UPDATE vs_shopm_orders m SET m.status = 'ready', m.hold_reason = '' WHERE m.status = 'hold' AND m.release_at <= UTC_TIMESTAMP()
+        AND NOT EXISTS (SELECT 1 FROM vs_shopm_refunds r WHERE r.order_id = m.order_id AND r.status IN ('new','sent','need_human')) LIMIT 500");
+    $st->execute(); $ready = $st->rowCount();
+    // 3) черновик реестра: по продавцу одна строка; сумма = оплачено − комиссия − возвращено + возвращённая комиссия (считает сервер)
+    foreach (vssmRows("SELECT seller_id, bank_code, COUNT(*) c, SUM(paid_kop - commission_kop - refunded_kop + comm_back_kop) s FROM vs_shopm_orders WHERE status = 'ready' AND payout_id IS NULL GROUP BY seller_id, bank_code LIMIT 200") as $g) {
+        if ((int)$g['s'] < $cfg['min_rub'] * 100) continue;                                             // меньше минимума — копим до следующей выплаты
+        $pdo->beginTransaction();
+        try {
+            $day = gmdate('Ymd', time() + VSSM_TZ_MSK);
+            $idem = 'sm:po:' . $g['seller_id'] . ':' . $g['bank_code'] . ':' . $day;
+            $pdo->prepare('INSERT IGNORE INTO vs_shopm_payouts (seller_id, bank_code, amount_kop, orders_cnt, registry_no, idem_key) VALUES (?, ?, 0, 0, ?, ?)')->execute([(int)$g['seller_id'], $g['bank_code'], 'R' . $day, $idem]);
+            $pr = vssmOne('SELECT id, status FROM vs_shopm_payouts WHERE idem_key = ? FOR UPDATE', [$idem]);
+            // АУДИТ-3 19-10 — исправлено: строка реестра за сегодня уже утверждена/отправлена — новые заказы к ней НЕ цепляем
+            // (было: заказы получали payout_id уже отправленной выплаты, сумма не пересчитывалась, а vssmPayoutDone отмечал их «выплачено» — продавец недополучал). Подождут следующих суток.
+            if (!$pr || $pr['status'] !== 'draft') { $pdo->rollBack(); continue; }
+            $pid = (int)$pr['id'];
+            $u = $pdo->prepare("UPDATE vs_shopm_orders SET payout_id = ?, status = 'in_payout' WHERE status = 'ready' AND payout_id IS NULL AND seller_id = ? AND bank_code = ?");
+            $u->execute([$pid, (int)$g['seller_id'], $g['bank_code']]);
+            vssmPayoutRecalc($pid);                                                                     // АУДИТ-3 (О3): сумма заказов − удержание долга продавца за возвраты после выплаты
+            $pdo->commit(); $n++;
+        } catch (Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); throw $e; }
+    }
+    // 4) утверждённые → в банк (идемпотентно); ответ банка — статус. Деньги сам бот без утверждения не отправляет.
+    $sent = 0;
+    foreach (vssmRows("SELECT * FROM vs_shopm_payouts WHERE status = 'approved' ORDER BY id LIMIT 50") as $p) {
+        // АУДИТ-3 19-10 — исправлено: «захват» строки до запроса в банк (sent_at). «Отменить» в админке работает только при sent_at IS NULL —
+        // иначе отмена во время отправки возвращала заказы в «можно выплатить» и банк платил продавцу второй раз. Сбой до ответа банка — захват снимается (повтор безопасен: тот же idem_key).
+        $cl = $pdo->prepare("UPDATE vs_shopm_payouts SET sent_at = UTC_TIMESTAMP() WHERE id = ? AND status = 'approved' AND (sent_at IS NULL OR sent_at < UTC_TIMESTAMP() - INTERVAL 1 HOUR)");
+        $cl->execute([(int)$p['id']]); if ($cl->rowCount() !== 1) continue;
+        try {
+            $r = vssmBank((string)$p['bank_code'])->payout(['seller' => vssmSellerReq((int)$p['seller_id']), 'amount_kop' => (int)$p['amount_kop'], 'registry_no' => $p['registry_no'], 'payout_id' => (int)$p['id']], (string)$p['idem_key']);
+            $ok = in_array($r['state'] ?? '', ['pending', 'succeeded'], true);
+            $pdo->prepare('UPDATE vs_shopm_payouts SET status = ?, sent_at = UTC_TIMESTAMP(), bank_op_id = ?, err = ? WHERE id = ? AND status = \'approved\'')
+                ->execute([$ok ? ($r['state'] === 'succeeded' ? 'done' : 'sent') : 'failed', $r['op_id'] ?? null, $ok ? '' : substr((string)($r['err'] ?? 'BANK_ERR'), 0, 40), (int)$p['id']]);
+            if ($ok && ($r['state'] ?? '') === 'succeeded') vssmPayoutDone((int)$p['id'], (string)($r['op_id'] ?? ''));
+            if (!$ok) vssmAlert('sm.payout_failed', 'payout:' . $p['id'], ['n' => 1, 'what' => 'реестр ' . $p['registry_no']]);
+            $sent++;
+        } catch (VsShopBankNotReady $e) { $pdo->prepare("UPDATE vs_shopm_payouts SET sent_at = NULL WHERE id = ? AND status = 'approved'")->execute([(int)$p['id']]);   // АУДИТ-3 19-10: снять захват
+            vssmAlert('sm.bank_down', (string)$p['bank_code'], ['service' => (string)$p['bank_code'], 'err' => $e->codeShort]); }
+    }
+    // 5) отправленные — спросить итог у банка не реже раза в час (через dayOps сверки) — здесь только «висит больше 2 рабочих дней» → тревога
+    $late = (int)vssmVal("SELECT COUNT(*) FROM vs_shopm_payouts WHERE status = 'sent' AND sent_at < UTC_TIMESTAMP() - INTERVAL 3 DAY");
+    if ($late) vssmAlert('sm.payout_late', 'day:' . gmdate('Y-m-d'), ['n' => $late]);
+    $draft = (int)vssmVal("SELECT COUNT(*) FROM vs_shopm_payouts WHERE status = 'draft'");
+    vssmBotLog('shop_payouts', $late ? 'warn' : 'ok', 'Готово к выплате заказов: ' . $ready . '; новых строк реестра: ' . $n . '; отправлено в банк: ' . $sent . '; ждут утверждения: ' . $draft, $n + $sent);
+    return ['n' => $n + $sent, 'ready' => $ready, 'draft' => $draft];
+}
+/** Банк подтвердил выплату: записи в журнал (выплата продавцу и удержанная комиссия → р/с ИП), заказы «выплачено». */
+function vssmPayoutDone(int $payoutId, string $opId): void {
+    $pdo = vssmDb(); $pdo->beginTransaction();
+    try {
+        $p = vssmOne('SELECT * FROM vs_shopm_payouts WHERE id = ? FOR UPDATE', [$payoutId]);
+        if (!$p) { $pdo->rollBack(); return; }
+        vssmLedger('payout', -(int)$p['amount_kop'], (string)$p['bank_code'], 'sm:pd:' . $payoutId, null, (int)$p['seller_id'], $opId ?: null, null, 'выплата продавцу, реестр ' . $p['registry_no']);
+        $fee = (int)vssmVal('SELECT fee_payout_kop FROM vs_shopm_banks WHERE code = ?', [$p['bank_code']]);
+        if ($fee > 0) vssmLedger('payout_fee', -$fee, (string)$p['bank_code'], 'sm:pf:' . $payoutId, null, (int)$p['seller_id'], $opId ?: null, null, 'плата банка за выплату (расход ВикСейл)');
+        $pdo->prepare("UPDATE vs_shopm_payouts SET status = 'done', done_at = UTC_TIMESTAMP() WHERE id = ?")->execute([$payoutId]);
+        $pdo->prepare("UPDATE vs_shopm_orders SET status = 'paid_out' WHERE payout_id = ? AND status = 'in_payout'")->execute([$payoutId]);
+        $pdo->commit();
+    } catch (Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); throw $e; }
+}
+
+/* ===== Возвраты и споры ===== */
+function vssmBotRefunds(bool $manual): array {
+    $pdo = vssmDb(); $n = 0;
+    foreach (vssmRows("SELECT r.*, o.bank_code, o.payment_id, o.seller_id FROM vs_shopm_refunds r JOIN vs_shopm_orders o ON o.order_id = r.order_id WHERE r.status IN ('new','sent') ORDER BY r.id LIMIT 100") as $r) {
+        try {
+            $b = vssmBank((string)$r['bank_code']);
+            $res = $b->refund((string)$r['payment_id'], (int)$r['amount_kop'], (string)$r['idem_key']);
+            $state = (string)($res['state'] ?? '');
+            if ($state === 'succeeded') {
+                $pdo->beginTransaction();
+                $ok = vssmLedger('refund', -(int)$r['amount_kop'], (string)$r['bank_code'], 'sm:rf:' . $r['id'], (int)$r['order_id'], (int)$r['seller_id'], $res['refund_id'] ?? null, null, 'возврат покупателю (' . $r['fault'] . ')');
+                if ($ok && (int)$r['comm_back_kop'] > 0) vssmLedger('commission_back', -(int)$r['comm_back_kop'], (string)$r['bank_code'], 'sm:cb:' . $r['id'], (int)$r['order_id'], (int)$r['seller_id'], null, null, 'возврат комиссии продавцу (уменьшает доход)');
+                // АУДИТ-3 19-10 — исправлено: status — ПЕРВЫМ (MySQL считает SET слева направо: было refunded_kop уже увеличен + ещё раз сумма → частичный возврат ставил «refunded», остаток продавцу не выплачивался)
+                if ($ok) $pdo->prepare('UPDATE vs_shopm_orders SET status = IF(refunded_kop + ? >= paid_kop, \'refunded\', status), refunded_kop = refunded_kop + ?, comm_back_kop = comm_back_kop + ? WHERE order_id = ?')
+                    ->execute([(int)$r['amount_kop'], (int)$r['amount_kop'], (int)$r['comm_back_kop'], (int)$r['order_id']]);
+                $pdo->prepare("UPDATE vs_shopm_refunds SET status = 'done', bank_refund_id = ? WHERE id = ?")->execute([$res['refund_id'] ?? null, (int)$r['id']]);
+                $pdo->commit(); $n++;
+            } elseif ($state === 'pending') { $pdo->prepare("UPDATE vs_shopm_refunds SET status = 'sent', bank_refund_id = ? WHERE id = ?")->execute([$res['refund_id'] ?? null, (int)$r['id']]); }
+            else { $pdo->prepare("UPDATE vs_shopm_refunds SET status = 'need_human', err = ? WHERE id = ?")->execute([substr((string)($res['err'] ?? 'BANK_ERR'), 0, 40), (int)$r['id']]);
+                vssmAlert('sm.refund_failed', 'refund:' . $r['id'], ['order' => (int)$r['order_id']]); }
+        } catch (VsShopBankNotReady $e) { vssmAlert('sm.bank_down', (string)$r['bank_code'], ['service' => (string)$r['bank_code'], 'err' => $e->codeShort]); }
+        catch (Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); throw $e; }
+    }
+    // Срок 10 дней (ЗоЗПП ст. 22, 26.1): за 2 дня — внимание, просрочка — тревога
+    $soon = (int)vssmVal("SELECT COUNT(*) FROM vs_shopm_refunds WHERE status <> 'done' AND deadline_at < UTC_TIMESTAMP() + INTERVAL 2 DAY");
+    if ($soon) vssmAlert('sm.refund_deadline', 'day:' . gmdate('Y-m-d'), ['n' => $soon]);
+    // Споры 55: открыт — держим деньги; закрыт — отпускаем (АДАПТЕР: таблица споров 55)
+    foreach (vssmRows("SELECT d.order_id, d.status FROM vs_shop_disputes d JOIN vs_shopm_orders m ON m.order_id = d.order_id WHERE d.updated_at > UTC_TIMESTAMP() - INTERVAL 1 DAY LIMIT 200") as $d)
+        vssmDisputeHold((int)$d['order_id'], $d['status'] === 'open');
+    vssmBotLog('shop_refunds', $soon ? 'warn' : 'ok', 'Возвратов проведено: ' . $n . ($soon ? '; у срока 10 дней: ' . $soon : ''), $n);
+    return ['n' => $n, 'soon' => $soon];
+}
+
+/* ===== Сверка с банком ===== */
+function vssmBotRecon(bool $manual): array {
+    $day = gmdate('Y-m-d', time() + VSSM_TZ_MSK - 86400);
+    $f = gmdate('Y-m-d H:i:s', strtotime($day . ' 00:00:00 UTC') - VSSM_TZ_MSK); $t = gmdate('Y-m-d H:i:s', strtotime($day . ' 23:59:59 UTC') - VSSM_TZ_MSK);
+    $diffs = 0;
+    foreach (vssmRows("SELECT code FROM vs_shopm_banks WHERE enabled = 1 AND mode IN ('test','live')") as $bk) {
+        $code = (string)$bk['code']; $det = [];
+        $ours = vssmRows("SELECT order_id, bank_op_id, kind, amount_kop FROM vs_shopm_ledger WHERE bank_code = ? AND at BETWEEN ? AND ? AND kind IN ('payment','refund','payout')", [$code, $f, $t]);
+        try { $bank = vssmBank($code)->dayOps($f, $t); } catch (VsShopBankNotReady $e) { $bank = ['ok' => false, 'err' => $e->codeShort]; }
+        if (empty($bank['ok'])) {
+            vssmDb()->prepare("REPLACE INTO vs_shopm_recon (day, bank_code, ours_kop, status, checked_at) VALUES (?, ?, ?, 'no_data', UTC_TIMESTAMP())")->execute([$day, $code, array_sum(array_column($ours, 'amount_kop'))]);
+            continue;
+        }
+        $byOp = []; foreach ($bank['ops'] ?? [] as $op) $byOp[(string)$op[0]] = $op;
+        $oursKop = 0; $bankKop = 0;
+        foreach ($ours as $o) { $oursKop += abs((int)$o['amount_kop']); $op = $byOp[(string)$o['bank_op_id']] ?? null;
+            if (!$op) $det[] = ['t' => 'нет в банке', 'order' => (int)$o['order_id'], 'ours' => (int)$o['amount_kop'], 'bank' => null];
+            elseif (abs((int)$op[2]) !== abs((int)$o['amount_kop'])) $det[] = ['t' => 'сумма другая', 'order' => (int)$o['order_id'], 'ours' => (int)$o['amount_kop'], 'bank' => (int)$op[2]];
+            unset($byOp[(string)$o['bank_op_id']]); }
+        foreach ($bank['ops'] ?? [] as $op) $bankKop += abs((int)$op[2]);
+        foreach ($byOp as $op) $det[] = ['t' => 'нет у нас', 'order' => $op[4] ?? null, 'ours' => null, 'bank' => (int)$op[2]];
+        // чеки: у каждой оплаты в этот день должен быть чек агента (касса 70)
+        $noRc = (int)vssmVal("SELECT COUNT(*) FROM vs_shopm_orders WHERE bank_code = ? AND receipt_id IS NULL AND status NOT IN ('wait_pay','canceled') AND updated_at BETWEEN ? AND ?", [$code, $f, $t]);
+        if ($noRc) $det[] = ['t' => 'оплата без чека агента', 'order' => null, 'ours' => $noRc, 'bank' => null];
+        $cnt = count($det); $diffs += $cnt;
+        vssmDb()->prepare('REPLACE INTO vs_shopm_recon (day, bank_code, ours_kop, bank_kop, ops_cnt, diff_cnt, status, details, checked_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP())')
+            ->execute([$day, $code, $oursKop, $bankKop, count($ours), $cnt, $cnt ? 'diff' : 'ok', json_encode(array_slice($det, 0, 100), JSON_UNESCAPED_UNICODE)]);
+        if ($cnt) vssmAlert('sm.recon_diff', $code . ':' . $day, ['n' => $cnt, 'what' => $day, 'service' => $code]);
+    }
+    vssmBotLog('shop_recon', $diffs ? 'bad' : 'ok', 'Сверка за ' . $day . ': ' . ($diffs ? 'расхождений ' . $diffs : 'совпало'), $diffs);
+    return ['n' => $diffs, 'day' => $day];
+}
+
+/* ===== Администратор магазина (главный над ботами магазина) ===== */
+const VSSM_PULSE_MIN = ['shop_cashier' => 15, 'shop_payouts' => 90, 'shop_refunds' => 30, 'shop_recon' => 1500];   // минут без пульса → «замолчал»
+
+function vssmBotAdmin(bool $manual): array {
+    $beats = json_decode((string)vssmMeta('beats', '{}'), true) ?: []; $fixed = 0; $bad = 0; $ask = 0;
+    foreach (VSSM_PULSE_MIN as $bot => $min) {
+        if (!vssmBotOn($bot)) continue;
+        $b = $beats[$bot] ?? null; $age = $b ? (time() - strtotime($b['at'] . ' UTC')) / 60 : 1e9;
+        $fails = (int)vssmVal("SELECT COUNT(*) FROM vs_shopm_botlog WHERE bot = ? AND lvl = 'bad' AND at > UTC_TIMESTAMP() - INTERVAL 1 HOUR AND text LIKE 'Сбой%'", [$bot]);
+        if ($age > $min || ($b && !$b['ok'])) {
+            // 1) перезапуск (один раз)
+            try { vssmUnlock($bot); $r = vssmBotRun($bot, true); $ok = empty($r['err']); } catch (Throwable $e) { $ok = false; }
+            if ($ok) { $fixed++; vssmBotLog('shop_admin', 'warn', 'Перезапустил «' . vssmBotTitle($bot) . '» — заработал'); continue; }
+            // 2) повторные сбои → прежняя рабочая версия настроек (атомарно) и, если есть, откат версии файла через Главного бота 56
+            if ($fails >= 2) { vssmCfgRollback($bot); if (function_exists('vsbBotByCode') && function_exists('vsbRollbackTarget') && function_exists('vsbDoRollback')) {
+                $bb = vsbBotByCode($bot); $tg = $bb ? vsbRollbackTarget($bb) : null; if ($tg) { try { vsbDoRollback($bb, (int)$tg['id']); } catch (Throwable $e) { error_log('shop_admin rollback: ' . get_class($e)); } } } }
+            $bad++;
+            vssmAlert('sm.bot_down', $bot, ['service' => vssmBotTitle($bot), 'minutes' => (int)min($age, 99999)]);
+            vssmBotLog('shop_admin', 'bad', '«' . vssmBotTitle($bot) . '» не работает — вернул прежние настройки, позвал Владельца и Бухгалтера');
+        }
+    }
+    // Очереди, которые ждут решения людей
+    $ask += (int)vssmVal("SELECT COUNT(*) FROM vs_shopm_payouts WHERE status = 'draft'");
+    $ask += (int)vssmVal("SELECT COUNT(*) FROM vs_shopm_refunds WHERE status = 'need_human'");
+    $ask += (int)vssmVal("SELECT COUNT(*) FROM vs_shopm_recon WHERE status = 'diff' AND day >= CURDATE() - INTERVAL 7 DAY");
+    // Сторож: оплата товаров включена, а нет ни одного рабочего банка — авария
+    if (vssmPayOn() && !vssmBankPick()) { $bad++; vssmAlert('sm.no_bank', 'stage3', []); }
+    // Деньги «застряли»: оплачено и не выплачено дольше 30 дней (проект поправок 289-ФЗ — не позже 30 дней)
+    $stuck = (int)vssmVal("SELECT COUNT(*) FROM vs_shopm_orders WHERE status IN ('paid','hold','ready','in_payout') AND updated_at < UTC_TIMESTAMP() - INTERVAL 30 DAY");
+    if ($stuck) vssmAlert('sm.money_stuck', 'day:' . gmdate('Y-m-d'), ['n' => $stuck]);
+    vssmBotLog('shop_admin', $bad ? 'bad' : ($ask ? 'warn' : 'ok'), 'Обход ботов магазина: исправил ' . $fixed . ', не работают ' . $bad . ', ждут решения людей ' . $ask, $fixed);
+    return ['n' => $fixed, 'bad' => $bad, 'ask' => $ask];
+}
+function vssmBotTitle(string $bot): string {
+    return ['shop_cashier' => 'Кассир магазина', 'shop_payouts' => 'Выплаты продавцам', 'shop_refunds' => 'Возвраты и споры', 'shop_recon' => 'Сверка с банком', 'shop_admin' => 'Администратор магазина'][$bot] ?? $bot;
+}
+/** Настройки ботов: новая версия сохраняется атомарно (сначала копия прежней в bots_cfg_prev, затем замена одной записью). */
+function vssmCfgSave(string $bot, array $cfg, int $by): void {
+    $pdo = vssmDb(); $pdo->beginTransaction();
+    try {
+        $all = json_decode((string)vssmVal("SELECT v FROM vs_shopm_meta WHERE k = 'bots_cfg' FOR UPDATE"), true) ?: [];
+        $prev = json_decode((string)vssmMeta('bots_cfg_prev', '{}'), true) ?: [];
+        $prev[$bot] = $all[$bot] ?? []; $all[$bot] = $cfg;
+        vssmMetaSet('bots_cfg_prev', json_encode($prev, JSON_UNESCAPED_UNICODE), $by);
+        vssmMetaSet('bots_cfg', json_encode($all, JSON_UNESCAPED_UNICODE), $by);
+        $pdo->commit();
+    } catch (Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); throw $e; }
+}
+function vssmCfgRollback(string $bot): void {
+    $prev = json_decode((string)vssmMeta('bots_cfg_prev', '{}'), true) ?: [];
+    if (!array_key_exists($bot, $prev)) return;
+    $pdo = vssmDb(); $pdo->beginTransaction();
+    try {
+        $all = json_decode((string)vssmVal("SELECT v FROM vs_shopm_meta WHERE k = 'bots_cfg' FOR UPDATE"), true) ?: [];
+        $all[$bot] = $prev[$bot];
+        vssmMetaSet('bots_cfg', json_encode($all, JSON_UNESCAPED_UNICODE), null);
+        $pdo->commit();
+    } catch (Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); throw $e; }
+}

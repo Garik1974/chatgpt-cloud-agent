@@ -1,0 +1,447 @@
+<?php
+/**
+ * ВикСейл — пакет 61. ЗАЩИТА раздела «Финансы → Службы доставки» — та же схема, что «Платёжные системы» (пакет 60):
+ *  - Кто: Владелец и Бухгалтер (id и почты — config/paysys.php пакета 60, ВНЕ сайта). Администратор (Васильков В. В.) — ТОЛЬКО пока
+ *    включён «Режим наладки» (флаг 60): тестовые ключи, проверка связи, обычные настройки; после наладки — только список отправлений
+ *    и их статусы, без ключей и денег. Остальным — 404.
+ *  - Вход: один код на всю категорию «Финансы» (флаг сессии 59 finance_unlocked). Своего кода на вход в 61 нет.
+ *  - Опасное (боевые ключи, идентификаторы, договор и поставщик для чека, адрес возврата, режим «бой», включение службы для людей) =
+ *    ЗАЯВКА → код на почту Владельца → карантин (минуты — config/paysys.php: quarantine_min) → применяет «Сторож доставки».
+ *    Тестовые ключи — сразу (деньгами они не управляют), но с журналом и письмом Владельцу.
+ *  - Каждое изменение Администратора и Бухгалтера → журнал раздела (цепочка хэшей) + журнал Владельца 59 (было → стало, маски) +
+ *    колокольчик (53) + письмо Владельцу.
+ *  - Деньги здесь не двигаются; ключи — только реестр 25 (sodium). Значения ключей наружу — только маска «••••1234».
+ */
+declare(strict_types=1);
+
+if (!function_exists('vsdsAdmin')) {
+
+require_once __DIR__ . '/VsDlv.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/lib/paysys/VsPaysys.php';                 // пакет 60: конфиг-якорь, почта, маски (АДАПТЕР: путь)
+
+/* Защищённые настройки службы (меняются только заявкой). Остальные (тарифы, ПВЗ, вебхук, порядок) — сразу. */
+define('VSDS_PROTECTED', ['contract_kind', 'contract_no', 'supplier_name', 'supplier_inn', 'supplier_phone', 'supplier_vat', 'return_name', 'return_address',
+                        'sender_name', 'sender_phone', 'sender_city', 'sender_address', 'client_id', 'api_login', 'partner_id']);
+define('VSDS_PLAIN', ['tariffs_allowed', 'pickup_points', 'webhook_on', 'providers']);
+define('VSDS_PURPOSES', ['confirm', 'enable', 'unfreeze', 'rollback', 'approve', 'cancel']);   // cancel — Владелец ИЛИ Бухгалтер, код на свою почту
+/* Файлы, за которыми следит сторож (относительно корня сайта). АДАПТЕР: сверить пути. */
+define('VSDS_FILES', ['lib/dlv/VsDlv.php', 'lib/dlv/VsDlvSys.php', 'lib/dlv/VsDlvBots.php', 'lib/dlv/dlv61_catalog.php', 'lib/providers/delivery/_dlv61_base.php',
+                    'lib/providers/delivery/VsDlvCdek.php', 'api/v7/dlv.php', 'api/v7/dlv-webhook.php', 'api/v7/admin-dlvsys.php', 'cron/dlv-bots.php']);
+
+function vsdsSetup(): bool { try { return vspsSet('setup_mode', '1') === '1'; } catch (Throwable $e) { return false; } }
+
+/** Кто вошёл: who = owner | accountant | admin. Остальным — 404 (раздела «нет»). */
+function vsdsAdmin(): array
+{
+    if (function_exists('vsdAdmin')) $A = vsdAdmin();
+    else {
+        $adm = function_exists('currentAdmin') ? currentAdmin() : null;               // АДАПТЕР: как в 25/56/60
+        if (!is_array($adm) || empty($adm['id'])) vslErr(401, 'AUTH');
+        if (empty($adm['twofa_ok'])) vslErr(403, 'TWOFA', 'Нужен второй шаг входа');
+        $A = ['id' => (int)$adm['id'], 'role' => (string)($adm['role'] ?? ''), 'name' => (string)($adm['name'] ?? '')];
+    }
+    $who = vspsWho($A);
+    if ($who === null && ($A['role'] ?? '') === 'admin') $who = 'admin';
+    if ($who === null) vslErr(404, 'NOT_FOUND');
+    $A['who'] = $who;
+    return $A;
+}
+function vsdsWhoName(array $A): string { return $A['who'] === 'admin' ? ('Администратор ' . ($A['name'] !== '' ? $A['name'] : '')) : vspsWhoName($A['who']); }
+function vsdsMoney(array $A): bool { return in_array($A['who'], ['owner', 'accountant'], true); }
+/** Полный доступ к карточкам служб: Владелец, Бухгалтер; Администратор — только на наладке. */
+function vsdsCards(array $A): bool { return vsdsMoney($A) || ($A['who'] === 'admin' && vsdsSetup()); }
+function vsdsNeedCards(array $A): void { if (!vsdsCards($A)) vslErr(403, 'SETUP_OFF', 'Наладка закончена: Администратору доступен только список отправлений'); }
+function vsdsOwner(array $A): void { if ($A['who'] !== 'owner') vslErr(403, 'OWNER_ONLY', 'Это действие — только для Владельца'); }
+/** Вход в «Финансы» — один код на всю категорию (пакет 59). На наладке код не спрашивается. */
+function vsdsGateOk(array $A): bool
+{
+    /* АУДИТ 19-10 — исправлено (решение Игоря 17.10): «Финансы» — только по коду, в наладке тоже (было: if (vsdsSetup()) return true;) */
+    if (function_exists('vsdFinanceOk')) return (bool)vsdFinanceOk($A);              // 59: общий флаг сессии finance_unlocked
+    if (session_status() !== PHP_SESSION_ACTIVE) session_start();
+    if (function_exists('vspsGateOk')) return vspsGateOk($A);                      // АУДИТ 19-10 — исправлено: та же проверка, что в 60 (сотрудник + 30 мин бездействия)
+    $f = $_SESSION['finance_unlocked'] ?? null;                                    // АУДИТ 19-10 — исправлено: было !empty() — вход не истекал и не сверялся с сотрудником
+    if (!is_array($f) || (int)($f['admin_id'] ?? 0) !== (int)$A['id'] || (int)($f['at'] ?? 0) < time() - 1800) return false;
+    $_SESSION['finance_unlocked']['at'] = time(); return true;
+}
+function vsdsGate(array $A): void { if (!vsdsGateOk($A)) vslErr(403, 'CODE_REQUIRED', 'Войдите в «Финансы» по коду из письма', ['scope' => 'finance']); }
+
+/* ---------- Коды подтверждения опасных действий: ТОЛЬКО на почту Владельца (второе лицо) ---------- */
+function vsdsCodeHash(int $aid, string $p, int $ref, string $code): string { return hash_hmac('sha256', $aid . '|' . $p . '|' . $ref . '|' . $code, vspsKey('dlv-code')); }
+function vsdsCodeSend(array $A, string $purpose, int $ref, string $what): array
+{
+    if (!in_array($purpose, VSDS_PURPOSES, true)) vslErr(422, 'BAD_PURPOSE');
+    if ($purpose === 'cancel') { if (!vsdsMoney($A)) vslErr(403, 'OWNER_ACC', 'Отменить изменение может только Владелец или Бухгалтер'); }
+    else vsdsOwner($A);
+    vslRate('dlvsys_code', $A['id'], 5, 900);
+    $bl = vsDlvVal('SELECT blocked_until FROM vs_dlvsys_codes WHERE admin_id = ? AND purpose = ? AND ref_id = ?', [$A['id'], $purpose, $ref]);
+    if ($bl && strtotime($bl . ' UTC') > time()) vslErr(429, 'CODE_BLOCKED', 'Слишком много попыток. Попробуйте через 15 минут');
+    $code = str_pad((string)random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+    vsDlvExec('INSERT INTO vs_dlvsys_codes (admin_id, purpose, ref_id, code_hash, expires_at, tries, blocked_until, sent_at) VALUES (?, ?, ?, ?, UTC_TIMESTAMP() + INTERVAL 10 MINUTE, 0, NULL, UTC_TIMESTAMP())
+               ON DUPLICATE KEY UPDATE code_hash = VALUES(code_hash), expires_at = VALUES(expires_at), tries = 0, blocked_until = NULL, sent_at = VALUES(sent_at)', [$A['id'], $purpose, $ref, vsdsCodeHash($A['id'], $purpose, $ref, $code)]);
+    $to = (string)vspsCfg($purpose === 'cancel' && $A['who'] === 'accountant' ? 'accountant_email' : 'owner_email', '');   // ОТВЕТЫ ИГОРЯ 18-10: код — только основная почта
+    if (!filter_var($to, FILTER_VALIDATE_EMAIL)) vslErr(503, 'NO_EMAIL', 'В config/paysys.php не указана почта');
+    $body = "Код: $code\nДействует 10 минут.\n\nЧто подтверждаете: " . vspsClean($what, 300) . "\nРаздел: Финансы → Службы доставки\nВремя: " . vspsMsk(gmdate('Y-m-d H:i:s')) . " МСК\n\n"
+          . "Никому не сообщайте код. Если это не вы — не вводите код, откройте раздел и нажмите «Отменить».";
+    if (!vspsMail($to, 'ВикСейл: код ' . $code . ' — службы доставки', $body)) vslErr(502, 'MAIL', 'Письмо не ушло. Попробуйте через минуту');
+    vsdsJournal($A, '_all', 'code_sent', $purpose . ($ref ? ' #' . $ref : ''), null, vspsEmailMask($to));
+    return ['sent_to' => vspsEmailMask($to), 'ttl' => 600];
+}
+function vsdsCodeCheck(array $A, string $purpose, int $ref, string $code): void
+{
+    if (!preg_match('/^\d{6}$/', $code)) vslErr(422, 'CODE_BAD', 'Введите 6 цифр из письма');
+    $pdo = vsDlvDb(); $pdo->beginTransaction();
+    $st = $pdo->prepare('SELECT code_hash, expires_at, tries, blocked_until FROM vs_dlvsys_codes WHERE admin_id = ? AND purpose = ? AND ref_id = ? FOR UPDATE');
+    $st->execute([$A['id'], $purpose, $ref]); $r = $st->fetch(PDO::FETCH_ASSOC);
+    if (!$r) { $pdo->commit(); vslErr(422, 'CODE_NONE', 'Сначала нажмите «Отправить код»'); }
+    if ($r['blocked_until'] && strtotime($r['blocked_until'] . ' UTC') > time()) { $pdo->commit(); vslErr(429, 'CODE_BLOCKED', 'Слишком много попыток. Попробуйте через 15 минут'); }
+    if (strtotime($r['expires_at'] . ' UTC') < time()) { $pdo->commit(); vslErr(422, 'CODE_OLD', 'Код устарел — отправьте новый'); }
+    if (!hash_equals((string)$r['code_hash'], vsdsCodeHash($A['id'], $purpose, $ref, $code))) {
+        $t = (int)$r['tries'] + 1;
+        $pdo->prepare('UPDATE vs_dlvsys_codes SET tries = ?, blocked_until = IF(? >= 5, UTC_TIMESTAMP() + INTERVAL 15 MINUTE, NULL) WHERE admin_id = ? AND purpose = ? AND ref_id = ?')->execute([$t, $t, $A['id'], $purpose, $ref]);
+        $pdo->commit();
+        vsdsJournal($A, '_all', 'code_fail', $purpose . ' попытка ' . $t);
+        if ($t >= 5) vslErr(429, 'CODE_BLOCKED', 'Пять неверных кодов. Подтверждение закрыто на 15 минут');
+        vslErr(422, 'CODE_BAD', 'Код не подошёл. Осталось попыток: ' . (5 - $t), ['left' => 5 - $t]);
+    }
+    $pdo->prepare('DELETE FROM vs_dlvsys_codes WHERE admin_id = ? AND purpose = ? AND ref_id = ?')->execute([$A['id'], $purpose, $ref]);
+    $pdo->commit();
+}
+
+/* ---------- Уведомления и журнал ---------- */
+/** Колокольчик Владельцу (центр 53) + письмо на его почту из config/paysys.php. */
+function vsdsNotify(string $title, string $text, string $sev = 'warn', string $ref = '', bool $both = false): void   // $both — ещё письмо Бухгалтеру (правка Игоря 17.10)
+{
+    $ref = $ref !== '' ? mb_substr($ref, 0, 64) : 'dl:' . bin2hex(random_bytes(8));
+    $owner = strtolower((string)vspsCfg('owner_email', '')); $centerList = [];
+    /* ОТВЕТЫ ИГОРЯ 18-10: уведомление — на ОСНОВНУЮ и ДЕЖУРНУЮ почту Владельца (VsOwnerCfg / owner_email_duty); коды — только основная. */
+    $owners = function_exists('vspsOwnerMails') ? vspsOwnerMails() : (filter_var($owner, FILTER_VALIDATE_EMAIL) ? [$owner] : []);
+    try {
+        $f = $_SERVER['DOCUMENT_ROOT'] . '/lib/admin/VsAdminNotify.php';
+        if (is_file($f)) {
+            require_once $f;
+            $id = vsAdminNotify('dlvsys', $title, '/admin/dlvsys.php', ['owner'], $text, $ref, in_array($sev, ['info', 'warn', 'bad'], true) ? $sev : 'warn');
+            if ($id > 0 && vsanOn('email')) $centerList = array_map('strtolower', function_exists('vsAdminNotifyOwnerMails') ? vsAdminNotifyOwnerMails() : [vsAdminNotifyEmailTo()]);
+        }
+    } catch (Throwable $e) { error_log('dlvsys notify: ' . get_class($e)); }
+    foreach ($owners as $om) {                                                                        // кому центр уже написал — не дублируем
+        if (in_array($om, $centerList, true)) continue;
+        vspsMail($om, 'ВикСейл: ' . vspsClean($title, 120), vspsClean($title, 160) . "\n" . vspsClean($text, 600) . "\n\nВремя: " . vspsMsk(gmdate('Y-m-d H:i:s')) . " МСК\nОткрыть: " . vspsSiteOrigin() . "/admin/dlvsys.php\n\n— Сторож доставки ВикСейл");
+    }
+    $acc = strtolower((string)vspsCfg('accountant_email', ''));
+    if ($both && filter_var($acc, FILTER_VALIDATE_EMAIL) && $acc !== $owner) {
+        vspsMail($acc, 'ВикСейл: ' . vspsClean($title, 120), vspsClean($title, 160) . "\n" . vspsClean($text, 600) . "\n\nВремя: " . vspsMsk(gmdate('Y-m-d H:i:s')) . " МСК\nОткрыть: " . vspsSiteOrigin() . "/admin/dlvsys.php\n\n— Сторож доставки ВикСейл");
+    }
+}
+/** Журнал раздела (общий с ботами: vs_dlv_journal) + журнал Владельца 59 (всегда). before/after — только маски. */
+function vsdsJournal(?array $A, string $code, string $action, string $item, ?string $before = null, ?string $after = null): void
+{
+    vsDlvJournal($A ? $A['who'] : 'guard', $A ? (int)$A['id'] : 0, $action, mb_substr($code . ' · ' . vspsClean($item, 100), 0, 120),
+        array_filter(['before' => $before, 'after' => $after, 'ip' => vspsIpMask(), 'device' => vspsDevice()], fn($v) => $v !== null));
+    if ($A && function_exists('vsdOA')) {
+        try {
+            $args = [$A, 'dlvsys', mb_substr($action, 0, 16), mb_substr($code . ' · ' . $item, 0, 200), $before !== null ? ['v' => $before] : null, $after !== null ? ['v' => $after] : null];
+            if ((new ReflectionFunction('vsdOA'))->getNumberOfParameters() >= 7) $args[] = true;
+            vsdOA(...$args);
+        } catch (Throwable $e) { error_log('dlvsys oa: ' . get_class($e)); }
+    }
+}
+/** Любое изменение не Владельцем — колокольчик + письмо Владельцу (требование Игоря 17.10). */
+function vsdsTell(array $A, string $title, string $text, string $sev = 'info'): void
+{
+    if ($A['who'] === 'owner') return;
+    vsdsNotify($title, vsdsWhoName($A) . ': ' . $text, $sev);
+}
+
+/* ---------- Пункты заявок, маски ---------- */
+function vsdsCode(string $code): string
+{
+    try { $code = vsIntCode($code); } catch (Throwable $e) { vslErr(404, 'NOT_FOUND'); }
+    if ((vsIntCatalog($code)['kind'] ?? '') !== 'delivery') vslErr(404, 'NOT_FOUND');
+    return $code;
+}
+/** item: test.<поле> | live.<поле> (ключи и идентификаторы) | mode | set.<поле> (защищённая настройка). → [тип, поле, режим, подпись]. */
+function vsdsItem(string $code, string $item): array
+{
+    $cat = vsIntCatalog($code);
+    if ($item === 'mode') return ['mode', '', '', 'Режим работы (тест / бой)'];
+    if (preg_match('/^set\.([a-z_]{2,32})$/', $item, $m) && in_array($m[1], VSDS_PROTECTED, true)) {
+        foreach ($cat['fields'] as $f) if ($f['k'] === $m[1] && !vsIntIsModeField($f)) return ['set', $f['k'], '', $f['l']];
+    }
+    if (preg_match('/^(test|live)\.([a-z_]{2,32})$/', $item, $m)) {
+        foreach ($cat['fields'] as $f) if ($f['k'] === $m[2] && vsIntIsModeField($f)) return [$f['t'], $f['k'], $m[1], $f['l'] . ' (' . ($m[1] === 'live' ? 'боевой' : 'тестовый') . ')'];
+    }
+    vslErr(422, 'BAD_ITEM');
+}
+function vsdsCurrent(string $code, string $item): ?string
+{
+    [$t, $k, $mode] = vsdsItem($code, $item);
+    if ($t === 'mode') return (string)(vsIntegrationGet($code)['mode'] ?? 'test');
+    if ($t === 'set') { $v = (string)(vsIntegrationSettings($code)[$k] ?? ''); return $v !== '' ? $v : null; }
+    return vsIntegrationSecret($code, $k, $mode);
+}
+function vsdsMask(string $type, ?string $v): string
+{
+    if ($v === null || $v === '') return 'не задано';
+    if ($type === 'secret') return vsIntMask($v);
+    if ($type === 'mode') return $v === 'live' ? 'боевой' : 'тестовый';
+    return mb_substr($v, 0, 40);
+}
+function vsdsFp(string $code, string $item, string $v): string { return hash_hmac('sha256', $code . '|' . $item . '|' . $v, vspsKey('dlv-fp')); }
+function vsdsEnc(string $code, string $item, string $v): string
+{
+    $n = random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
+    return $n . sodium_crypto_secretbox(json_encode(['c' => $code, 'i' => $item, 'v' => $v], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR), $n, vsIntKey());
+}
+function vsdsDec(string $code, string $item, ?string $blob): ?string
+{
+    if ($blob === null || $blob === '') return null;
+    $p = sodium_crypto_secretbox_open(substr($blob, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES), substr($blob, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES), vsIntKey());
+    $d = $p === false ? null : json_decode($p, true);
+    if (!is_array($d) || ($d['c'] ?? '') !== $code || ($d['i'] ?? '') !== $item) throw new RuntimeException('dlvsys: значение не расшифровывается');
+    return (string)$d['v'];
+}
+function vsdsValidate(string $code, string $type, string $field, string $mode, string $v): string
+{
+    $v = trim($v);
+    if ($v === '' || strlen($v) > 1024 || preg_match('/[\x00-\x1F\x7F]/', $v)) vslErr(422, 'BAD_VALUE', 'Пустое или недопустимое значение');
+    if ($type === 'mode') { if (!in_array($v, ['test', 'live'], true)) vslErr(422, 'BAD_VALUE'); return $v; }
+    if ($field === 'supplier_inn' && !preg_match('/^(\d{10}|\d{12})$/', $v)) vslErr(422, 'BAD_VALUE', 'ИНН — 10 или 12 цифр');
+    if ($field === 'supplier_phone' || $field === 'sender_phone') { $p = preg_replace('/\D/', '', $v) ?? ''; if (!preg_match('/^[78]\d{10}$/', $p)) vslErr(422, 'BAD_VALUE', 'Телефон — +7 и 10 цифр'); $v = '+7' . substr($p, 1); }
+    foreach (vsIntCatalog($code)['fields'] as $f) if ($f['k'] === $field) {
+        if (($f['t'] ?? '') === 'select' && !isset($f['opts'][$v])) vslErr(422, 'BAD_VALUE', 'Выберите значение из списка');
+        if (vsIntIsModeField($f)) { try { vsIntCheckFormat($f, $mode, $v); } catch (VsIntegrationError $e) { vslErr(422, 'KEY_MODE', $e->getMessage()); } }
+    }
+    return $type === 'secret' || $type === 'ident' ? $v : vspsClean($v, 200);
+}
+/** Записать значение в реестр 25 (единственный путь записи доставки при dlvsys_enabled). */
+function vsdsApplyValue(string $code, string $item, ?string $val, int $by): void
+{
+    [$t, $k, $mode] = vsdsItem($code, $item);
+    $GLOBALS['VSDS_APPLYING'] = true;
+    try {
+        if ($t === 'mode') vsIntegrationSave($code, ['mode' => (string)$val], max(1, $by));
+        elseif ($t === 'set') vsIntegrationSave($code, ['settings' => [$k => (string)$val]], max(1, $by));
+        elseif ($val === null) vsIntegrationSave($code, ['secrets_clear' => [$k], 'secrets_mode' => $mode], max(1, $by));
+        else vsIntegrationSave($code, ['secrets' => [$k => $val], 'secrets_mode' => $mode], max(1, $by));
+    } catch (VsIntegrationError $e) { vslErr(422, $e->errCode, $e->getMessage()); }
+    finally { unset($GLOBALS['VSDS_APPLYING']); }
+}
+
+/* ---------- Заявки: запрос → код Владельца → карантин → сторож применяет ---------- */
+function vsdsRequest(array $A, string $code, string $item, string $value): array
+{
+    vsdsNeedCards($A);
+    [$type, $field, $mode, $label] = vsdsItem($code, $item);
+    $danger = $mode === 'live' || $type === 'mode' || $type === 'set';
+    if ($danger && !vsdsMoney($A)) vslErr(403, 'OWNER_ACC', 'Боевые ключи, договор и режим «бой» — только Владелец или Бухгалтер');
+    $value = vsdsValidate($code, $type, $field, $mode, $value);
+    $old = vsdsCurrent($code, $item);
+    if ($old !== null && hash_equals($old, $value)) vslErr(422, 'SAME_VALUE', 'Это значение уже действует');
+    $title = vsIntegrationGet($code)['title'] ?? $code;
+    if (!$danger || ($type === 'mode' && $value === 'test')) {                               // тестовые ключи и «бой → тест» денег не уводят — сразу
+        vsdsApplyValue($code, $item, $value, (int)$A['id']);
+        vsdsBaselinePut($code, $item, vsdsFp($code, $item, $value), (int)$A['id']);
+        vsdsJournal($A, $code, 'set_now', $label, vsdsMask($type, $old), vsdsMask($type, $value));
+        vsdsTell($A, $title . ': изменено «' . $label . '»', 'было ' . vsdsMask($type, $old) . ', стало ' . vsdsMask($type, $value) . '.');
+        return ['applied' => true];
+    }
+    vsDlvExec("UPDATE vs_dlvsys_pending SET status = 'canceled', closed_by = ?, closed_at = UTC_TIMESTAMP() WHERE code = ? AND item = ? AND status IN ('wait_code','quarantine')", [$A['id'], $code, $item]);
+    vsDlvExec('INSERT INTO vs_dlvsys_pending (code, item, new_enc, new_mask, new_fp, old_fp, status, requested_by, requested_role, requested_at) VALUES (?, ?, ?, ?, ?, ?, \'wait_code\', ?, ?, UTC_TIMESTAMP())',
+        [$code, $item, vsdsEnc($code, $item, $value), vsdsMask($type, $value), vsdsFp($code, $item, $value), $old !== null ? vsdsFp($code, $item, $old) : null, $A['id'], $A['who']]);
+    $id = (int)vsDlvDb()->lastInsertId();
+    vsdsJournal($A, $code, 'request', $label . ' #' . $id, vsdsMask($type, $old), vsdsMask($type, $value));
+    vsdsNotify('Запрошена смена: ' . $title . ' — ' . $label, 'Кто: ' . vsdsWhoName($A) . '. Было: ' . vsdsMask($type, $old) . ', станет: ' . vsdsMask($type, $value)
+        . '. Вступит в силу только после кода Владельца и ' . vsdsQuarantineMin() . ' мин карантина. Если не ждали — «Отменить» (Владелец или Бухгалтер, кодом) или «Заморозить».', 'warn', 'dlrq:' . $id, true);
+    return ['pending_id' => $id, 'status' => 'wait_code'];
+}
+function vsdsQuarantineMin(): int { return max(15, (int)vspsCfg('quarantine_min', 60)); }
+function vsdsPending(int $id): array { $p = vsDlvRow('SELECT * FROM vs_dlvsys_pending WHERE id = ?', [$id]); if (!$p) vslErr(404, 'NOT_FOUND'); return $p; }
+function vsdsConfirm(array $A, int $id, string $otp): array
+{
+    vsdsOwner($A);
+    $p = vsdsPending($id);
+    if ($p['status'] !== 'wait_code') vslErr(409, 'BAD_STATUS', 'Заявка уже подтверждена или закрыта');
+    vsdsCodeCheck($A, 'confirm', $id, $otp);
+    $min = vsdsQuarantineMin();
+    vsDlvExec("UPDATE vs_dlvsys_pending SET status = 'quarantine', confirmed_by = ?, confirmed_at = UTC_TIMESTAMP(), effective_at = UTC_TIMESTAMP() + INTERVAL ? MINUTE WHERE id = ? AND status = 'wait_code'", [$A['id'], $min, $id]);
+    $eff = gmdate('Y-m-d H:i:s', time() + $min * 60); [, , , $label] = vsdsItem($p['code'], $p['item']);
+    vsdsJournal($A, $p['code'], 'confirm', $label . ' #' . $id, null, 'карантин до ' . vspsMsk($eff) . ' МСК');
+    vsdsNotify('Подтверждено: ' . (vsIntegrationGet($p['code'])['title'] ?? $p['code']) . ' — ' . $label, 'Вступит в силу около ' . vspsMsk($eff, 'H:i') . ' МСК. До этого можно отменить.', 'warn', 'dlcf:' . $id);
+    return ['status' => 'quarantine', 'effective_at' => $eff];
+}
+/** Отменить заявку (и в карантине) — ТОЛЬКО Владелец или Бухгалтер, кодом со своей почты (правка Игоря 17.10). Администраторы — только «Заморозить». */
+function vsdsCancel(array $A, int $id, string $otp): array
+{
+    if (!vsdsMoney($A)) vslErr(403, 'OWNER_ACC', 'Отменить изменение может только Владелец или Бухгалтер. Вы можете «Заморозить» службу');
+    $p = vsdsPending($id);
+    if (!in_array($p['status'], ['wait_code', 'quarantine'], true)) vslErr(409, 'BAD_STATUS', 'Заявка уже закрыта');
+    vsdsCodeCheck($A, 'cancel', $id, $otp);
+    vsDlvExec("UPDATE vs_dlvsys_pending SET status = 'canceled', closed_by = ?, closed_at = UTC_TIMESTAMP() WHERE id = ? AND status IN ('wait_code','quarantine')", [$A['id'], $id]);
+    [, , , $label] = vsdsItem($p['code'], $p['item']);
+    vsdsJournal($A, $p['code'], 'cancel', $label . ' #' . $id);
+    vsdsNotify('Отменена смена: ' . $label, 'Отменил(а): ' . vsdsWhoName($A) . '. Действует прежнее значение.', 'info', 'dlcn:' . $id, true);
+    return ['status' => 'canceled'];
+}
+/** Сторож: применить заявки после карантина. Старое значение — в историю (для отката Владельцем). */
+function vsdsApplyDue(): int
+{
+    $n = 0;
+    foreach (vsDlvRows("SELECT * FROM vs_dlvsys_pending WHERE status = 'quarantine' AND effective_at <= UTC_TIMESTAMP() ORDER BY id LIMIT 20") as $p) {
+        [$type, , , $label] = vsdsItem($p['code'], $p['item']);
+        try {
+            $old = vsdsCurrent($p['code'], $p['item']); $new = vsdsDec($p['code'], $p['item'], $p['new_enc']);
+            vsdsApplyValue($p['code'], $p['item'], $new, (int)$p['requested_by']);
+            vsDlvExec('INSERT INTO vs_dlvsys_history (code, item, old_enc, old_mask, old_fp, pending_id, replaced_at) VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP())',
+                [$p['code'], $p['item'], $old !== null ? vsdsEnc($p['code'], $p['item'], $old) : null, vsdsMask($type, $old), $old !== null ? vsdsFp($p['code'], $p['item'], $old) : null, $p['id']]);
+            vsdsBaselinePut($p['code'], $p['item'], (string)$p['new_fp'], (int)$p['confirmed_by']);
+            vsDlvExec("UPDATE vs_dlvsys_pending SET status = 'applied', closed_at = UTC_TIMESTAMP() WHERE id = ?", [$p['id']]);
+            vsdsJournal(null, $p['code'], 'applied', $label . ' #' . $p['id'], vsdsMask($type, $old), (string)$p['new_mask']);
+            vsdsNotify('Применено: ' . $label, 'Новое значение ' . $p['new_mask'] . ' действует. Старое сохранено — можно вернуть «Откатить».', 'warn', 'dlap:' . $p['id'], true);
+            $n++;
+        } catch (Throwable $e) {
+            vsDlvExec("UPDATE vs_dlvsys_pending SET status = 'canceled', closed_at = UTC_TIMESTAMP() WHERE id = ?", [$p['id']]);
+            vsdsJournal(null, $p['code'], 'apply_fail', $label . ' #' . $p['id']);
+            vsdsNotify('Не применено: ' . $label, 'Действует прежнее значение. Проверьте ключи и модуль службы.', 'bad', 'dlaf:' . $p['id']);
+            error_log('dlvsys apply #' . $p['id'] . ': ' . get_class($e));
+        }
+    }
+    return $n;
+}
+function vsdsRollback(array $A, int $hid, string $otp): array
+{
+    vsdsOwner($A);
+    $h = vsDlvRow('SELECT * FROM vs_dlvsys_history WHERE id = ?', [$hid]); if (!$h) vslErr(404, 'NOT_FOUND');
+    vsdsCodeCheck($A, 'rollback', $hid, $otp);
+    [$type, , , $label] = vsdsItem($h['code'], $h['item']);
+    $old = vsdsDec($h['code'], $h['item'], $h['old_enc']); $cur = vsdsCurrent($h['code'], $h['item']);
+    vsdsApplyValue($h['code'], $h['item'], $old, (int)$A['id']);
+    if ($old !== null) vsdsBaselinePut($h['code'], $h['item'], vsdsFp($h['code'], $h['item'], $old), (int)$A['id']);
+    vsdsJournal($A, $h['code'], 'rollback', $label, vsdsMask($type, $cur), (string)$h['old_mask']);
+    return ['ok' => true];
+}
+
+/* ---------- Включение для людей, заморозка ---------- */
+/** Включить (Владелец + код; модуль написан, ключи режима есть, замок «товары» открыт) / выключить (Владелец, Бухгалтер, Администратор на наладке — сразу). */
+function vsdsToggle(array $A, string $code, bool $on, string $otp = ''): array
+{
+    $g = vsIntegrationGet($code); if (!$g) vslErr(404, 'NOT_FOUND');
+    if ($on) {
+        vsdsOwner($A);
+        if ($g['frozen']) vslErr(409, 'FROZEN', 'Служба заморожена сторожем — сначала «Разморозить»');
+        vsdsCodeCheck($A, 'enable', crc32($code), $otp);
+    } else vsdsNeedCards($A);
+    $GLOBALS['VSDS_APPLYING'] = true;
+    try { vsIntegrationSave($code, ['enabled' => $on, 'use_for_goods' => $on], (int)$A['id']); }
+    catch (VsIntegrationError $e) { vslErr(409, $e->errCode, $e->getMessage()); }
+    finally { unset($GLOBALS['VSDS_APPLYING']); }
+    vsdsJournal($A, $code, $on ? 'enable' : 'disable', $g['title'], $g['enabled'] ? 'вкл' : 'выкл', $on ? 'вкл' : 'выкл');
+    vsdsNotify(($on ? 'Включена служба: ' : 'Выключена служба: ') . $g['title'], vsdsWhoName($A) . ($on ? ' включил(а): служба появилась у продавцов и покупателей.' : ' выключил(а): служба исчезла из выбора; уже оплаченные отправления доводятся до конца.'), $on ? 'warn' : 'info', 'dlt:' . $code . ':' . time());
+    return ['enabled' => $on];
+}
+function vsdsSettings(array $A, string $code, array $in): array
+{
+    vsdsNeedCards($A);
+    $g = vsIntegrationGet($code); if (!$g) vslErr(404, 'NOT_FOUND');
+    $data = ['settings' => []];
+    foreach (VSDS_PLAIN as $k) if (array_key_exists($k, $in)) $data['settings'][$k] = is_array($in[$k]) ? implode(',', array_map('strval', $in[$k])) : (string)$in[$k];
+    if (array_key_exists('sort', $in)) $data['sort'] = (int)$in['sort'];
+    $GLOBALS['VSDS_APPLYING'] = true;
+    try { $ch = vsIntegrationSave($code, $data, (int)$A['id']); }
+    catch (VsIntegrationError $e) { vslErr(422, $e->errCode, $e->getMessage()); }
+    finally { unset($GLOBALS['VSDS_APPLYING']); }
+    if ($ch) {
+        foreach ($ch as $k => $v) vsdsJournal($A, $code, 'settings', str_replace('settings.', '', (string)$k), is_array($v) ? mb_substr((string)json_encode($v[0], JSON_UNESCAPED_UNICODE), 0, 60) : null, is_array($v) ? mb_substr((string)json_encode($v[1], JSON_UNESCAPED_UNICODE), 0, 60) : null);
+        vsdsTell($A, 'Изменены настройки: ' . $g['title'], implode(', ', array_map(fn($k) => str_replace('settings.', '', (string)$k), array_keys($ch))) . '.');
+    }
+    return ['changed' => array_keys($ch)];
+}
+function vsdsFreeze(string $code, string $reason, ?array $A = null): bool
+{
+    $st = vsDlvDb()->prepare("UPDATE vs_integrations SET frozen = 1, frozen_reason = ?, frozen_at = UTC_TIMESTAMP() WHERE kind = 'delivery' AND frozen = 0" . ($code === '_all' ? '' : ' AND code = ?'));
+    $st->execute($code === '_all' ? [mb_substr($reason, 0, 200)] : [mb_substr($reason, 0, 200), $code]);
+    if ($st->rowCount() < 1) return false;
+    vsdsJournal($A, $code, 'freeze', vspsClean($reason, 160));
+    return true;
+}
+/** «Заморозить» вручную — любой, кто видит раздел (Владелец, Бухгалтер, любой Администратор): сразу, без кода. Письмо Владельцу И Бухгалтеру. */
+function vsdsFreezeManual(array $A, string $code, string $why): array
+{
+    $g = vsIntegrationGet($code); if (!$g) vslErr(404, 'NOT_FOUND');
+    vslRate('dlvsys_freeze', $A['id'], 20, 3600);
+    $ok = vsdsFreeze($code, 'Заморожено вручную: ' . vsdsWhoName($A) . ($why !== '' ? ' — ' . $why : ''), $A);
+    if ($ok) vsdsNotify('Заморожена служба: ' . $g['title'], vsdsWhoName($A) . ' заморозил(а) службу' . ($why !== '' ? ': ' . $why : '') . '. Новые отправления не оформляются; разморозка — Владелец кодом.', 'bad', 'dlfz:' . $code . ':' . time(), true);
+    return ['frozen' => true];
+}
+function vsdsUnfreeze(array $A, string $code, string $otp): array
+{
+    vsdsOwner($A);
+    vsdsCodeCheck($A, 'unfreeze', crc32($code), $otp);
+    foreach (vsdsCompare() as [$c]) if ($c === $code || $c === '_files') vslErr(409, 'MISMATCH', 'Сначала разберитесь с расхождением (вкладка «Тревоги») или утвердите новый эталон');
+    vsDlvExec("UPDATE vs_integrations SET frozen = 0, frozen_reason = NULL, frozen_at = NULL WHERE code = ? AND kind = 'delivery'", [$code]);
+    vsdsJournal($A, $code, 'unfreeze', 'Разморожено');
+    return ['ok' => true];
+}
+
+/* ---------- Эталон и сторож ---------- */
+function vsdsSnapshot(): array
+{
+    $out = [];
+    foreach (vsDlvRows("SELECT code, mode, settings_json, secrets_enc FROM vs_integrations WHERE kind = 'delivery'") as $r) {
+        $code = (string)$r['code']; if (!isset(VS_INT_CATALOG[$code])) continue;
+        $set = json_decode((string)($r['settings_json'] ?? '{}'), true) ?: [];
+        try { $all = vsIntDecryptAll($code, $r['secrets_enc'], (string)$r['mode']); } catch (Throwable $e) { $out[$code]['_secrets'] = 'unreadable'; continue; }
+        foreach (vsIntCatalog($code)['fields'] as $f) {
+            if (vsIntIsModeField($f)) { foreach (['test', 'live'] as $m) if (($all[$m][$f['k']] ?? '') !== '') $out[$code][$m . '.' . $f['k']] = vsdsFp($code, $m . '.' . $f['k'], (string)$all[$m][$f['k']]); }
+            elseif (in_array($f['k'], VSDS_PROTECTED, true) && (string)($set[$f['k']] ?? '') !== '') $out[$code]['set.' . $f['k']] = vsdsFp($code, 'set.' . $f['k'], (string)$set[$f['k']]);
+        }
+        foreach ($all as $m => $s) foreach ($s as $k => $_) $all[$m][$k] = '';
+        $out[$code]['mode'] = vsdsFp($code, 'mode', (string)$r['mode']);
+    }
+    $root = rtrim((string)$_SERVER['DOCUMENT_ROOT'], '/\\');
+    foreach (VSDS_FILES as $f) { $p = $root . '/' . $f; $out['_files'][$f] = is_file($p) ? hash_file('sha256', $p) : 'missing'; }
+    return $out;
+}
+function vsdsBaseline(): array { $b = []; foreach (vsDlvRows('SELECT code, item, fp FROM vs_dlvsys_baseline') as $r) $b[$r['code']][$r['item']] = (string)$r['fp']; return $b; }
+function vsdsBaselinePut(string $code, string $item, string $fp, ?int $by): void
+{
+    vsDlvExec('INSERT INTO vs_dlvsys_baseline (code, item, fp, approved_by, approved_at) VALUES (?, ?, ?, ?, UTC_TIMESTAMP()) ON DUPLICATE KEY UPDATE fp = VALUES(fp), approved_by = VALUES(approved_by), approved_at = UTC_TIMESTAMP()', [$code, mb_substr($item, 0, 160), $fp, $by ?: null]);
+}
+function vsdsCompare(?array $snap = null, ?array $base = null): array
+{
+    $snap ??= vsdsSnapshot(); $base ??= vsdsBaseline(); $d = [];
+    foreach ($snap as $code => $items) foreach ($items as $item => $fp) {
+        if (!isset($base[$code][$item])) { if (isset($base[$code]) || $code === '_files') $d[] = [$code, $item, 'added']; continue; }
+        if (!hash_equals($base[$code][$item], (string)$fp)) $d[] = [$code, $item, 'changed'];
+    }
+    foreach ($base as $code => $items) foreach ($items as $item => $_) if (!isset($snap[$code][$item])) $d[] = [$code, $item, 'removed'];
+    return $d;
+}
+function vsdsApprove(array $A, string $otp): array
+{
+    vsdsOwner($A);
+    vsdsCodeCheck($A, 'approve', 1, $otp);
+    $n = 0; foreach (vsdsSnapshot() as $code => $items) foreach ($items as $item => $fp) { vsdsBaselinePut((string)$code, (string)$item, (string)$fp, (int)$A['id']); $n++; }
+    vsDlvExec("UPDATE vs_dlv_alerts SET status = 'resolved', resolved_by = ?, resolved_at = UTC_TIMESTAMP() WHERE bot = 'guard' AND rule IN ('fp_mismatch','file_changed') AND status <> 'resolved'", [$A['id']]);
+    vsdsJournal($A, '_all', 'approve', 'Утверждён эталон: ' . $n . ' отпечатков');
+    return ['approved' => $n];
+}
+/** Обход сторожа (бот guard, каждые 5 минут). */
+function vsdsGuardRun(): array
+{
+    $res = ['applied' => 0, 'mismatch' => 0, 'burst' => 0];
+    try { vsIntKey(); } catch (Throwable $e) { vsDlvAlert('guard', 'no_key', 'high', 'Нет ключа шифрования VS_INTEGRATIONS_KEY — ключи служб не читаются', null, null, null, 'nokey:' . gmdate('YmdH')); return $res; }
+    $res['applied'] = vsdsApplyDue();
+    $diff = vsdsCompare();
+    foreach ($diff as [$code, $item, $how]) {
+        $res['mismatch']++;
+        if ($code === '_files') { vsDlvAlert('guard', 'file_changed', 'high', 'Изменён файл доставки без утверждения: ' . $item . ' (' . $how . ')', null, null, null, 'f:' . $item . ':' . gmdate('YmdH')); continue; }
+        if (vsdsFreeze($code, 'Сторож: «' . $item . '» не совпадает с эталоном (' . $how . ')')) {
+            vsDlvAlert('guard', 'fp_mismatch', 'high', 'Служба «' . (vsIntegrationGet($code)['title'] ?? $code) . '» заморожена: «' . $item . '» изменён в обход заявки', null, null, $code, 'fp:' . $code . ':' . $item . ':' . gmdate('YmdH'));
+        }
+    }
+    $n = (int)vsDlvVal("SELECT COUNT(*) FROM vs_dlv_shipments WHERE created_at > UTC_TIMESTAMP() - INTERVAL 1 HOUR");
+    if ($n > vsDlvCfgInt('guard_burst_hour')) { $res['burst'] = $n; vsDlvAlert('guard', 'burst', 'warn', 'Необычно много оформлений доставки за час: ' . $n, null, null, null, 'burst:' . gmdate('YmdH')); }
+    vsDlvCfgPut('guard_last', gmdate('Y-m-d H:i:s'));
+    return $res;
+}
+}

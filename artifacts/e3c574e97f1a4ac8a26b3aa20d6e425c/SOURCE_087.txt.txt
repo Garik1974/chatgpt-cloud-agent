@@ -1,0 +1,41 @@
+ВикСейл — пакет 55, «Деньги магазина» (19.10.2026). ВСТАВКИ В ДРУГИЕ ФАЙЛЫ.
+Копия каждого файла перед правкой (*.bak-20261019). «УЖЕ ВНЕСЕНО» — сделано в папках разработчика 19.10; на сайте ставит Виктор вместе с пакетом.
+
+1) Меню 59 — lib/dash/menu59.json — УЖЕ ВНЕСЕНО:
+   «Финансы» после «cassa»: shop_money «Деньги магазина» (/admin2/?s=shop_money, роли owner, accountant, admin; модуль vs-dash-shopmoney);
+   «Интернет-магазин» после shop_catalog: shop_strip «Лента товаров на главной»; после shop_log: shop_bots «Боты магазина». Демо-меню пересобрано (gen_menu59.py).
+2) admin2/_layout.php — подключить после vs-dash.min.js:
+      <link rel="stylesheet" href="/admin2/assets/vs-dash-shopmoney.min.css">
+      <script src="/admin2/assets/vs-dash-shopmoney.min.js" defer></script>
+   В демо 59 — УЖЕ ВНЕСЕНО (vs-dash-shopmoney.css/js, demo-mock-shopmoney.js, help-shop-money.html).
+3) lib/dash/VsDash.php, VSDASH_BADGES: 'shop_money' => SELECT COUNT(*) FROM vs_shopm_payouts WHERE status = 'draft'  (+ vs_shopm_refunds status='need_human');
+   'shop_bots' => число ботов с ошибкой (vs_shopm_meta.beats, ok=false). VsDashAccess.php, карта названий vsdFinanceEnter: 'shop_money' => 'Деньги магазина'.
+   VsAdminGuard.php, VSAG_API_SECTIONS: 'shop-money' => ['shop_money', 'shop_bots', 'shop_strip'].
+4) Реестр ботов 56 — lib/bots/registry.php, массив $R, после 'receipts_cashier':
+    'shop_admin'   => ['t' => 'Администратор магазина', 'p' => '55', 'f' => 'cron/shop-money-bots.php', 'a' => ['--bot=shop_admin'],   'c' => '*/5 * * * *',  'to' => 120, 'crit' => 1, 'd' => 'Главный над ботами денег магазина: пульс, перезапуск, прежние настройки при сбое, тревоги; деньги не двигает.'],
+    'shop_cashier' => ['t' => 'Кассир магазина',       'p' => '55', 'f' => 'cron/shop-money-bots.php', 'a' => ['--bot=shop_cashier'], 'c' => '1-59/5 * * * *', 'to' => 120, 'crit' => 1, 'd' => 'Чек агента на каждую оплату товара и чек возврата — через кассу 70.'],
+    'shop_payouts' => ['t' => 'Выплаты продавцам',     'p' => '55', 'f' => 'cron/shop-money-bots.php', 'a' => ['--bot=shop_payouts'], 'c' => '*/30 * * * *', 'to' => 240, 'crit' => 1, 'd' => 'Холд → «можно выплатить» → черновик реестра; в банк — только утверждённое.'],
+    'shop_refunds' => ['t' => 'Возвраты и споры',      'p' => '55', 'f' => 'cron/shop-money-bots.php', 'a' => ['--bot=shop_refunds'], 'c' => '*/10 * * * *', 'to' => 180, 'crit' => 1, 'd' => 'Возвраты в банк, срок 10 дней, холд при споре, возврат комиссии по правилу.'],
+    'shop_recon'   => ['t' => 'Сверка магазина с банком', 'p' => '55', 'f' => 'cron/shop-money-bots.php', 'a' => ['--bot=shop_recon'], 'c' => '40 7 * * *', 'to' => 600, 'd' => 'Банк ↔ журнал денег магазина ↔ чеки за вчера.'],
+   Главный бот 56 над shop_admin: не отключает (crit). Тексты 56 — УЖЕ ВНЕСЕНО: 01_РЕЕСТР_БОТОВ.txt (34д–34и), 02_СПРАВОЧНИК_БОТОВ.txt (+PDF).
+   Справочник ботов 59 (vs-dash-botsdir: демо, исходник, .min.js) — УЖЕ ВНЕСЕНО (категория «Магазин и доставка», подкатегория «Деньги магазина»).
+5) Тревоги 62 — lib/alerts/alert_catalog.json — УЖЕ ВНЕСЕНО (и демо demo-alerts-catalog.js): боты shop_*; события sm.no_agent_receipt, sm.amount_mismatch,
+   sm.unknown_payment, sm.webhook_badsig, sm.payout_failed, sm.payout_late, sm.refund_failed, sm.refund_deadline, sm.recon_diff, sm.bank_down, sm.bank_changed,
+   sm.no_bank (авария), sm.money_stuck, sm.bot_down, sm.bot_off. Всем m=1 (денежные — Владелец и Бухгалтер), ad=0. Сторожа молчания: shop_admin 15/5 мин, shop_cashier 20/10.
+6) Касса 70 (будущее, при receipts70.agent = true) — добавить в lib/receipts/VsReceipts.php две функции (через ReceiptBuilder ТЗ v7, тот же журнал vs_receipts):
+      vsrcAgentReceipt(array $data, string $idemKey): int        — чек прихода с agent_type=agent и supplier{name, inn, phone}; вернуть id строки vs_receipts
+      vsrcAgentRefundReceipt(int $baseReceiptId, int $amountKop, string $idemKey): int — чек возврата прихода к нему
+   Пока их нет — бот «Кассир магазина» поднимает тревогу sm.no_agent_receipt (не молчит).
+7) Пакет 55 — api/v7/shop.php: ветка оформления pay=online (этап 3) вызывает vssmPayStart($orderId, $buyerId) и отдаёт confirm_url;
+   кнопка «Я получил» и отметка продавца «выдан» — vssmMarkReceived($orderId); заявка на возврат/решение спора — vssmRefundCreate(...) и vssmDisputeHold(...).
+   До этапа 3 эти вызовы не срабатывают (vssmPayOn() = false).
+8) Пакет 60 — «Платёжные системы»: ключи банков магазина хранятся как подключения shopbank_<code> (реестр 25); кнопка «Вставить ключи (заявка)» ведёт на
+   /admin/paysys.php?tab=providers&provider=shopbank_<code>. После применения заявки 60 ставит vs_shopm_banks.keys_set = 1 (одна строка в обработчике применения).
+   График выплат — ОДИН на сайт: vs_paysys_settings.payout (days, hold_dispute, min_rub) — раздел «Деньги магазина» его только читает.
+9) Пакет 44 / полоса магазина на главной — компонент «Лента товаров» читает настройку vssmStripCfg() (on, mode new|popular|sections, count 4–8, chosen);
+   после сохранения сбрасывается кэш 'home_shop_strip' (если в ядре есть vsCacheDel). «Баннеры» 59, место № 8 — кнопка «Настроить ленту» — УЖЕ ВНЕСЕНО
+   (admin2/assets/vs-dash-banners.js и демо).
+10) Справка раздела «Интернет-магазин» — УЖЕ ВНЕСЕНО: 59\1_Файлы_для_сайта\admin2\help\shop.html (+ демо help-shop.html); ссылки «Подробнее» в 55
+    (vs-shop-admin.js/.min.js → /admin2/help/shop.html#…) и в 59 (vs-dash-shop: data-help). Старый адрес /admin/help/shop/ — 301 на /admin2/help/shop.html.
+11) Сроки хранения (00_Общие_миграции, RETENTION.md): vs_shopm_ledger, vs_shopm_orders, vs_shopm_payouts, vs_shopm_refunds, vs_shopm_recon — 5 лет;
+    vs_shopm_events — 1 год; vs_shopm_botlog — 1 год.

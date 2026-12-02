@@ -1,0 +1,76 @@
+// ВикСейл — пакет 31 «Бухгалтер»: вставить в config/tariffs_v7.php.
+// 1) В массив 'flags' (выключатели; feature('accountant.enabled') и т. д.):
+'accountant' => [
+    'enabled'         => false,   // весь раздел «Деньги → Бухгалтер». Включить после проверки этапа 6
+    'cron'            => false,   // ежедневный cron acc-daily.php (срезы, сигналы, выписки)
+    'statements'      => true,    // сохранять ежемесячную выписку на каждого клиента (1–5 числа)
+    'morning_mail'    => false,   // письмо-отчёт Владельцу утром (без ПДн клиентов). Игорь 16.10: включить после проверки этапа 6 (адреса — ядро VsOwnerCfg: kalmar1974 + дежурная igor_ivanov1974; ОТВЕТЫ ИГОРЯ 18-10)
+    'ads'             => false,   // вкладка «Реклама» (включить вместе с пакетом 28)
+    'ad_report_links' => false,   // ссылки-отчёты для заказчиков /ad-report/<токен>
+    'manual_coins'    => false,   // ручные начисления ВикКойнов (через bonusCredit ТЗ, с подтверждением)
+    'refund_button'   => false,   // кнопка «Вернуть деньги» в окне сигнала (только Владелец, функция возврата ТЗ)
+    'recon_registry'  => false,   // загрузка CSV-реестра эквайера для сверки (как у крупных площадок; пока выкл.)
+],
+
+// 2) В корень конфига (настройки; можно менять из vs_settings 'tariff.accountant.*'):
+'accountant' => [
+    'owner_admin_id'               => 1,            // ID главного администратора = Владелец (сверить на этапе 0). Игорь 16.10: Бухгалтер пока он сам —
+                                                    // Владелец видит раздел целиком; роль «Бухгалтер» есть, но никому не назначена (vs_admin_roles пустая)
+    // ОТВЕТЫ ИГОРЯ 18-10: адреса утреннего письма — ТОЛЬКО из ядра VsOwnerCfg (config/paysys.php): owner_email = kalmar1974@mail.ru (основная)
+    // + owner_email_duty = igor_ivanov1974@internet.ru (дежурная, только дубли уведомлений). Ключ ниже — ЗАПАСНОЙ, читается лишь если ядра нет.
+    'owner_email'                  => 'kalmar1974@mail.ru',   // запасной адрес (основная почта Владельца), если /lib/VsOwnerCfg.php не установлен
+    'storage_dir'                  => '/home/USER/acc_storage',   // ВНЕ корня сайта: сохранённые выписки
+    'manual_coins_confirm_over'    => 500,          // больше — второе подтверждение Владельца
+    'manual_coins_max'             => 5000,         // за одну заявку
+    'manual_coins_day_max'         => 20000,        // всем за сутки
+    'manual_coins_user_month'      => 3000,         // одному клиенту за месяц
+    'manual_coins_ttl'             => [30, 90, 180, 365],
+    'topup_alert_over_rub'         => 50000,        // сигнал «пополнение выше лимита»
+    'big_credit_coins'             => 1000,         // сигнал «крупное начисление»
+    'scan_days'                    => 35,           // глубина проверки правил, дней
+    'report_link_days_max'         => 90,           // предельный срок ссылки для заказчика
+    // Комиссии банков: провайдер → способ → ставки. pct и check_pct — проценты строкой; fix_kop/min_kop — копейки за платёж; vat_pct — НДС сверху.
+    // Бухгалтер считает с КАЖДОГО платежа: чистый доход = сумма − (сумма × (pct + check_pct) + fix, не меньше min) × (1 + НДС).
+    // Правится Владельцем во вкладке «Памятка» (журнал + vs_settings_audit). checked — дата проверки, source — откуда ставка.
+    'fees' => [
+        // ЮKassa — ОСНОВНОЙ на старте. Проверено 16.10.2026, https://yookassa.ru/fees/ : «2,8 % + 1 % за чек», без НДС, при подключении «Чеков от ЮKassa»
+        // (акция для новых клиентов 28.01–01.12.2026). СБП — «рассчитаем индивидуально» (0,7 — запас до ответа менеджера; рынок 0,4–0,7 %).
+        // Возврат: сама операция бесплатна, но комиссия за исходный платёж НЕ возвращается (кроме отмены в день оплаты до 23:59 МСК) — https://yookassa.ru/questions/q212/
+        // ВНИМАНИЕ: «1 % за чек» и НДС уточнить у менеджера ЮKassa (в договоре). Пока считаем по максимуму, чтобы не завысить доход.
+        'yookassa' => [
+            'card'     => ['pct' => '2.8', 'check_pct' => '1', 'fix_kop' => 0, 'min_kop' => 0, 'vat_pct' => '22', 'checked' => '2026-10-16', 'source' => 'https://yookassa.ru/fees/'],
+            'sberpay'  => ['pct' => '2.8', 'check_pct' => '1', 'fix_kop' => 0, 'min_kop' => 0, 'vat_pct' => '22', 'checked' => '2026-10-16', 'source' => 'https://yookassa.ru/fees/'],
+            'yoomoney' => ['pct' => '2.8', 'check_pct' => '1', 'fix_kop' => 0, 'min_kop' => 0, 'vat_pct' => '22', 'checked' => '2026-10-16', 'source' => 'https://yookassa.ru/fees/'],
+            'tpay'     => ['pct' => '2.8', 'check_pct' => '1', 'fix_kop' => 0, 'min_kop' => 0, 'vat_pct' => '22', 'checked' => '2026-10-16', 'source' => 'https://yookassa.ru/fees/'],
+            'mirpay'   => ['pct' => '2.8', 'check_pct' => '1', 'fix_kop' => 0, 'min_kop' => 0, 'vat_pct' => '22', 'checked' => '2026-10-16', 'source' => 'https://yookassa.ru/fees/'],
+            'alfapay'  => ['pct' => '2.8', 'check_pct' => '1', 'fix_kop' => 0, 'min_kop' => 0, 'vat_pct' => '22', 'checked' => '2026-10-16', 'source' => 'https://yookassa.ru/fees/'],
+            'sbp'      => ['pct' => '0.7', 'check_pct' => '0', 'fix_kop' => 0, 'min_kop' => 0, 'vat_pct' => '22', 'checked' => '2026-10-16', 'source' => 'https://yookassa.ru/fees/'],
+        ],
+        // Справочно на будущее (агрегаторы тарифов, 16.10.2026; ставка зависит от оборота и РКО — перед подключением запросить оферту банка):
+        'tbank'   => ['card' => ['pct' => '2.8', 'check_pct' => '0', 'fix_kop' => 0, 'min_kop' => 349, 'vat_pct' => '22', 'checked' => '2026-10-16', 'source' => 'https://www.vbr.ru/ekvajring/tin_koff-kreditnie-sistemi/'],   // с РКО 2,46–2,95 %, без РКО ~3,19 %; Т-Касса мин. 3,49 ₽
+                      'sbp'  => ['pct' => '0.7', 'check_pct' => '0', 'fix_kop' => 0, 'min_kop' => 0, 'vat_pct' => '22', 'checked' => '2026-10-16', 'source' => 'https://www.vbr.ru/ekvajring/tin_koff-kreditnie-sistemi/']],   // 0,4–0,7 %
+        'sber'    => ['card' => ['pct' => '2.5', 'check_pct' => '0', 'fix_kop' => 0, 'min_kop' => 0, 'vat_pct' => '22', 'checked' => '2026-10-16', 'source' => 'https://www.sravni.ru/biznes/ekvajring/'],   // от 2,5 %; СБП — нужен РКО в Сбере
+                      'sbp'  => ['pct' => '0.7', 'check_pct' => '0', 'fix_kop' => 0, 'min_kop' => 0, 'vat_pct' => '22', 'checked' => '2026-10-16', 'source' => 'https://www.sravni.ru/biznes/ekvajring/']],
+        'alfa'    => ['card' => ['pct' => '2.7', 'check_pct' => '0', 'fix_kop' => 0, 'min_kop' => 0, 'vat_pct' => '22', 'checked' => '2026-10-16', 'source' => 'https://1000bankov.ru/rko/ekv/alfa-bank/'],   // 2,6 % (на след. день) / 2,7 % (сразу); абонплата от 1 690 ₽/мес
+                      'sbp'  => ['pct' => '0.7', 'check_pct' => '0', 'fix_kop' => 0, 'min_kop' => 0, 'vat_pct' => '22', 'checked' => '2026-10-16', 'source' => 'https://1000bankov.ru/rko/ekv/alfa-bank/']],
+        'vtb'     => ['card' => ['pct' => '2.4', 'check_pct' => '0', 'fix_kop' => 0, 'min_kop' => 0, 'vat_pct' => '22', 'checked' => '2026-10-16', 'source' => 'https://rko.business/ekvayring/internet/'],   // от 2,4 %, индивидуально
+                      'sbp'  => ['pct' => '0.7', 'check_pct' => '0', 'fix_kop' => 0, 'min_kop' => 0, 'vat_pct' => '22', 'checked' => '2026-10-16', 'source' => 'https://rko.business/ekvayring/internet/']],
+        'sovcom'  => ['card' => ['pct' => '2.6', 'check_pct' => '0', 'fix_kop' => 0, 'min_kop' => 0, 'vat_pct' => '22', 'checked' => '2026-10-16', 'source' => 'https://www.vbr.ru/ekvajring/sovkombank/']],   // источники расходятся 1–2,6 %; берём верх
+        'gazprom' => ['card' => ['pct' => '2.8', 'check_pct' => '0', 'fix_kop' => 0, 'min_kop' => 0, 'vat_pct' => '22', 'checked' => '2026-10-16', 'source' => 'https://www.sravni.ru/biznes/ekvajring/']],   // публичных тарифов не нашли — ЗАПРОСИТЬ; 2,8 % — запас
+        'sbp'     => ['qr'   => ['pct' => '0.7', 'check_pct' => '0', 'fix_kop' => 0, 'min_kop' => 0, 'vat_pct' => '22', 'checked' => '2026-10-16', 'source' => 'https://www.sravni.ru/biznes/ekvajring/']],   // СБП напрямую (QR) через банк: 0,4–0,7 %
+        'default' => ['default' => ['pct' => '3.0', 'check_pct' => '0', 'fix_kop' => 0, 'min_kop' => 0, 'vat_pct' => '22', 'checked' => '2026-10-16', 'source' => '']],
+    ],
+    // Затраты на маркировку и налоги — для «Памятки» и проверки, что реклама не в минус (расчёт 16.10.2026):
+    'cost_model' => [
+        'ord_provider'   => 'vk',
+        'ord_month_rub'  => 500,     // ОРД VK: базовый 500 ₽/мес (500 коинов, erid 10 ₽ через интерфейс, без API); продвинутый 3000 ₽/мес (3000 коинов, erid 5 ₽ по API).
+                                     // Статистика и акты бесплатно. Источник: https://ppc.world/news/vk-ord-opublikoval-informaciyu-o-tarifah-za-markirovku-vk-reklamy-i-vk-adblogger-platit-ne-nuzhno/ (31.03.2026)
+        'erid_rub'       => 10,      // при API (пакет 28) — 5 ₽ на тарифе 3000 ₽/мес
+        'levy_pct'       => '3',     // сбор 3 % с дохода от рекламы (ст. 18.2 38-ФЗ, ПП № 1224), ежеквартально
+        'usn_pct'        => '6',     // УСН «доходы» (справочно)
+    ],
+],
+
+// 3) ПРЕДЛОЖЕНИЕ для пакета 28 «Реклама» (доплата «ВикСейл получит erid за вас», ₽ за один креатив; деньги — только через кассу, ВикКойны нельзя):
+//    'ads' => ['erid_fee' => ['banner' => 149, 'video' => 149, 'text' => 149, 'text_graphic' => 149, 'special' => 149, 'mailing' => 149]],
+//    Ссылка на сайт — tariff('site_link.erid_fee') = 149 (вписано в пакет 19). Расчёт — «Памятка бухгалтера», раздел 4.

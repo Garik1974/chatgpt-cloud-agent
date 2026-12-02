@@ -1,0 +1,19 @@
+<?php
+/** Пакет 74 → адаптеры «Путешествия»: партнёры из таблицы 72 (partner_avia1 …). Проверка — vstrPartnerTest() самого модуля 72. */
+declare(strict_types=1);
+if (!function_exists('vstrPartnerTest')) { vsConnLib('lib/travel/VsTravel.php'); vsConnLib('lib/travel/VsTravelPartners.php'); }
+if (!function_exists('vstrPartnerTest') || !defined('VSTR_T_PA')) return [];
+$kindsT = ['avia' => 'авиа', 'rail' => 'ж/д', 'bus' => 'автобусы', 'stay' => 'жильё'];
+$out = [];
+foreach (vsConnDb()->query('SELECT id, code, title, kinds, enabled, search_url, key_enc FROM ' . VSTR_T_PA . ' ORDER BY id LIMIT 50')->fetchAll(PDO::FETCH_ASSOC) as $p) {
+    if (!preg_match('/^[a-z0-9_]{2,31}$/', (string)$p['code'])) continue;
+    $pid = (int)$p['id']; $on = (bool)$p['enabled']; $has = !empty($p['key_enc']); $ready = !empty($p['search_url']);
+    $kinds = implode(', ', array_map(static fn($k) => $kindsT[$k] ?? $k, explode(',', (string)$p['kinds'])));
+    $out[] = new VsConnWrap(['id' => 'travel.' . $p['code'], 'group' => 'travel', 'type' => 'Партнёр: ' . $kinds, 'title' => (string)$p['title'], 'pack' => '72',
+        'screen' => 'travel_partners', 'url' => '/admin2/?s=travel_partners',
+        'doc' => 'Новый партнёр добавляется строкой в «Путешествия → Партнёры» без программиста (адрес поиска, разбор ответа, ключ). Ключ видит только сервер.'],
+        static fn() => ['on' => $on, 'mode' => 'live', 'keys' => $has ? 'ok' : 'none', 'ready' => $ready, 'note' => $ready ? '' : 'Не заполнен адрес поиска'],
+        static function () use ($pid) { $r = vstrPartnerTest($pid); return ['ok' => !empty($r['ok']), 'code' => !empty($r['ok']) ? 'OK' : 'FAIL', 'message' => (string)($r['msg'] ?? '')]; },
+        ['note' => 'Запросы к партнёру — только по поиску людей; сверка заказов — раз в сутки (бот 72)']);
+}
+return $out;

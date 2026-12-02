@@ -1,0 +1,598 @@
+<?php
+/**
+ * ВикСейл — ПАКЕТ 55. API магазина: /api/v7/shop/<действие> (витрина, корзина, оформление, кабинет покупателя)
+ * и /api/v7/shop/seller-<действие> (вкладка «Магазин» бизнес-кабинета 52, права vsbNeed).
+ * Правила: GET — без изменений; POST — vslInput (метод + CSRF + JSON ≤ 64 КБ); владелец — в WHERE; изменения — в транзакции с FOR UPDATE;
+ * ошибки — VslFail (наружу код и общий текст, детали — в журнал сервера). Персональные данные покупателя наружу — только маской.
+ */
+declare(strict_types=1);
+ini_set('display_errors', '0');
+require_once __DIR__ . '/_shop_lib.php';
+header('X-Robots-Tag: noindex');
+
+$act = vslAct();
+if (!vssFlag('enabled') && !str_starts_with($act, 'seller-')) vslErr(404, 'SHOP_OFF');
+
+/* ---------- ВИТРИНА (без входа) ---------- */
+function vssA_me(): void {
+    $u = vssUid(); $me = ['auth'=>false];
+    if ($u) {
+        $isBiz = vsbIsBusiness($u);
+        $me = ['auth'=>true, 'name'=>mb_substr(vsbUserName($u), 0, 30), 'is_business'=>$isBiz, 'seller_url'=>$isBiz ? '/business/#shop' : '/account/pro/?become=business',
+               'orders_active'=>(int)vsbVal('SELECT COUNT(*) FROM ' . VSB_T_ORDERS . " WHERE buyer_user_id = ? AND status NOT IN ('done','cancelled') AND checkout_id IS NOT NULL", [$u])];
+    }
+    header('Cache-Control: private, no-store');
+    vslOk(['me'=>$me, 'stage'=>vssStage(), 'flags'=>['questions'=>vssFlag('questions'), 'reviews'=>vssFlag('reviews'), 'promo_codes'=>vssFlag('promo_codes')]]);
+}
+function vssA_tree(): void {
+    // видимость задаёт раздел 1-го уровня (is_on); подразделы показываются под включённым разделом
+    $rows = vsbAll('SELECT id, parent_id, level, title, slug, icon, is_on FROM ' . VSS_T_SECTIONS . ' ORDER BY level, sort, id');
+    $by = []; foreach ($rows as $r) $by[(int)$r['parent_id']][] = $r;
+    $mk = function (int $pid) use (&$mk, $by): array { return array_map(fn($r) => array_filter(['t'=>$r['title'], 's'=>$r['slug'], 'ic'=>(int)$r['level'] === 1 ? ($r['icon'] ?: 'tag') : null, 'c'=>$mk((int)$r['id']) ?: null], fn($x) => $x !== null), $by[$pid] ?? []); };
+    $top = array_values(array_filter($by[0] ?? [], fn($r) => (int)$r['is_on'] === 1));
+    header('Cache-Control: public, max-age=300');
+    vslOk(['tree'=>array_map(fn($r) => array_filter(['t'=>$r['title'], 's'=>$r['slug'], 'ic'=>$r['icon'] ?: 'tag', 'c'=>$mk((int)$r['id']) ?: null], fn($x) => $x !== null), $top)]);
+}
+/** Поиск/выдача: только SQL с параметрами; сортировки — белый список; «По умолчанию» — формула Правил ранжирования (веса — tariff shop_rank.*). */
+function vssA_list(): void {
+    $sec = preg_replace('/[^a-z0-9-]/', '', vslGet('sec')) ?? ''; $q = vslText(vslGet('q'), 100);
+    $sort = vslGet('sort', ['', 'price_asc', 'price_desc', 'rating', 'new', 'disc'], ''); $page = max(1, min(200, (int)vslGet('page', null, '1')));
+    $w = ["p.status = 'active'", 'p.deleted_at IS NULL', 'p.listing_id IS NOT NULL', "c.status = 'active'", 's.shop_on = 1', 'NOT EXISTS (SELECT 1 FROM ' . VSS_T_VARS . ' v2 JOIN ' . VSS_T_VGROUPS . ' g2 ON g2.id = v2.group_id WHERE v2.product_id = p.id AND g2.main_product_id <> p.id)'];
+    $par = [];
+    if ($sec !== '') { $cats = vssSectionCats($sec); if ($cats === null) vslErr(404, 'NOT_FOUND'); if (!$cats) vslOk(['total'=>0, 'items'=>[], 'pages'=>1, 'facets'=>new stdClass()]); $w[] = 'p.cat_id IN (' . vsbIn($cats) . ')'; $par = array_merge($par, $cats); }
+    if ($q !== '') { vslRateIp('shop_search', 120, 60); $w[] = '(p.title LIKE ? OR p.sku = ?)'; $par[] = vsbLike($q); $par[] = $q; }   // АУДИТ-3 19-10 — исправлено: предел частоты поиска (как у подсказок)
+    $pmin = (int)vslGet('pmin'); $pmax = (int)vslGet('pmax');
+    if ($pmin > 0) { $w[] = 'p.price_kop >= ?'; $par[] = $pmin * 100; } if ($pmax > 0) { $w[] = 'p.price_kop <= ?'; $par[] = $pmax * 100; }
+    if (vslGet('disc') === '1') $w[] = 'p.old_price_kop > p.price_kop';
+    if (vslGet('seller') !== '') { $ids = array_slice(array_values(array_filter(array_map('intval', explode(',', vslGet('seller'))))), 0, 20); if ($ids) { $w[] = 'p.company_id IN (' . vsbIn($ids) . ')'; $par = array_merge($par, $ids); } }
+    $stockSql = '(SELECT COALESCE(SUM(GREATEST(CAST(st.qty AS SIGNED) - st.reserved, 0)), 0) FROM ' . VSB_T_STOCK . ' st JOIN ' . VSB_T_WH . ' wh ON wh.id = st.wh_id AND wh.deleted_at IS NULL WHERE st.product_id = p.id)';
+    if (vslGet('stock') === '1') $w[] = $stockSql . ' > 0';
+    if (vslGet('fast') === '1') $w[] = 's.prep_days <= 1';
+    $rateSql = '(SELECT AVG(rl.rating) FROM ' . VSS_T_REVLINK . ' rl WHERE rl.product_id = p.id AND rl.hidden = 0 HAVING COUNT(*) >= 5)';
+    if (vslGet('rate') === '1') $w[] = $rateSql . ' >= 4';
+    // цвет/размер — по вариантам группы
+    foreach (['color', 'size'] as $k) if (vslGet($k) !== '') { $vals = array_slice(array_filter(array_map(fn($x) => vslText($x, 40), explode(',', vslGet($k)))), 0, 10); if ($vals) { $w[] = 'EXISTS (SELECT 1 FROM ' . VSS_T_VGROUPS . ' g3 JOIN ' . VSS_T_VARS . ' v3 ON v3.group_id = g3.id WHERE g3.main_product_id = p.id AND v3.' . $k . ' IN (' . vsbIn($vals) . '))'; $par = array_merge($par, $vals); } }
+    // бренд (правка 18.10): ?brand=код[,код] — до 20 кодов, каждый строго ^[a-z0-9_-]{1,60}$, только подготовленные параметры; фасеты брендов — без собственного условия
+    $wNB = $w; $parNB = $par; $brandOn = vssFlag('brands');
+    if ($brandOn && vslGet('brand') !== '') {
+        $raw = vslGet('brand'); if (strlen($raw) > 1300) vslErr(422, 'BAD_INPUT');
+        $brands = array_values(array_unique(array_filter(explode(',', $raw), fn($x) => $x !== '')));
+        if (count($brands) > 20) vslErr(422, 'BAD_INPUT');
+        foreach ($brands as $b) if (!preg_match(VSS_BRAND_RE, $b)) vslErr(422, 'BAD_INPUT');
+        if ($brands) { $w[] = 'p.brand_code IN (' . vsbIn($brands) . ')'; $par = array_merge($par, $brands); }
+    }
+    $join = ' FROM ' . VSB_T_PRODUCTS . ' p JOIN ' . VSB_T_COMPANIES . ' c ON c.company_id = p.company_id JOIN ' . VSS_T_SSET . ' s ON s.company_id = p.company_id WHERE ';
+    $from = $join . implode(' AND ', $w);
+    $total = (int)vsbVal('SELECT COUNT(*)' . $from, $par);
+    if (vslGet('count') === '1') vslOk(['total'=>$total]);
+    $wt = array_merge(['match'=>30, 'stock'=>25, 'delivery'=>15, 'rating'=>15, 'fresh'=>10, 'seller_sla'=>5], (array)vsbTariff('shop_rank', []));
+    $orders = ['price_asc'=>'p.price_kop ASC', 'price_desc'=>'p.price_kop DESC', 'rating'=>'COALESCE(' . $rateSql . ', 0) DESC', 'new'=>'p.created_at DESC', 'disc'=>'COALESCE((p.old_price_kop - p.price_kop) / p.old_price_kop, 0) DESC'];
+    $score = '(' . (int)$wt['stock'] . ' * (' . $stockSql . ' > 0) + ' . (int)$wt['delivery'] . ' * GREATEST(0, 5 - s.prep_days) / 5 + ' . (int)$wt['rating'] . ' * COALESCE(' . $rateSql . ', 0) / 5 + ' . (int)$wt['fresh'] . ' * (p.created_at > UTC_TIMESTAMP() - INTERVAL 30 DAY)'
+           . ($q !== '' ? ' + ' . (int)$wt['match'] . ' * (p.title LIKE ?)' : '') . ')';
+    $opar = $q !== '' ? [vsbLike($q)] : [];
+    $ids = array_map('intval', array_column(vsbAll('SELECT p.id' . $from . ' ORDER BY ' . ($orders[$sort] ?? $score . ' DESC') . ', p.id DESC LIMIT ' . VSS_PER_PAGE . ' OFFSET ' . (($page - 1) * VSS_PER_PAGE), array_merge($par, $sort === '' ? $opar : [])), 'id'));
+    $fac = ['sellers'=>array_map(fn($r) => ['id'=>(int)$r['company_id'], 'name'=>vssSellerPublic((int)$r['company_id'])['name'], 'n'=>(int)$r['n']], vsbAll('SELECT p.company_id, COUNT(*) n' . $from . ' GROUP BY p.company_id ORDER BY n DESC LIMIT 20', $par)),
+            'price'=>($pr = vsbRow('SELECT MIN(p.price_kop) mn, MAX(p.price_kop) mx' . $from, $par)) ? ['min'=>(int)($pr['mn'] / 100), 'max'=>(int)ceil($pr['mx'] / 100)] : null];
+    if ($brandOn) {   // счётчики «Бренд»: сколько товаров каждого бренда при остальных фильтрах; названия — из справочников 48 (нет файла — снимок brand_name)
+        $idx = vssBrandIndex();
+        $fac['brands'] = array_map(fn($r) => ['id'=>(string)$r['b'], 'name'=>(string)($idx[$r['b']]['n'] ?? ($r['nm'] ?: $r['b'])), 'n'=>(int)$r['n']],
+            vsbAll('SELECT p.brand_code b, MAX(p.brand_name) nm, COUNT(*) n' . $join . implode(' AND ', $wNB) . ' AND p.brand_code IS NOT NULL GROUP BY p.brand_code ORDER BY n DESC, p.brand_code LIMIT 200', $parNB));
+        $fac['brand_hint'] = vssBrandHint($sec);
+    }
+    if ($page > 1 && !$ids && $total) vslErr(404, 'NOT_FOUND');
+    header('Cache-Control: public, max-age=60');
+    vslOk(['total'=>$total, 'items'=>vssCards($ids), 'pages'=>max(1, (int)ceil($total / VSS_PER_PAGE)), 'facets'=>$fac]);
+}
+function vssA_home(): void {
+    $_GET['sort'] = ''; $_GET['stock'] = '1'; vssA_list();   // «Рекомендуем» = порядок по умолчанию для всех (без персональных данных — Правила ранжирования п. 4.1)
+}
+function vssA_cards(): void { $ids = array_slice(array_filter(array_map('intval', explode(',', vslGet('ids')))), 0, 20); vslOk(['items'=>vssCards($ids)]); }
+function vssA_compare(): void { $ids = array_slice(array_filter(array_map('intval', explode(',', vslGet('ids')))), 0, 4); $c = vssCards($ids); $rows = vssProducts(array_column($c, 'id'));
+    foreach ($c as &$x) $x['attrs'] = vssAttrsPublic($rows[$x['id']] ?? []); vslOk(['items'=>$c]); }
+function vssAttrsPublic(array $r): array {
+    if (!$r) return []; $schema = vsbCategorySchema((int)$r['cat_id']); $a = json_decode((string)($r['attrs'] ?? ''), true) ?: []; $out = [];
+    foreach ($schema as $f) if (isset($a[$f['key']]) && $a[$f['key']] !== '') $out[] = [(string)$f['title'], vslText(is_array($a[$f['key']]) ? implode(', ', $a[$f['key']]) : (string)$a[$f['key']], 200)];
+    return $out;
+}
+function vssA_suggest(): void {
+    $q = vslText(vslGet('q'), 60); if (mb_strlen($q) < 2) vslOk(['items'=>[]]);
+    vslRateIp('shop_suggest', 120, 60);
+    $sec = array_map(fn($r) => ['t'=>$r['title'], 's'=>$r['slug']], vsbAll('SELECT title, slug FROM ' . VSS_T_SECTIONS . ' WHERE level <= 2 AND title LIKE ? AND (is_on = 1 OR parent_id IN (SELECT id FROM ' . VSS_T_SECTIONS . ' WHERE level = 1 AND is_on = 1)) ORDER BY level LIMIT 4', [vsbLike($q)]));
+    $pr = array_map(fn($r) => ['t'=>mb_substr((string)$r['title'], 0, 60)], vsbAll('SELECT DISTINCT p.title FROM ' . VSB_T_PRODUCTS . ' p JOIN ' . VSS_T_SSET . " s ON s.company_id = p.company_id AND s.shop_on = 1 WHERE p.status = 'active' AND p.title LIKE ? LIMIT 6", [vsbLike($q)]));
+    header('Cache-Control: public, max-age=60'); vslOk(['items'=>array_merge($sec, $pr)]);
+}
+function vssA_product(): void {
+    $id = vslId(vslGet('id')); $rows = vssProducts([$id]); if (!$rows) vslErr(404, 'NOT_FOUND');
+    $r = $rows[$id]; $cid = (int)$r['company_id']; $v = vssVariantsOf([$id])[$id] ?? null;
+    if ($v && $v['main'] !== $id) { $id = $v['main']; $rows = vssProducts([$id]); if (!$rows) vslErr(404, 'NOT_FOUND'); $r = $rows[$id]; }
+    $members = $v ? array_map('intval', array_column(vsbAll('SELECT product_id FROM ' . VSS_T_VARS . ' WHERE group_id = ? ORDER BY sort', [$v['group']]), 'product_id')) : [$id];
+    $mr = vssProducts($members); $price = vssPrices($mr); $avail = vssAvail(array_keys($mr)); $vars = vssVariantsOf(array_keys($mr)); $ph = vssPhotos(array_keys($mr), 12);
+    $gal = fn($pid) => array_map(fn($u) => ['type'=>'image', 'src'=>$u, 'thumb'=>$u], $ph[$pid] ?? $ph[$id] ?? []);
+    $variants = [];
+    if ($v) foreach ($members as $m) if (isset($mr[$m])) $variants[] = ['id'=>$m, 'color'=>$vars[$m]['color'], 'hex'=>$vars[$m]['hex'], 'size'=>$vars[$m]['size'], 'price'=>vsbRub($price[$m]['price']), 'old'=>vsbRub($price[$m]['old']), 'disc'=>$price[$m]['disc'], 'stock'=>$avail[$m] ?? 0, 'gallery'=>$gal($m)];
+    $rate = vssProductRating($id); $sp = vssSellerPublic($cid); $city = vslText(vslGet('city'), 60);
+    $dl = array_values(array_filter(vssDeliveryOptions($cid, $price[$id]['price'], $city), fn($d) => empty($d['soon'])));
+    $crumbs = []; $sec = vsbRow('SELECT id, parent_id, title, slug FROM ' . VSS_T_SECTIONS . ' WHERE JSON_CONTAINS(site_cat_ids, ?) ORDER BY level DESC LIMIT 1', [json_encode((int)$r['cat_id'])]);
+    for ($i = 0; $sec && $i < 3; $i++) { array_unshift($crumbs, ['t'=>$sec['title'], 's'=>$sec['slug']]); $sec = (int)$sec['parent_id'] ? vsbRow('SELECT id, parent_id, title, slug FROM ' . VSS_T_SECTIONS . ' WHERE id = ?', [(int)$sec['parent_id']]) : null; }
+    $similar = array_map('intval', array_column(vsbAll('SELECT p.id FROM ' . VSB_T_PRODUCTS . ' p JOIN ' . VSS_T_SSET . " s ON s.company_id = p.company_id AND s.shop_on = 1 WHERE p.cat_id = ? AND p.id <> ? AND p.status = 'active' ORDER BY p.updated_at DESC LIMIT 10", [(int)$r['cat_id'], $id]), 'id'));
+    $contact = function_exists('vsPhonePublicFor') ? (array)vsPhonePublicFor((int)$r['listing_id']) : ['call_mode'=>'callback', 'phone_mask'=>''];   // АДАПТЕР: тот же, что у транспорта/недвижимости (номера в ответе НЕТ)
+    header('Cache-Control: public, max-age=60');
+    vslOk(['id'=>$id, 'title'=>$r['title'], 'brand'=>$sp['name'], 'article'=>$r['sku'], 'attrs'=>vssAttrsPublic($r), 'description'=>vslText((string)$r['description'], 5000, true),
+           'rating'=>$rate['avg'], 'rating_n'=>$rate['n'], 'q_n'=>(int)vsbVal('SELECT COUNT(*) FROM ' . VSB_T_QUESTIONS . " WHERE listing_id = ? AND status = 'answered'", [(int)$r['listing_id']]),
+           'price'=>vsbRub($price[$id]['price']), 'old'=>vsbRub($price[$id]['old']), 'disc'=>$price[$id]['disc'], 'stock'=>$avail[$id] ?? 0, 'listing_id'=>(int)$r['listing_id'],
+           'brand_info'=>vssFlag('brands') ? vssBrandPublic($r) : null, 'brand_sec'=>vssFlag('brands') ? vssSectionSlugOfCat((int)$r['cat_id']) : '',
+           'axes'=>$v ? $v['axes'] : [], 'default_vid'=>$variants ? $variants[0]['id'] : null, 'variants'=>$variants, 'gallery'=>$gal($id), 'crumbs'=>$crumbs,
+           'seller'=>$sp, 'delivery'=>array_map(fn($d) => ['title'=>$d['title'], 'price'=>vsbRub($d['price']), 'date'=>$d['date']], $dl),
+           'contact'=>['call_mode'=>(string)($contact['call_mode'] ?? 'callback'), 'phone_mask'=>(string)($contact['phone_mask'] ?? '')], 'similar'=>vssCards($similar)]);
+}
+function vssA_reviews(): void {
+    $id = vslId(vslGet('id')); $stars = (int)vslGet('stars'); $photo = vslGet('photo') === '1';
+    $g = vsbVal('SELECT group_id FROM ' . VSS_T_VARS . ' WHERE product_id = ?', [$id]);
+    $ids = $g ? array_map('intval', array_column(vsbAll('SELECT product_id FROM ' . VSS_T_VARS . ' WHERE group_id = ?', [(int)$g]), 'product_id')) : [$id];
+    $dist = array_fill_keys([5, 4, 3, 2, 1], 0); foreach (vsbAll('SELECT rating, COUNT(*) n FROM ' . VSS_T_REVLINK . ' WHERE hidden = 0 AND product_id IN (' . vsbIn($ids) . ') GROUP BY rating', $ids) as $r) $dist[(int)$r['rating']] = (int)$r['n'];
+    $n = array_sum($dist); $avg = $n ? round(array_sum(array_map(fn($k, $v) => $k * $v, array_keys($dist), $dist)) / $n, 1) : 0;
+    $links = vsbAll('SELECT review_id, order_item_id, rating FROM ' . VSS_T_REVLINK . ' WHERE hidden = 0 AND product_id IN (' . vsbIn($ids) . ')' . ($stars >= 1 && $stars <= 5 ? ' AND rating = ' . $stars : '') . ' ORDER BY created_at DESC LIMIT 50', $ids);
+    $items = function_exists('reviewsByIds') ? (array)reviewsByIds(array_column($links, 'review_id')) : [];   // АДАПТЕР 06: [{id, author_short, rating, date, text, plus, minus, photos[], answer, status}] — только опубликованные
+    $items = array_values(array_filter($items, fn($x) => ($x['status'] ?? '') === 'published' && (!$photo || !empty($x['photos']))));
+    vslOk(['sum'=>['avg'=>$avg, 'n'=>$n, 'dist'=>$dist], 'items'=>array_map(fn($x) => ['id'=>(int)$x['id'], 'author'=>vslText((string)$x['author_short'], 40), 'rating'=>(int)$x['rating'], 'date'=>(string)$x['date'],
+        'text'=>vslText((string)($x['text'] ?? ''), 2000, true), 'plus'=>vslText((string)($x['plus'] ?? ''), 300), 'minus'=>vslText((string)($x['minus'] ?? ''), 300), 'photos'=>array_values(array_filter(array_map(fn($u) => is_string($u) && str_starts_with($u, '/uploads/') ? $u : null, (array)($x['photos'] ?? [])))),
+        'answer'=>vslText((string)($x['answer'] ?? ''), 1000, true)], $items)]);
+}
+function vssA_questions(): void {
+    $id = vslId(vslGet('id')); $rows = vssProducts([$id]); if (!$rows) vslErr(404, 'NOT_FOUND');
+    vslOk(['items'=>array_map(fn($q) => ['text'=>$q['text'], 'answer'=>$q['answer'], 'date'=>substr((string)$q['created_at'], 0, 10)],
+        vsbAll('SELECT text, answer, created_at FROM ' . VSB_T_QUESTIONS . " WHERE listing_id = ? AND status = 'answered' ORDER BY id DESC LIMIT 50", [(int)$rows[$id]['listing_id']]))]);   // автор наружу — «Покупатель» (52)
+}
+function vssA_seller(): void {
+    $cid = vslId(vslGet('id')); if (!vssSellerOk($cid)) vslErr(404, 'NOT_FOUND');
+    $ids = array_map('intval', array_column(vsbAll('SELECT id FROM ' . VSB_T_PRODUCTS . " WHERE company_id = ? AND status = 'active' AND deleted_at IS NULL ORDER BY updated_at DESC LIMIT 60", [$cid]), 'id'));
+    $u = vssUid(); $s = vssSellerPublic($cid) + ['about'=>vslText((string)(vsbRow('SELECT about FROM ' . VSB_T_SHOWCASE . ' WHERE company_id = ?', [$cid])['about'] ?? ''), 3000, true),
+         'points'=>array_map(fn($w) => ['title'=>$w['title'], 'address'=>$w['address'], 'hours'=>$w['hours']], vsbAll('SELECT title, address, hours FROM ' . VSB_T_WH . ' WHERE company_id = ? AND pickup = 1 AND deleted_at IS NULL LIMIT 20', [$cid])),
+         'since'=>substr((string)vsbVal('SELECT created_at FROM ' . VSB_T_COMPANIES . ' WHERE company_id = ?', [$cid]), 0, 10), 'followed'=>$u ? (bool)vsbVal('SELECT 1 FROM ' . VSS_T_FOLLOW . ' WHERE user_id = ? AND company_id = ?', [$u, $cid]) : false];
+    vslOk(['seller'=>$s, 'items'=>vssCards($ids)]);
+}
+function vssA_doc(): void {
+    $key = vslGet('key', ['shop-terms', 'shop-seller-offer', 'shop-ranking'], ''); if ($key === '') vslErr(404, 'NOT_FOUND');
+    if (!function_exists('vslgDocPublic')) vslErr(404, 'NOT_FOUND');               // АДАПТЕР 49 (VsLegal): действующая редакция {title, version_date, effective, sections[{id,h,p[]}]}
+    vslOk((array)vslgDocPublic($key));
+}
+
+/* ---------- КОРЗИНА ---------- */
+function vssA_cart_count(): void { $u = vslUid(); $q = []; $n = 0; foreach (vssCartItems($u) as $i) { $q[$i['pid']] = $i['qty']; $n += $i['qty']; } header('Cache-Control: no-store'); vslOk(['qty'=>$q ?: new stdClass(), 'n'=>$n]); }
+function vssA_cart_set(): void {
+    $u = vslUid(); $in = vslInput(); $pid = vslId($in['pid'] ?? 0); $qty = max(0, min(999, (int)($in['qty'] ?? 0)));
+    vslRate('shop_cart', $u, 300, 3600);
+    if ($qty === 0) { vsbExec('DELETE FROM ' . VSS_T_CART . ' WHERE user_id = ? AND product_id = ?', [$u, $pid]); vslOk(['qty'=>0]); }
+    $rows = vssProducts([$pid]); if (!$rows) vslErr(404, 'NOT_FOUND');
+    $st = vssAvail([$pid])[$pid] ?? 0; if ($st <= 0) vslErr(409, 'STOCK'); $qty = min($qty, $st);
+    if ((int)vsbVal('SELECT COUNT(*) FROM ' . VSS_T_CART . ' WHERE user_id = ?', [$u]) >= 100 && !vsbVal('SELECT 1 FROM ' . VSS_T_CART . ' WHERE user_id = ? AND product_id = ?', [$u, $pid])) vslErr(409, 'CART_FULL');
+    $p = vssPrices($rows)[$pid]['price'];
+    vsbExec('INSERT INTO ' . VSS_T_CART . ' (user_id, product_id, qty, is_on, seen_price_kop) VALUES (?, ?, ?, 1, ?) ON DUPLICATE KEY UPDATE qty = VALUES(qty)', [$u, $pid, $qty, $p]);
+    vslOk(['qty'=>$qty]);
+}
+function vssA_cart_remove(): void { $u = vslUid(); $in = vslInput(); $ids = vslIds($in['pids'] ?? [], 100); vsbExec('DELETE FROM ' . VSS_T_CART . ' WHERE user_id = ? AND product_id IN (' . vsbIn($ids) . ')', array_merge([$u], $ids)); vslOk([]); }
+function vssA_cart_check(): void { $u = vslUid(); $in = vslInput(); $ids = vslIds($in['pids'] ?? [], 100); vsbExec('UPDATE ' . VSS_T_CART . ' SET is_on = ? WHERE user_id = ? AND product_id IN (' . vsbIn($ids) . ')', array_merge([!empty($in['on']) ? 1 : 0, $u], $ids)); vslOk([]); }
+function vssA_cart_only(): void { $u = vslUid(); $in = vslInput(); $pid = vslId($in['pid'] ?? 0); vsbExec('UPDATE ' . VSS_T_CART . ' SET is_on = (product_id = ?) WHERE user_id = ?', [$pid, $u]); vslOk([]); }
+/** Слияние гостевой корзины и избранного при входе: количество — максимум из двух, не больше остатка; чужих/закрытых товаров — нет. */
+function vssA_cart_merge(): void {
+    $u = vslUid(); $in = vslInput(); vslRate('shop_merge', $u, 20, 3600);
+    $items = is_array($in['items'] ?? null) ? array_slice($in['items'], 0, 100) : [];
+    $pids = []; foreach ($items as $i) if (is_array($i) && (int)($i['pid'] ?? 0) > 0) $pids[(int)$i['pid']] = max(1, min(999, (int)($i['qty'] ?? 1)));
+    $rows = vssProducts(array_keys($pids)); $st = vssAvail(array_keys($rows)); $pr = vssPrices($rows);
+    vsbTx(function () use ($u, $pids, $rows, $st, $pr) {
+        foreach ($rows as $pid => $r) { $q = min($pids[$pid], $st[$pid] ?? 0); if ($q <= 0) continue;
+            vsbExec('INSERT INTO ' . VSS_T_CART . ' (user_id, product_id, qty, is_on, seen_price_kop) VALUES (?, ?, ?, 1, ?) ON DUPLICATE KEY UPDATE qty = LEAST(GREATEST(qty, VALUES(qty)), ?)', [$u, $pid, $q, $pr[$pid]['price'], $st[$pid]]); }
+    });
+    $fav = is_array($in['fav'] ?? null) ? array_slice(array_filter(array_map('intval', $in['fav'])), 0, 200) : [];
+    if ($fav && function_exists('favoritesAddMany')) favoritesAddMany($u, array_map(fn($r) => (int)$r['listing_id'], vssProducts($fav)));   // АДАПТЕР: избранное пакета 07 (по объявлениям)
+    vslOk([]);
+}
+function vssA_cart(): void { $u = vslUid(); header('Cache-Control: no-store'); vslOk(vssQuotePublic(vssQuote($u, vssCartItems($u), [], ''))); }
+function vssA_cart_guest(): void {
+    vslRateIp('shop_cart_guest', 120, 600);   // АУДИТ 19-10 — исправлено: предел частоты для гостевой корзины
+    $items = [];
+    foreach (array_slice(explode(',', vslGet('items')), 0, 100) as $x) { $p = explode(':', $x); if (ctype_digit($p[0] ?? '') && ctype_digit($p[1] ?? '')) $items[] = ['pid'=>(int)$p[0], 'qty'=>max(1, min(999, (int)$p[1])), 'on'=>true]; }
+    header('Cache-Control: no-store'); vslOk(vssQuotePublic(vssQuote(0, $items, [], '')));
+}
+function vssA_quote(): void {
+    $in = vslInput(); $u = vssUid(); $sel = vssSelClean($in['sel'] ?? []); $city = vslText($in['city'] ?? '', 60);
+    if ($u) $items = vssCartItems($u);
+    else { $items = []; foreach (is_array($in['items'] ?? null) ? array_slice($in['items'], 0, 100) : [] as $i) if (is_array($i) && (int)($i['pid'] ?? 0) > 0) $items[] = ['pid'=>(int)$i['pid'], 'qty'=>max(1, min(999, (int)($i['qty'] ?? 1))), 'on'=>($i['on'] ?? true) !== false]; vslRateIp('shop_quote', 120, 60); }
+    vslOk(vssQuotePublic(vssQuote($u, $items, $sel, $city)));
+}
+function vssA_checkout(): void {
+    $u = vslUid(); $in = vslInput();
+    if (function_exists('vslgGuard')) vslgGuard($u, 'shop_checkout');                // ограниченный режим (49): не принял новую редакцию Соглашения → 409
+    $res = vssCheckout($u, $in, strtolower((string)($_SERVER['HTTP_IDEMPOTENCY_KEY'] ?? '')));
+    vslOk($res);
+}
+function vssA_checkout_info(): void {
+    $u = vslUid(); $id = vslId(vslGet('id'));
+    $os = vsbAll('SELECT id, number, company_id, total_kop, pay, delivery FROM ' . VSB_T_ORDERS . ' WHERE checkout_id = ? AND buyer_user_id = ? ORDER BY id', [$id, $u]); if (!$os) vslErr(404, 'NOT_FOUND');
+    $PT = ['on_receipt'=>'оплата при получении', 'direct'=>'оплата по счёту продавца', 'online'=>'оплата на сайте']; $DT = ['pickup'=>'самовывоз', 'courier'=>'курьер продавца', 'service'=>'пункт выдачи службы доставки'];
+    vslOk(['orders'=>array_map(fn($o) => ['id'=>(int)$o['id'], 'number'=>$o['number'], 'seller'=>vssSellerPublic((int)$o['company_id'])['name'], 'items_n'=>(int)vsbVal('SELECT SUM(qty) FROM ' . VSB_T_ORDER_IT . ' WHERE order_id = ?', [(int)$o['id']]),
+        'total'=>vsbRub((int)$o['total_kop']), 'pay_t'=>$PT[$o['pay']] ?? '', 'delivery_t'=>$DT[$o['delivery']] ?? ''], $os)]);
+}
+
+/* ---------- ИЗБРАННОЕ, ЛЮБИМЫЕ МАГАЗИНЫ, ПОСТУПЛЕНИЕ ---------- */
+function vssA_fav_ids(): void { $u = vslUid(); $l = function_exists('favoritesListingIds') ? (array)favoritesListingIds($u) : [];   // АДАПТЕР 07
+    $ids = $l ? array_map('intval', array_column(vsbAll('SELECT id FROM ' . VSB_T_PRODUCTS . ' WHERE listing_id IN (' . vsbIn($l) . ')', $l), 'id')) : []; vslOk(['ids'=>$ids]); }
+function vssA_fav_toggle(): void { $u = vslUid(); $in = vslInput(); $pid = vslId($in['pid'] ?? 0); $r = vssProducts([$pid]); if (!$r) vslErr(404, 'NOT_FOUND');
+    vslRate('shop_fav', $u, 200, 3600); if (function_exists('favoritesSet')) favoritesSet($u, (int)$r[$pid]['listing_id'], !empty($in['on'])); vslOk(['on'=>!empty($in['on'])]); }   // АДАПТЕР 07
+function vssA_favorites(): void { $u = vslUid(); $l = function_exists('favoritesListingIds') ? (array)favoritesListingIds($u) : [];
+    $ids = $l ? array_map('intval', array_column(vsbAll('SELECT id FROM ' . VSB_T_PRODUCTS . ' WHERE listing_id IN (' . vsbIn($l) . ')', $l), 'id')) : []; vslOk(['items'=>vssCards($ids)]); }
+function vssA_shop_follow(): void { $u = vslUid(); $in = vslInput(); $cid = vslId($in['cid'] ?? 0); if (!vssSellerOk($cid)) vslErr(404, 'NOT_FOUND'); vslRate('shop_follow', $u, 60, 3600);
+    if (!empty($in['on'])) vsbExec('INSERT IGNORE INTO ' . VSS_T_FOLLOW . ' (user_id, company_id) VALUES (?, ?)', [$u, $cid]); else vsbExec('DELETE FROM ' . VSS_T_FOLLOW . ' WHERE user_id = ? AND company_id = ?', [$u, $cid]);
+    vslOk(['on'=>!empty($in['on'])]); }
+function vssA_shops(): void { $u = vslUid();
+    vslOk(['items'=>array_values(array_filter(array_map(function ($r) { $c = (int)$r['company_id']; if (!vssSellerOk($c)) return null; $s = vssSellerPublic($c);
+        return ['id'=>$c, 'name'=>$s['name'], 'rating'=>$s['rating'], 'items'=>(int)vsbVal('SELECT COUNT(*) FROM ' . VSB_T_PRODUCTS . " WHERE company_id = ? AND status = 'active'", [$c]),
+                'fresh'=>(int)vsbVal('SELECT COUNT(*) FROM ' . VSB_T_PRODUCTS . " WHERE company_id = ? AND status = 'active' AND created_at > ?", [$c, $r['created_at']])]; },
+        vsbAll('SELECT company_id, created_at FROM ' . VSS_T_FOLLOW . ' WHERE user_id = ? ORDER BY created_at DESC LIMIT 100', [$u]))))]); }
+function vssA_notify_stock(): void { $u = vslUid(); $in = vslInput(); $pid = vslId($in['pid'] ?? 0); if (!vsbVal('SELECT 1 FROM ' . VSB_T_PRODUCTS . " WHERE id = ? AND deleted_at IS NULL AND status = 'active' AND listing_id IS NOT NULL", [$pid])) vslErr(404, 'NOT_FOUND');   /* АУДИТ 19-10 — исправлено: подписка только на видимые товары */ vslRate('shop_notify_stock', $u, 60, 3600);
+    vslRate('shop_watch', $u, 50, 86400); vsbExec('INSERT INTO ' . VSS_T_WATCH . ' (user_id, product_id) VALUES (?, ?) ON DUPLICATE KEY UPDATE notified_at = NULL', [$u, $pid]); vslOk([]); }
+
+/* ---------- ВОПРОСЫ И ОТЗЫВЫ ---------- */
+function vssA_question_ask(): void {
+    if (!vssFlag('questions')) vslErr(409, 'NOT_AVAILABLE');
+    $u = vslUid(); $in = vslInput(); $pid = vslId($in['pid'] ?? 0); $r = vssProducts([$pid]); if (!$r) vslErr(404, 'NOT_FOUND');
+    $t = vslText($in['text'] ?? '', 1000, true); if (mb_strlen($t) < 10) vslErr(422, 'BAD_INPUT');
+    vslRate('shop_question', $u, 10, 86400);
+    $id = vsbQuestionAsk((int)$r[$pid]['listing_id'], $u, $t);        // 52: CONTACTS_IN_TEXT, автомодератор 32, уведомление продавцу
+    vslOk(['id'=>$id]);
+}
+function vssA_review_create(): void {
+    if (!vssFlag('reviews')) vslErr(409, 'NOT_AVAILABLE');
+    $u = vslUid(); $in = vslInput(); $itemId = vslId($in['item_id'] ?? 0); $rating = (int)($in['rating'] ?? 0); if ($rating < 1 || $rating > 5) vslErr(422, 'BAD_INPUT');
+    $plus = vslText($in['plus'] ?? '', 300); $minus = vslText($in['minus'] ?? '', 300); $text = vslText($in['text'] ?? '', 2000, true);
+    if (vsbContactsInText($plus . ' ' . $minus . ' ' . $text)) vslErr(422, 'CONTACTS_IN_TEXT');
+    vslRate('shop_review', $u, 20, 86400);
+    $res = vsbTx(function () use ($u, $itemId, $rating, $plus, $minus, $text, $in) {
+        $it = vsbRow('SELECT i.id, i.product_id, i.company_id, o.status, o.buyer_user_id, o.id order_id FROM ' . VSB_T_ORDER_IT . ' i JOIN ' . VSB_T_ORDERS . ' o ON o.id = i.order_id WHERE i.id = ? AND o.buyer_user_id = ? FOR UPDATE', [$itemId, $u]);
+        if (!$it) throw new VslFail(404, 'NOT_FOUND');                                           // чужая покупка — как несуществующая
+        if ($it['status'] !== 'done') throw new VslFail(409, 'NOT_RECEIVED');
+        if (vsbVal('SELECT 1 FROM ' . VSS_T_REVLINK . ' WHERE order_item_id = ?', [$itemId])) throw new VslFail(409, 'REVIEW_EXISTS');
+        if (!function_exists('reviewCreateFromShop')) throw new VslFail(503, 'NOT_CONNECTED');   // АДАПТЕР 06: создать отзыв о продавце с привязкой к товару, статус «на проверке» (автомодератор 32)
+        $rid = (int)reviewCreateFromShop($u, (int)$it['company_id'], (int)$it['product_id'], (int)$it['order_id'], $rating, $plus, $minus, $text, !empty($in['anon']));
+        $fs = vssFraudScore($u, (int)$it['company_id'], $text);
+        vsbExec('INSERT INTO ' . VSS_T_REVLINK . ' (order_item_id, review_id, product_id, company_id, buyer_user_id, rating, hidden, fraud_score) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+                [$itemId, $rid, (int)$it['product_id'], (int)$it['company_id'], $u, $rating, $fs >= 100 ? 1 : 0, $fs]);
+        return ['rid'=>$rid, 'fs'=>$fs, 'cid'=>(int)$it['company_id']];
+    });
+    if ($res['fs'] >= 50 && function_exists('vsAdminNotify')) vsAdminNotify('shop_review_fraud', 'Подозрение на накрутку отзывов', '/admin/shop.php#reviews', ['owner', 'moder'], vssSellerPublic($res['cid'])['name'], 'shop_rv:' . $res['rid'], 'warn');
+    vslOk([]);
+}
+function vssA_review_report(): void { $u = vslUid(); $in = vslInput(); $id = vslId($in['id'] ?? 0); vslRate('complaint', $u, 20, 86400);
+    if (function_exists('complaintCreate')) complaintCreate($u, 'review', $id, 'other', ''); vslOk([]); }   // АДАПТЕР: окно «Пожаловаться» v2 (06)
+
+/* ---------- КАБИНЕТ ПОКУПАТЕЛЯ ---------- */
+function vssA_summary(): void {
+    $u = vslUid();
+    $c = ['orders'=>(int)vsbVal('SELECT COUNT(*) FROM ' . VSB_T_ORDERS . " WHERE buyer_user_id = ? AND checkout_id IS NOT NULL AND status NOT IN ('done','cancelled')", [$u]),
+          'purchases'=>(int)vsbVal('SELECT COUNT(*) FROM ' . VSB_T_ORDER_IT . ' i JOIN ' . VSB_T_ORDERS . " o ON o.id = i.order_id WHERE o.buyer_user_id = ? AND o.status = 'done'", [$u]),
+          'shops'=>(int)vsbVal('SELECT COUNT(*) FROM ' . VSS_T_FOLLOW . ' WHERE user_id = ?', [$u]),
+          'returns'=>(int)vsbVal('SELECT COUNT(*) FROM ' . VSS_T_RET . " WHERE buyer_user_id = ? AND status NOT IN ('refunded','closed','cancelled')", [$u]),
+          'favorites'=>function_exists('favoritesListingIds') ? count((array)favoritesListingIds($u)) : 0];
+    $c['wait_review'] = $c['feedback'] = (int)vsbVal('SELECT COUNT(*) FROM ' . VSB_T_ORDER_IT . ' i JOIN ' . VSB_T_ORDERS . ' o ON o.id = i.order_id LEFT JOIN ' . VSS_T_REVLINK . " r ON r.order_item_id = i.id WHERE o.buyer_user_id = ? AND o.status = 'done' AND r.order_item_id IS NULL", [$u]);
+    header('Cache-Control: private, no-store');
+    vslOk(['counts'=>$c]);   // ВикКойны в магазине не используются (решение Игоря 19.10): баланс не отдаём, списаний и начислений нет
+}
+function vssOrderOut(array $o): array {
+    $items = vsbAll('SELECT id, product_id, title, variant, qty, price_kop FROM ' . VSB_T_ORDER_IT . ' WHERE order_id = ? ORDER BY id', [(int)$o['id']]);
+    $vars = vssVariantsOf(array_filter(array_map(fn($i) => (int)$i['product_id'], $items))); $ph = vssPhotos(array_map(fn($i) => (int)$i['product_id'], $items), 1);
+    $ret = vsbRow('SELECT status FROM ' . VSS_T_RET . " WHERE order_id = ? AND status <> 'cancelled' ORDER BY id DESC LIMIT 1", [(int)$o['id']]);
+    $done = $o['status'] === 'done'; $got = $o['received_at'] ? strtotime($o['received_at'] . ' UTC') : null;
+    $PT = ['on_receipt'=>'оплата при получении', 'direct'=>'оплата по счёту продавца', 'online'=>'оплата на сайте']; $DT = ['pickup'=>'Самовывоз', 'courier'=>'Курьер продавца', 'service'=>'Пункт выдачи службы доставки'];
+    $RT = ['new'=>'ждёт ответа продавца', 'seller_ok'=>'продавец согласен', 'seller_refused'=>'продавец отказал', 'dispute'=>'спор у ВикСейл', 'admin_ok'=>'решено в вашу пользу', 'admin_refused'=>'в возврате отказано', 'refunded'=>'деньги возвращены', 'closed'=>'закрыт'];
+    $call = function_exists('vsPhonePublicFor') ? (array)vsPhonePublicFor(0, (int)$o['company_id']) : [];
+    $wait = $done ? (int)vsbVal('SELECT COUNT(*) FROM ' . VSB_T_ORDER_IT . ' i LEFT JOIN ' . VSS_T_REVLINK . ' r ON r.order_item_id = i.id WHERE i.order_id = ? AND r.order_item_id IS NULL', [(int)$o['id']]) : 0;
+    return ['id'=>(int)$o['id'], 'number'=>$o['number'], 'checkout_id'=>(int)$o['checkout_id'], 'cid'=>(int)$o['company_id'], 'seller'=>vssSellerPublic((int)$o['company_id'])['name'],
+            'date'=>vslMsk($o['created_at']), 'status'=>$o['status'], 'total'=>vsbRub((int)$o['total_kop']), 'pay_t'=>$PT[$o['pay']] ?? '', 'delivery_t'=>$DT[$o['delivery']] ?? '', 'date_get'=>$o['date_get'],
+            'tracking'=>$o['tracking'], 'deadline'=>vslMsk($o['deadline_at']), 'cancel_reason'=>$o['cancel_reason'],
+            'items'=>array_map(fn($i) => ['id'=>(int)$i['id'], 'pid'=>(int)$i['product_id'], 'group_id'=>($vars[(int)$i['product_id']]['main'] ?? (int)$i['product_id']), 'title'=>$i['title'], 'variant'=>(string)$i['variant'], 'qty'=>(int)$i['qty'], 'price'=>vsbRub((int)$i['price_kop']), 'img'=>$ph[(int)$i['product_id']][0] ?? ''], $items),
+            'can_cancel'=>in_array($o['status'], ['new', 'confirmed', 'awaiting_payment'], true), 'can_receive'=>in_array($o['status'], ['shipped', 'ready'], true) && ($o['pay'] !== 'online' || $o['pay_status'] === 'paid'),
+            'can_pay'=>$o['status'] === 'awaiting_payment' && vssStage() === 3, 'can_return'=>$done && !$ret, 'can_review'=>$done && $wait > 0,
+            'return_until'=>$got ? gmdate('Y-m-d', $got + vssLimit('quality_return_days') * 86400) : null, 'return_status'=>$ret ? ($RT[$ret['status']] ?? '') : '',
+            'call_mode'=>(string)($call['call_mode'] ?? 'callback'), 'phone_mask'=>(string)($call['phone_mask'] ?? '')];
+}
+function vssA_orders(): void {
+    $u = vslUid(); $arch = vslGet('tab', ['active', 'archive'], 'active') === 'archive';
+    vslOk(['items'=>array_map('vssOrderOut', vsbAll('SELECT * FROM ' . VSB_T_ORDERS . ' WHERE buyer_user_id = ? AND checkout_id IS NOT NULL AND status ' . ($arch ? 'IN' : 'NOT IN') . " ('done','cancelled') ORDER BY id DESC LIMIT 100", [$u]))]);
+}
+function vssA_order(): void { $u = vslUid(); vslOk(vssOrderOut(vssBuyerOrder($u, vslId(vslGet('id'))))); }
+function vssA_order_cancel(): void {
+    $u = vslUid(); $in = vslInput(); $id = vslId($in['id'] ?? 0); $why = ['Передумал', 'Нашёл дешевле', 'Долго ждать подтверждения', 'Ошибся в заказе', 'Другое'][(int)($in['reason'] ?? 4)] ?? 'Другое';
+    vslRate('shop_cancel', $u, 30, 3600);
+    $o = vsbTx(function () use ($u, $id, $why) {
+        $o = vssBuyerOrder($u, $id, true);
+        if (!in_array($o['status'], ['new', 'confirmed', 'awaiting_payment'], true)) throw new VslFail(409, 'BAD_STATUS');
+        if ($o['pay_status'] === 'paid') throw new VslFail(409, 'PAID_REFUND');                  // этап 3: отмена оплаченного — через возврат кассы 26
+        vssRelease($id, false);
+        vsbExec('UPDATE ' . VSB_T_ORDERS . " SET status = 'cancelled', cancelled_by = 'buyer', cancel_reason = ? WHERE id = ?", ['Отменён покупателем: ' . $why, $id]);
+        return $o;
+    });
+    vsbNotify((int)$o['company_id'], 'shop_order_cancelled', ['order_id'=>$id, 'number'=>$o['number']]); vsbAudit((int)$o['company_id'], $u, 'shop_order_cancel_buyer', ['order'=>$id]);
+    vslOk([]);
+}
+function vssA_order_received(): void {
+    $u = vslUid(); $in = vslInput(); $id = vslId($in['id'] ?? 0);
+    $o = vsbTx(function () use ($u, $id) {
+        $o = vssBuyerOrder($u, $id, true);
+        if (!in_array($o['status'], ['shipped', 'ready'], true)) throw new VslFail(409, 'BAD_STATUS');
+        if ($o['pay'] === 'online' && $o['pay_status'] !== 'paid') throw new VslFail(409, 'NOT_PAID');   // АУДИТ 19-10 — исправлено: то же условие, что can_receive (иначе неоплаченный онлайн-заказ → «получен» → возврат денег, которых не было)
+        vssRelease($id, true);
+        vsbExec('UPDATE ' . VSB_T_ORDERS . " SET status = 'done', received_at = UTC_TIMESTAMP() WHERE id = ?", [$id]); return $o;
+    });
+    vsbNotify((int)$o['company_id'], 'shop_order_received', ['order_id'=>$id, 'number'=>$o['number']]);
+    vslOk([]);
+}
+/** АУДИТ-3 (О2): «Оплатить» — к банку-партнёру магазина («Деньги магазина» 55, vssmPayStart), под выключателем shop.pay_online.
+ *  Касса 26 для товаров НЕ используется (решение Игоря). Банк не подключён — понятный текст, без перехода на оплату. */
+function vssA_order_pay(): void {
+    $u = vslUid(); $in = vslInput(); $id = isset($in['id']) ? vslId($in['id']) : 0; $cid = isset($in['checkout_id']) ? vslId($in['checkout_id']) : 0;
+    vslRate('shop_pay', $u, 20, 600);
+    if (!$id && $cid) $id = (int)vsbVal('SELECT id FROM ' . VSB_T_ORDERS . " WHERE checkout_id = ? AND buyer_user_id = ? AND pay = 'online' AND status = 'awaiting_payment' ORDER BY id LIMIT 1", [$cid, $u]);
+    if (!$id) throw new VslFail(404, 'NOT_FOUND');
+    $o = vssBuyerOrder($u, $id);
+    if ($o['pay'] !== 'online' || $o['status'] !== 'awaiting_payment') throw new VslFail(409, 'BAD_STATUS', [], 'Этот заказ сейчас нельзя оплатить на сайте');
+    $TXT = ['STAGE_OFF' => 'Оплата на сайте пока недоступна: банк-партнёр ВикСейл ещё не подключён. Оплатите заказ при получении или по счёту продавца.',
+            'NO_BANK' => 'Оплата на сайте пока недоступна: банк-партнёр ВикСейл ещё не подключён. Оплатите заказ при получении или по счёту продавца.',
+            'ALREADY_PAID' => 'Заказ уже оплачен', 'BAD_STATUS' => 'Оплатить можно после подтверждения заказа продавцом'];
+    if (vssStage() !== 3 || !function_exists('vssmPayStart')) throw new VslFail(409, 'BANK_OFF', [], $TXT['NO_BANK']);
+    try { $r = vssmPayStart($id, $u); }
+    catch (Throwable $e) {
+        $c = $e instanceof VsShopBankNotReady ? $e->getMessage() : 'BANK_ERR'; error_log('shop pay ' . $id . ': ' . preg_replace('/[^A-Z_]/', '', $c));
+        throw new VslFail(409, isset($TXT[$c]) ? ($c === 'NO_BANK' || $c === 'STAGE_OFF' ? 'BANK_OFF' : $c) : 'BANK_ERR', [], $TXT[$c] ?? 'Банк сейчас не отвечает. Попробуйте через несколько минут');
+    }
+    vslOk(['confirm_url' => $r['confirm_url']]);                                                       // https — проверено в vssmPayStart; домен банка сверяет модуль банка
+}
+function vssA_order_repeat(): void {
+    $u = vslUid(); $in = vslInput(); vslRate('shop_order_repeat', $u, 30, 3600);   // АУДИТ 19-10 — исправлено: предел частоты
+    $o = vssBuyerOrder($u, vslId($in['id'] ?? 0));
+    $items = vsbAll('SELECT product_id, qty FROM ' . VSB_T_ORDER_IT . ' WHERE order_id = ?', [(int)$o['id']]); $pids = array_map(fn($i) => (int)$i['product_id'], $items);
+    $rows = vssProducts($pids); $st = vssAvail(array_keys($rows)); $pr = vssPrices($rows); $n = 0;
+    foreach ($items as $i) { $p = (int)$i['product_id']; if (!isset($rows[$p]) || ($st[$p] ?? 0) <= 0) continue; $q = min((int)$i['qty'], $st[$p]);
+        vsbExec('INSERT INTO ' . VSS_T_CART . ' (user_id, product_id, qty, is_on, seen_price_kop) VALUES (?, ?, ?, 1, ?) ON DUPLICATE KEY UPDATE qty = VALUES(qty), is_on = 1', [$u, $p, $q, $pr[$p]['price']]); $n++; }
+    vslOk(['added'=>$n]);
+}
+function vssA_purchases(): void {
+    $u = vslUid();
+    vslOk(['items'=>array_map(function ($r) { $v = vssVariantsOf([(int)$r['product_id']]); return ['pid'=>(int)$r['product_id'], 'group_id'=>$v[(int)$r['product_id']]['main'] ?? (int)$r['product_id'], 'title'=>$r['title'], 'variant'=>(string)$r['variant'],
+        'price'=>vsbRub((int)$r['price_kop']), 'got'=>vslMsk($r['received_at'], 'Y-m-d'), 'seller'=>vssSellerPublic((int)$r['company_id'])['name'], 'can_review'=>!$r['rv']]; },
+        vsbAll('SELECT i.id, i.product_id, i.title, i.variant, i.price_kop, o.received_at, o.company_id, r.review_id rv FROM ' . VSB_T_ORDER_IT . ' i JOIN ' . VSB_T_ORDERS . ' o ON o.id = i.order_id LEFT JOIN ' . VSS_T_REVLINK . " r ON r.order_item_id = i.id WHERE o.buyer_user_id = ? AND o.status = 'done' ORDER BY o.received_at DESC LIMIT 200", [$u]))]);
+}
+function vssA_feedback(): void {
+    $u = vslUid(); $tab = vslGet('tab', ['wait', 'reviews', 'questions'], 'wait');
+    if ($tab === 'wait') vslOk(['items'=>array_map(fn($r) => ['item_id'=>(int)$r['id'], 'title'=>$r['title'], 'variant'=>(string)$r['variant'], 'got'=>vslMsk($r['received_at'], 'Y-m-d')],
+        vsbAll('SELECT i.id, i.title, i.variant, o.received_at FROM ' . VSB_T_ORDER_IT . ' i JOIN ' . VSB_T_ORDERS . ' o ON o.id = i.order_id LEFT JOIN ' . VSS_T_REVLINK . " r ON r.order_item_id = i.id WHERE o.buyer_user_id = ? AND o.status = 'done' AND r.order_item_id IS NULL ORDER BY o.received_at DESC LIMIT 100", [$u]))]);
+    if ($tab === 'questions') vslOk(['items'=>array_map(fn($q) => ['pid'=>(int)$q['product_id'], 'title'=>(string)$q['title'], 'text'=>$q['text'], 'answer'=>$q['answer']],
+        vsbAll('SELECT q.product_id, p.title, q.text, q.answer FROM ' . VSB_T_QUESTIONS . ' q LEFT JOIN ' . VSB_T_PRODUCTS . ' p ON p.id = q.product_id WHERE q.asker_user_id = ? ORDER BY q.id DESC LIMIT 100', [$u]))]);
+    $links = vsbAll('SELECT l.review_id, i.title FROM ' . VSS_T_REVLINK . ' l JOIN ' . VSB_T_ORDER_IT . ' i ON i.id = l.order_item_id WHERE l.buyer_user_id = ? ORDER BY l.created_at DESC LIMIT 100', [$u]);
+    $rv = function_exists('reviewsByIds') ? (array)reviewsByIds(array_map(fn($l) => (int)$l['review_id'], $links), true) : []; $t = array_column($links, 'title', 'review_id');
+    vslOk(['items'=>array_map(fn($x) => ['id'=>(int)$x['id'], 'title'=>(string)($t[$x['id']] ?? ''), 'author'=>vslText((string)$x['author_short'], 40), 'rating'=>(int)$x['rating'], 'date'=>(string)$x['date'], 'text'=>vslText((string)($x['text'] ?? ''), 2000, true),
+        'plus'=>vslText((string)($x['plus'] ?? ''), 300), 'minus'=>vslText((string)($x['minus'] ?? ''), 300), 'answer'=>vslText((string)($x['answer'] ?? ''), 1000, true), 'status'=>(string)$x['status']], $rv)]);
+}
+function vssA_receipts(): void {
+    $u = vslUid(); $st = vssStage(); $items = [];
+    if ($st === 3 && function_exists('receiptsForGoodsOrders')) $items = (array)receiptsForGoodsOrders($u);   // АДАПТЕР 12/26: чеки с признаком агента по vs_biz_orders.vs_order_id
+    vslOk(['stage'=>$st, 'items'=>$items]);
+}
+
+/* ---------- ВОЗВРАТЫ (ЗоЗПП ст. 26.1, 18–22) ---------- */
+function vssA_return_create(): void {
+    $u = vslUid(); $in = vslInput(); $oid = vslId($in['order_id'] ?? 0); $reason = in_array($in['reason'] ?? '', ['not_fit', 'changed', 'defect', 'wrong', 'damaged'], true) ? $in['reason'] : null;
+    if (!$reason) vslErr(422, 'BAD_INPUT'); $text = vslText($in['text'] ?? '', 1000, true);
+    if (in_array($reason, ['defect', 'wrong', 'damaged'], true) && mb_strlen($text) < 10) vslErr(422, 'BAD_INPUT', '', ['field'=>'text']);
+    $want = []; foreach (is_array($in['items'] ?? null) ? array_slice($in['items'], 0, 50) : [] as $i) if (is_array($i) && (int)($i['item_id'] ?? 0) > 0) $want[(int)$i['item_id']] = max(0, (int)($i['qty'] ?? 0));
+    if (!$want) vslErr(422, 'BAD_INPUT');
+    $idem = strtolower((string)($_SERVER['HTTP_IDEMPOTENCY_KEY'] ?? '')); if (!preg_match('/^[a-f0-9]{32}$/', $idem)) vslErr(400, 'IDEMPOTENCY_KEY');
+    vslRate('shop_return', $u, 10, 86400);
+    $rid = vsbTx(function () use ($u, $oid, $reason, $text, $want, $idem) {
+        $dup = vsbVal('SELECT id FROM ' . VSS_T_RET . ' WHERE buyer_user_id = ? AND idem_key = ?', [$u, $idem]); if ($dup) return (int)$dup;
+        $o = vssBuyerOrder($u, $oid, true);
+        if ($o['status'] !== 'done' || !$o['received_at']) throw new VslFail(409, 'BAD_STATUS');
+        $days = (time() - strtotime($o['received_at'] . ' UTC')) / 86400;
+        if (in_array($reason, ['not_fit', 'changed'], true) && $days > vssLimit('quality_return_days')) throw new VslFail(409, 'RETURN_PERIOD');   // 7 дней (ст. 26.1 п. 4)
+        if ($days > vssLimit('defect_days')) throw new VslFail(409, 'RETURN_PERIOD');                                                           // 2 года без гарантии (ст. 19) — гарантию продавца сайт берёт из характеристик
+        $items = vsbAll('SELECT id, qty, price_kop FROM ' . VSB_T_ORDER_IT . ' WHERE order_id = ? AND id IN (' . vsbIn(array_keys($want)) . ')', array_merge([$oid], array_keys($want)));
+        if (count($items) !== count($want)) throw new VslFail(404, 'NOT_FOUND');                // позиция не из этого заказа
+        $refund = 0; $rows = [];
+        foreach ($items as $it) {
+            $busy = (int)vsbVal('SELECT COALESCE(SUM(ri.qty), 0) FROM ' . VSS_T_RET_IT . ' ri JOIN ' . VSS_T_RET . " r ON r.id = ri.return_id WHERE ri.order_item_id = ? AND r.status NOT IN ('cancelled','seller_refused','admin_refused')", [(int)$it['id']]);
+            $q = $want[(int)$it['id']] ?: (int)$it['qty']; if ($q < 1 || $q + $busy > (int)$it['qty']) throw new VslFail(409, 'RETURN_EXISTS');
+            $refund += vssRefundKop($o, $it, $q, $reason); $rows[] = [(int)$it['id'], $q];
+        }
+        vsbExec('INSERT INTO ' . VSS_T_RET . ' (number, order_id, company_id, buyer_user_id, idem_key, reason, text, refund_kop, seller_deadline) VALUES (?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP() + INTERVAL ? DAY)',
+                [vssReturnNumber(), $oid, (int)$o['company_id'], $u, $idem, $reason, $text ?: null, $refund, vssLimit('return_answer_days')]);
+        $rid = vsbLastId(); foreach ($rows as $r) vsbExec('INSERT INTO ' . VSS_T_RET_IT . ' (return_id, order_item_id, qty) VALUES (?, ?, ?)', [$rid, $r[0], $r[1]]);
+        vssReturnLog($rid, 'buyer', $u, 'created', $text); return $rid;
+    });
+    $cid = (int)vsbVal('SELECT company_id FROM ' . VSS_T_RET . ' WHERE id = ?', [$rid]); vsbNotify($cid, 'shop_return_new', ['return_id'=>$rid]);
+    vslOk(['id'=>$rid]);   // фото к заявке — отдельный multipart-запрос return-photo (vslImage, ≤ 5), протокол п. 4.6
+}
+function vssA_return_photo(): void {
+    $u = vslUid(); if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST' || !csrfCheck((string)($_SERVER['HTTP_X_CSRF_TOKEN'] ?? ''))) vslErr(403, 'CSRF');
+    $rid = vslId($_POST['id'] ?? 0); vslRate('shop_return_photo', $u, 20, 3600);
+    $r = vsbRow('SELECT id, photos FROM ' . VSS_T_RET . " WHERE id = ? AND buyer_user_id = ? AND status IN ('new','seller_refused','dispute')", [$rid, $u]); if (!$r) vslErr(404, 'NOT_FOUND');
+    $ph = json_decode((string)$r['photos'], true) ?: []; if (count($ph) >= 5) vslErr(409, 'LIMIT');
+    $f = vslImage($_FILES['file'] ?? [], VSB_DOCROOT . '/uploads/shop/r', 1600, 'shop_return');            // единый конвейер фото v1.1
+    $ph[] = '/uploads/shop/r/' . basename($f); vsbExec('UPDATE ' . VSS_T_RET . ' SET photos = ? WHERE id = ?', [json_encode($ph), $rid]); vslOk(['n'=>count($ph)]);
+}
+function vssA_returns(): void {
+    $u = vslUid(); $RS = ['not_fit'=>'не подошёл', 'changed'=>'передумал', 'defect'=>'брак или недостаток', 'wrong'=>'не тот товар', 'damaged'=>'повреждён при доставке'];
+    vslOk(['items'=>array_map(function ($r) use ($RS) {
+        $its = vsbAll('SELECT i.title, ri.qty FROM ' . VSS_T_RET_IT . ' ri JOIN ' . VSB_T_ORDER_IT . ' i ON i.id = ri.order_item_id WHERE ri.return_id = ?', [(int)$r['id']]);
+        $ans = $r['admin_answer'] ?: $r['seller_answer'];
+        return ['id'=>(int)$r['id'], 'number'=>$r['number'], 'order_number'=>$r['onum'], 'seller'=>vssSellerPublic((int)$r['company_id'])['name'], 'date'=>vslMsk($r['created_at'], 'Y-m-d'), 'status'=>$r['status'],
+                'reason_t'=>$RS[$r['reason']] ?? '', 'items'=>array_map(fn($i) => ['title'=>$i['title'], 'qty'=>(int)$i['qty']], $its), 'refund'=>vsbRub((int)$r['refund_kop']),
+                'answer'=>$ans, 'answer_by'=>$r['admin_answer'] ? 'Решение ВикСейл' : 'Продавец', 'deadline'=>$r['status'] === 'new' ? vslMsk($r['seller_deadline']) : null,
+                'can_cancel'=>in_array($r['status'], ['new', 'seller_ok'], true), 'can_dispute'=>$r['status'] === 'seller_refused' || ($r['status'] === 'new' && strtotime($r['seller_deadline'] . ' UTC') < time()),
+                'can_sent'=>$r['status'] === 'seller_ok' && !$r['buyer_sent_at']];
+    }, vsbAll('SELECT r.*, o.number onum FROM ' . VSS_T_RET . ' r JOIN ' . VSB_T_ORDERS . ' o ON o.id = r.order_id WHERE r.buyer_user_id = ? ORDER BY r.id DESC LIMIT 100', [$u]))]);
+}
+function vssReturnMine(int $u, int $id): array { $r = vsbRow('SELECT * FROM ' . VSS_T_RET . ' WHERE id = ? AND buyer_user_id = ? FOR UPDATE', [$id, $u]); if (!$r) throw new VslFail(404, 'NOT_FOUND'); return $r; }
+function vssA_return_cancel(): void { $u = vslUid(); $in = vslInput(); $id = vslId($in['id'] ?? 0);
+    vsbTx(function () use ($u, $id) { $r = vssReturnMine($u, $id); if (!in_array($r['status'], ['new', 'seller_ok'], true)) throw new VslFail(409, 'BAD_STATUS'); vsbExec('UPDATE ' . VSS_T_RET . " SET status = 'cancelled' WHERE id = ?", [$id]); vssReturnLog($id, 'buyer', $u, 'cancelled'); }); vslOk([]); }
+function vssA_return_sent(): void { $u = vslUid(); $in = vslInput(); $id = vslId($in['id'] ?? 0);
+    vsbTx(function () use ($u, $id) { $r = vssReturnMine($u, $id); if ($r['status'] !== 'seller_ok') throw new VslFail(409, 'BAD_STATUS'); vsbExec('UPDATE ' . VSS_T_RET . ' SET buyer_sent_at = UTC_TIMESTAMP() WHERE id = ?', [$id]); vssReturnLog($id, 'buyer', $u, 'sent'); }); vslOk([]); }
+function vssA_return_dispute(): void {
+    $u = vslUid(); $in = vslInput(); $id = vslId($in['id'] ?? 0); $t = vslText($in['text'] ?? '', 1000, true); if (mb_strlen($t) < 10) vslErr(422, 'BAD_INPUT');
+    vslRate('shop_dispute', $u, 5, 86400);
+    $r = vsbTx(function () use ($u, $id, $t) { $r = vssReturnMine($u, $id);
+        $late = $r['status'] === 'new' && strtotime($r['seller_deadline'] . ' UTC') < time();
+        if ($r['status'] !== 'seller_refused' && !$late) throw new VslFail(409, 'BAD_STATUS');
+        vsbExec('UPDATE ' . VSS_T_RET . " SET status = 'dispute', dispute_at = UTC_TIMESTAMP(), dispute_deadline = UTC_TIMESTAMP() + INTERVAL ? DAY WHERE id = ?", [vssLimit('dispute_days'), $id]);
+        vssReturnLog($id, 'buyer', $u, 'dispute', $t); return $r; });
+    if (function_exists('vsAdminNotify')) vsAdminNotify('shop_dispute', 'Спор покупателя', '/admin/shop.php#disputes', ['owner', 'moder'], 'Заявка ' . $r['number'] . ' · ' . vssSellerPublic((int)$r['company_id'])['name'], 'shop_dispute:' . $id, 'warn');
+    vsbNotify((int)$r['company_id'], 'shop_return_dispute', ['return_id'=>$id]); vslOk([]);
+}
+
+/* ---------- КОШЕЛЁК: вход с кодом ---------- */
+function vssA_wallet_code(): void {
+    $u = vslUid(); vslInput(); vslRate('wallet_code', $u, 5, 3600);
+    /* АУДИТ 19-10 — исправлено: код 6 цифр; не больше 10 кодов в сутки; без соли VS_RATE_SALT коды не выдаём (иначе HMAC с пустым ключом) */
+    if (strlen((string)getenv('VS_RATE_SALT')) < 16) vslErr(503, 'NOT_CONFIGURED', 'Вход в Кошелёк по коду временно недоступен');
+    vslRate('wallet_code_day', $u, 10, 86400);
+    $phone = (string)(vsbUserContacts($u)['phone'] ?? ''); if ($phone === '') vslErr(409, 'PHONE_REQUIRED');
+    $code = (string)random_int(100000, 999999);
+    vsbExec('REPLACE INTO ' . VSS_T_WCODES . ' (user_id, code_hash, tries, expires_at) VALUES (?, ?, 0, UTC_TIMESTAMP() + INTERVAL 5 MINUTE)', [$u, hash_hmac('sha256', $code, (string)getenv('VS_RATE_SALT'))]);
+    if (!function_exists('vsSmsSend') || !vsSmsSend($phone, 'ВикСейл: код входа в Кошелёк ' . $code . '. Никому не сообщайте.')) vslErr(503, 'NOT_CONNECTED');   // АУДИТ 19-10 — исправлено: vsSmsSend (58) возвращает false при выключенной SMS — раньше отвечали «sent: true»
+    vslOk(['sent'=>true]);
+}
+function vssA_wallet_verify(): void {
+    $u = vslUid(); $in = vslInput(); $code = preg_replace('/\D/', '', (string)($in['code'] ?? '')) ?? '';
+    /* АУДИТ 19-10 — исправлено: 10 неверных кодов за сутки — вход в Кошелёк по коду закрыт до следующих суток; пустая соль — 503 */
+    if (strlen((string)getenv('VS_RATE_SALT')) < 16) vslErr(503, 'NOT_CONFIGURED', 'Вход в Кошелёк по коду временно недоступен');
+    if (strlen($code) !== 6) vslErr(422, 'CODE_BAD');
+    $bad = db()->prepare('SELECT COUNT(*) FROM vs_rate_hits WHERE k = ? AND at > UTC_TIMESTAMP() - INTERVAL 1 DAY'); $bad->execute(['wallet_bad:' . $u]);
+    if ((int)$bad->fetchColumn() >= 10) vslErr(429, 'RATE_LIMIT', 'Слишком много неверных кодов. Попробуйте завтра');
+    $ok = vsbTx(function () use ($u, $code) {
+        $r = vsbRow('SELECT code_hash, tries, expires_at FROM ' . VSS_T_WCODES . ' WHERE user_id = ? FOR UPDATE', [$u]);
+        if (!$r || strtotime($r['expires_at'] . ' UTC') < time()) throw new VslFail(422, 'CODE_EXPIRED');
+        if ((int)$r['tries'] >= 5) throw new VslFail(429, 'RATE_LIMIT');
+        if (!hash_equals((string)$r['code_hash'], hash_hmac('sha256', $code, (string)getenv('VS_RATE_SALT')))) { vsbExec('UPDATE ' . VSS_T_WCODES . ' SET tries = tries + 1 WHERE user_id = ?', [$u]); return false; }
+        vsbExec('DELETE FROM ' . VSS_T_WCODES . ' WHERE user_id = ?', [$u]); return true;
+    });
+    if (!$ok) { db()->prepare('INSERT INTO vs_rate_hits (k, at) VALUES (?, UTC_TIMESTAMP())')->execute(['wallet_bad:' . $u]); vslErr(422, 'CODE_BAD'); }   // АУДИТ 19-10 — исправлено: счёт неверных за сутки
+    $_SESSION['wallet_unlock_until'] = time() + 900;                                // АДАПТЕР: пакет 10 проверяет эту отметку при входе в /account/wallet/
+    vslAudit($u, 'wallet_unlock'); vslOk(['until'=>900]);
+}
+/* звонок продавцу — те же маршруты, что у объявлений (vs-call): проксируем на обработчики сайта */
+function vssA_phone(): void { if (!function_exists('vsPhoneRevealForListing')) vslErr(503, 'NOT_CONNECTED'); $u = vslUid(); $in = vslInput(); vslRate('phone_reveal', $u, 20, 86400); vslOk((array)vsPhoneRevealForListing($u, (int)($in['listing_id'] ?? 0), !empty($in['virtual']))); }
+function vssA_callback(): void { if (!function_exists('vsPhoneCallbackFor')) vslErr(503, 'NOT_CONNECTED'); $u = vslUid(); $in = vslInput(); vslRate('callback', $u, 10, 86400); vslOk((array)vsPhoneCallbackFor($u, (int)($in['listing_id'] ?? 0), vslText($in['when'] ?? '', 40), vslText($in['note'] ?? '', 300))); }
+
+/* ---------- ПРОДАВЕЦ: вкладка «Магазин» бизнес-кабинета (права — роли 52) ---------- */
+function vssA_seller_settings(): void {
+    $ctx = vsbNeed('orders'); $cid = $ctx['cid'];
+    if (($_SERVER['REQUEST_METHOD'] ?? '') === 'GET') { $s = vssSellerSettings($cid);
+        vslOk(['settings'=>['shop_on'=>(bool)$s['shop_on'], 'offer_version'=>$s['offer_version'] ?? null, 'prep_days'=>(int)$s['prep_days'], 'courier_on'=>(bool)$s['courier_on'], 'courier'=>vsbRub((int)$s['courier_kop']),
+            'courier_free_from'=>vsbRub($s['courier_free_from_kop'] !== null ? (int)$s['courier_free_from_kop'] : null), 'courier_days'=>(int)$s['courier_days'], 'courier_cities'=>(string)$s['courier_cities'], 'pay_direct'=>(bool)$s['pay_direct'], 'pay_on_receipt'=>(bool)$s['pay_on_receipt']],
+            'offer_current'=>function_exists('vscDocVersion') ? vscDocVersion('shop-seller-offer') : '', 'is_owner'=>$ctx['role'] === 'owner', 'verified'=>in_array((string)(vsbCompanyLegal($cid)['verify_status'] ?? ''), ['verified', 'fns_ok'], true),
+            'pickup_points'=>(int)vsbVal('SELECT COUNT(*) FROM ' . VSB_T_WH . ' WHERE company_id = ? AND pickup = 1 AND deleted_at IS NULL', [$cid])]); }
+    $ctx = vsbNeed('company'); $in = vslInput(); vslRate('shop_seller_settings', $ctx['uid'], 60, 3600);
+    $m = fn($v) => ($k = vsbMoney($v)) === null ? 0 : max(0, min(10000000, $k));
+    $days = max(0, min(30, (int)($in['prep_days'] ?? 1))); $cd = max(0, min(30, (int)($in['courier_days'] ?? 1)));
+    if (empty($in['pay_direct']) && empty($in['pay_on_receipt'])) vslErr(422, 'BAD_INPUT', 'Оставьте хотя бы один способ оплаты');
+    vsbExec('INSERT INTO ' . VSS_T_SSET . ' (company_id, prep_days, courier_on, courier_kop, courier_free_from_kop, courier_days, courier_cities, pay_direct, pay_on_receipt, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+             ON DUPLICATE KEY UPDATE prep_days = VALUES(prep_days), courier_on = VALUES(courier_on), courier_kop = VALUES(courier_kop), courier_free_from_kop = VALUES(courier_free_from_kop), courier_days = VALUES(courier_days),
+             courier_cities = VALUES(courier_cities), pay_direct = VALUES(pay_direct), pay_on_receipt = VALUES(pay_on_receipt), updated_by = VALUES(updated_by)',
+             [$cid, $days, !empty($in['courier_on']) ? 1 : 0, $m($in['courier'] ?? 0), isset($in['courier_free_from']) && $in['courier_free_from'] !== '' ? $m($in['courier_free_from']) : null, $cd, vslText($in['courier_cities'] ?? '', 500), !empty($in['pay_direct']) ? 1 : 0, !empty($in['pay_on_receipt']) ? 1 : 0, $ctx['uid']]);
+    vsbAudit($cid, $ctx['uid'], 'shop_settings'); vslOk([]);
+}
+/** Бренд товаров продавца (правка 18.10). GET ?q=&only=none|own&page= — товары с брендом и подсказкой справочников; POST {pid, code} | {pid, name} | {pid} — записать / «свой» / убрать. */
+function vssA_seller_brands(): void {
+    if (!vssFlag('brands')) vslErr(404, 'FLAG_OFF');
+    $ctx = vsbNeed(($_SERVER['REQUEST_METHOD'] ?? '') === 'GET' ? 'products.view' : 'products.edit'); $cid = $ctx['cid'];   // права кабинета 52: смотреть — products.view, записать бренд — products.edit (как правка товара в lk-biz.php)
+    if (($_SERVER['REQUEST_METHOD'] ?? '') === 'GET') {
+        $q = vslText(vslGet('q'), 60); $only = vslGet('only', ['', 'none', 'own'], ''); $page = max(1, min(500, (int)vslGet('page', null, '1'))); $per = 20;
+        $w = ['p.company_id = ?', 'p.deleted_at IS NULL', 'NOT EXISTS (SELECT 1 FROM ' . VSS_T_VARS . ' v2 JOIN ' . VSS_T_VGROUPS . ' g2 ON g2.id = v2.group_id WHERE v2.product_id = p.id AND g2.main_product_id <> p.id)']; $par = [$cid];
+        if ($q !== '') { $w[] = '(p.title LIKE ? OR p.sku = ?)'; $par[] = vsbLike($q); $par[] = $q; }
+        if ($only === 'none') $w[] = 'p.brand_code IS NULL AND p.brand_name IS NULL';
+        if ($only === 'own') $w[] = 'p.brand_code IS NULL AND p.brand_name IS NOT NULL';
+        $wh = ' FROM ' . VSB_T_PRODUCTS . ' p WHERE ' . implode(' AND ', $w);
+        $total = (int)vsbVal('SELECT COUNT(*)' . $wh, $par);
+        $rows = vsbAll('SELECT p.id, p.title, p.sku, p.cat_id, p.brand_code, p.brand_name, p.brand_checked' . $wh . ' ORDER BY (p.brand_code IS NULL) DESC, p.id DESC LIMIT ' . $per . ' OFFSET ' . (($page - 1) * $per), $par);
+        $c = vsbRow('SELECT SUM(brand_code IS NULL AND brand_name IS NULL) a, SUM(brand_code IS NULL AND brand_name IS NOT NULL AND brand_checked = 0) b FROM ' . VSB_T_PRODUCTS . ' WHERE company_id = ? AND deleted_at IS NULL', [$cid]) ?: [];
+        $secT = function (string $slug): string { static $t = []; return $slug === '' ? '' : ($t[$slug] ??= (string)(vsbVal('SELECT title FROM ' . VSS_T_SECTIONS . ' WHERE slug = ?', [$slug]) ?: '')); };
+        header('Cache-Control: no-store');
+        vslOk(['total'=>$total, 'pages'=>max(1, (int)ceil($total / $per)), 'none'=>(int)($c['a'] ?? 0), 'wait'=>(int)($c['b'] ?? 0), 'dict'=>(bool)vssBrandIndex(),
+               'items'=>array_map(function ($r) use ($secT) { $s = vssSectionSlugOfCat((int)$r['cat_id']);
+                   return ['id'=>(int)$r['id'], 'title'=>(string)$r['title'], 'sku'=>(string)$r['sku'], 'sec'=>$secT($s), 'hint'=>vssBrandHint($s), 'brand'=>vssBrandOwn($r)]; }, $rows)]);
+    }
+    $in = vslInput(); vslRate('shop_seller_brand', $ctx['uid'], 300, 3600);
+    $pid = vslId($in['pid'] ?? 0); $code = is_string($in['code'] ?? null) ? $in['code'] : ''; $name = is_string($in['name'] ?? null) ? $in['name'] : '';
+    if (strlen($code) > 60 || mb_strlen($name) > 200) vslErr(422, 'BAD_INPUT');
+    $b = vsbTx(fn() => vssBrandSave($cid, $pid, $code, $name, (int)$ctx['uid']));
+    vslOk(['brand'=>$b ?: null]);
+}
+/** Включить магазин: только владелец, только проверенный бизнес, только с отметкой оферты (архив 49). Выключить — владелец/администратор. */
+function vssA_seller_shop_on(): void {
+    $ctx = vsbNeed('company'); $cid = $ctx['cid']; $in = vslInput(); $on = !empty($in['on']);
+    if ($on) {
+        if ($ctx['role'] !== 'owner') vslErr(403, 'OWNER_ONLY');
+        if (($in['accept_offer'] ?? null) !== true) vslErr(422, 'CONSENT_REQUIRED');
+        if (!in_array((string)(vsbCompanyLegal($cid)['verify_status'] ?? ''), ['verified', 'fns_ok'], true)) vslErr(409, 'NOT_VERIFIED');
+        if (!(int)vsbVal('SELECT COUNT(*) FROM ' . VSB_T_WH . ' WHERE company_id = ? AND pickup = 1 AND deleted_at IS NULL', [$cid]) && empty(vssSellerSettings($cid)['courier_on'])) vslErr(409, 'NO_DELIVERY');
+        $ver = function_exists('vscDocVersion') ? vscDocVersion('shop-seller-offer') : '';
+        vsbTx(function () use ($cid, $ctx, $ver) {
+            if (function_exists('vscLog')) vscLog($cid, 'shop_seller_offer', 'given', ['via'=>'business', 'company_id'=>$cid, 'by'=>$ctx['uid']], $ver);
+            vsbExec('INSERT INTO ' . VSS_T_SSET . ' (company_id, shop_on, offer_version, updated_by) VALUES (?, 1, ?, ?) ON DUPLICATE KEY UPDATE shop_on = 1, offer_version = VALUES(offer_version), updated_by = VALUES(updated_by)', [$cid, $ver, $ctx['uid']]);
+        });
+    } else vsbExec('UPDATE ' . VSS_T_SSET . ' SET shop_on = 0, updated_by = ? WHERE company_id = ?', [$ctx['uid'], $cid]);
+    vsbAudit($cid, $ctx['uid'], $on ? 'shop_on' : 'shop_off'); vslOk(['on'=>$on]);
+}
+function vssA_seller_promocodes(): void {
+    $ctx = vsbNeed('prices'); $cid = $ctx['cid'];
+    if (($_SERVER['REQUEST_METHOD'] ?? '') === 'GET') vslOk(['items'=>array_map(fn($p) => ['id'=>(int)$p['id'], 'code'=>$p['code'], 'kind'=>$p['kind'], 'value'=>$p['kind'] === 'rub' ? vsbRub((int)$p['value']) : (int)$p['value'],
+        'min_total'=>vsbRub((int)$p['min_total_kop']), 'starts'=>vslMsk($p['starts_at']), 'ends'=>vslMsk($p['ends_at']), 'uses'=>(int)$p['uses'], 'limit'=>$p['uses_limit'] !== null ? (int)$p['uses_limit'] : null, 'status'=>$p['status']],
+        vsbAll('SELECT * FROM ' . VSS_T_PCODES . ' WHERE company_id = ? ORDER BY id DESC LIMIT 100', [$cid]))]);
+    $in = vslInput(); vslRate('shop_promocode', $ctx['uid'], 30, 3600);
+    if (!empty($in['stop'])) { vsbExec('UPDATE ' . VSS_T_PCODES . " SET status = 'stopped' WHERE id = ? AND company_id = ?", [vslId($in['stop']), $cid]); vsbAudit($cid, $ctx['uid'], 'shop_promocode_stop'); vslOk([]); }
+    $code = mb_strtoupper(preg_replace('/[^A-Za-z0-9А-Яа-яЁё-]/u', '', (string)($in['code'] ?? '')) ?? ''); if (mb_strlen($code) < 3 || mb_strlen($code) > 20) vslErr(422, 'BAD_INPUT', '', ['field'=>'code']);
+    $kind = in_array($in['kind'] ?? '', ['percent', 'rub'], true) ? $in['kind'] : null; if (!$kind) vslErr(422, 'BAD_INPUT');
+    $val = $kind === 'percent' ? (int)($in['value'] ?? 0) : (int)vsbMoney($in['value'] ?? 0); if ($kind === 'percent' && ($val < 1 || $val > 50)) vslErr(422, 'BAD_INPUT', '', ['field'=>'value']); if ($kind === 'rub' && $val < 100) vslErr(422, 'BAD_INPUT', '', ['field'=>'value']);
+    $st = vsbMskToUtc($in['starts'] ?? '') ?? gmdate('Y-m-d H:i:s'); $en = vsbMskToUtc($in['ends'] ?? ''); if (!$en || $en <= $st || strtotime($en) - strtotime($st) > 366 * 86400) vslErr(422, 'BAD_INPUT', '', ['field'=>'ends']);
+    try { vsbExec('INSERT INTO ' . VSS_T_PCODES . ' (company_id, code, kind, value, min_total_kop, starts_at, ends_at, uses_limit, per_user, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?)',
+                  [$cid, $code, $kind, $val, max(0, (int)vsbMoney($in['min_total'] ?? 0)), $st, $en, isset($in['limit']) && (int)$in['limit'] > 0 ? (int)$in['limit'] : null, $ctx['uid']]); }
+    catch (PDOException $e) { vslErr(409, 'CODE_TAKEN'); }
+    vsbAudit($cid, $ctx['uid'], 'shop_promocode_new', ['code'=>$code]); vslOk(['id'=>vsbLastId()]);
+}
+function vssA_seller_returns(): void {
+    $ctx = vsbNeed('orders'); $cid = $ctx['cid'];
+    vslOk(['items'=>array_map(fn($r) => ['id'=>(int)$r['id'], 'number'=>$r['number'], 'order'=>$r['onum'], 'buyer'=>$r['buyer_short'], 'reason'=>$r['reason'], 'text'=>$r['text'], 'photos'=>json_decode((string)$r['photos'], true) ?: [],
+        'refund'=>vsbRub((int)$r['refund_kop']), 'status'=>$r['status'], 'deadline'=>vslMsk($r['seller_deadline']), 'sent'=>(bool)$r['buyer_sent_at']],
+        vsbAll('SELECT r.*, o.number onum, o.buyer_short FROM ' . VSS_T_RET . ' r JOIN ' . VSB_T_ORDERS . ' o ON o.id = r.order_id WHERE r.company_id = ? ORDER BY r.id DESC LIMIT 100', [$cid]))]);
+}
+function vssA_seller_return_answer(): void {
+    $ctx = vsbNeed('orders'); $cid = $ctx['cid']; $in = vslInput(); $id = vslId($in['id'] ?? 0); $dec = (string)($in['decision'] ?? '');
+    if (!in_array($dec, ['ok', 'refuse', 'refunded'], true)) vslErr(422, 'BAD_INPUT'); $t = vslText($in['text'] ?? '', 1000, true);
+    if ($dec === 'refuse' && mb_strlen($t) < 10) vslErr(422, 'BAD_INPUT', 'Объясните причину отказа');
+    $r = vsbTx(function () use ($cid, $id, $dec, $t, $ctx) {
+        $r = vsbRow('SELECT * FROM ' . VSS_T_RET . ' WHERE id = ? AND company_id = ? FOR UPDATE', [$id, $cid]); if (!$r) throw new VslFail(404, 'NOT_FOUND');
+        $to = ['ok'=>'seller_ok', 'refuse'=>'seller_refused', 'refunded'=>'refunded'][$dec];
+        $allowed = ['ok'=>['new', 'dispute'], 'refuse'=>['new'], 'refunded'=>['seller_ok', 'admin_ok']];
+        if (!in_array($r['status'], $allowed[$dec], true)) throw new VslFail(409, 'BAD_STATUS');
+        vsbExec('UPDATE ' . VSS_T_RET . ' SET status = ?, seller_answer = ? WHERE id = ?', [$to, $t ?: null, $id]); vssReturnLog($id, 'seller', $ctx['uid'], $to, $t); return $r;
+    });
+    vsbNotify((int)$r['buyer_user_id'], 'shop_return_answer', ['return_id'=>$id]); vsbAudit($cid, $ctx['uid'], 'shop_return_' . $dec, ['return'=>$id]); vslOk([]);
+}
+
+/* ---------- маршрутизация ---------- */
+$MAP = ['me'=>'vssA_me', 'tree'=>'vssA_tree', 'list'=>'vssA_list', 'home'=>'vssA_home', 'cards'=>'vssA_cards', 'compare'=>'vssA_compare', 'suggest'=>'vssA_suggest', 'product'=>'vssA_product',
+    'reviews'=>'vssA_reviews', 'questions'=>'vssA_questions', 'seller'=>'vssA_seller', 'doc'=>'vssA_doc',
+    'cart-count'=>'vssA_cart_count', 'cart-set'=>'vssA_cart_set', 'cart-remove'=>'vssA_cart_remove', 'cart-check'=>'vssA_cart_check', 'cart-only'=>'vssA_cart_only', 'cart-merge'=>'vssA_cart_merge',
+    'cart'=>'vssA_cart', 'cart-guest'=>'vssA_cart_guest', 'quote'=>'vssA_quote', 'checkout'=>'vssA_checkout', 'checkout-info'=>'vssA_checkout_info',
+    'fav-ids'=>'vssA_fav_ids', 'fav-toggle'=>'vssA_fav_toggle', 'favorites'=>'vssA_favorites', 'shop-follow'=>'vssA_shop_follow', 'shops'=>'vssA_shops', 'notify-stock'=>'vssA_notify_stock',
+    'question-ask'=>'vssA_question_ask', 'review-create'=>'vssA_review_create', 'review-report'=>'vssA_review_report',
+    'summary'=>'vssA_summary', 'orders'=>'vssA_orders', 'order'=>'vssA_order', 'order-cancel'=>'vssA_order_cancel', 'order-received'=>'vssA_order_received', 'order-pay'=>'vssA_order_pay', 'order-repeat'=>'vssA_order_repeat',
+    'purchases'=>'vssA_purchases', 'feedback'=>'vssA_feedback', 'receipts'=>'vssA_receipts',
+    'return-create'=>'vssA_return_create', 'return-photo'=>'vssA_return_photo', 'returns'=>'vssA_returns', 'return-cancel'=>'vssA_return_cancel', 'return-sent'=>'vssA_return_sent', 'return-dispute'=>'vssA_return_dispute',
+    'wallet-code'=>'vssA_wallet_code', 'wallet-verify'=>'vssA_wallet_verify', 'phone'=>'vssA_phone', 'callback'=>'vssA_callback',
+    'seller-settings'=>'vssA_seller_settings', 'seller-shop-on'=>'vssA_seller_shop_on', 'seller-promocodes'=>'vssA_seller_promocodes', 'seller-returns'=>'vssA_seller_returns', 'seller-return-answer'=>'vssA_seller_return_answer', 'seller-brands'=>'vssA_seller_brands'];
+$POST_ONLY = ['cart-set', 'cart-remove', 'cart-check', 'cart-only', 'cart-merge', 'quote', 'checkout', 'fav-toggle', 'shop-follow', 'notify-stock', 'question-ask', 'review-create', 'review-report',
+    'order-cancel', 'order-received', 'order-pay', 'order-repeat', 'return-create', 'return-photo', 'return-cancel', 'return-sent', 'return-dispute', 'wallet-code', 'wallet-verify', 'phone', 'callback', 'seller-shop-on', 'seller-return-answer'];
+if (!isset($MAP[$act])) vslErr(404, 'NOT_FOUND');
+$m = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+if (in_array($act, $POST_ONLY, true) && $m !== 'POST') vslErr(405, 'METHOD');
+if (!in_array($act, $POST_ONLY, true) && !in_array($act, ['seller-settings', 'seller-promocodes', 'seller-brands'], true) && $m !== 'GET') vslErr(405, 'METHOD');
+$MAP[$act]();

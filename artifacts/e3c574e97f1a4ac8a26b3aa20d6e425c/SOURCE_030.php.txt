@@ -1,0 +1,657 @@
+<?php
+/**
+ * ВикСейл — пакет 61 «Службы доставки» v1.0 (17.10.2026). ЯДРО: способы доставки на сайте, расчёт, отправления, статусы, отмена, этикетка.
+ * PHP 8.0+, sodium, PDO MySQL. Ставится после пакетов 25 (реестр подключений), 26 (касса), 31, 46, 55, 56, 59, 60.
+ *
+ * ГЛАВНОЕ
+ *  - Службы и ключи — ТОЛЬКО реестр пакета 25 (vs_integrations, шифрование sodium). Своего реестра нет.
+ *  - Деньги — ТОЛЬКО касса 26 по маршруту «Доставка» пакета 60 («Куда идут деньги»). Своего учёта денег нет: суммы в отправлении —
+ *    расшифровка цены для показа и сверки со службой; оплата/возврат/чек — vs_orders (product_type 'delivery') и чеки 26, отчёты — 31.
+ *  - Цена = тариф службы (как дала служба, без скрытой наценки) + «Сервис ВикСейл» отдельной строкой (tariff('dlv.fee'), редактор 46).
+ *  - Служба видна людям, только если: включена в разделе «Службы доставки» (enabled + use_for_goods), не заморожена, боевой режим
+ *    (тестовый — только тестировщикам), выключатели goods_delivery (25) и dlv.enabled (61) включены. Выключили — исчезла из выбора;
+ *    уже оплаченные отправления «Трекер» доводит до конца.
+ *  - Данные получателя (имя, телефон, адрес) — только шифром (VS_DLV_PD_KEY), продавцу — город и пункт выдачи; полностью — только на
+ *    этикетке службы. Через N дней после завершения стираются ботом «Чистка» (152-ФЗ).
+ */
+declare(strict_types=1);
+
+if (!function_exists('vsDlvDb')) {
+
+require_once $_SERVER['DOCUMENT_ROOT'] . '/lib/Integrations.php';                     // АДАПТЕР: путь к lib пакета 25
+require_once $_SERVER['DOCUMENT_ROOT'] . '/lib/providers/delivery/_dlv61_base.php';
+require_once __DIR__ . '/dlv61_catalog.php';
+
+/* ------------------------------------------------------------------ АДАПТЕРЫ САЙТА (этап 0 протокола) */
+define('VSDLV_T_ADS', 'ads');                   // таблица объявлений
+define('VSDLV_C', ['id' => 'id', 'user' => 'user_id', 'title' => 'title', 'price' => 'price', 'cat' => 'category_id', 'status' => 'status', 'city' => 'city']);
+define('VSDLV_AD_ACTIVE', 'active');            // статус «опубликовано»
+define('VSDLV_T_USERS', 'users');               // имя и подтверждённый телефон отправителя: колонки name, phone (+ phone_verified)
+
+/* Статусы отправления: [заголовок, тон .vs-status]. */
+define('VSDLV_ST', [
+    'draft' => ['Черновик', 'off'], 'wait_pay' => ['Ждёт оплаты', 'wait'], 'paid' => ['Оплачено — оформляем в службе', 'wait'],
+    'created' => ['Ждёт сдачи продавцом', 'wait'], 'handed' => ['Сдано в службу', 'wait'], 'in_transit' => ['В пути', 'wait'],
+    'arrived' => ['В пункте выдачи', 'wait'], 'courier' => ['У курьера', 'wait'], 'delivered' => ['Вручено', 'ok'],
+    'returning' => ['Возвращается продавцу', 'wait'], 'returned' => ['Возвращено продавцу', 'off'], 'cancelled' => ['Отменено', 'off'],
+    'problem' => ['Проблема — разбираемся', 'bad'], 'error' => ['Ошибка оформления', 'bad'],
+]);
+define('VSDLV_FINAL', ['delivered', 'returned', 'cancelled']);
+define('VSDLV_ACTIVE', ['created', 'handed', 'in_transit', 'arrived', 'courier', 'returning', 'problem']);
+define('VSDLV_CANCELABLE', ['wait_pay', 'paid', 'created', 'error']);          // до сдачи в службу — отмена с полным возвратом
+
+function vsDlvDb(): PDO { return vsIntDb(); }
+function vsDlvOn(string $k): bool { return vsIntFlag('dlv.' . $k); }
+/** Доставка через сайт видна людям (оба замка открыты). */
+function vsDlvLive(): bool { return vsIntFlag('goods_delivery') && vsDlvOn('enabled'); }
+function vsDlvT(string $path, $def = null) { return function_exists('tariff') ? tariff('dlv.' . $path, $def) : $def; }
+function vsDlvRows(string $sql, array $a = []): array { $st = vsDlvDb()->prepare($sql); $st->execute($a); return $st->fetchAll(PDO::FETCH_ASSOC); }
+function vsDlvRow(string $sql, array $a = []): ?array { $st = vsDlvDb()->prepare($sql); $st->execute($a); $r = $st->fetch(PDO::FETCH_ASSOC); return $r ?: null; }
+function vsDlvVal(string $sql, array $a = []) { $st = vsDlvDb()->prepare($sql); $st->execute($a); return $st->fetchColumn(); }
+function vsDlvExec(string $sql, array $a = []): int { $st = vsDlvDb()->prepare($sql); $st->execute($a); return $st->rowCount(); }
+function vsDlvIn(array $v): string { return implode(',', array_fill(0, max(1, count($v)), '?')); }
+
+/** Рабочие настройки раздела и ботов (пороги, сроки). Цены — НЕ здесь (tariff/46). */
+define('VSDLV_CFG_DEF', [
+    'ship_days' => '3', 'remind_hours' => '24,48', 'stuck_days' => '5', 'unclaimed_days' => '2,5', 'pd_keep_days' => '90',
+    'quote_cache_min' => '30', 'points_cache_h' => '12', 'af_cancel_7d' => '5', 'af_unclaimed_buyer' => '2', 'af_addr_changes' => '2',
+    'af_empty_complaints' => '2', 'af_quotes_hour' => '200', 'recon_tolerance_kop' => '100', 'guard_burst_hour' => '40',
+    'bot.tracker' => '1', 'bot.deadlines' => '1', 'bot.stuck' => '1', 'bot.unclaimed' => '1', 'bot.recon' => '1', 'bot.antifraud' => '1', 'bot.guard' => '1', 'bot.cleanup' => '1',
+]);
+function vsDlvCfg(string $k): string
+{
+    static $c = null;
+    if ($c === null) { $c = []; try { foreach (vsDlvRows("SELECT k, v FROM vs_dlvsys_settings WHERE k NOT LIKE 'tok:%'") as $r) $c[$r['k']] = (string)$r['v']; } catch (Throwable $e) { error_log('dlv cfg: ' . get_class($e)); } }
+    return $c[$k] ?? (VSDLV_CFG_DEF[$k] ?? '');
+}
+function vsDlvCfgInt(string $k): int { return (int)vsDlvCfg($k); }
+function vsDlvCfgList(string $k): array { return array_values(array_filter(array_map('intval', explode(',', vsDlvCfg($k))), fn($x) => $x > 0)); }
+function vsDlvCfgPut(string $k, string $v, int $by = 0): void
+{
+    vsDlvExec('INSERT INTO vs_dlvsys_settings (k, v, updated_by, updated_at) VALUES (?, ?, ?, UTC_TIMESTAMP()) ON DUPLICATE KEY UPDATE v = VALUES(v), updated_by = VALUES(updated_by), updated_at = UTC_TIMESTAMP()', [$k, $v, $by ?: null]);
+}
+
+/* ------------------------------------------------------------------ ШИФРЫ: ПДн получателя, токены служб, токен вебхука */
+function vsDlvPdKey(): string
+{
+    static $k = null; if ($k !== null) return $k;
+    $raw = getenv('VS_DLV_PD_KEY'); if ($raw === false || $raw === '') $raw = $_SERVER['VS_DLV_PD_KEY'] ?? '';
+    $bin = base64_decode((string)$raw, true);
+    if ($bin === false || strlen($bin) !== SODIUM_CRYPTO_SECRETBOX_KEYBYTES) throw new VsDlvCarrierError('NO_PD_KEY', 'Не задан ключ VS_DLV_PD_KEY (протокол 61, этап 4)');
+    return $k = $bin;
+}
+function vsDlvPdEnc(int $sid, array $pd): string
+{
+    $n = random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
+    $p = json_encode(['s' => $sid, 'pd' => $pd], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+    $b = $n . sodium_crypto_secretbox($p, $n, vsDlvPdKey()); sodium_memzero($p); return $b;
+}
+function vsDlvPdDec(int $sid, ?string $blob): ?array
+{
+    if ($blob === null || $blob === '') return null;
+    $p = sodium_crypto_secretbox_open(substr($blob, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES), substr($blob, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES), vsDlvPdKey());
+    $d = $p === false ? null : json_decode($p, true);
+    if (!is_array($d) || (int)($d['s'] ?? 0) !== $sid) throw new VsDlvCarrierError('BAD_PD', 'Данные получателя не читаются');
+    return (array)$d['pd'];
+}
+function vsDlvTokKey(): string { return hash_hkdf('sha256', vsIntKey(), 32, 'vs-dlv-token'); }
+/** Короткоживущие токены служб (OAuth и т. п.) — шифром в vs_dlvsys_settings. */
+function vsDlvTokenGet(string $k): ?string
+{
+    $r = vsDlvRow('SELECT v, updated_at FROM vs_dlvsys_settings WHERE k = ?', ['tok:' . $k]); if (!$r || $r['v'] === '') return null;
+    $b = base64_decode((string)$r['v'], true); if ($b === false || strlen($b) < 30) return null;
+    $p = sodium_crypto_secretbox_open(substr($b, 24), substr($b, 0, 24), vsDlvTokKey()); $d = $p === false ? null : json_decode($p, true);
+    return is_array($d) && ($d['k'] ?? '') === $k && (int)($d['exp'] ?? 0) > time() ? (string)$d['t'] : null;
+}
+function vsDlvTokenPut(string $k, string $tok, int $ttl): void
+{
+    if ($tok === '' || $ttl <= 0) { vsDlvExec('DELETE FROM vs_dlvsys_settings WHERE k = ?', ['tok:' . $k]); return; }
+    $n = random_bytes(24); $p = json_encode(['k' => $k, 't' => $tok, 'exp' => time() + $ttl]);
+    vsDlvCfgPut('tok:' . $k, base64_encode($n . sodium_crypto_secretbox($p, $n, vsDlvTokKey())));
+}
+/** Секретный токен в адресе вебхука службы (у многих служб нет подписи): HMAC от ключа шифрования, меняется вместе с ним. */
+function vsDlvWebhookToken(string $code): string { return substr(hash_hmac('sha256', 'dlv-webhook|' . $code, vsIntKey()), 0, 40); }
+function vsDlvWebhookUrl(string $code): string
+{
+    $o = function_exists('vspsSiteOrigin') ? vspsSiteOrigin() : VS_INT_SITE_ORIGIN;
+    return $o . '/api/v7/dlv/webhook?p=' . rawurlencode($code) . '&t=' . vsDlvWebhookToken($code);
+}
+
+/* ------------------------------------------------------------------ СЛУЖБЫ ДЛЯ ЛЮДЕЙ */
+function vsDlvMeta(string $code): array { return VS_DLV61_META[$code] ?? ['k' => [], 'logo' => '', 'plate' => 'light', 'api' => 'stub', 'rank' => 99, 'c2c' => false]; }
+function vsDlvLogo(string $code): ?string { $l = (string)(vsDlvMeta($code)['logo'] ?? ''); return $l !== '' && preg_match('/^[a-z0-9_\-]+\.(svg|png|webp)$/', $l) ? '/img/delivery/' . $l : null; }
+/**
+ * Включённые службы для сайта (форма подачи 29, карточка, оформление 05/55). Без ключей, без настроек.
+ * ['live' => bool, 'soon' => bool, 'services' => [[code, title, logo, plate, kinds, pvz]]]
+ */
+function vsDlvServicesPublic(?int $uid = null): array
+{
+    if (!vsDlvLive()) return ['live' => false, 'soon' => true, 'services' => []];
+    $out = [];
+    foreach (vsIntegrationsPublic($uid)['delivery'] as $d) {
+        $m = vsDlvMeta($d['code']);
+        if (in_array($m['api'], ['legacy', 'unconfirmed'], true) && empty($d['test'])) { /* показываем, раз Владелец включил */ }
+        $out[] = ['code' => $d['code'], 'title' => $d['title'], 'logo' => !empty($m['brand_ok']) ? vsDlvLogo($d['code']) : null, 'plate' => $m['plate'],   // 18.10: у людей логотипов нет, пока нет основания (brand_ok) 'kinds' => $m['k'],
+                  'pvz' => (bool)$d['pickup_points'], 'test' => (bool)$d['test'], 'rank' => (int)$m['rank']];
+    }
+    usort($out, fn($a, $b) => $a['rank'] <=> $b['rank']);
+    return ['live' => true, 'soon' => !$out, 'services' => $out];
+}
+function vsDlvServiceOn(string $code, ?int $uid = null): bool
+{
+    foreach (vsDlvServicesPublic($uid)['services'] as $s) if ($s['code'] === $code) return true;
+    return false;
+}
+
+/* ------------------------------------------------------------------ ЦЕНА: тариф службы + «Сервис ВикСейл» */
+/** Сервисный сбор, копейки. Решение экономиста (02_РЕШЕНИЯ_ЭКОНОМИСТА): 5 % от тарифа, не меньше 29 ₽, не больше 149 ₽, целыми рублями вверх. */
+function vsDlvFee(int $carrierKop, string $contract = 'agent'): int
+{
+    if ($contract === 'integrator') return max(0, (int)vsDlvT('fee.integrator_rub', 19)) * 100;
+    $pct = (float)vsDlvT('fee.pct', 5); $min = (int)vsDlvT('fee.min_rub', 29) * 100; $max = (int)vsDlvT('fee.max_rub', 149) * 100;
+    $f = (int)round($carrierKop * $pct / 100);
+    $f = max($min, $max > 0 ? min($max, $f) : $f);
+    return (int)(ceil($f / 100) * 100);
+}
+/** Сколько платит покупатель и сколько продавец («бесплатная доставка за мой счёт» из формы 29 — не больше тарифа службы). */
+function vsDlvSplit(int $carrierKop, int $feeKop, int $sellerFreeKop): array
+{
+    $seller = max(0, min($sellerFreeKop, $carrierKop));
+    return ['buyer' => $carrierKop + $feeKop - $seller, 'seller' => $seller];
+}
+
+/* ------------------------------------------------------------------ ОБЪЯВЛЕНИЕ: «Доставка через ВикСейл» (форма 29) */
+function vsDlvPresets(): array { static $p = null; return $p ??= (json_decode((string)@file_get_contents(__DIR__ . '/presets.json'), true) ?: []); }
+function vsDlvAd(int $lid): ?array
+{
+    $c = VSDLV_C;
+    return vsDlvRow('SELECT ' . $c['id'] . ' id, ' . $c['user'] . ' user_id, ' . $c['title'] . ' title, ' . $c['price'] . ' price, ' . $c['cat'] . ' cat, ' . $c['status'] . ' status, ' . $c['city'] . ' city FROM ' . VSDLV_T_ADS . ' WHERE ' . $c['id'] . ' = ?', [$lid]);
+}
+function vsDlvListingGet(int $lid): ?array
+{
+    $r = vsDlvRow('SELECT * FROM vs_dlv_listing WHERE listing_id = ?', [$lid]); if (!$r) return null;
+    $r['services'] = array_values(array_filter((array)json_decode((string)$r['services'], true), 'is_string'));
+    $r['from_point'] = $r['from_point'] ? json_decode((string)$r['from_point'], true) : null;
+    return $r;
+}
+/**
+ * Сохранить блок формы 29 (вызывает lk-addad.php ПОСЛЕ сохранения объявления, правка 29.2). $dl = ['on', 'services'[], 'weight_g', 'dims'[l,w,h], 'from_city', 'from_point'{code,id,title}, 'free_rub'].
+ * Только владелец объявления. Службы — только из включённых. Всё перепроверяется здесь (браузеру не верим).
+ */
+function vsDlvListingSave(int $uid, int $lid, array $dl): ?array
+{
+    $ad = vsDlvAd($lid);
+    if (!$ad || (int)$ad['user_id'] !== $uid) throw new VsDlvCarrierError('FORBIDDEN', 'Это не ваше объявление');
+    if (empty($dl['on'])) { vsDlvExec('DELETE FROM vs_dlv_listing WHERE listing_id = ?', [$lid]); return null; }
+    if (!vsDlvLive()) throw new VsDlvCarrierError('DLV_OFF', 'Доставка через ВикСейл пока не работает');
+    $on = array_column(vsDlvServicesPublic($uid)['services'], 'code');
+    $svc = array_values(array_unique(array_intersect(array_map('strval', (array)($dl['services'] ?? [])), $on)));
+    if (!$svc) throw new VsDlvCarrierError('NO_SERVICES', 'Отметьте хотя бы одну службу доставки');
+    $w = (int)($dl['weight_g'] ?? 0); $d = array_map('intval', array_slice((array)($dl['dims'] ?? []), 0, 3));
+    if ($w < 50 || $w > 1000000) throw new VsDlvCarrierError('BAD_WEIGHT', 'Вес — от 50 г до 1000 кг');
+    if (count($d) !== 3 || min($d) < 1 || max($d) > 400) throw new VsDlvCarrierError('BAD_DIMS', 'Размеры упаковки — от 1 до 400 см');
+    $city = vslText($dl['from_city'] ?? ($ad['city'] ?? ''), 80); if ($city === '') throw new VsDlvCarrierError('NO_CITY', 'Укажите город, откуда отправляете');
+    $pt = null;
+    if (!empty($dl['from_point']['code']) && in_array((string)$dl['from_point']['code'], $svc, true)) {
+        $pt = ['code' => (string)$dl['from_point']['code'], 'id' => mb_substr(preg_replace('/[^A-Za-z0-9_\-]/', '', (string)($dl['from_point']['id'] ?? '')) ?? '', 0, 40),
+               'title' => vslText($dl['from_point']['title'] ?? '', 160)];
+        if ($pt['id'] === '') $pt = null;
+    }
+    $free = max(0, min(100000, (int)($dl['free_rub'] ?? 0))) * 100;
+    vsDlvExec('INSERT INTO vs_dlv_listing (listing_id, user_id, services, weight_g, len_cm, wid_cm, hei_cm, from_city, from_point, free_kop, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP())
+               ON DUPLICATE KEY UPDATE services = VALUES(services), weight_g = VALUES(weight_g), len_cm = VALUES(len_cm), wid_cm = VALUES(wid_cm), hei_cm = VALUES(hei_cm), from_city = VALUES(from_city), from_point = VALUES(from_point), free_kop = VALUES(free_kop), updated_at = UTC_TIMESTAMP()',
+        [$lid, $uid, json_encode($svc), $w, $d[0], $d[1], $d[2], $city, $pt ? json_encode($pt, JSON_UNESCAPED_UNICODE) : null, $free]);
+    return vsDlvListingGet($lid);
+}
+/** Для карточки объявления: значок «Доставка» и логотипы служб (только включённые сейчас). null — не показывать. */
+function vsDlvListingBadge(int $lid): ?array
+{
+    if (!vsDlvLive() || !vsDlvOn('card_badge')) return null;
+    $l = vsDlvListingGet($lid); if (!$l) return null;
+    $pub = []; foreach (vsDlvServicesPublic()['services'] as $s) $pub[$s['code']] = $s;
+    $svc = []; foreach ($l['services'] as $c) if (isset($pub[$c])) $svc[] = ['code' => $c, 'title' => $pub[$c]['title'], 'logo' => $pub[$c]['logo'], 'plate' => $pub[$c]['plate']];
+    return $svc ? ['services' => $svc, 'from_city' => $l['from_city'], 'free_rub' => intdiv((int)$l['free_kop'], 100)] : null;
+}
+
+/* ------------------------------------------------------------------ РАСЧЁТ (кэш) И ПУНКТЫ ВЫДАЧИ (кэш) */
+function vsDlvCacheGet(string $key): ?array
+{
+    $r = vsDlvRow('SELECT payload FROM vs_dlv_cache WHERE k = ? AND expires_at > UTC_TIMESTAMP()', [hash('sha256', $key)]);
+    return $r ? (json_decode((string)$r['payload'], true) ?: null) : null;
+}
+function vsDlvCachePut(string $key, string $prov, array $v, int $sec): void
+{
+    vsDlvExec('INSERT INTO vs_dlv_cache (k, provider, payload, expires_at) VALUES (?, ?, ?, UTC_TIMESTAMP() + INTERVAL ? SECOND) ON DUPLICATE KEY UPDATE payload = VALUES(payload), expires_at = VALUES(expires_at)',
+        [hash('sha256', $key), $prov, json_encode($v, JSON_UNESCAPED_UNICODE), max(60, $sec)]);
+}
+function vsDlvProvider(string $code): VsIntegrationProviderBase
+{
+    $p = vsIntegrationProvider($code);
+    if (!$p instanceof DeliveryProvider) throw new VsDlvCarrierError('NOT_DELIVERY', 'Это не служба доставки');
+    return $p;
+}
+/** Пункты выдачи службы в городе (кэш 12 ч). Для формы 29 (откуда) и оформления (куда). */
+function vsDlvPoints(string $code, string $city): array
+{
+    if (!vsDlvServiceOn($code, function_exists('currentUserId') ? (int)(currentUserId() ?? 0) : null)) throw new VsDlvCarrierError('SERVICE_OFF', 'Эта служба сейчас недоступна');
+    $city = vslText($city, 80); if ($city === '') throw new VsDlvCarrierError('NO_CITY', 'Укажите город');
+    $key = 'pts|' . $code . '|' . mb_strtolower($city);
+    if (($c = vsDlvCacheGet($key)) !== null) return $c;
+    $pts = vsDlvProvider($code)->pickupPoints($city);
+    vsDlvCachePut($key, $code, $pts, vsDlvCfgInt('points_cache_h') * 3600);
+    return $pts;
+}
+/**
+ * Расчёт для покупателя: объявление → служба → куда (город и пункт или адрес). Цена и срок — от службы, сбор — наш. Кэш 30 мин.
+ * Возврат: ['options' => [[tariff, title, carrier_kop, fee_kop, buyer_kop, seller_kop, total_kop, days_min, days_max]], 'service' => …]
+ */
+function vsDlvQuote(int $uid, int $lid, string $code, array $to): array
+{
+    vslRate('dlv_quote', $uid, max(20, vsDlvCfgInt('af_quotes_hour')), 3600);
+    $ad = vsDlvAd($lid); $l = vsDlvListingGet($lid);
+    if (!$ad || $ad['status'] !== VSDLV_AD_ACTIVE || !$l) throw new VsDlvCarrierError('NO_DELIVERY', 'Продавец не отправляет это объявление через ВикСейл');
+    if ((int)$ad['user_id'] === $uid) throw new VsDlvCarrierError('SELF', 'Нельзя оформить доставку своего объявления');
+    if (!in_array($code, $l['services'], true) || !vsDlvServiceOn($code, $uid)) throw new VsDlvCarrierError('SERVICE_OFF', 'Продавец не отправляет этой службой или она сейчас недоступна');
+    $toCity = vslText($to['city'] ?? '', 80); if ($toCity === '') throw new VsDlvCarrierError('NO_CITY', 'Укажите ваш город');
+    $toPvz = !empty($to['point']);
+    $declared = max(0, (int)$ad['price']) * 100;                                                 // АДАПТЕР: цена объявления в рублях
+    $q = ['from' => ['city' => $l['from_city']], 'to' => ['city' => $toCity], 'weight_g' => (int)$l['weight_g'],
+          'dims_cm' => [(int)$l['len_cm'], (int)$l['wid_cm'], (int)$l['hei_cm']], 'declared_kop' => vsDlvOn('insurance') ? $declared : 0, 'to_pickup_point' => $toPvz];
+    $key = 'q|' . $code . '|' . json_encode($q, JSON_UNESCAPED_UNICODE);
+    $opts = vsDlvCacheGet($key);
+    if ($opts === null) { $opts = vsDlvProvider($code)->quote($q); vsDlvCachePut($key, $code, $opts, vsDlvCfgInt('quote_cache_min') * 60); }
+    $contract = (string)(vsIntegrationSettings($code)['contract_kind'] ?? 'agent');
+    $out = [];
+    foreach ($opts as $o) {
+        $carrier = max(0, (int)$o['price_kop']); $fee = vsDlvFee($carrier, $contract); $sp = vsDlvSplit($carrier, $fee, (int)$l['free_kop']);
+        $out[] = ['tariff' => (string)$o['tariff'], 'title' => (string)$o['title'], 'carrier_kop' => $carrier, 'fee_kop' => $fee, 'buyer_kop' => $sp['buyer'],
+                  'seller_kop' => $sp['seller'], 'total_kop' => $carrier + $fee, 'days_min' => (int)$o['days_min'], 'days_max' => (int)$o['days_max']];
+    }
+    return ['options' => $out, 'to_pvz' => $toPvz, 'from_city' => $l['from_city'], 'declared_kop' => $q['declared_kop'], 'contract' => $contract];
+}
+
+/* ------------------------------------------------------------------ ОФОРМЛЕНИЕ: отправление → оплата через кассу 26 (маршрут «Доставка» 60) */
+/**
+ * Покупатель оформляет доставку. $in: listing_id, code, tariff, to{city, point{id,title}|address}, recipient{name, phone}, expect_buyer_kop, idem.
+ * Цена — заново с сервера; не совпала с показанной → 409 PRICE_CHANGED. Возврат: ['id', 'number', 'pay' => параметры VS7Pay.open].
+ */
+function vsDlvCreate(int $uid, array $in): array
+{
+    if (!vsDlvLive()) throw new VsDlvCarrierError('DLV_OFF', 'Доставка через ВикСейл пока не работает');
+    vslRate('dlv_create', $uid, 10, 3600);
+    $lid = (int)($in['listing_id'] ?? 0); $code = (string)($in['code'] ?? '');
+    $idem = preg_match('/^[A-Za-z0-9_\-]{16,64}$/', (string)($in['idem'] ?? '')) ? (string)$in['idem'] : '';
+    if ($idem === '') throw new VsDlvCarrierError('BAD_INPUT', 'Обновите страницу и попробуйте снова');
+    if ($old = vsDlvRow('SELECT id, number, buyer_id FROM vs_dlv_shipments WHERE idem = ?', [hash('sha256', $uid . '|' . $idem)])) {
+        if ((int)$old['buyer_id'] !== $uid) throw new VsDlvCarrierError('BAD_INPUT', 'Повторите оформление');
+        return ['id' => (int)$old['id'], 'number' => $old['number'], 'pay' => vsDlvPaySpec((int)$old['id'], 'b')];
+    }
+    $to = (array)($in['to'] ?? []);
+    $pt = (array)($to['point'] ?? []);
+    $toPoint = !empty($pt['id']) ? mb_substr(preg_replace('/[^A-Za-z0-9_\-]/', '', (string)$pt['id']) ?? '', 0, 40) : '';
+    $toAddr = $toPoint === '' ? vslText($to['address'] ?? '', 200) : '';
+    if ($toPoint === '' && $toAddr === '') throw new VsDlvCarrierError('NO_POINT', 'Выберите пункт выдачи или укажите адрес');
+    $rq = vsDlvQuote($uid, $lid, $code, ['city' => $to['city'] ?? '', 'point' => $toPoint !== '']);
+    $opt = null; foreach ($rq['options'] as $o) if ($o['tariff'] === (string)($in['tariff'] ?? '')) $opt = $o;
+    if (!$opt) throw new VsDlvCarrierError('NO_TARIFF', 'Этот тариф сейчас недоступен — выберите другой');
+    if ((int)($in['expect_buyer_kop'] ?? -1) !== $opt['buyer_kop']) throw new VsDlvCarrierError('PRICE_CHANGED', 'Служба изменила цену: теперь ' . number_format($opt['buyer_kop'] / 100, 0, ',', ' ') . ' ₽');
+    $name = vslText($in['recipient']['name'] ?? '', 120); $phone = preg_replace('/\D/', '', (string)($in['recipient']['phone'] ?? '')) ?? '';
+    if (mb_strlen($name) < 2) throw new VsDlvCarrierError('NO_NAME', 'Укажите имя и фамилию получателя (как в паспорте — служба спросит при выдаче)');
+    if (!preg_match('/^7\d{10}$/', $phone)) throw new VsDlvCarrierError('BAD_PHONE', 'Телефон получателя — в формате +7 и 10 цифр');
+    $ad = vsDlvAd($lid); $l = vsDlvListingGet($lid);
+    $seller = (int)$ad['user_id']; $sc = vsDlvUserContact($seller);
+    if (!$sc) throw new VsDlvCarrierError('SELLER_PHONE', 'У продавца нет подтверждённого телефона — доставку оформить нельзя');
+    $pdo = vsDlvDb(); $pdo->beginTransaction();
+    try {
+        vsDlvExec('INSERT INTO vs_dlv_shipments (number, listing_id, seller_id, buyer_id, provider, mode, contract, tariff_code, tariff_title, from_city, from_point, to_city, to_point, to_point_title, to_door,
+                   weight_g, dims, declared_kop, carrier_kop, fee_kop, buyer_part_kop, seller_part_kop, days_min, days_max, status, status_at, idem, created_at, updated_at)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, \'wait_pay\', UTC_TIMESTAMP(), ?, UTC_TIMESTAMP(), UTC_TIMESTAMP())',
+            ['', $lid, $seller, $uid, $code, (string)vsIntegrationGet($code)['mode'], $rq['contract'] === 'integrator' ? 'seller' : 'viksale', $opt['tariff'], mb_substr($opt['title'], 0, 120),
+             $l['from_city'], $l['from_point']['id'] ?? null, vslText($to['city'], 80), $toPoint ?: null, $toPoint ? vslText($pt['title'] ?? '', 200) : null, $toPoint ? 0 : 1,
+             (int)$l['weight_g'], $l['len_cm'] . 'x' . $l['wid_cm'] . 'x' . $l['hei_cm'], $rq['declared_kop'], $opt['carrier_kop'], $opt['fee_kop'], $opt['buyer_kop'], $opt['seller_kop'],
+             $opt['days_min'], $opt['days_max'], hash('sha256', $uid . '|' . $idem)]);
+        $id = (int)$pdo->lastInsertId(); $num = 'VS' . str_pad((string)$id, 8, '0', STR_PAD_LEFT);
+        $pd = ['r_name' => $name, 'r_phone' => '+' . $phone, 'r_addr' => $toAddr, 's_name' => $sc['name'], 's_phone' => $sc['phone']];
+        vsDlvExec('UPDATE vs_dlv_shipments SET number = ?, pd_enc = ? WHERE id = ?', [$num, vsDlvPdEnc($id, $pd), $id]);
+        vsDlvEvent($id, 'wait_pay', 'Доставка оформлена, ждём оплату', null, gmdate('Y-m-d H:i:s'), 'user');
+        $pdo->commit();
+    } catch (Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); throw $e; }
+    vsDlvJournal('user', $uid, 'create', $num, ['provider' => $code, 'buyer_kop' => $opt['buyer_kop']]);
+    if ($opt['seller_kop'] > 0) vsDlvNotify($seller, 'dlv_seller_pay', ['number' => $num, 'rub' => intdiv($opt['seller_kop'], 100)]);
+    return ['id' => $id, 'number' => $num, 'pay' => vsDlvPaySpec($id, 'b')];
+}
+/** Параметры для window.VS7Pay.open: касса 26 сама берёт цену у vsDlvPayQuote() (сумме из браузера не верим). Маршрут денег — «Доставка» (60). */
+function vsDlvPaySpec(int $id, string $part): array
+{
+    return ['product_type' => 'delivery', 'product_code' => 'dlv:' . $id . ':' . ($part === 's' ? 's' : 'b'), 'route' => 'delivery', 'return_to' => '/account/delivery/?s=' . $id];
+}
+function vsDlvParseCode(string $pc): array
+{
+    if (!preg_match('/^dlv:(\d{1,12}):(b|s)$/', $pc, $m)) throw new VsDlvCarrierError('BAD_CODE', 'Неверный код доставки');
+    return [(int)$m[1], $m[2]];
+}
+/**
+ * ХУК КАССЫ 26 (правка 26.1): цена и строки чека для product_type 'delivery'. ВикКойнами — нельзя (решение экономиста).
+ * Строки чека 54-ФЗ: 1) доставка — признак агента + данные поставщика (служба), НДС службы; 2) «Сервис ВикСейл» — своя услуга, без НДС (УСН).
+ */
+function vsDlvPayQuote(int $uid, string $productCode): array
+{
+    [$id, $part] = vsDlvParseCode($productCode);
+    $s = vsDlvRow('SELECT * FROM vs_dlv_shipments WHERE id = ?', [$id]);
+    if (!$s || (int)$s[$part === 'b' ? 'buyer_id' : 'seller_id'] !== $uid) throw new VsDlvCarrierError('NOT_FOUND', 'Отправление не найдено');
+    if ($s['status'] !== 'wait_pay') throw new VsDlvCarrierError('BAD_STATUS', 'Это отправление уже оплачено или отменено');
+    if ((int)$s[$part === 'b' ? 'order_buyer_id' : 'order_seller_id'] > 0 && vsDlvPartPaid($s, $part)) throw new VsDlvCarrierError('PAID', 'Уже оплачено');
+    $amount = (int)$s[$part === 'b' ? 'buyer_part_kop' : 'seller_part_kop'];
+    if ($amount <= 0) throw new VsDlvCarrierError('NOTHING', 'Платить нечего');
+    $set = vsIntegrationSettings((string)$s['provider']);
+    $fee = $part === 'b' ? (int)$s['fee_kop'] : 0;                                    // сбор платит покупатель; продавец — только свою часть тарифа
+    $carrierPart = $amount - $fee;
+    $title = vsIntegrationGet((string)$s['provider'])['title'] ?? $s['provider'];
+    $items = [];
+    if ($carrierPart > 0) $items[] = ['title' => mb_substr('Доставка ' . $title . ', отправление ' . $s['number'], 0, 128), 'amount_kop' => $carrierPart, 'qty' => 1,
+        'subject' => 'service', 'vat' => (string)($set['supplier_vat'] ?? 'vat22'),
+        'agent' => $s['contract'] === 'viksale' ? ['type' => 'agent', 'supplier' => ['name' => (string)($set['supplier_name'] ?? ''), 'inn' => (string)($set['supplier_inn'] ?? ''), 'phone' => (string)($set['supplier_phone'] ?? '')]] : null];
+    if ($fee > 0) $items[] = ['title' => 'Сервис ВикСейл: оформление доставки ' . $s['number'], 'amount_kop' => $fee, 'qty' => 1, 'subject' => 'service', 'vat' => 'none', 'agent' => null];
+    return ['amount_kop' => $amount, 'title' => 'Доставка ' . $s['number'], 'coins_allowed' => false, 'route' => 'delivery', 'receipt_items' => $items,
+            'meta' => ['shipment_id' => $id, 'part' => $part]];
+}
+function vsDlvPartPaid(array $s, string $part): bool
+{
+    $oid = (int)$s[$part === 'b' ? 'order_buyer_id' : 'order_seller_id'];
+    if ($oid <= 0) return false;
+    return in_array((string)vsDlvVal('SELECT status FROM vs_orders WHERE id = ?', [$oid]), ['paid', 'active', 'completed'], true);   // АДАПТЕР: статусы ТЗ v7
+}
+/** ХУК КАССЫ 26 (правка 26.2): заказ создан — привязать к отправлению (до оплаты). */
+function vsDlvOnOrder(int $orderId, string $productCode): void
+{
+    [$id, $part] = vsDlvParseCode($productCode);
+    vsDlvExec('UPDATE vs_dlv_shipments SET ' . ($part === 'b' ? 'order_buyer_id' : 'order_seller_id') . ' = ?, updated_at = UTC_TIMESTAMP() WHERE id = ? AND status = \'wait_pay\'', [$orderId, $id]);
+}
+/** ХУК КАССЫ 26 (правка 26.3, activate после оплаты, ВНЕ транзакции кассы): все части оплачены → «Оплачено» → оформить в службе. */
+function vsDlvOnPaid(int $orderId, string $productCode): void
+{
+    [$id, $part] = vsDlvParseCode($productCode);
+    $pdo = vsDlvDb(); $pdo->beginTransaction();
+    $st = $pdo->prepare('SELECT * FROM vs_dlv_shipments WHERE id = ? FOR UPDATE'); $st->execute([$id]); $s = $st->fetch(PDO::FETCH_ASSOC);
+    if ($s && $s['status'] === 'cancelled') {                                                       // АУДИТ 19-10 — исправлено: оплата пришла ПОСЛЕ отмены — деньги не должны зависнуть
+        $pdo->commit(); $amt = (int)$s[$part === 'b' ? 'buyer_part_kop' : 'seller_part_kop'];
+        $txt = 'Доставка ' . $s['number'] . ': оплата пришла после отмены отправления — возврат';
+        try { if (function_exists('vs7PayRefund')) vs7PayRefund($orderId, $amt, $txt); elseif (function_exists('vsAccRefund')) vsAccRefund($orderId, $amt, $txt); else throw new RuntimeException('no refund'); }
+        catch (Throwable $e) { error_log('dlv paid-after-cancel #' . $id . ': ' . get_class($e)); }
+        vsDlvAlert('tracker', 'paid_after_cancel', 'high', $txt . ' ' . number_format($amt / 100, 2, ',', ' ') . ' ₽ по заказу №' . $orderId . ' — проверьте, что возврат прошёл', $id, null, (string)$s['provider'], 'pac:' . $orderId);
+        return;
+    }
+    if (!$s || $s['status'] !== 'wait_pay') { $pdo->commit(); return; }
+    $col = $part === 'b' ? 'order_buyer_id' : 'order_seller_id';
+    if ((int)$s[$col] !== $orderId) { $pdo->prepare("UPDATE vs_dlv_shipments SET $col = ? WHERE id = ?")->execute([$orderId, $id]); $s[$col] = $orderId; }
+    $done = vsDlvPartPaid($s, 'b') && ((int)$s['seller_part_kop'] === 0 || vsDlvPartPaid($s, 's'));
+    if ($done) { $pdo->prepare("UPDATE vs_dlv_shipments SET status = 'paid', status_at = UTC_TIMESTAMP(), updated_at = UTC_TIMESTAMP() WHERE id = ?")->execute([$id]); }
+    $pdo->commit();
+    if ($done) {
+        vsDlvEvent($id, 'paid', 'Оплачено. Оформляем отправление в службе', null, gmdate('Y-m-d H:i:s'), 'user');
+        try { vsDlvCarrierCreate($id); } catch (Throwable $e) { error_log('dlv create #' . $id . ': ' . get_class($e)); }   // не вышло — повторит «Трекер»
+    }
+}
+/** Продавец/покупатель: контакт для службы (имя и ПОДТВЕРЖДЁННЫЙ телефон). АДАПТЕР: колонки таблицы пользователей. */
+function vsDlvUserContact(int $uid): ?array
+{
+    $r = vsDlvRow('SELECT name, phone, phone_verified FROM ' . VSDLV_T_USERS . ' WHERE id = ?', [$uid]);
+    if (!$r || empty($r['phone_verified'])) return null;
+    $p = preg_replace('/\D/', '', (string)$r['phone']) ?? '';
+    return preg_match('/^7\d{10}$/', $p) ? ['name' => mb_substr((string)$r['name'], 0, 120) ?: 'Продавец ВикСейл', 'phone' => '+' . $p] : null;
+}
+/** Оформить в службе (после оплаты; повторяет «Трекер», пока не выйдет; 3 неудачи → «Ошибка оформления» + возврат денег). */
+function vsDlvCarrierCreate(int $id): void
+{
+    $s = vsDlvRow('SELECT * FROM vs_dlv_shipments WHERE id = ?', [$id]);
+    if (!$s || $s['status'] !== 'paid' || $s['carrier_ref']) return;
+    $pd = vsDlvPdDec($id, $s['pd_enc']) ?? [];
+    [$l, $w, $h] = array_map('intval', explode('x', (string)$s['dims']) + [0, 0, 0]);
+    try {
+        $r = vsDlvProvider((string)$s['provider'])->createShipment(['number' => $s['number'], 'tariff' => $s['tariff_code'],
+            'from' => ['city' => $s['from_city']], 'from_point' => $s['from_point'], 'to' => ['city' => $s['to_city'], 'address' => $pd['r_addr'] ?? ''], 'to_point' => $s['to_point'],
+            'weight_g' => (int)$s['weight_g'], 'dims_cm' => [$l, $w, $h], 'declared_kop' => (int)$s['declared_kop'],
+            'sender' => ['name' => $pd['s_name'] ?? '', 'phone' => $pd['s_phone'] ?? ''], 'recipient' => ['name' => $pd['r_name'] ?? '', 'phone' => $pd['r_phone'] ?? '']]);
+    } catch (Throwable $e) {
+        $tries = (int)$s['create_tries'] + 1;
+        vsDlvExec('UPDATE vs_dlv_shipments SET create_tries = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?', [$tries, $id]);
+        $why = $e instanceof VsDlvCarrierError ? $e->getMessage() : 'служба не ответила';
+        if ($tries >= 3) {
+            vsDlvSetStatus($id, 'error', 'Служба не приняла отправление: ' . $why, 'bot');
+            vsDlvRefundAll($id, 'Служба не приняла отправление', 'bot', 0);
+            vsDlvAlert('tracker', 'create_failed', 'warn', 'Отправление ' . $s['number'] . ' не оформлено в службе (' . $why . '), деньги возвращены', $id, (int)$s['buyer_id'], (string)$s['provider'], 'cf:' . $id);
+        }
+        throw $e;
+    } finally { $pd = []; }
+    $days = max(1, vsDlvCfgInt('ship_days'));
+    vsDlvExec("UPDATE vs_dlv_shipments SET carrier_ref = ?, track = ?, status = 'created', status_at = UTC_TIMESTAMP(), ship_deadline = UTC_TIMESTAMP() + INTERVAL ? DAY, last_move_at = UTC_TIMESTAMP(), updated_at = UTC_TIMESTAMP() WHERE id = ? AND status = 'paid'",
+        [mb_substr((string)$r['shipment_id'], 0, 64), $r['track'] ? mb_substr((string)$r['track'], 0, 40) : null, $days, $id]);
+    vsDlvEvent($id, 'created', 'Отправление оформлено в службе. Продавцу — сдать посылку в течение ' . $days . ' дн.', null, gmdate('Y-m-d H:i:s'), 'carrier');
+    vsDlvNotify((int)$s['seller_id'], 'dlv_ship_now', ['number' => $s['number'], 'days' => $days]);
+    vsDlvNotify((int)$s['buyer_id'], 'dlv_created', ['number' => $s['number']]);
+}
+
+/* ------------------------------------------------------------------ СТАТУСЫ */
+function vsDlvEvent(int $sid, string $status, string $title, ?string $place, string $atUtc, string $src): bool
+{
+    $fp = hash('sha256', $sid . '|' . $status . '|' . $atUtc . '|' . $title);
+    $st = vsDlvDb()->prepare('INSERT IGNORE INTO vs_dlv_events (shipment_id, status, title, place, at, src, fp) VALUES (?, ?, ?, ?, ?, ?, ?)');
+    $st->execute([$sid, $status, mb_substr($title, 0, 200), $place !== null ? mb_substr($place, 0, 120) : null, $atUtc, $src, $fp]);
+    return $st->rowCount() > 0;
+}
+function vsDlvSetStatus(int $sid, string $status, string $title, string $src): void
+{
+    if (!isset(VSDLV_ST[$status])) return;
+    vsDlvExec('UPDATE vs_dlv_shipments SET status = ?, status_at = UTC_TIMESTAMP(), updated_at = UTC_TIMESTAMP()' . ($status === 'arrived' ? ', arrived_at = UTC_TIMESTAMP()' : '') . ' WHERE id = ?', [$status, $sid]);
+    vsDlvEvent($sid, $status, $title, null, gmdate('Y-m-d H:i:s'), $src);
+}
+/** Применить события службы (Трекер/вебхук). Статус = последнее событие по времени; финальный статус не откатывается. */
+function vsDlvApplyTrack(int $sid, array $events, string $src): ?string
+{
+    $s = vsDlvRow('SELECT id, number, status, seller_id, buyer_id, track FROM vs_dlv_shipments WHERE id = ?', [$sid]);
+    if (!$s || in_array($s['status'], VSDLV_FINAL, true) || !$events) return null;
+    $new = 0; $last = null; $track = null;
+    foreach ($events as $e) {
+        $stt = isset(VSDLV_ST[$e['status'] ?? '']) ? (string)$e['status'] : 'in_transit';
+        if (vsDlvEvent($sid, $stt, (string)($e['title'] ?? ''), $e['place'] ?? null, (string)($e['at'] ?? gmdate('Y-m-d H:i:s')), $src)) $new++;
+        $last = $stt; if (!empty($e['track'])) $track = (string)$e['track'];
+    }
+    if ($track && $track !== (string)$s['track']) vsDlvExec('UPDATE vs_dlv_shipments SET track = ? WHERE id = ?', [mb_substr(preg_replace('/[^A-Za-z0-9\-]/', '', $track) ?? '', 0, 40), $sid]);
+    if ($new > 0) vsDlvExec('UPDATE vs_dlv_shipments SET last_move_at = UTC_TIMESTAMP() WHERE id = ?', [$sid]);
+    if ($last && $last !== $s['status'] && $s['status'] !== 'problem') {
+        vsDlvExec('UPDATE vs_dlv_shipments SET status = ?, status_at = UTC_TIMESTAMP(), updated_at = UTC_TIMESTAMP()' . ($last === 'arrived' ? ', arrived_at = UTC_TIMESTAMP()' : '') . (in_array($last, VSDLV_FINAL, true) ? ', done_at = UTC_TIMESTAMP()' : '') . ' WHERE id = ?', [$last, $sid]);
+        $kind = ['handed' => 'dlv_handed', 'arrived' => 'dlv_arrived', 'courier' => 'dlv_courier', 'delivered' => 'dlv_delivered', 'returning' => 'dlv_returning', 'returned' => 'dlv_returned'][$last] ?? null;
+        if ($kind) { vsDlvNotify((int)$s['buyer_id'], $kind, ['number' => $s['number']]); vsDlvNotify((int)$s['seller_id'], $kind, ['number' => $s['number']]); }
+        if ($last === 'delivered' && function_exists('vssOnDelivered')) { try { vssOnDelivered($sid); } catch (Throwable $e) { error_log('dlv->55: ' . get_class($e)); } }   // АДАПТЕР 55: заказ магазина «получен»
+    }
+    return $last;
+}
+
+/* ------------------------------------------------------------------ ОТМЕНА, ВОЗВРАТ ДЕНЕГ (только через кассу 26) */
+/**
+ * Отмена: покупатель — пока не оплачено или до сдачи в службу; продавец — до сдачи (деньги покупателю полностью, отметка «Антифроду»);
+ * администратор/бот — по правилам. После сдачи в службу отменить нельзя — только возврат через службу.
+ */
+function vsDlvCancel(string $actor, int $actorId, int $sid, string $reason): array
+{
+    $s = vsDlvRow('SELECT * FROM vs_dlv_shipments WHERE id = ?', [$sid]);
+    if (!$s) throw new VsDlvCarrierError('NOT_FOUND', 'Отправление не найдено');
+    if ($actor === 'user' && !in_array($actorId, [(int)$s['buyer_id'], (int)$s['seller_id']], true)) throw new VsDlvCarrierError('NOT_FOUND', 'Отправление не найдено');
+    if (!in_array($s['status'], VSDLV_CANCELABLE, true)) throw new VsDlvCarrierError('LATE', 'Посылка уже у службы — отменить нельзя. Если нужно вернуть — напишите в поддержку');
+    if ($s['carrier_ref']) {
+        try { vsDlvProvider((string)$s['provider'])->cancel((string)$s['carrier_ref']); }
+        catch (VsDlvCarrierError $e) { throw new VsDlvCarrierError('LATE', $e->getMessage()); }
+    }
+    $nUpd = vsDlvExec("UPDATE vs_dlv_shipments SET status = 'cancelled', status_at = UTC_TIMESTAMP(), done_at = UTC_TIMESTAMP(), cancel_by = ?, updated_at = UTC_TIMESTAMP() WHERE id = ? AND status IN (" . vsDlvIn(VSDLV_CANCELABLE) . ")",
+        array_merge([$actor === 'user' ? ((int)$s['seller_id'] === $actorId ? 'seller' : 'buyer') : $actor, $sid], VSDLV_CANCELABLE));
+    if ($nUpd !== 1) throw new VsDlvCarrierError('LATE', 'Отправление уже отменено или передано в службу');   // АУДИТ 19-10 — исправлено: две одновременные отмены не дают двойного возврата
+    vsDlvEvent($sid, 'cancelled', 'Отменено: ' . mb_substr($reason, 0, 150), null, gmdate('Y-m-d H:i:s'), $actor === 'user' ? 'user' : ($actor === 'bot' ? 'bot' : 'admin'));
+    $ref = vsDlvRefundAll($sid, $reason, $actor, $actorId);
+    vsDlvJournal($actor === 'user' ? 'user' : $actor, $actorId, 'cancel', $s['number'], ['reason' => mb_substr($reason, 0, 120), 'refund_kop' => $ref]);
+    vsDlvNotify((int)$s['buyer_id'], 'dlv_cancelled', ['number' => $s['number'], 'rub' => intdiv($ref, 100)]);
+    vsDlvNotify((int)$s['seller_id'], 'dlv_cancelled', ['number' => $s['number']]);
+    return ['status' => 'cancelled', 'refund_kop' => $ref];
+}
+/** Вернуть оплаченные части полностью (вкл. сервисный сбор) — только функциями кассы 26/ТЗ v7. Возврат — сумма, отправленная на возврат. */
+function vsDlvRefundAll(int $sid, string $reason, string $actor, int $actorId): int
+{
+    $s = vsDlvRow('SELECT * FROM vs_dlv_shipments WHERE id = ?', [$sid]); if (!$s) return 0;
+    if (function_exists('vspsRefundsLocked') && vspsRefundsLocked()) {                       // сторож 60 закрыл возвраты — ждём Владельца
+        vsDlvAlert('guard', 'refund_locked', 'high', 'Возврат по ' . $s['number'] . ' ждёт: возвраты закрыты сторожем «Платёжных систем»', $sid, null, (string)$s['provider'], 'rl:' . $sid);
+        return 0;
+    }
+    $sum = 0;
+    foreach (['b' => 'order_buyer_id', 's' => 'order_seller_id'] as $part => $col) {
+        $oid = (int)$s[$col]; if ($oid <= 0 || !vsDlvPartPaid($s, $part)) continue;
+        $amt = (int)$s[$part === 'b' ? 'buyer_part_kop' : 'seller_part_kop'];
+        try {
+            if (function_exists('vs7PayRefund')) vs7PayRefund($oid, $amt, 'Доставка ' . $s['number'] . ': ' . $reason);             // АДАПТЕР: возврат кассы 26 (чек возврата прихода)
+            elseif (function_exists('vsAccRefund')) vsAccRefund($oid, $amt, 'Доставка ' . $s['number'] . ': ' . $reason);           // запасной путь пакета 31
+            else { vsDlvAlert('tracker', 'refund_manual', 'high', 'Нет функции возврата кассы — верните ' . number_format($amt / 100, 2, ',', ' ') . ' ₽ по заказу №' . $oid . ' вручную', $sid, null, (string)$s['provider'], 'rm:' . $oid); continue; }
+            $sum += $amt;
+        } catch (Throwable $e) {
+            vsDlvAlert('tracker', 'refund_fail', 'high', 'Возврат по ' . $s['number'] . ' (заказ №' . $oid . ') не прошёл — проверьте в «Кассе и платежах»', $sid, null, (string)$s['provider'], 'rf:' . $oid);
+        }
+    }
+    if ($sum > 0) vsDlvExec('UPDATE vs_dlv_shipments SET refund_kop = refund_kop + ? WHERE id = ?', [$sum, $sid]);
+    return $sum;
+}
+
+/* ------------------------------------------------------------------ ЭТИКЕТКА, СПИСКИ ДЛЯ ЛК «ДОСТАВКА» (05) */
+/** Этикетка — только продавцу этого отправления, после оформления в службе. ['pdf'] или ['wait']. */
+function vsDlvLabel(int $uid, int $sid): array
+{
+    $s = vsDlvRow('SELECT id, number, seller_id, provider, carrier_ref, status FROM vs_dlv_shipments WHERE id = ?', [$sid]);
+    if (!$s || (int)$s['seller_id'] !== $uid) throw new VsDlvCarrierError('NOT_FOUND', 'Отправление не найдено');
+    if (!$s['carrier_ref'] || !in_array($s['status'], ['created', 'handed', 'problem'], true)) throw new VsDlvCarrierError('NO_LABEL', 'Этикетка доступна, когда отправление оформлено и ещё не сдано');
+    $p = vsDlvProvider((string)$s['provider']);
+    if (!$p instanceof DeliveryLabels) throw new VsDlvCarrierError('NO_LABEL', 'Эта служба выдаёт накладную в пункте приёма — назовите номер ' . $s['number']);
+    vslRate('dlv_label', $uid, 20, 3600);
+    vsDlvJournal('user', $uid, 'label', $s['number'], []);
+    return $p->label((string)$s['carrier_ref']);
+}
+/** Вид отправления для людей: покупатель видит своё, продавец — город и пункт покупателя (без имени/телефона). */
+function vsDlvView(array $s, string $as): array
+{
+    $st = VSDLV_ST[$s['status']] ?? ['—', 'off'];
+    $ev = vsDlvRows('SELECT status, title, place, at FROM vs_dlv_events WHERE shipment_id = ? ORDER BY at, id', [(int)$s['id']]);
+    $out = ['id' => (int)$s['id'], 'number' => $s['number'], 'as' => $as, 'provider' => $s['provider'], 'provider_title' => vsIntegrationGet((string)$s['provider'])['title'] ?? '',
+            'logo' => !empty(vsDlvMeta((string)$s['provider'])['brand_ok']) ? vsDlvLogo((string)$s['provider']) : null,   /* 18.10: без логотипов у людей */ 'plate' => vsDlvMeta((string)$s['provider'])['plate'], 'status' => $s['status'], 'status_title' => $st[0], 'tone' => $st[1],
+            'track' => $s['track'], 'tariff_title' => $s['tariff_title'], 'from_city' => $s['from_city'], 'to_city' => $s['to_city'], 'to_point_title' => $s['to_point_title'],
+            'to_door' => (bool)$s['to_door'], 'days' => [(int)$s['days_min'], (int)$s['days_max']],
+            'ship_deadline' => $s['ship_deadline'] ? vslMsk($s['ship_deadline'], 'd.m H:i') : null, 'created_at' => vslMsk($s['created_at'], 'd.m.Y H:i'),
+            'events' => array_map(fn($e) => ['status' => $e['status'], 'title' => $e['title'], 'place' => $e['place'], 'at' => vslMsk($e['at'], 'd.m H:i')], $ev),
+            'can' => ['pay' => $s['status'] === 'wait_pay' && (($as === 'buyer' && !vsDlvPartPaid($s, 'b')) || ($as === 'seller' && (int)$s['seller_part_kop'] > 0 && !vsDlvPartPaid($s, 's'))),
+                      'cancel' => in_array($s['status'], VSDLV_CANCELABLE, true), 'label' => $as === 'seller' && $s['carrier_ref'] && in_array($s['status'], ['created', 'handed'], true)]];
+    if ($as === 'buyer') $out['money'] = ['carrier_kop' => (int)$s['carrier_kop'], 'fee_kop' => (int)$s['fee_kop'], 'seller_kop' => (int)$s['seller_part_kop'], 'pay_kop' => (int)$s['buyer_part_kop'], 'refund_kop' => (int)$s['refund_kop']];
+    else $out['money'] = ['pay_kop' => (int)$s['seller_part_kop'], 'refund_kop' => 0];
+    if ($out['can']['pay']) $out['pay'] = vsDlvPaySpec((int)$s['id'], $as === 'seller' ? 's' : 'b');
+    return $out;
+}
+function vsDlvMy(int $uid, string $as, int $page = 1): array
+{
+    $col = $as === 'seller' ? 'seller_id' : 'buyer_id'; $per = 20; $page = max(1, min(500, $page));
+    $rows = vsDlvRows("SELECT * FROM vs_dlv_shipments WHERE $col = ? AND status <> 'draft' ORDER BY id DESC LIMIT $per OFFSET " . (($page - 1) * $per), [$uid]);
+    return ['items' => array_map(fn($s) => vsDlvView($s, $as), $rows), 'page' => $page,
+            'total' => (int)vsDlvVal("SELECT COUNT(*) FROM vs_dlv_shipments WHERE $col = ? AND status <> 'draft'", [$uid])];
+}
+
+/* ------------------------------------------------------------------ УВЕДОМЛЕНИЯ, ЖУРНАЛ, ТРЕВОГИ */
+/** Уведомление человеку (пакет 09 / ТЗ v7). Тексты — здесь, спокойно, без давления. АДАПТЕР: имя функции уведомлений. */
+function vsDlvNotify(int $uid, string $kind, array $v): void
+{
+    if ($uid <= 0) return;
+    $n = (string)($v['number'] ?? '');
+    $t = [
+        'dlv_seller_pay' => ['Доставка за ваш счёт', 'По отправлению ' . $n . ' вы обещали оплатить ' . ($v['rub'] ?? 0) . ' ₽ доставки. Оплатите в разделе «Доставка».'],
+        'dlv_ship_now' => ['Отправьте посылку', 'Отправление ' . $n . ' оформлено. Распечатайте этикетку и сдайте посылку в пункт службы в течение ' . ($v['days'] ?? 3) . ' дн.'],
+        'dlv_created' => ['Доставка оформлена', 'Отправление ' . $n . ' оформлено в службе. Сообщим, когда продавец сдаст посылку.'],
+        'dlv_handed' => ['Посылка у службы', 'Отправление ' . $n . ' сдано в службу доставки.'],
+        'dlv_arrived' => ['Посылка в пункте выдачи', 'Отправление ' . $n . ' ждёт вас в пункте выдачи. Возьмите паспорт.'],
+        'dlv_courier' => ['Посылка у курьера', 'Курьер везёт отправление ' . $n . '.'],
+        'dlv_delivered' => ['Посылка получена', 'Отправление ' . $n . ' вручено. Оставьте отзыв о сделке, если хотите.'],
+        'dlv_returning' => ['Посылка возвращается', 'Отправление ' . $n . ' возвращается продавцу.'],
+        'dlv_returned' => ['Посылка вернулась', 'Отправление ' . $n . ' вернулось продавцу.'],
+        'dlv_cancelled' => ['Доставка отменена', 'Отправление ' . $n . ' отменено.' . (!empty($v['rub']) ? ' Возвращаем ' . $v['rub'] . ' ₽ тем же способом оплаты.' : '')],
+        'dlv_remind_ship' => ['Напоминание: отправьте посылку', 'Отправление ' . $n . ' нужно сдать в службу до ' . ($v['until'] ?? '') . ' (МСК). Иначе доставка отменится и покупатель получит деньги обратно.'],
+        'dlv_remind_pick' => ['Посылка ждёт вас', 'Отправление ' . $n . ' лежит в пункте выдачи ' . ($v['days'] ?? '') . ' дн. Служба хранит его ограниченное время, потом вернёт продавцу.'],
+    ][$kind] ?? null;
+    if (!$t) return;
+    try {
+        if (function_exists('notifyUser')) notifyUser($uid, 'delivery', $t[0], $t[1], '/account/delivery/');            // АДАПТЕР: пакет 09 / ТЗ v7
+        elseif (function_exists('notify')) notify($uid, $t[0] . '. ' . $t[1]);
+    } catch (Throwable $e) { error_log('dlv notify: ' . get_class($e)); }
+}
+/** Единый журнал раздела (люди и боты), только дописывается, цепочка хэшей. details — без ПДн и ключей. */
+function vsDlvJournal(string $actorType, int $actorId, string $action, string $target, array $details): void
+{
+    $pdo = vsDlvDb();
+    try {
+        $own = !$pdo->inTransaction(); if ($own) $pdo->beginTransaction();
+        $prev = (string)($pdo->query('SELECT hash FROM vs_dlv_journal ORDER BY id DESC LIMIT 1 FOR UPDATE')->fetchColumn() ?: str_repeat('0', 64));
+        $row = [gmdate('Y-m-d H:i:s'), mb_substr($actorType, 0, 12), $actorId ?: null, mb_substr($action, 0, 32), mb_substr($target, 0, 120), json_encode($details, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE)];
+        $hash = hash('sha256', $prev . '|' . implode('|', array_map(fn($v) => (string)$v, $row)));
+        $pdo->prepare('INSERT INTO vs_dlv_journal (at, actor_type, actor_id, action, target, details, prev_hash, hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')->execute(array_merge($row, [$prev, $hash]));
+        if ($own) $pdo->commit();
+    } catch (Throwable $e) { if (!empty($own) && $pdo->inTransaction()) $pdo->rollBack(); error_log('dlv journal: ' . get_class($e)); }
+}
+function vsDlvJournalVerify(int $max = 50000): array
+{
+    $prev = str_repeat('0', 64); $n = 0;
+    foreach (vsDlvRows('SELECT * FROM vs_dlv_journal ORDER BY id LIMIT ' . max(1, min(500000, $max))) as $r) {
+        $row = [$r['at'], $r['actor_type'], $r['actor_id'], $r['action'], $r['target'], $r['details']];
+        $h = hash('sha256', $prev . '|' . implode('|', array_map(fn($v) => (string)$v, $row)));
+        if ($r['prev_hash'] !== $prev || !hash_equals((string)$r['hash'], $h)) return ['ok' => false, 'broken_id' => (int)$r['id'], 'checked' => $n];
+        $prev = (string)$r['hash']; $n++;
+    }
+    return ['ok' => true, 'checked' => $n];
+}
+/** Тревога/«на проверку»: одна на событие (fingerprint). high — письмо и колокольчик Владельцу. Красный счётчик меню 59 — новые warn/high. */
+function vsDlvAlert(string $bot, string $rule, string $sev, string $text, ?int $sid, ?int $uid, ?string $prov, string $fpKey): bool
+{
+    $st = vsDlvDb()->prepare('INSERT IGNORE INTO vs_dlv_alerts (bot, rule, severity, text, shipment_id, user_id, provider, fingerprint, status, found_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, \'new\', UTC_TIMESTAMP())');
+    $st->execute([$bot, $rule, in_array($sev, ['info', 'warn', 'high'], true) ? $sev : 'warn', mb_substr($text, 0, 300), $sid, $uid, $prov, hash('sha256', $bot . '|' . $fpKey)]);
+    if ($st->rowCount() < 1) return false;
+    vsDlvJournal('bot', 0, 'alert_' . $sev, $bot . ':' . $rule, ['text' => mb_substr($text, 0, 160)]);
+    if ($sev === 'high' && function_exists('vsdsNotify')) vsdsNotify('Доставка: ' . $text, 'Бот «' . (VSDLV_BOTS[$bot][0] ?? $bot) . '». Откройте «Службы доставки» → «Тревоги».', 'bad', 'dlal:' . substr(hash('sha256', $bot . $fpKey), 0, 40), $bot === 'guard');   // сторож: письмо Владельцу И Бухгалтеру
+    return true;
+}
+/** Красный счётчик пункта меню 59 «Службы доставки» (config59: VSDASH_BADGE_SQL 'dlvsys'). */
+define('VSDLV_BADGE_SQL', "SELECT COUNT(*) FROM vs_dlv_alerts WHERE status IN ('new','review') AND severity IN ('warn','high')");
+
+/* Боты пакета 61: код → [название, что делает]. Реестр 56 — строки в patch/EDITS (правка 56.1). */
+define('VSDLV_BOTS', [
+    'tracker'   => ['Трекер отправлений', 'Каждые 10 минут: забирает статусы у служб (и принимает уведомления), обновляет отправление и заказ магазина, пишет покупателю и продавцу. Оформляет в службе оплаченные отправления, если сразу не вышло.'],
+    'deadlines' => ['Сроки отправки', 'Раз в час: продавец не сдал посылку — напоминания за 24 и 48 часов, в срок не сдал — отмена в службе и полный возврат денег покупателю.'],
+    'stuck'     => ['Застрявшие посылки', 'Каждое утро: нет движения N дней — тревога администратору и готовый текст обращения в службу.'],
+    'unclaimed' => ['Невостребованные', 'Каждый день: посылка лежит в пункте выдачи — напоминания покупателю на 2-й и 5-й день; служба вернёт продавцу — продавец узнает.'],
+    'recon'     => ['Сверка доставки', 'Каждый день — быстрая проверка; 1-го числа — сверка месяца с актами служб: расхождения бухгалтеру, итог — в «Бухгалтер» (31).'],
+    'antifraud' => ['Антифрод доставки', 'Каждые 30 минут: много отмен у продавца, отправка самому себе, частая смена адреса, жалобы «пустая посылка», невыкупы — отправление «на проверку».'],
+    'guard'     => ['Сторож доставки', 'Каждые 5 минут: применяет подтверждённые смены ключей после карантина, сверяет ключи/адрес возврата/файлы модулей с эталоном; подмена — заморозка службы и тревога Владельцу.'],
+    'cleanup'   => ['Чистка доставки', 'Ночью: стирает данные получателей через 90 дней после завершения (152-ФЗ), старый кэш расчётов и пунктов выдачи.'],
+]);
+
+/* ------------------------------------------------------------------ АДАПТЕР ДЛЯ МАГАЗИНА 55: vssServiceQuote() */
+if (!function_exists('vssServiceQuote')) {
+    /** Самый дешёвый вариант «пункт выдачи службы» для корзины магазина 55 (компания $cid → её склад/город). null — не показывать. */
+    function vssServiceQuote(int $cid, int $itemsKop, string $city)
+    {
+        if (!vsDlvLive() || !function_exists('vssSellerSettings')) return null;
+        $s = vssSellerSettings($cid); $from = (string)($s['ship_city'] ?? '');                    // АДАПТЕР 55: город склада продавца
+        if ($from === '' || $city === '') return null;
+        $best = null;
+        foreach (vsDlvServicesPublic()['services'] as $sv) {
+            if (!$sv['pvz']) continue;
+            try {
+                $q = ['from' => ['city' => $from], 'to' => ['city' => $city], 'weight_g' => max(100, (int)($s['ship_weight_g'] ?? 1000)), 'dims_cm' => [30, 20, 15], 'declared_kop' => $itemsKop, 'to_pickup_point' => true];
+                $key = 'q|' . $sv['code'] . '|' . json_encode($q);
+                $o = vsDlvCacheGet($key); if ($o === null) { $o = vsDlvProvider($sv['code'])->quote($q); vsDlvCachePut($key, $sv['code'], $o, 1800); }
+            } catch (Throwable $e) { continue; }
+            foreach ($o as $x) { $p = (int)$x['price_kop'] + vsDlvFee((int)$x['price_kop']); if (!$best || $p < $best['price_kop']) $best = ['code' => $sv['code'], 'price_kop' => $p, 'date' => vssWorkDate(max(1, (int)$x['days_max'])), 'where' => $sv['title'] . ': пункт выдачи в вашем городе']; }
+        }
+        return $best;
+    }
+}
+}
+
+require_once __DIR__ . '/VsDlvPeople.php';   // 18.10: службы для частных продавцов (режим «на сайте службы» / «на ВикСейл»)

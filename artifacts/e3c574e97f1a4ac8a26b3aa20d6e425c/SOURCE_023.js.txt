@@ -1,0 +1,451 @@
+/* ВикСейл Admin — «Деньги → Цены и тарифы» (пакет 46 v1.0, 16.10.2026). Модуль на window.VSL (ядро ЛК), без библиотек, CSP-safe.
+   Данные — только /api/v7/admin/prices. Любой текст сервера — через VSL.esc() или textContent; ссылки — VSL.safeUrl().
+   Цены здесь НЕ считаются: сервер присылает готовые тексты, браузер только показывает и отправляет ввод (проверка — на сервере). */
+(function () {
+  'use strict';
+  var V = window.VSL, root = document.getElementById('vsPrc');
+  if (!V || !root) return;
+  var API = V.safeUrl(root.getAttribute('data-api') || '') || '/api/v7/admin/prices';
+  var HELP = V.safeUrl(root.getAttribute('data-help') || '') || '/admin/help/prices/';
+  var esc = V.esc;
+  var S = { tab: root.getAttribute('data-tab') || 'prices', data: null, g: '', q: '', items: {},
+            feed: { rows: [], next: null, f: { grp: '', kind: '', per: '30', q: '' }, busy: false }, sched: null, verify: null };
+  var TABS = [['prices', 'Цены'], ['feed', 'Лента изменений'], ['scheduled', 'Запланировано'], ['settings', 'Настройки']];
+  var MUL = { rub: 100, kop: 100, pct: 100, k: 1000 };
+
+  /* ---------- подсказки «?»: [заголовок, что это, что сделать, что дальше] ---------- */
+  var H = {
+    page: ['Цены и тарифы', 'Все платные услуги и суммы сайта в одном месте: размещения, продвижение, VIP, реклама, комиссии, ВикКойны, скидки.', 'Выберите группу слева или найдите цену поиском → «Изменить» → новое значение и причина → посмотрите оценку → подтвердите.', 'Новая цена действует для новых заказов сразу или с выбранной даты. Оплаченные заказы не меняются.'],
+    roles: ['Кто что может', 'Владелец и Бухгалтер — меняют цены (Бухгалтер — всегда с кодом из письма), смотрят и выгружают историю. Реклама — смотрит цены рекламы. Администратор — смотрит.', '', 'Роли назначает Владелец в разделе сотрудников.'],
+    tiles: ['Сводка', 'Сколько цен в разделе, сколько изменений было за 30 дней и сколько ждут своей даты.', 'Нажмите на плитку — откроется нужная вкладка.', ''],
+    tree: ['Группы цен', 'Цены разложены по разделам сайта. Число — сколько цен в группе.', 'Выберите группу — справа появится список.', 'Нет нужной цены — посмотрите «Настройки → Не найдено в конфиге».'],
+    search: ['Поиск', 'Ищет по названию цены и по месту, где она действует, во всех группах.', 'Начните вводить: «VIP», «фото», «СБП».', ''],
+    value: ['Текущее значение', 'Это значение сейчас берёт касса для новых заказов.', '', 'После изменения оно обновится сразу — кэш цен сбрасывается.'],
+    change: ['Новое значение', 'Число в указанных единицах. Можно с запятой: 2,8.', 'Введите число — ниже сразу появится оценка.', 'Проверка допустимых границ — на сервере; если вышли за них, появится подсказка.'],
+    reason: ['Причина', 'Коротко — почему меняем. Причину видят Владелец и Бухгалтер в истории и в выгрузке.', 'Например: «Сезон, решение от 16.10».', 'Без причины сохранить нельзя.'],
+    when: ['Когда вступает', '«Сейчас» — для новых заказов с этой минуты. «Запланировать» — в выбранные дату и время по Москве.', 'Ухудшение условий для бизнеса — не раньше чем через 15 дней, для программы VIP-клиентов — через 30.', 'Запланированное видно во вкладке «Запланировано»; до даты его можно отменить.'],
+    preview: ['Оценка влияния', 'Сколько было заказов за прошлый месяц и на какую сумму — по старой и по новой цене.', '', 'Это прикидка при том же числе покупок; спрос может измениться.'],
+    big: ['Крупное изменение', 'Больше чем на 30 % или на 1000 ₽ и более. Нужно второе подтверждение: пароль от админки или код из письма.', 'Выберите способ и введите пароль или код.', 'Способ подтверждения записывается в историю.'],
+    orders: ['Что будет с заказами', 'Созданные и оплаченные заказы хранят свою цену — их никто не пересчитывает.', 'Если человек открыл оплату со старой ценой, касса покажет новую сумму и попросит подтвердить.', 'Автопродления при изменении цены останавливаются: по новой цене без согласия человека не продлим.'],
+    history: ['История цены', 'Все версии: было → стало, кто, когда, почему и как подтверждено.', '«Вернуть эту версию» создаёт новую запись с тем значением. Старые записи не меняются и не удаляются.', ''],
+    revert: ['Вернуть версию', 'Значение из выбранной строки станет текущим (или с выбранной даты). Это новая запись в истории.', 'Напишите причину и подтвердите.', ''],
+    feed: ['Лента изменений', 'Все изменения цен и настроек раздела, в том числе сделанные в других разделах админки.', 'Фильтры: группа, период, действие, поиск по причине и названию.', '«Скачать XLSX» — та же лента файлом для Бухгалтера.'],
+    external: ['Изменено в другом разделе', 'Запись сделал другой раздел админки (например, «Бухгалтер» или «Скидки»). Причина там может быть не указана.', '', ''],
+    xlsx: ['Выгрузка XLSX', 'Файл с историей по текущим фильтрам. Ячейки защищены от формул.', '', ''],
+    scheduled: ['Запланированные цены', 'Изменения, которые вступят в указанное время (по Москве).', 'Передумали — «Отменить» с причиной. Чтобы поменять дату — отмените и запланируйте заново.', 'Вступление делает сайт сам, каждую минуту.'],
+    settings: ['Настройки раздела', 'Кто может менять цены, порог крупного изменения, проверка журнала, цены, которых нет в конфиге.', '', ''],
+    acc_edit: ['Бухгалтер меняет цены', 'Бухгалтер (финансовый директор) меняет цены и тарифы так же, как Владелец: с причиной и кодом из письма на каждое изменение. Всё видно в истории «было → стало» и в журнале Владельца.', 'Решение Владельца от 17.10 — переключатель больше не нужен.', 'Каждое изменение Бухгалтера — уведомление Владельцу.'],
+    limits: ['Порог крупного изменения', 'Изменение больше чем на этот процент или на эту сумму требует второго подтверждения.', 'Порог задаётся в конфиге сайта (раздел prices).', ''],
+    verify: ['Проверить журнал', 'Каждая запись подписана и связана с предыдущей. Если запись изменят или удалят прямо в базе, проверка покажет где.', 'Нажмите «Проверить».', 'Записи других разделов без подписи — это нормально, они считаются отдельно.'],
+    missing: ['Не найдено в конфиге', 'Эти цены описаны в разделе, но в конфиге сайта их нет — возможно, у них другое имя.', 'Передайте список программисту: он сверит имена.', ''],
+    guess: ['Без описания', 'Похоже на цену, но описания нет. Единица подобрана по названию.', 'Перед изменением уточните у программиста, где она действует.', ''],
+    pending: ['Запланировано', 'У этой цены уже есть изменение с будущей датой.', 'Новое изменение — после отмены запланированного (вкладка «Запланировано»).', '']
+  };
+  var GH = {
+    placement: 'Разовые размещения и пакеты размещений.', promo: 'Услуги продвижения объявлений и пакеты.', vip: 'VIP-статус, подписки «Бизнес», условия программы VIP-клиентов.',
+    supporter: 'Суммы ВикДруга и цель сбора.', site_link: 'Платная ссылка на сайт компании (реклама, только деньги).', media: 'Фото сверх бесплатных и места для видео.',
+    ads: 'Тарифы рекламных мест: сутки, неделя, 30 дней, 1000 показов (вся Россия).', regions: 'Коэффициенты регионов для цены рекламы.',
+    bank: 'Комиссии банков (для отчётов Бухгалтера) и пределы пополнения Кошелька.', coins: 'Сколько ВикКойнов дарим и лимиты ручных начислений.',
+    discounts: 'Правила скидок на продвижение.', other: 'Похоже на цены, но описания нет — уточните у программиста.'
+  };
+  var pop = null, popFor = null;
+  function q(k) { return H[k] ? '<button type="button" class="vsprc-q" data-h="' + k + '" aria-label="Подсказка: ' + esc(H[k][0]) + '" aria-expanded="false">?</button>' : ''; }
+  function hideHint() { if (pop) pop.remove(); pop = null; if (popFor) { popFor.setAttribute('aria-expanded', 'false'); popFor.removeAttribute('aria-controls'); } popFor = null; }
+  function showHint(btn) {
+    var key = btn.getAttribute('data-h'), h = H[key]; if (!h) return;
+    hideHint();
+    pop = document.createElement('div'); pop.className = 'vsprc-pop vsl'; pop.id = 'vsprcPop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', h[0]);
+    var x = document.createElement('button'); x.type = 'button'; x.className = 'vsprc-pop__x'; x.setAttribute('aria-label', 'Закрыть подсказку'); x.textContent = '×'; pop.appendChild(x);
+    var t = document.createElement('b'); t.textContent = h[0]; pop.appendChild(t);
+    [[h[1], ''], [h[2], 'vsprc-pop__do'], [h[3], 'vsprc-pop__next']].forEach(function (z) {
+      if (!z[0]) return; var p = document.createElement('p'); if (z[1]) p.className = z[1];
+      if (z[1] === 'vsprc-pop__next') { var s = document.createElement('strong'); s.textContent = 'Что дальше? '; p.appendChild(s); }
+      p.appendChild(document.createTextNode(z[0])); pop.appendChild(p);
+    });
+    var a = document.createElement('a'); a.href = HELP + '#' + key; a.textContent = 'Подробнее — полная инструкция'; pop.appendChild(a);
+    document.body.appendChild(pop);
+    var r = btn.getBoundingClientRect(), w = pop.offsetWidth, hh = pop.offsetHeight;
+    pop.style.left = Math.max(8, Math.min(r.left + r.width / 2 - w / 2, innerWidth - w - 8)) + 'px';
+    pop.style.top = Math.max(8, r.bottom + 8 + hh > innerHeight ? r.top - hh - 8 : r.bottom + 8) + 'px';
+    btn.setAttribute('aria-expanded', 'true'); btn.setAttribute('aria-controls', 'vsprcPop'); popFor = btn;
+    x.addEventListener('click', function (e) { e.stopPropagation(); hintCtl.closeFocus(); });
+  }
+  /* Поведение — ядро VSL.popCtl (правило Игоря 16.10): наведение открывает, окно держится, пока курсор на «?» или на окне; ушёл — закрывается
+     через 200 мс; телефон — по нажатию (закрыть — нажатие вне окна / ×); Esc; фокус клавиатуры открывает, уход фокуса закрывает. */
+  var hintCtl = V.popCtl({ sel: '.vsprc-q', inMs: 150, outMs: 200, show: showHint, hide: hideHint, box: function () { return pop; }, owner: function () { return popFor; }, prevent: true });
+  window.addEventListener('scroll', function () { if (pop && popFor && !document.body.contains(popFor)) hideHint(); }, { passive: true });
+
+  /* ---------- мелочи ---------- */
+  function plain(u, n) {
+    if (n == null) return '';
+    var m = MUL[u] || 1; if (m === 1) return String(n);
+    var a = Math.abs(n), d = String(m).length - 1, f = String(a % m); while (f.length < d) f = '0' + f;
+    var s = Math.floor(a / m) + '.' + f; s = s.replace(/0+$/, '').replace(/\.$/, '');
+    return (n < 0 ? '-' : '') + s;
+  }
+  function human(s) { return String(s).replace('.', ','); }
+  function dt(s) { var m = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}:\d{2})/.exec(String(s || '')); return m ? m[3] + '.' + m[2] + '.' + m[1] + ' ' + m[4] : String(s || ''); }
+  function err(res, extra) { return V.msg(res, extra); }
+  var EMSG = { NOT_AVAILABLE: 'Раздел выключен', FORBIDDEN: 'Нет прав на это действие', NO_ROLE: 'Нет доступа к разделу', TWOFA: 'Нужна двухфакторная проверка — войдите заново' };
+  function api(params, body) { return V.api(API + (params ? '?' + params : ''), body || null, body ? 'POST' : null); }
+  function qs(o) { return Object.keys(o).filter(function (k) { return o[k] !== '' && o[k] != null; }).map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(o[k]); }).join('&'); }
+  function loading() { root.innerHTML = '<div class="vsl-panel"><div class="vsl-skel" style="height:22px;width:40%"></div><div class="vsl-skel" style="height:80px;margin-top:12px"></div></div>'; }
+  function fail(res, where) {
+    (where || root).innerHTML = '<div class="vsl-empty"><b>Не получилось загрузить</b><span>' + esc(err(res, EMSG)) + '</span><button type="button" class="vsl-btn" data-act="reload">Обновить</button></div>';
+  }
+
+  /* ---------- загрузка и каркас ---------- */
+  function load(keep) {
+    if (!keep) loading();
+    return api('action=tree').then(function (res) {
+      if (!res.ok) return fail(res);
+      S.data = res.data; S.items = {};
+      (S.data.groups || []).forEach(function (g) { g.items.forEach(function (it) { it.g = g.g; S.items[it.id] = it; }); });
+      if (!S.g || !S.data.groups.some(function (g) { return g.g === S.g; })) { var f = S.data.groups.filter(function (g) { return g.items.length; })[0] || S.data.groups[0]; S.g = f ? f.g : ''; }
+      if (S.tab === 'settings' && !S.data.me.can_settings) S.tab = 'prices';
+      render();
+    }, function () { fail({ data: {} }); });
+  }
+  function render() {
+    var d = S.data, t = d.tiles, me = d.me;
+    var h = '<div class="vsl-top"><div><h1 class="vsl-h1">Цены и тарифы ' + q('page') + '</h1><p class="vsl-sub">Все платные услуги и суммы сайта. Ваша роль: ' + esc(me.role_txt) +
+      (me.can_edit ? ' — можно менять' : ' — только просмотр') + ' ' + q('roles') + '</p></div></div>';
+    h += '<div class="vsl-tiles vsprc-tiles">' + q('tiles') +
+      '<button type="button" class="vsl-tile" data-go-tab="prices"><b>' + V.num(t.total) + '</b><span>цен в разделе</span></button>' +
+      '<button type="button" class="vsl-tile" data-go-tab="feed"><b>' + V.num(t.changed30) + '</b><span>изменений за 30 дней</span></button>' +
+      '<button type="button" class="vsl-tile" data-go-tab="scheduled"><b>' + V.num(t.scheduled) + '</b><span>запланировано</span></button>' +
+      '<button type="button" class="vsl-tile" data-go-tab="feed"><b class="vsprc-tile-s">' + (t.last ? esc(t.last.at) : '—') + '</b><span>' + (t.last ? 'последнее: ' + esc(t.last.who) : 'изменений ещё не было') + '</span></button></div>';
+    if (me.can_edit && me.role === 'accountant') h += '<div class="vsl-note vsl-note--info"><span>Вы меняете цены так же, как Владелец: причина и код из письма на каждое изменение. История «было → стало» и журнал Владельца пишутся сами.</span></div>';
+    if (t.scheduled) h += '<div class="vsl-note vsl-note--warn"><span>Ждут своей даты: ' + V.num(t.scheduled) + ' ' + V.pl(t.scheduled, 'изменение', 'изменения', 'изменений') + '. Проверьте даты до вступления.</span><button type="button" class="vsl-btn vsl-btn--sm" data-go-tab="scheduled">Посмотреть</button></div>';
+    h += '<div class="vsl-seg vsprc-tabs" role="tablist" aria-label="Разделы">' + TABS.filter(function (x) { return x[0] !== 'settings' || me.can_settings; }).map(function (x) {
+      return '<button type="button" class="vsl-seg__b" role="tab" data-tab="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>';
+    h += '<div id="vsprcBody"></div><div class="vsl-panel vsprc-next" id="vsprcNext"></div>';
+    root.innerHTML = h;
+    var seg = root.querySelector('.vsprc-tabs');
+    V.bindSeg(seg, function (k) { go(k); });
+    go(S.tab, true);
+  }
+  function go(tab, first) {
+    hideHint(); S.tab = tab;
+    V.paintSeg(root.querySelector('.vsprc-tabs'), tab);
+    try { if (!first) history.replaceState(null, '', location.pathname + '?tab=' + tab); } catch (e) {}
+    var b = document.getElementById('vsprcBody');
+    if (tab === 'feed') feedTab(b); else if (tab === 'scheduled') schedTab(b); else if (tab === 'settings') settingsTab(b); else pricesTab(b);
+    nextBlock(tab);
+  }
+  function nextBlock(tab) {
+    var me = S.data.me;
+    var L = {
+      prices: me.can_edit ? ['Выберите группу и цену → «Изменить». Причина обязательна.', 'После изменения откройте услугу на сайте: касса должна показать новую сумму (для новых заказов).', 'Изменение уже видно Бухгалтеру в ленте — отдельно сообщать не нужно.']
+        : ['Выберите группу и цену → «История»: видно, кто, когда и почему её менял.', 'Нужно поменять цену — напишите Владельцу: что, на сколько и почему.', me.role === 'accountant' ? 'Для отчёта — вкладка «Лента изменений» → «Скачать XLSX».' : 'Все изменения — во вкладке «Лента изменений».'],
+      feed: ['Найдите изменение по группе, периоду или слову из причины.', 'Нажмите на название — откроется история этой цены с кнопкой «Вернуть эту версию».', 'Для отчёта — «Скачать XLSX».'],
+      scheduled: ['Проверьте дату и новое значение каждой записи.', 'Передумали — «Отменить» (с причиной). Запись останется в истории как отменённая.', 'В назначенное время цена вступит сама.'],
+      settings: ['Бухгалтер меняет цены сам, с кодом из письма — следите за лентой.', 'Раз в месяц нажимайте «Проверить журнал».', 'Список «Не найдено в конфиге» передайте программисту.']
+    }[tab] || [];
+    document.getElementById('vsprcNext').innerHTML = '<h2 class="vsl-h2">Что дальше?</h2><ol class="vsprc-steps">' + L.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol>' +
+      '<div class="vsprc-links"><button type="button" class="vsl-btn vsl-btn--sm vsl-btn--ghost" data-go-tab="' + (tab === 'feed' ? 'prices' : 'feed') + '">' + (tab === 'feed' ? 'К ценам' : 'Лента изменений') + '</button>' +
+      (me.role === 'owner' || me.role === 'accountant' ? '<a class="vsl-btn vsl-btn--sm vsl-btn--ghost" href="/admin/accountant.php">Раздел «Бухгалтер»</a>' : '') +
+      (me.role === 'ads' ? '<a class="vsl-btn vsl-btn--sm vsl-btn--ghost" href="/admin/ads-manager.php?tab=tariffs">Раздел «Реклама» → Тарифы</a>' : '') +
+      '<a class="vsl-btn vsl-btn--sm vsl-btn--ghost" href="' + esc(HELP) + '">Подробная инструкция</a></div>';
+  }
+
+  /* ---------- вкладка «Цены» ---------- */
+  function pricesTab(b) {
+    var d = S.data;
+    b.innerHTML = '<div class="vsprc-wrap"><nav class="vsprc-tree" aria-label="Группы цен"><div class="vsprc-tree__h">Группы ' + q('tree') + '</div>' +
+      d.groups.map(function (g) {
+        return '<button type="button" class="vsprc-g" data-g="' + esc(g.g) + '" aria-pressed="' + (g.g === S.g && !S.q) + '"><span>' + esc(g.title) + '</span><i>' + g.items.length + '</i></button>';
+      }).join('') + '</nav><div class="vsprc-list"><div class="vsprc-find"><label class="vsl-sr" for="vsprcQ">Найти цену</label><input type="search" id="vsprcQ" class="vsl-input" placeholder="Найти цену: VIP, фото, СБП…" maxlength="60" value="' + esc(S.q) + '">' + q('search') + '</div>' +
+      '<div id="vsprcItems" class="vsl-panel"></div></div></div>';
+    var inp = b.querySelector('#vsprcQ'), tm = 0;
+    inp.addEventListener('input', function () { clearTimeout(tm); tm = setTimeout(function () { S.q = inp.value.trim(); paintTree(b); items(); }, 150); });
+    items();
+  }
+  function paintTree(b) { b.querySelectorAll('.vsprc-g').forEach(function (x) { x.setAttribute('aria-pressed', String(x.getAttribute('data-g') === S.g && !S.q)); }); }
+  function items() {
+    var box = document.getElementById('vsprcItems'); if (!box) return;
+    var list = [], title = '', ql = S.q.toLowerCase();
+    if (ql) { S.data.groups.forEach(function (g) { g.items.forEach(function (it) { if ((it.t + ' ' + it.w).toLowerCase().indexOf(ql) > -1) list.push(it); }); }); title = 'Найдено: ' + list.length; }
+    else { var g = S.data.groups.filter(function (x) { return x.g === S.g; })[0]; list = g ? g.items : []; title = g ? g.title : ''; }
+    var me = S.data.me;
+    var h = '<div class="vsprc-list__h"><h2 class="vsl-h2">' + esc(title) + '</h2>' + (!ql && GH[S.g] ? '<p class="vsl-sub">' + esc(GH[S.g]) + '</p>' : '') + '</div>';
+    if (!list.length) h += '<div class="vsl-empty"><b>' + (ql ? 'Ничего не нашлось' : 'В этой группе пока нет цен') + '</b><span>' + (ql ? 'Попробуйте другое слово.' : 'Цены появятся, когда они будут в конфиге сайта или в таблицах рекламы.') + '</span>' +
+      (me.can_settings ? '<button type="button" class="vsl-btn vsl-btn--sm" data-go-tab="settings">Что не нашлось в конфиге</button>' : '') + '</div>';
+    else h += '<div class="vsl-rows">' + list.map(row).join('') + '</div>';
+    box.innerHTML = h;
+  }
+  function row(it) {
+    var me = S.data.me, id = esc(it.id), meta = [];
+    if (it.w) meta.push(esc(it.w));
+    if (it.last) meta.push('изменено ' + esc(it.last.at) + ', ' + esc(it.last.who));
+    return '<div class="vsl-row vsprc-item"><div class="vsl-row__t">' + esc(it.t) + (it.guess ? ' ' + q('guess') : '') + (it.notice ? ' <span class="vsl-st vsl-st--neu" data-tip="Ухудшение — с предупреждением за ' + it.notice + ' дн.">за ' + it.notice + ' дн.</span>' : '') + '</div>' +
+      '<div class="vsl-row__x">' + meta.join(' · ') + (it.pending ? '<br><span class="vsl-st vsl-st--info">с ' + esc(it.pending.at) + ' → ' + esc(it.pending.txt) + '</span> ' + q('pending') : '') + '</div>' +
+      '<div class="vsl-row__a"><b class="vsprc-val">' + esc(it.txt) + '</b>' +
+      (me.can_edit ? '<button type="button" class="vsl-btn vsl-btn--sm" data-act="edit" data-id="' + id + '"' + (it.pending ? ' disabled title="Сначала отмените запланированное"' : '') + '>Изменить</button>' : '') +
+      '<button type="button" class="vsl-btn vsl-btn--sm vsl-btn--ghost" data-act="hist" data-id="' + id + '">История</button></div></div>';
+  }
+
+  /* ---------- окно «Изменить» / «Вернуть версию» ---------- */
+  var E = null, prevSeq = 0, prevT = 0;
+  function openEdit(id, rev, focusBack) {
+    var it = S.items[id]; if (!it) return V.toast('Цена не найдена — обновите страницу', true);
+    E = { rm: S.data.me.role === 'accountant' ? 'email' : '', it: it, mode: rev ? 'revert' : 'change', audit: rev ? rev.id : null, value: rev ? plain(it.u, rev.new_n) : '', revTxt: rev ? (rev.ver ? 'версия v' + rev.ver + ', ' : '') + rev.at : '', reason: '', when: 'now', at: '', big: false, minAt: null, back: focusBack || document.activeElement };
+    step1();
+  }
+  function step1() {
+    var it = E.it, isRev = E.mode === 'revert';
+    var body = '<div class="vsprc-dlg"><p class="vsprc-cur">Сейчас: <b>' + esc(it.txt) + '</b> ' + q('value') + '</p>' +
+      (isRev ? '<p class="vsprc-cur">Вернуть значение: <b>' + esc(human(E.value)) + ' ' + esc(it.ut) + '</b> (' + esc(E.revTxt) + ') ' + q('revert') + '</p>'
+             : '<div class="vsl-field"><label class="vsl-label" for="pNew">Новое значение' + (it.ut ? ', ' + esc(it.ut) : '') + ' ' + q('change') + '</label><input id="pNew" class="vsl-input" inputmode="decimal" autocomplete="off" maxlength="14" value="' + esc(human(E.value)) + '" placeholder="' + esc(human(it.val)) + '"></div>') +
+      '<div class="vsl-field"><label class="vsl-label" for="pWhy">Причина (обязательно) ' + q('reason') + '</label><textarea id="pWhy" class="vsl-textarea" rows="2" maxlength="500">' + esc(E.reason) + '</textarea></div>' +
+      '<div class="vsl-field"><span class="vsl-label">Когда вступает ' + q('when') + '</span><div class="vsl-seg vsprc-when" role="tablist" aria-label="Когда вступает">' +
+      '<button type="button" class="vsl-seg__b" role="tab" data-tab="now">Сейчас</button><button type="button" class="vsl-seg__b" role="tab" data-tab="at">Запланировать</button></div>' +
+      '<label class="vsl-sr" for="pAt">Дата и время по Москве</label><input type="datetime-local" id="pAt" class="vsl-input" value="' + esc(E.at) + '"' + (E.when === 'at' ? '' : ' hidden') + '><small class="vsprc-small" id="pAtNote">' + (E.when === 'at' ? 'Время — по Москве.' : '') + '</small></div>' +
+      '<div class="vsprc-prev" id="pPrev" aria-live="polite">' + (E.value ? 'Считаем оценку…' : 'Введите новое значение — покажем оценку.') + '</div>' +
+      '<p class="vsprc-small">Уже созданные заказы не пересчитываются ' + q('orders') + '</p><p class="vsl-err" id="pErr" role="alert" hidden></p></div>';
+    var d = V.dialog(isRev ? 'Вернуть версию: ' + it.t : 'Изменить: ' + it.t, '', body, V.CANCEL + '<button type="button" class="vsl-btn vsl-btn--main" data-go>Проверить</button>', { returnFocus: E.back });
+    d.querySelector('.vsl-dlg__box').classList.add('vsprc-box');
+    var ff = d.querySelector('#pNew') || d.querySelector('#pWhy'); if (ff) ff.focus();
+    var seg = d.querySelector('.vsprc-when'), at = d.querySelector('#pAt'), inp = d.querySelector('#pNew'), why = d.querySelector('#pWhy');
+    V.paintSeg(seg, E.when);
+    V.bindSeg(seg, function (k) { E.when = k; V.paintSeg(seg, k); at.hidden = k !== 'at'; d.querySelector('#pAtNote').textContent = k === 'at' ? 'Время — по Москве.' + (E.minAt ? ' Не раньше ' + dt(E.minAt) + '.' : '') : ''; if (k === 'at' && !at.value && E.minAt) at.value = E.minAt; E.at = at.value; preview(); });
+    at.addEventListener('change', function () { E.at = at.value; });
+    why.addEventListener('input', function () { E.reason = why.value; });
+    if (inp) inp.addEventListener('input', function () { E.value = inp.value.replace(/\s/g, '').replace(',', '.'); clearTimeout(prevT); prevT = setTimeout(preview, 350); });
+    d.querySelector('[data-go]').addEventListener('click', function () { check(d); });
+    if (E.value) preview();
+  }
+  function preview() {
+    var box = document.getElementById('pPrev'); if (!box || !E) return;
+    if (!E.value) { box.textContent = 'Введите новое значение — покажем оценку.'; return; }
+    var seq = ++prevSeq;
+    api(qs({ action: 'preview', id: E.it.id, value: E.value })).then(function (res) {
+      if (seq !== prevSeq || !document.getElementById('pPrev')) return;
+      if (!res.ok) { box.innerHTML = '<span class="vsl-err">' + esc(err(res)) + '</span>'; E.big = false; return; }
+      var p = res.data, im = p.impact || {};
+      E.big = !!p.big || S.data.me.role === 'accountant'; E.minAt = p.min_at || null; E.same = !!p.same;
+      var h = '<div class="vsprc-prev__h">Было <b>' + esc(p.old) + '</b> → станет <b>' + esc(p.new) + '</b>' + (p.diff_pct != null ? ' <span class="vsl-st ' + (p.diff_pct >= 0 ? 'vsl-st--warn' : 'vsl-st--info') + '">' + (p.diff_pct > 0 ? '+' : '') + p.diff_pct + ' %</span>' : '') + ' ' + q('preview') + '</div>';
+      if (p.same) h += '<p class="vsl-err">Это то же значение, что сейчас.</p>';
+      if (im.ok) h += '<p>' + esc(im.period) + ': ' + V.num(im.count) + ' ' + esc(im.what) + ' на <b>' + esc(im.old_sum) + '</b> → по новой цене ≈ <b>' + esc(im.new_sum) + '</b> (' + esc(im.diff) + ')</p><p class="vsprc-small">' + esc(im.note) + '</p>';
+      else if (im.why) h += '<p class="vsprc-small">' + esc(im.why) + '</p>';
+      if (p.big) h += '<div class="vsl-note vsl-note--warn vsprc-big"><span>Крупное изменение — понадобится пароль или код из письма. ' + q('big') + '</span></div>';
+      if (p.worse && p.notice_days && p.min_at) {
+        h += '<div class="vsl-note vsl-note--warn"><span>Условия ухудшаются: по правилам — предупреждение за ' + p.notice_days + ' дн. Вступит не раньше ' + esc(dt(p.min_at)) + ' (МСК). ' + q('when') + '</span></div>';
+        if (E.when !== 'at') { var sb = document.querySelector('.vsprc-when [data-tab="at"]'); if (sb) sb.click(); }
+      }
+      box.innerHTML = h;
+    });
+  }
+  function check(d) {
+    var e = d.querySelector('#pErr'); e.hidden = true;
+    var why = (E.reason || '').trim();
+    function bad(t, el) { e.textContent = t; e.hidden = false; if (el) { el.setAttribute('aria-invalid', 'true'); el.focus(); } }
+    if (E.mode === 'change' && !/^\d{1,9}(\.\d{1,3})?$/.test(E.value)) return bad('Введите число, например 1250 или 2,8', d.querySelector('#pNew'));
+    if (E.same) return bad('Это то же значение, что сейчас');
+    if (why.length < 5) return bad('Напишите причину — хотя бы несколько слов', d.querySelector('#pWhy'));
+    if (E.when === 'at' && !E.at) return bad('Укажите дату и время вступления', d.querySelector('#pAt'));
+    step2();
+  }
+  function step2(reauthOnly) {
+    var it = E.it, isRev = E.mode === 'revert';
+    var body = '<div class="vsprc-dlg"><dl class="vsprc-dl"><dt>Цена</dt><dd>' + esc(it.t) + '</dd><dt>Было</dt><dd>' + esc(it.txt) + '</dd><dt>Станет</dt><dd><b>' + esc(human(E.value)) + ' ' + esc(it.ut) + '</b></dd>' +
+      '<dt>Когда</dt><dd>' + (E.when === 'at' ? esc(dt(E.at)) + ' (МСК)' : 'сразу, для новых заказов') + '</dd><dt>Причина</dt><dd>' + esc(E.reason.trim()) + '</dd></dl>' +
+      (E.big || reauthOnly ? reauthBox() : '') +
+      '<p class="vsprc-small">Оплаченные и созданные заказы сохранят свою цену. Запись попадёт в историю и ленту.</p><p class="vsl-err" id="pErr2" role="alert" hidden></p></div>';
+    var d = V.dialog(isRev ? 'Подтвердите возврат версии' : 'Подтвердите изменение', '', body,
+      '<button type="button" class="vsl-btn vsl-btn--ghost" data-back>Назад</button><button type="button" class="vsl-btn vsl-btn--main" data-go>' + (E.when === 'at' ? 'Запланировать' : 'Сохранить цену') + '</button>', { returnFocus: E.back });
+    d.querySelector('.vsl-dlg__box').classList.add('vsprc-box');
+    d.querySelector('[data-back]').addEventListener('click', step1);
+    var fp = d.querySelector('#pPw'); if (fp) fp.focus();
+    bindReauth(d, function () { return { id: it.id, value: isRev ? undefined : E.value, audit_id: isRev ? E.audit : undefined, when: E.when, at: E.when === 'at' ? E.at.replace('T', ' ') : '' }; });
+    d.querySelector('[data-go]').addEventListener('click', function () { save(d); });
+  }
+  function reauthBox() {
+    return '<div class="vsprc-re" data-re><div class="vsl-label">Второе подтверждение ' + q('big') + '</div><div class="vsl-seg vsprc-rem" role="tablist" aria-label="Способ подтверждения">' +
+      (S.data.me.role === 'accountant' ? '' : '<button type="button" class="vsl-seg__b" role="tab" data-tab="password">Пароль</button>') + '<button type="button" class="vsl-seg__b" role="tab" data-tab="email">Код на e-mail</button></div>' +   // Бухгалтер — только код из письма
+      '<div data-m="password"><label class="vsl-sr" for="pPw">Пароль от админки</label><input type="password" id="pPw" class="vsl-input" autocomplete="current-password" maxlength="200" placeholder="Пароль от админки"></div>' +
+      '<div data-m="email" hidden><div class="vsprc-code"><label class="vsl-sr" for="pCode">Код из письма</label><input id="pCode" class="vsl-input" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 цифр">' +
+      '<button type="button" class="vsl-btn vsl-btn--sm" data-send>Отправить код</button></div><small class="vsprc-small" data-sent></small></div></div>';
+  }
+  function bindReauth(d, params) {
+    var box = d.querySelector('[data-re]'); if (!box) return;
+    var seg = box.querySelector('.vsprc-rem'); E.rm = S.data.me.role === 'accountant' ? 'email' : (E.rm || 'password');
+    function pick(k) { E.rm = k; V.paintSeg(seg, k); box.querySelectorAll('[data-m]').forEach(function (x) { x.hidden = x.getAttribute('data-m') !== k; }); }
+    pick(E.rm); V.bindSeg(seg, pick);
+    box.querySelector('[data-send]').addEventListener('click', function (ev) {
+      var b = ev.currentTarget; b.disabled = true;
+      var p = params(); p.action = 'email_code';
+      api('', p).then(function (res) {
+        b.disabled = false;
+        if (!res.ok) return V.toast(err(res, { NO_EMAIL: 'У вашей учётной записи нет e-mail — подтвердите паролем', NO_MAIL: 'Почта сайта не настроена — подтвердите паролем' }), true);
+        box.querySelector('[data-sent]').textContent = 'Код отправлен на ' + (res.data.sent_to || 'вашу почту') + '. Действует 10 минут.';
+        b.textContent = 'Отправить ещё раз';
+      });
+    });
+  }
+  function reauthData(d) {
+    var box = d.querySelector('[data-re]'); if (!box) return null;
+    if (E.rm === 'email') return { method: 'email', code: (box.querySelector('#pCode').value || '').replace(/\D/g, '') };
+    return { method: 'password', password: box.querySelector('#pPw').value || '' };
+  }
+  function save(d) {
+    var e = d.querySelector('#pErr2'); e.hidden = true;
+    var it = E.it, ra = reauthData(d);
+    if (ra && ra.method === 'password' && !ra.password) { e.textContent = 'Введите пароль от админки'; e.hidden = false; return; }
+    if (ra && ra.method === 'email' && ra.code.length !== 6) { e.textContent = 'Введите 6 цифр из письма'; e.hidden = false; return; }
+    var body = { action: E.mode, id: it.id, reason: E.reason.trim(), when: E.when, at: E.when === 'at' ? E.at.replace('T', ' ') : '', expect: it.n };
+    if (E.mode === 'revert') body.audit_id = E.audit; else body.value = E.value;
+    if (ra) body.reauth = ra;
+    V.busy(d, true);
+    api('', body).then(function (res) {
+      V.busy(d, false);
+      if (res.ok) {
+        V.closeDialog();
+        V.toast(res.data.scheduled ? 'Запланировано на ' + res.data.at + ' (МСК)' : 'Готово. Новая цена действует для новых заказов');
+        E = null; return load(true);
+      }
+      var c = V.errCode(res), m = (res.data && res.data.error) || {};
+      if (c === 'REAUTH') { E.big = true; return step2(true); }
+      if (c === 'NOTICE') { E.when = 'at'; E.minAt = (m.details && m.details.min_at) || null; E.at = E.minAt || ''; step1(); var x = document.getElementById('pErr'); if (x) { x.textContent = m.message || 'Нужно запланировать позже'; x.hidden = false; } return; }
+      if (c === 'CHANGED') { V.closeDialog(); V.toast('Цену только что изменили — список обновлён, откройте окно заново', true); return load(true); }
+      e.textContent = err(res, { REAUTH_BAD: 'Пароль или код не подошёл', CODE_EXPIRED: 'Код устарел — запросите новый', RATE_LIMIT: 'Слишком много попыток. Подождите 15 минут' }); e.hidden = false;
+    });
+  }
+
+  /* ---------- история цены ---------- */
+  function openHist(id, focusBack) {
+    var it = S.items[id]; if (!it) return;
+    var d = V.dialog('История: ' + it.t, '', '<div class="vsprc-dlg" id="hBody"><div class="vsl-skel" style="height:60px"></div></div>', '<button type="button" class="vsl-btn" data-dlg-x>Закрыть</button>', { returnFocus: focusBack });
+    d.querySelector('.vsl-dlg__box').classList.add('vsprc-box', 'vsprc-wide');
+    api(qs({ action: 'history', id: id })).then(function (res) {
+      var b = document.getElementById('hBody'); if (!b) return;
+      if (!res.ok) return fail(res, b);
+      var r = res.data, can = r.can_edit && !r.pending;
+      var h = '<p class="vsprc-cur">Сейчас: <b>' + esc(r.item.txt) + '</b> ' + q('history') + '</p>';
+      if (r.pending) h += '<div class="vsl-note vsl-note--info"><span>Есть запланированное изменение — возврат версии станет доступен после его отмены или вступления.</span><button type="button" class="vsl-btn vsl-btn--sm" data-go-tab="scheduled" data-dlg-x>Запланировано</button></div>';
+      if (!r.rows.length) h += '<div class="vsl-empty"><b>Изменений ещё не было</b><span>Значение взято из конфига сайта.</span></div>';
+      else h += '<ol class="vsprc-hist">' + r.rows.map(function (x) {
+        var canRev = can && x.new_n != null && x.new_n !== r.item.n && ['change', 'revert', 'apply', 'external'].indexOf(x.kind) > -1;
+        return '<li>' + hrow(x, true) + (canRev ? '<button type="button" class="vsl-btn vsl-btn--sm vsl-btn--ghost" data-rev="' + x.id + '">Вернуть эту версию</button>' : '') + '</li>';
+      }).join('') + '</ol>';
+      if (S.data.me.can_export && r.rows.length) h += '<p><a class="vsl-btn vsl-btn--sm vsl-btn--ghost" href="' + esc(API + '?' + qs({ action: 'export', item: id })) + '">Скачать историю этой цены (XLSX)</a> ' + q('xlsx') + '</p>';
+      b.innerHTML = h;
+      b.querySelectorAll('[data-rev]').forEach(function (btn) {
+        btn.addEventListener('click', function () { var rid = +btn.getAttribute('data-rev'), row = r.rows.filter(function (x) { return x.id === rid; })[0]; if (row) openEdit(id, row, focusBack); });
+      });
+      b.querySelectorAll('[data-go-tab]').forEach(function (btn) { btn.addEventListener('click', function () { go(btn.getAttribute('data-go-tab')); }); });
+    });
+  }
+  function hrow(x, inItem) {
+    var st = { change: 'vsl-st--neu', revert: 'vsl-st--info', apply: 'vsl-st--ok', schedule: 'vsl-st--warn', cancel: 'vsl-st--bad', setting: 'vsl-st--neu', external: 'vsl-st--neu' }[x.kind] || 'vsl-st--neu';
+    var state = x.kind === 'schedule' ? ({ pending: ' · ждёт ' + (x.eff || ''), applied: ' · вступило', cancelled: ' · отменено' }[x.state] || '') : '';
+    var title = inItem ? '' : (x.item && S.items[x.item] ? '<button type="button" class="vsprc-link" data-act="hist" data-id="' + esc(x.item) + '">' + esc(x.title) + '</button>' : '<span class="vsprc-t">' + esc(x.title) + '</span>');
+    return '<div class="vsprc-h1">' + (x.ver ? '<b>v' + x.ver + '</b> ' : '') + '<span class="vsl-st ' + st + '">' + esc(x.kind_txt + state) + '</span>' + (x.kind === 'external' ? ' ' + q('external') : '') +
+      ' <span class="vsprc-small">' + esc(x.at) + ' · ' + esc(x.who) + (x.role ? ' (' + esc(x.role) + ')' : '') + (x.reauth ? ' · подтверждено: ' + esc(x.reauth) : '') + '</span></div>' + title +
+      '<div class="vsprc-h2">' + esc(x.old) + ' → <b>' + esc(x.new) + '</b>' + (x.eff && x.kind === 'schedule' ? ' <span class="vsprc-small">с ' + esc(x.eff) + '</span>' : '') + '</div>' +
+      (x.reason ? '<div class="vsprc-why">«' + esc(x.reason) + '»</div>' : '');
+  }
+
+  /* ---------- лента ---------- */
+  function feedTab(b) {
+    var f = S.feed.f, me = S.data.me;
+    b.innerHTML = '<div class="vsl-panel"><div class="vsprc-list__h"><h2 class="vsl-h2">Лента изменений ' + q('feed') + '</h2></div><div class="vsprc-filters">' +
+      '<label class="vsl-sr" for="fG">Группа</label><select id="fG" class="vsl-select"><option value="">Все группы</option>' + S.data.groups.map(function (g) { return '<option value="' + esc(g.g) + '"' + (f.grp === g.g ? ' selected' : '') + '>' + esc(g.title) + '</option>'; }).join('') +
+      (me.can_settings ? '<option value="settings"' + (f.grp === 'settings' ? ' selected' : '') + '>Настройки раздела</option>' : '') + '</select>' +
+      '<label class="vsl-sr" for="fK">Действие</label><select id="fK" class="vsl-select"><option value="">Все действия</option>' +
+      [['change', 'Изменения'], ['revert', 'Возвраты версий'], ['schedule', 'Запланировано'], ['apply', 'Вступило по расписанию'], ['cancel', 'Отмены'], ['external', 'Из других разделов'], ['setting', 'Настройки']].map(function (k) {
+        return '<option value="' + k[0] + '"' + (f.kind === k[0] ? ' selected' : '') + '>' + k[1] + '</option>'; }).join('') + '</select>' +
+      '<div class="vsl-seg vsprc-per" role="tablist" aria-label="Период">' + [['7', '7 дней'], ['30', '30 дней'], ['90', '90 дней'], ['all', 'Всё']].map(function (p) { return '<button type="button" class="vsl-seg__b" role="tab" data-tab="' + p[0] + '">' + p[1] + '</button>'; }).join('') + '</div>' +
+      '<label class="vsl-sr" for="fQ">Поиск</label><input type="search" id="fQ" class="vsl-input" placeholder="Слово из причины или названия" maxlength="60" value="' + esc(f.q) + '">' +
+      (me.can_export ? '<a class="vsl-btn vsl-btn--ghost" id="fX" href="#">Скачать XLSX</a>' + q('xlsx') : '') + '</div><div id="fRows"></div></div>';
+    var per = b.querySelector('.vsprc-per'); V.paintSeg(per, f.per);
+    V.bindSeg(per, function (k) { f.per = k; V.paintSeg(per, k); feedLoad(); });
+    b.querySelector('#fG').addEventListener('change', function (e) { f.grp = e.target.value; feedLoad(); });
+    b.querySelector('#fK').addEventListener('change', function (e) { f.kind = e.target.value; feedLoad(); });
+    var tm = 0; b.querySelector('#fQ').addEventListener('input', function (e) { clearTimeout(tm); tm = setTimeout(function () { f.q = e.target.value.trim(); feedLoad(); }, 350); });
+    feedLoad();
+  }
+  function feedParams(extra) {
+    var f = S.feed.f, p = { grp: f.grp, kind: f.kind, q: f.q };
+    if (f.per !== 'all') { var d = new Date(Date.now() - (+f.per) * 864e5); p.from = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+    for (var k in extra) if (Object.prototype.hasOwnProperty.call(extra, k)) p[k] = extra[k];
+    return p;
+  }
+  function feedLoad(more) {
+    var box = document.getElementById('fRows'); if (!box || S.feed.busy) return;
+    var x = document.getElementById('fX'); if (x) x.setAttribute('href', API + '?' + qs(feedParams({ action: 'export' })));
+    S.feed.busy = true; if (!more) box.innerHTML = '<div class="vsl-skel" style="height:80px"></div>';
+    api(qs(feedParams({ action: 'feed', before: more ? S.feed.next : '' }))).then(function (res) {
+      S.feed.busy = false;
+      if (!res.ok) return fail(res, box);
+      S.feed.rows = more ? S.feed.rows.concat(res.data.rows) : res.data.rows; S.feed.next = res.data.next;
+      box.innerHTML = !S.feed.rows.length ? '<div class="vsl-empty"><b>Записей нет</b><span>Измените фильтры или период.</span></div>'
+        : '<ol class="vsprc-hist">' + S.feed.rows.map(function (r) { return '<li>' + hrow(r, false) + '</li>'; }).join('') + '</ol>' +
+          (S.feed.next ? '<button type="button" class="vsl-btn vsl-btn--ghost vsprc-more" data-act="more">Показать ещё</button>' : '');
+    });
+  }
+
+  /* ---------- запланировано ---------- */
+  function schedTab(b) {
+    b.innerHTML = '<div class="vsl-panel"><div class="vsprc-list__h"><h2 class="vsl-h2">Запланированные изменения ' + q('scheduled') + '</h2></div><div id="sRows"><div class="vsl-skel" style="height:80px"></div></div></div>';
+    api('action=scheduled').then(function (res) {
+      var box = document.getElementById('sRows'); if (!box) return;
+      if (!res.ok) return fail(res, box);
+      S.sched = res.data.rows;
+      box.innerHTML = !S.sched.length ? '<div class="vsl-empty"><b>Ничего не запланировано</b><span>Запланировать можно в окне «Изменить» → «Запланировать».</span><button type="button" class="vsl-btn vsl-btn--sm" data-go-tab="prices">К ценам</button></div>'
+        : '<ol class="vsprc-hist">' + S.sched.map(function (r) {
+          return '<li>' + hrow(r, false) + (S.data.me.can_edit ? '<button type="button" class="vsl-btn vsl-btn--sm vsl-btn--ghost" data-act="cancel" data-sid="' + r.id + '">Отменить</button>' : '') + '</li>'; }).join('') + '</ol>';
+    });
+  }
+  function openCancel(sid, back) {
+    var r = (S.sched || []).filter(function (x) { return x.id === sid; })[0]; if (!r) return;
+    var d = V.dialog('Отменить запланированное', '', '<div class="vsprc-dlg"><p class="vsprc-cur">' + esc(r.title) + ': ' + esc(r.old) + ' → <b>' + esc(r.new) + '</b>, с ' + esc(r.eff || '') + '</p>' +
+      '<div class="vsl-field"><label class="vsl-label" for="cWhy">Причина отмены (обязательно)</label><textarea id="cWhy" class="vsl-textarea" rows="2" maxlength="500"></textarea></div>' +
+      '<p class="vsprc-small">Запись не удаляется: в истории останутся и план, и отмена.</p><p class="vsl-err" id="cErr" role="alert" hidden></p></div>',
+      '<button type="button" class="vsl-btn" data-dlg-x>Не отменять</button><button type="button" class="vsl-btn vsl-btn--main" data-go>Отменить изменение</button>', { returnFocus: back });
+    d.querySelector('[data-go]').addEventListener('click', function () {
+      var why = d.querySelector('#cWhy').value.trim(), e = d.querySelector('#cErr');
+      if (why.length < 5) { e.textContent = 'Напишите причину — хотя бы несколько слов'; e.hidden = false; return; }
+      V.busy(d, true);
+      api('', { action: 'cancel', schedule_id: sid, reason: why }).then(function (res) {
+        V.busy(d, false);
+        if (!res.ok) { e.textContent = err(res, { ALREADY_CLOSED: 'Это изменение уже вступило или отменено' }); e.hidden = false; return; }
+        V.closeDialog(); V.toast('Запланированное изменение отменено'); S.tab = 'scheduled'; load(true);
+      });
+    });
+  }
+
+  /* ---------- настройки (Владелец) ---------- */
+  function settingsTab(b) {
+    var st = S.data.settings, miss = S.data.missing || [];
+    b.innerHTML = '<div class="vsl-panel"><h2 class="vsl-h2">Доступ ' + q('settings') + '</h2><p><b>Бухгалтер меняет цены</b> ' + q('acc_edit') + '</p><p class="vsprc-small">Как Владелец: с причиной и кодом из письма на каждое изменение; история «было → стало», журнал Владельца и уведомление Владельцу. Переключатель снят 17.10.</p></div>' +
+      '<div class="vsl-panel"><h2 class="vsl-h2">Крупное изменение ' + q('limits') + '</h2><p>Второе подтверждение нужно, если цена меняется больше чем на <b>' + st.big_pct + ' %</b> или на <b>' + V.num(st.big_rub) + ' ₽</b> и более (ВикКойны — от ' + V.num(st.big_rub) + ').</p></div>' +
+      '<div class="vsl-panel"><h2 class="vsl-h2">Журнал ' + q('verify') + '</h2><p class="vsprc-small">Записи журнала нельзя изменить или удалить — ни в разделе, ни в базе.</p><div class="vsprc-links"><button type="button" class="vsl-btn" data-act="verify">Проверить журнал</button></div><div id="sVer" aria-live="polite"></div></div>' +
+      '<div class="vsl-panel"><h2 class="vsl-h2">Не найдено в конфиге ' + q('missing') + '</h2>' + (miss.length ? '<ul class="vsprc-miss">' + miss.map(function (m) { return '<li><code>' + esc(m) + '</code></li>'; }).join('') + '</ul>' : '<p class="vsprc-small">Все описанные цены найдены.</p>') + '</div>';
+  }
+  function verify(btn) {
+    btn.disabled = true; var box = document.getElementById('sVer'); box.textContent = 'Проверяем…';
+    api('', { action: 'verify' }).then(function (res) {
+      btn.disabled = false;
+      if (!res.ok) { box.textContent = err(res); return; }
+      var r = res.data;
+      box.innerHTML = r.ok ? '<div class="vsl-note vsl-note--info"><span>Журнал цел: подписанных записей ' + V.num(r.signed) + ', записей других разделов без подписи ' + V.num(r.unsigned) + '.</span></div>'
+        : '<div class="vsl-note vsl-note--warn"><span>' + esc(r.why) + '. Сообщите программисту и сохраните выгрузку XLSX.</span></div>';
+    });
+  }
+
+  /* ---------- клики ---------- */
+  root.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-go-tab],[data-g],[data-act]'); if (!t || !root.contains(t)) return;
+    if (t.hasAttribute('data-go-tab')) { go(t.getAttribute('data-go-tab')); return; }
+    if (t.hasAttribute('data-g')) { S.g = t.getAttribute('data-g'); S.q = ''; var qi = document.getElementById('vsprcQ'); if (qi) qi.value = ''; paintTree(root); items(); return; }
+    var a = t.getAttribute('data-act');
+    if (a === 'edit') openEdit(t.getAttribute('data-id'), null, t);
+    else if (a === 'hist') openHist(t.getAttribute('data-id'), t);
+    else if (a === 'more') feedLoad(true);
+    else if (a === 'cancel') openCancel(+t.getAttribute('data-sid'), t);
+    else if (a === 'verify') verify(t);
+    else if (a === 'reload') load();
+  });
+  load();
+})();

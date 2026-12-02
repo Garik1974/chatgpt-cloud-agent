@@ -1,0 +1,36 @@
+<?php
+declare(strict_types=1);
+/**
+ * ВикСейл Admin — «Деньги → Цены и тарифы» (/admin/prices.php), пакет 46 v1.0 (16.10.2026).
+ * Оболочка: всё рисует /admin/assets/vs-adm-prices.min.js по данным /api/v7/admin/prices. Своих расчётов и цен здесь нет.
+ * Доступ: вход + 2FA + роль из vs_admin_roles: Владелец (менять), Бухгалтер (менять, как Владелец, — всегда с кодом из письма; 17.10), Реклама (смотреть рекламу),
+ * Администратор (смотреть). АДАПТЕРЫ: bootstrap, currentAdmin(), csrfToken(), adminLayoutStart()/adminLayoutEnd() — как в пакетах 31/41.
+ */
+require_once __DIR__ . '/../bootstrap.php';                                                   // АДАПТЕР: загрузчик сайта
+header('X-Frame-Options: DENY'); header("Content-Security-Policy: frame-ancestors 'none'"); header('Referrer-Policy: same-origin');
+header('Cache-Control: no-store, max-age=0'); header('X-Content-Type-Options: nosniff');
+if (!function_exists('h')) { function h($v): string { return htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); } }
+if (session_status() !== PHP_SESSION_ACTIVE) session_start();
+$adm = function_exists('currentAdmin') ? currentAdmin() : null;
+if (!is_array($adm) || empty($adm['id'])) { header('Location: /admin/'); exit; }
+if (empty($adm['twofa_ok'])) { header('Location: /admin/2fa.php?back=' . rawurlencode('/admin/prices.php')); exit; }
+$st = db()->prepare('SELECT role FROM vs_admin_roles WHERE admin_id = ?'); $st->execute([(int)$adm['id']]);
+$role = (string)($st->fetchColumn() ?: '');
+$ownerCfg = (int)tariff('accountant.owner_admin_id', 0);
+if (!function_exists('vsOwnerRole') && is_file($_SERVER['DOCUMENT_ROOT'] . '/lib/VsOwnerCfg.php')) require_once $_SERVER['DOCUMENT_ROOT'] . '/lib/VsOwnerCfg.php';   /* АУДИТ 19-10 — исправлено (решение Игоря): Владелец и Бухгалтер — только по конфигу установки (ядро lib/VsOwnerCfg.php); «первый администратор = Владелец» убрано */ $role = function_exists('vsOwnerRole') ? vsOwnerRole($adm, $role) : (in_array($role, ['owner', 'accountant'], true) ? '' : $role);
+if (!in_array($role, ['owner', 'accountant', 'ads', 'admin'], true)) { http_response_code(403); exit('Нет доступа к разделу «Цены и тарифы». Роль назначает Владелец.'); }
+if (!filter_var(feature('prices.enabled'), FILTER_VALIDATE_BOOLEAN)) { http_response_code(404); exit('Раздел «Цены и тарифы» выключен (prices.enabled).'); }
+$tab = in_array($_GET['tab'] ?? '', ['prices', 'feed', 'scheduled', 'settings'], true) ? $_GET['tab'] : 'prices';
+$csrf = function_exists('csrfToken') ? csrfToken() : '';
+$layout = function_exists('adminLayoutStart');
+if ($layout) adminLayoutStart('Цены и тарифы', 'prices');
+else { ?><!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Цены и тарифы — админка ВикСейл</title><?php } ?>
+<meta name="csrf-token" content="<?= h($csrf) ?>">
+<link rel="stylesheet" href="/assets/css/vs-lk-core.min.css?v=1.0"><link rel="stylesheet" href="/admin/assets/vs-adm-prices.min.css?v=1.0">
+<?php if (!$layout) { ?></head><body><?php } ?>
+<div class="vsl vsprc" id="vsPrc" data-vsl-root data-api="/api/v7/admin/prices" data-role="<?= h($role) ?>" data-tab="<?= h($tab) ?>" data-help="/admin/help/prices/">
+  <noscript><p>Для работы раздела включите JavaScript.</p></noscript>
+</div>
+<script src="/assets/js/vs-lk-core.min.js?v=1.0" defer></script>
+<script src="/admin/assets/vs-adm-prices.min.js?v=1.0" defer></script>
+<?php if ($layout) adminLayoutEnd(); else { ?></body></html><?php } ?>

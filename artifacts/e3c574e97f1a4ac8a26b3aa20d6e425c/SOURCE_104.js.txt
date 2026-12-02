@@ -1,0 +1,564 @@
+/* ВикСейл — «Касса ВикСейл» v2.0 (19.10.2026; v1.0 — 16.10). ОДНА касса для всего платного: продвижение, поднятие, пакеты, VIP, размещения,
+   подписки, ВикДруг, пополнение Кошелька, доп. фото/видео, спецпредложения и рассылки, реклама, «Ссылка на сайт», Путешествия, бизнес-услуги;
+   товары магазина и доставка — только если включены в админке (иначе честное «не включено»).
+   v2.0: один экран оплаты (что/сумма → ВикКойны → способ → e-mail для чека → галочки → сноска о возврате → «Оплатить N ₽»);
+   тестовый режим (нет боевых ключей) — имитация банка «Оплата прошла / Отказ банка / Отмена»; банки из «Платёжных систем» 60. Без библиотек, на ядре window.VSL (vs-lk-core.js — подключить раньше).
+   ЦЕПОЧКА: выбрать → (сводка: цена с сервера, ВикКойны ≤ 50 %) → способ оплаты → подтверждение → банк / Кошелёк →
+            страница результата /account/pay/return/ (опрос статуса) → что включилось, ВикКойны, чек → назад.
+   ВЫЗОВ:   window.VS7Pay.open({product_type, product_code?, listing_id?, qty?, items?, amount?, account?, return_to?})
+            (совместимо со старыми вызовами страниц 02/10: {product:'promo'|'wallet_topup', return_url}).
+   БЕЗОПАСНОСТЬ: цены и суммы считает ТОЛЬКО сервер (/api/v7/pay/quote); клиент шлёт коды, не цены. Idempotency-Key —
+            один на открытие окна (двойной клик = тот же заказ). Переход к банку — только https и только на хосты,
+            которые сервер взял из реестра подключений (пакет 25). Данные — через VSL.esc / textContent. Ключей здесь нет.
+   API: GET /api/v7/pay/catalog, POST /api/v7/pay/quote, GET /api/v7/integrations-public, POST /api/v7/pay/create,
+        GET /api/v7/pay/status (страница результата). */
+(function () {
+  'use strict';
+  if (window.VS7Pay && window.VS7Pay.v) return;
+  var V = window.VSL;
+  if (!V) { if (window.console) console.error('VS7Pay: нет ядра VSL (vs-lk-core.js)'); return; }
+  var esc = V.esc;
+  var API = {
+    catalog: '/api/v7/pay/catalog', quote: '/api/v7/pay/quote', methods: '/api/v7/integrations-public',
+    create: '/api/v7/pay/create', status: '/api/v7/pay/status', test: '/api/v7/pay/test-complete'
+  };
+  var PAGES = {
+    entry: '/account/pay/', ret: '/account/pay/return/', offer: '/pages/services-agreement/', walletRules: '/pages/wallet-rules/',
+    prices: '/pages/prices/', supporter: '/pages/supporter/', receipts: '/account/receipts/', wallet: '/account/wallet/',
+    coins: '/account/vikcoins/', coinsInfo: '/pages/vikcoins/', profile: '/account/profile/', support: '/pages/support/', offers: '/account/offers/', pro: '/account/pro/'
+  };
+  /* v2.0: список типов держит СЕРВЕР (VSP_TYPES в pay-lib.php); окно принимает код вида a-z/_ и отдаёт серверу — неизвестный → 422 BAD_PRODUCT */
+  var TYPE_RX = /^[a-z][a-z0-9_]{1,31}$/;
+  var ALIAS = { wallet_topup: 'topup', topup: 'topup', vikdrug: 'supporter', support: 'supporter', bump: 'promo', vip_status: 'vip' };
+  /* Галочка «начать сразу» (консилиум «Возвраты» 18.10, п. 4.4). v1 — до новой редакции Оферты (без правила о ВикКойнах); текст v2 присылает сервер
+     (выключатель refund_bonus_burn). По умолчанию СНЯТА (п. 3.1 ст. 16 ЗоЗПП); без неё «Оплатить» неактивна. */
+  var CONSENT_V1 = 'Прошу начать оказание услуги сразу после оплаты. Понимаю, что разовая услуга после выполнения считается оказанной, а при отказе от срочной услуги вернут деньги только за неиспользованные дни.';
+  var REFUND_NOTE = 'Разовые услуги (поднятие, рассылка, +фото, +видео) выполняются сразу — после выполнения их стоимость не возвращается. От срочных услуг и подписок можно отказаться в любой момент: вернём деньги за неиспользованные дни.';
+  var LAW_URL = 'https://www.consultant.ru/document/cons_doc_LAW_305/';
+  /* Способы оплаты: порядок и подписи (код метода — как в реестре пакета 25: VS_PAY_METHODS) */
+  var METHODS = {
+    sbp:      ['СБП', 'Через приложение вашего банка, без ввода карты'],
+    card:     ['Банковская карта', 'Мир, Visa, Mastercard — на защищённой странице банка'],
+    sberpay:  ['SberPay', 'В приложении СберБанк Онлайн'],
+    tpay:     ['T-Pay', 'В приложении Т-Банка'],
+    yoomoney: ['ЮMoney', 'Кошелёк ЮMoney']
+  };
+  var ORDER = ['sbp', 'card', 'sberpay', 'tpay', 'yoomoney'];
+  var ERR = {
+    PRICE_CHANGED: 'Цена изменилась — проверьте сумму ещё раз', INSUFFICIENT_FUNDS: 'В Кошельке не хватает денег — выберите другой способ',
+    METHOD_UNAVAILABLE: 'Этот способ сейчас недоступен — выберите другой', AMOUNT_LIMIT: 'Этим способом такую сумму оплатить нельзя — выберите другой', NOT_AVAILABLE: 'Оплата этим способом временно недоступна',
+    WALLET_FROZEN: 'Списания с Кошелька приостановлены — выберите другой способ', AGREE_REQUIRED: 'Отметьте согласие с условиями',
+    EMAIL_REQUIRED: 'Для чека нужна почта или телефон в профиле', NOT_OWNER: 'Это объявление не ваше', LISTING_NOT_PUBLISHED: 'Объявление ещё не опубликовано',
+    NOT_SOLD_IN_LAUNCH: 'В период запуска эта услуга частным лицам не продаётся', LOWER_PLAN_WHILE_ACTIVE: 'Нельзя купить тариф ниже действующего',
+    NOT_BUSINESS: 'Подписки — только для подтверждённого бизнес-профиля', BAD_AMOUNT: 'Проверьте сумму', BAD_PRODUCT: 'Такой услуги нет — обновите страницу',
+    REDIRECT_BLOCKED: 'Адрес оплаты не прошёл проверку. Мы ничего не списали — напишите в поддержку', DUPLICATE: 'Этот заказ уже оформлен',
+    SITE_LINK_NOT_APPROVED: 'Ссылку можно оплатить только после проверки модератором',
+    SITE_LINK_NO_AD_CONSENT: 'Сначала подтвердите в «Профи-профиле», что ссылка — реклама, и выберите, как получить erid',
+    SITE_LINK_FROZEN: 'Прошлая оплата ещё ждёт erid — повторно платить не нужно', ERID_BY_US_OFF: 'Получение erid через ВикСейл пока недоступно',
+    START_CONSENT_REQUIRED: 'Отметьте, что просите начать оказание услуги сразу после оплаты', BAD_EMAIL: 'Проверьте e-mail для чека',
+    GOODS_PAY_OFF: 'Оплата товаров через ВикСейл пока не включена. Договоритесь с продавцом об оплате при получении — в этой сделке ВикСейл деньги не принимает.',
+    DELIVERY_PAY_OFF: 'Оплата доставки через ВикСейл пока не включена — оформите доставку у продавца или в службе доставки напрямую.',
+    PAID_OFF: 'Платные услуги этого раздела ещё не включены — пока всё бесплатно.', BIZ_FREE_START: 'Сейчас бесплатный старт для бизнеса — платить пока не нужно.',
+    TEST_OFF: 'Тестовая оплата выключена: на сайте работают боевые ключи', ALREADY_DONE: 'Этот платёж уже завершён'
+  };
+  var S = null;
+
+  /* ---------- утилиты ---------- */
+  function uuid() {
+    var c = window.crypto || window.msCrypto, b = new Uint8Array(16);
+    if (c && c.getRandomValues) c.getRandomValues(b); else for (var i = 0; i < 16; i++) b[i] = Math.floor(Math.random() * 256);
+    b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+    var h = Array.prototype.map.call(b, function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+    return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
+  }
+  /* переход к банку; в демо (html[data-vs7pay-demo]) — подставной банк из demo-mock.js */
+  function go(url) {
+    if (document.documentElement.hasAttribute('data-vs7pay-demo') && typeof window.VS7PAY_DEMO_GO === 'function') { window.VS7PAY_DEMO_GO(url); return; }
+    location.assign(url);
+  }
+  function rub(v) { return V.rub(Number(v) || 0); }
+  function int(v) { var n = parseInt(v, 10); return isFinite(n) && n > 0 ? n : 0; }
+  function isMobile() { return !!(window.matchMedia && matchMedia('(pointer: coarse)').matches) && innerWidth < 900; }
+  function msg(res) { return V.msg(res, ERR); }
+  function store(k, v) { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v); } catch (e) {} return null; }
+  /* Разрешён ли переход к банку: https + хост из списка сервера (реестр пакета 25). Без исключений. */
+  function hostAllowed(url, hosts) {
+    var a; try { a = new URL(String(url)); } catch (e) { return false; }
+    if (a.protocol !== 'https:' || a.username || a.password || !Array.isArray(hosts)) return false;
+    var h = a.hostname.toLowerCase();
+    return hosts.some(function (x) {
+      x = String(x || '').toLowerCase();
+      return x === h || (x.indexOf('*.') === 0 && h.length > x.length - 1 && h.slice(-(x.length - 1)) === x.slice(1));
+    });
+  }
+  /* POST с заголовком Idempotency-Key (VSL.api его не ставит) */
+  function postIdem(url, body, key) {
+    var m = document.querySelector('meta[name="csrf-token"]');
+    return fetch(url, {
+      method: 'POST', credentials: 'same-origin',
+      headers: { 'Accept': 'application/json', 'Content-Type': 'application/json', 'X-CSRF-Token': (m && m.content) || window.VS_CSRF || '', 'Idempotency-Key': key },
+      body: JSON.stringify(body)
+    }).then(function (r) {
+      if (r.status === 401) { location.href = '/login?back=' + encodeURIComponent(location.pathname + location.search); throw new Error('auth'); }
+      return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, status: r.status, data: d || {} }; });
+    }, function () { return { ok: false, status: 0, data: {} }; });
+  }
+  function input() {
+    var o = { product_type: S.p.product_type, product_code: S.p.product_code || null, listing_id: S.p.listing_id || null,
+      qty: S.p.qty || 1, items: S.p.items || null, amount: S.p.amount || null, account: S.p.account || null,
+      use_bonus: S.useBonus == null ? true : !!S.useBonus, bonus_want: S.bonusWant == null ? null : S.bonusWant, route: S.p.route || null };
+    return o;
+  }
+  function norm(o) {
+    o = o || {};
+    var t = String(o.product_type || o.product || '').toLowerCase(); t = ALIAS[t] || t;
+    if (!TYPE_RX.test(t)) return null;
+    var ret = V.safeUrl(o.return_to || o.return_url || '') || (location.pathname + location.search);
+    if (!V.safeUrl(ret)) ret = '/account/';
+    var items = Array.isArray(o.items) ? o.items.slice(0, 10).map(function (it) {
+      it = it || {}; var x = {};
+      if (typeof it.code === 'string') x.code = it.code.slice(0, 32);
+      if (typeof it.package === 'string') x.package = it.package.slice(0, 32);
+      if (it.days) x.days = int(it.days);
+      if (Array.isArray(it.badges)) x.badges = it.badges.slice(0, 3).map(function (b) { return String(b).slice(0, 24); });
+      return x;
+    }) : null;
+    return { product_type: t, product_code: o.product_code ? String(o.product_code).slice(0, 64) : '',
+      listing_id: int(o.listing_id), qty: int(o.qty) || 1, items: items, amount: int(o.amount), account: o.account === 'advance_result' ? 'advance_result' : (t === 'topup' ? 'main' : null),
+      route: typeof o.route === 'string' && /^[a-z0-9_]{2,32}$/.test(o.route) ? o.route : null, return_to: ret };
+  }
+  function needsChoice(p) {
+    if (p.product_type === 'topup' || p.product_type === 'supporter') return !p.amount;
+    if (p.product_type === 'placement_single') return false;
+    if (p.product_type === 'promo' || p.product_type === 'promo_package') return !p.product_code && !(p.items && p.items.length);
+    return !p.product_code;
+  }
+
+  /* ---------- шаг 0: выбор (если страница не передала, что именно покупаем) ---------- */
+  function stepChoose() {
+    V.dialog('Оплата', 'Загружаем варианты…', '<div class="vsl-skel" style="height:120px"></div>', V.CANCEL);
+    var q = '?product_type=' + encodeURIComponent(S.p.product_type) + (S.p.listing_id ? '&listing_id=' + S.p.listing_id : '');
+    V.api(API.catalog + q).then(function (res) {
+      if (!res.ok) { fail(msg(res), V.errCode(res)); return; }
+      var c = res.data || {};
+      if (c.kind === 'amount') return chooseAmount(c);
+      chooseOption(c);
+    }, function () { fail(V.MSG.NET); });
+  }
+  function chooseOption(c) {
+    var ops = Array.isArray(c.options) ? c.options : [];
+    if (!ops.length) { fail('Сейчас нечего купить по этой услуге. ' + (c.reason ? String(c.reason) : '')); return; }
+    var body = '<div class="vsl-opts" role="radiogroup" aria-label="Варианты">' + ops.map(function (o, i) {
+      return '<label class="vsl-opt' + (i === 0 ? ' is-on' : '') + '"><input type="radio" name="vs7c" value="' + i + '"' + (i === 0 ? ' checked' : '') + '>' +
+        '<span class="vs7pay-opt"><b>' + esc(o.title) + '</b>' + (o.sub ? '<span>' + esc(o.sub) + '</span>' : '') + '</span>' +
+        '<span class="vs7pay-price">' + (o.old_price ? '<s>' + esc(rub(o.old_price)) + '</s> ' : '') + esc(rub(o.price)) + '</span></label>';
+    }).join('') + '</div>' + (c.note ? '<p class="vsl-help">' + esc(c.note) + '</p>' : '') +
+      '<p class="vsl-help">Цены — по <a class="vsl-link" href="' + PAGES.prices + '">прайсу</a>; итог посчитаем на следующем шаге.</p>';
+    var d = V.dialog(c.title || 'Что подключить', '', body, V.CANCEL + '<button type="button" class="vsl-btn vsl-btn--main" data-go>Дальше</button>');
+    d.querySelector('[data-go]').addEventListener('click', function () {
+      var r = d.querySelector('input[name="vs7c"]:checked'), o = ops[r ? +r.value : 0] || ops[0];
+      S.p.product_code = String(o.code || '').slice(0, 64);
+      if (o.product_type && TYPE_RX.test(o.product_type)) S.p.product_type = o.product_type;
+      if (Array.isArray(o.items)) S.p.items = o.items;
+      stepSummary();
+    });
+  }
+  function chooseAmount(c) {
+    var a = c.amount || {}, min = int(a.min) || 1, max = int(a.max) || 100000, chips = Array.isArray(a.chips) ? a.chips.map(int).filter(Boolean) : [];
+    var body = '<div class="vsl-field"><label class="vsl-label" for="vs7Amt">Сумма, ₽</label>' +
+      '<input class="vsl-input" id="vs7Amt" type="number" inputmode="numeric" min="' + min + '" max="' + max + '" step="1" value="' + (int(a['default']) || '') + '" placeholder="от ' + esc(V.num(min)) + ' до ' + esc(V.num(max)) + '">' +
+      (chips.length ? '<div class="vs7pay-chips">' + chips.map(function (v) { return '<button type="button" class="vsl-btn vsl-btn--sm" data-amt="' + v + '">' + esc(rub(v)) + '</button>'; }).join('') + '</div>' : '') +
+      '<span class="vsl-help" data-hint aria-live="polite">' + esc(c.note || '') + '</span><span class="vsl-err" data-err hidden></span></div>';
+    var d = V.dialog(c.title || 'Сумма', '', body, V.CANCEL + '<button type="button" class="vsl-btn vsl-btn--main" data-go>Дальше</button>');
+    var inp = d.querySelector('#vs7Amt'), err = d.querySelector('[data-err]');
+    d.addEventListener('click', function (e) {
+      var ch = e.target.closest('[data-amt]'); if (ch) { inp.value = ch.getAttribute('data-amt'); inp.focus(); return; }
+      if (!e.target.closest('[data-go]')) return;
+      var v = Number(inp.value);
+      if (!v || v % 1 !== 0 || v < min || v > max) { err.textContent = 'Целая сумма от ' + rub(min) + ' до ' + rub(max); err.hidden = false; inp.setAttribute('aria-invalid', 'true'); inp.focus(); return; }
+      S.p.amount = v; stepSummary();
+    });
+  }
+
+  /* ======================= v2.0 (19.10.2026): ОДИН экран оплаты (checkout) =======================
+     Что оплачиваете и сумма → ВикКойны (до 50 %, где разрешено сервером) → способ оплаты (только включённые: Кошелёк, СБП, карта,
+     SberPay, T-Pay, ЮMoney + банки из «Платёжных систем» 60) → e-mail для чека → галочки (автопродление, ВикДруг, «начать сразу»)
+     → сноска о возврате (консилиум 18.10) → «Оплатить N ₽». Сервер считает всё сам; окно только показывает и отправляет коды. */
+  function stepSummary() {
+    V.dialog('Оплата', 'Считаем цену…', '<div class="vsl-skel" style="height:220px"></div>', V.CANCEL);
+    Promise.all([quote(), loadMethods()]).then(function (r) { if (r[0]) renderCheckout(); });
+  }
+  function quote() {
+    return V.api(API.quote, input()).then(function (res) {
+      if (!res.ok) { fail(msg(res), V.errCode(res)); return false; }
+      S.q = res.data.quote || res.data;
+      if (S.useBonus == null) S.useBonus = !!(S.q.bonus_allowed && S.q.bonus > 0);   // ТЗ 3.1.7: по умолчанию включено, если ВикКойны есть
+      if (S.email == null) S.email = typeof S.q.receipt_email === 'string' ? S.q.receipt_email : '';
+      return true;
+    }, function () { fail(V.MSG.NET); return false; });
+  }
+  function bonusBlock(q) {
+    if (!q.bonus_allowed) return q.bonus_reason ? '<p class="vsl-help vs7pay-coin">' + V.ic('coin') + esc(q.bonus_reason) + '</p>' : '';
+    var max = Math.floor(Number(q.bonus_max_payable) || 0), bal = Math.floor(Number(q.bonus_balance) || 0), can = Math.min(max, bal);
+    if (max <= 0) return '';
+    var line = bal >= max ? 'Оплатить ВикКойнами до ' + V.num(max) : 'ВикКойнами: до ' + V.num(can) + ' из ваших ' + V.num(bal) + ' (можно до ' + V.num(max) + ')';
+    if (can <= 0) return '<p class="vsl-help vs7pay-coin">' + V.ic('coin') + 'ВикКойнами можно оплатить до ' + esc(V.num(max)) + ' — у вас их пока нет. <a class="vsl-link" href="' + PAGES.coins + '">Как получить</a></p>';
+    var h = '<div class="vs7pay-bonus"><label class="vsl-chk"><input type="checkbox" data-bonus' + (S.useBonus ? ' checked' : '') + '> ' + esc(line) + '</label> ' + V.q('pay', 'Почему не больше половины');
+    if (q.bonus_partial && S.useBonus) {
+      var cur = S.bonusWant == null ? Math.floor(Number(q.bonus) || 0) : S.bonusWant;
+      h += '<input class="vs7pay-range" type="range" min="0" max="' + can + '" step="1" value="' + Math.min(cur, can) + '" data-bonus-range aria-label="Сколько ВикКойнов списать">' +
+        '<span class="vsl-help" data-bonus-val>Спишем ' + esc(V.num(Math.min(cur, can))) + ' ' + V.pl(Math.min(cur, can), 'ВикКойн', 'ВикКойна', 'ВикКойнов') + '</span>';
+    }
+    return h + '</div>';
+  }
+  /* Способы оплаты: Кошелёк + методы (один метод — один банк по маршруту «Платёжных систем» 60) + «через банк» (остальные включённые банки) */
+  function loadMethods() {
+    if (S.methods) return Promise.resolve(S.methods);
+    return fetch(API.methods, { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+      .then(function (r) { return r.ok ? r.json() : {}; }, function () { return {}; })
+      .then(function (d) {
+        var list = [], seen = {}, used = {};
+        var pay = (d && d.ok && Array.isArray(d.payment)) ? d.payment : [];
+        function svc(p) { return p && typeof p.code === 'string' && p.use_for && p.use_for.services === true; }
+        pay.forEach(function (p) {
+          if (!svc(p)) return;
+          (Array.isArray(p.methods) ? p.methods : []).forEach(function (m) {
+            if (!METHODS[m] || seen[m]) return;
+            seen[m] = 1; used[p.code] = 1; list.push({ provider: p.code, method: m, test: !!p.test, bank: String(p.title || '') });
+          });
+        });
+        list.sort(function (a, b) { return ORDER.indexOf(a.method) - ORDER.indexOf(b.method); });
+        (Array.isArray(d && d.banks) ? d.banks : []).forEach(function (b) {          // v2: остальные включённые банки — оплата картой/СБП через этот банк
+          if (!svc(b) || used[b.code]) return;
+          var m = (Array.isArray(b.methods) ? b.methods : []).indexOf('card') >= 0 ? 'card' : ((b.methods || []).indexOf('sbp') >= 0 ? 'sbp' : '');
+          if (!m) return;
+          used[b.code] = 1; list.push({ provider: b.code, method: m, test: !!b.test, bank: String(b.title || ''), viaBank: true });
+        });
+        S.methods = list; S.testMode = !!(d && d.test_mode) || list.some(function (x) { return x.test; });
+        return list;
+      });
+  }
+  function payOptions(q) {
+    var opts = [];
+    if (q.wallet_allowed) {
+      var enough = Number(q.wallet_balance) >= Number(q.to_pay);
+      opts.push({ provider: 'wallet', method: 'wallet', title: 'Кошелёк ВикСейл', sub: 'На счёте ' + rub(q.wallet_balance) + (enough ? '' : ' — не хватает'), off: !enough });
+    }
+    if (!q.wallet_only) (S.methods || []).forEach(function (m) {
+      opts.push({ provider: m.provider, method: m.method,
+        title: m.viaBank ? (m.bank || 'Банк') : METHODS[m.method][0],
+        sub: m.viaBank ? (m.method === 'card' ? 'Банковская карта на странице этого банка' : 'СБП через этот банк') : METHODS[m.method][1] + (m.bank ? ' · через ' + m.bank : ''),
+        test: m.test, bank: m.viaBank });
+    });
+    return opts;
+  }
+  function startConsent(q) {
+    if (q.start_consent === false) return null;                                     // сервер сказал: галочка не нужна (пополнение)
+    if (q.start_consent && q.start_consent.text) return q.start_consent;
+    if (S.p.product_type === 'topup') return null;
+    return { text: CONSENT_V1, version: 'v1', required: true };                       // запасной текст (без правила о ВикКойнах — оно ждёт новой Оферты)
+  }
+  function renderCheckout(errText) {
+    var q = S.q || {}, opts = payOptions(q), avail = opts.filter(function (o) { return !o.off; });
+    var lines = (Array.isArray(q.lines) ? q.lines : []).map(function (l) {
+      return '<div class="vsl-row vs7pay-line"><span>' + esc(l.title) + (l.term ? ' <span class="vsl-help">· ' + esc(l.term) + '</span>' : '') + '</span>' +
+        '<b>' + (Number(l.list) > Number(l.final) ? '<s>' + esc(rub(l.list)) + '</s> ' : '') + esc(rub(l.final)) + '</b></div>';
+    }).join('');
+    var cur = S.pick && avail.some(function (o) { return o.provider === S.pick.provider && o.method === S.pick.method; }) ? S.pick : avail[0];
+    var sc = startConsent(q);
+    var h = '<div class="vs7pay-head"><span class="vs7pay-lock" aria-hidden="true"></span><b>Безопасная оплата</b>' +
+      '<ol class="vs7pay-steps" aria-label="Шаги"><li class="is-done">Заказ</li><li class="is-on" aria-current="step">Оплата</li><li>Готово</li></ol></div>' +
+      (S.testMode ? '<p class="vs7pay-test" role="note">Тестовый режим — деньги не списываются</p>' : '') +
+      '<section class="vs7pay-sec" aria-label="Что оплачиваете"><h3 class="vs7pay-h">Что оплачиваете</h3><div class="vs7pay-sum">' +
+      (q.listing_title ? '<p class="vsl-help">Объявление: ' + esc(q.listing_title) + '</p>' : '') + lines +
+      (q.discount_note ? '<p class="vsl-help vs7pay-disc">' + esc(q.discount_note) + '</p>' : q.discount_pct ? '<p class="vsl-help">Скидка ' + esc(q.discount_pct) + '% уже учтена.</p>' : '') +
+      (q.price_rule_note ? '<p class="vsl-help">' + esc(q.price_rule_note) + '</p>' : '') + bonusBlock(q) +
+      '<div class="vsl-row vs7pay-total"><span>К оплате</span><b data-topay>' + esc(rub(q.to_pay)) + '</b></div>' +
+      '<p class="vsl-help" data-bline' + (Number(q.bonus) > 0 ? '>Ещё ' + esc(V.num(Math.floor(q.bonus))) + ' ' + V.pl(Math.floor(q.bonus), 'ВикКойн', 'ВикКойна', 'ВикКойнов') + ' спишем из ваших' : ' hidden>') + '</p>' +
+      (q.coins_gift && q.coins_gift.amount ? '<p class="vsl-why vsl-why--ok">' + V.ic('gift') + esc(q.coins_gift.text || ('+' + V.num(q.coins_gift.amount) + ' ВикКойнов после подтверждения оплаты')) + '</p>' : '') +
+      (q.note ? '<p class="vsl-help">' + esc(q.note) + '</p>' : '') + '</div></section>';
+    h += '<section class="vs7pay-sec" aria-label="Способ оплаты"><h3 class="vs7pay-h">Способ оплаты</h3>';
+    if (!avail.length) {
+      h += '<p class="vsl-note vsl-note--warn">Оплата картой и СБП сейчас недоступна.' + (q.wallet_allowed ? ' В Кошельке не хватает денег.' : '') + ' Попробуйте позже или <a class="vsl-link" href="' + PAGES.support + '">напишите в поддержку</a>.</p>';
+    } else {
+      var firstBank = true;
+      h += '<div class="vsl-opts vs7pay-ms" role="radiogroup" aria-label="Способ оплаты">' + opts.map(function (o, i) {
+        var on = !o.off && o.provider === cur.provider && o.method === cur.method;
+        var sep = o.bank && firstBank ? (firstBank = false, '<p class="vsl-help vs7pay-banks">Или через банк</p>') : '';
+        return sep + '<label class="vsl-opt' + (on ? ' is-on' : '') + (o.off ? ' vs7pay-off' : '') + '"><input type="radio" name="vs7m" value="' + i + '"' + (on ? ' checked' : '') + (o.off ? ' disabled' : '') + '>' +
+          '<span class="vs7pay-m vs7pay-m--' + esc(o.bank ? 'bank' : o.method) + '" aria-hidden="true"></span>' +
+          '<span class="vs7pay-opt"><b>' + esc(o.title) + '</b><span>' + esc(o.sub) + (o.test ? ' · тест' : '') + '</span></span></label>';
+      }).join('') + '</div><p class="vsl-help">Данные карты вводятся только на странице банка — ВикСейл их не получает и не хранит.</p>';
+    }
+    h += '</section><section class="vs7pay-sec" aria-label="Чек"><div class="vsl-field"><label class="vsl-label" for="vs7Mail">E-mail для чека</label>' +
+      '<input class="vsl-input" id="vs7Mail" type="email" inputmode="email" autocomplete="email" maxlength="254" value="' + esc(S.email || '') + '" placeholder="name@mail.ru" data-mail>' +
+      '<span class="vsl-help">Кассовый чек (54-ФЗ) придёт на эту почту и появится в <a class="vsl-link" href="' + PAGES.receipts + '">Чеках</a>. Почту в профиле это не меняет.</span></div>';
+    if (q.autoprolong_allowed) {
+      h += '<label class="vsl-chk vs7pay-ap"><input type="checkbox" data-ap> Продлевать автоматически с Кошелька</label> ' + V.q('vs7ap', 'Об автопродлении') +
+        '<p class="vsl-help">' + esc(q.autoprolong_note || 'Выключено по умолчанию. Продление — только деньгами Кошелька, напомним заранее; отключить можно в любой момент.') + '</p>';
+    }
+    if (q.consent && q.consent.required) {
+      h += '<label class="vsl-chk vs7pay-ap"><input type="checkbox" data-agree> Согласен с <a class="vsl-link" href="' + PAGES.offer + '">Офертой</a>' +
+        (q.consent.terms_url && V.safeUrl(q.consent.terms_url) ? ' и <a class="vsl-link" href="' + esc(V.safeUrl(q.consent.terms_url)) + '">' + esc(q.consent.terms_title || 'условиями услуги') + '</a>' : '') + '</label>';
+    }
+    if (sc) h += '<label class="vsl-chk vs7pay-ap vs7pay-start"><input type="checkbox" data-start> ' + esc(sc.text) + '</label>';
+    h += '<ul class="vs7pay-trust" aria-label="Гарантии"><li class="t-bank">Деньги проходят через ЮKassa</li><li class="t-chk">Чек 54-ФЗ — на e-mail и в «Чеках»</li><li class="t-law">Возврат — по закону</li></ul>';
+    h += '<p class="vsl-help vs7pay-foot">' + esc(q.refund_note || REFUND_NOTE) + ' Подробнее — <a class="vsl-link" href="' + PAGES.offer + '#s13">Оферта, раздел 13</a> · ' +
+      '<a class="vsl-link" href="' + LAW_URL + '" target="_blank" rel="noopener noreferrer">ст. 32 Закона «О защите прав потребителей»</a>, ст. 782 ГК РФ.' +
+      (S.p.product_type === 'topup' ? ' Пополнение — по <a class="vsl-link" href="' + PAGES.walletRules + '">Правилам Кошелька</a>.' : '') + '</p>' +
+      '</section><span class="vsl-err" data-err' + (errText ? '>' + esc(errText) : ' hidden>') + '</span>';
+    var d = V.dialog(q.title || 'Оплата', q.term ? esc(q.term) : '', '<div class="vs7pay-co">' + h + '</div>',
+      V.CANCEL + (avail.length ? '<button type="button" class="vsl-btn vsl-btn--main" data-go' + (sc ? ' disabled aria-disabled="true"' : '') + '>Оплатить ' + esc(rub(q.to_pay)) + '</button>' : ''));
+    d.classList.add('vs7pay-dlg');
+    var t = 0;
+    d.addEventListener('change', function (e) {
+      if (e.target.matches('[data-bonus]')) { S.useBonus = e.target.checked; S.bonusWant = null; requote(d); return; }
+      if (e.target.matches('[data-start]')) { var g = d.querySelector('[data-go]'); if (g) { g.disabled = !e.target.checked; g.setAttribute('aria-disabled', String(!e.target.checked)); } }
+      if (e.target.name === 'vs7m') { var o = opts[+e.target.value]; if (o && !o.off) S.pick = { provider: o.provider, method: o.method, title: o.title, test: !!o.test }; }
+    });
+    d.addEventListener('input', function (e) {
+      if (e.target.matches('[data-mail]')) { S.email = e.target.value.trim(); return; }
+      if (!e.target.matches('[data-bonus-range]')) return;
+      var v = int(e.target.value) || 0; S.bonusWant = v;
+      var s = d.querySelector('[data-bonus-val]'); if (s) s.textContent = 'Спишем ' + V.num(v) + ' ' + V.pl(v, 'ВикКойн', 'ВикКойна', 'ВикКойнов');
+      clearTimeout(t); t = setTimeout(function () { requote(d, true); }, 350);
+    });
+    if (cur) S.pick = { provider: cur.provider, method: cur.method, title: cur.title, test: !!cur.test };
+    var go = d.querySelector('[data-go]'); if (go) go.addEventListener('click', function () { pay(d); });
+  }
+  function requote(d, soft) {
+    V.busy(d, true);
+    quote().then(function (ok) {
+      if (!ok) return;
+      if (!soft) { renderCheckout(); return; }
+      var q = S.q, tp = d.querySelector('[data-topay]'), bl = d.querySelector('[data-bline]'), g = d.querySelector('[data-go]');
+      if (tp) tp.textContent = rub(q.to_pay);
+      if (g) g.textContent = 'Оплатить ' + rub(q.to_pay);
+      if (bl) { bl.hidden = !(Number(q.bonus) > 0); bl.textContent = 'Ещё ' + V.num(Math.floor(q.bonus || 0)) + ' ВикКойнов спишем из ваших'; }
+      V.busy(d, false); var st = d.querySelector('[data-start]'); if (st && g && !st.checked) g.disabled = true;
+    });
+  }
+  function mailOk(v) { return /^[^\s@<>"']{1,64}@[^\s@<>"']{1,190}\.[^\s@<>"'.]{2,24}$/.test(v); }
+  function pay(d) {
+    if (S.sending) return;                                     // двойной клик
+    var err = d.querySelector('[data-err]'), ag = d.querySelector('[data-agree]'), ap = d.querySelector('[data-ap]'), st = d.querySelector('[data-start]'), ml = d.querySelector('[data-mail]');
+    function bad(t, el) { err.textContent = t; err.hidden = false; if (el) { el.setAttribute('aria-invalid', 'true'); el.focus(); } }
+    if (!S.pick) return bad('Выберите способ оплаты');
+    if (ml) { S.email = ml.value.trim(); if (!mailOk(S.email)) return bad('Укажите e-mail для чека — например name@mail.ru', ml); ml.removeAttribute('aria-invalid'); }
+    if (ag && !ag.checked) return bad(ERR.AGREE_REQUIRED, ag);
+    if (st && !st.checked) return bad(ERR.START_CONSENT_REQUIRED, st);
+    var body = input(), sc = startConsent(S.q || {});
+    body.provider = S.pick.provider; body.method = S.pick.method; body.autoprolong = !!(ap && ap.checked); body.agree = ag ? true : undefined;
+    body.receipt_email = S.email; body.start_consent = st ? (sc && sc.version) || 'v1' : undefined;
+    body.expect_to_pay = String(S.q.to_pay); body.return_to = S.p.return_to;
+    S.sending = true; V.busy(d, true);
+    postIdem(API.create, body, S.idem).then(function (res) {
+      S.sending = false;
+      if (!res.ok) {
+        V.busy(d, false);
+        var c = V.errCode(res);
+        if (c === 'PRICE_CHANGED' && res.data.error && res.data.error.details && res.data.error.details.quote) {
+          S.q = res.data.error.details.quote; S.idem = uuid(); V.toast(ERR.PRICE_CHANGED, true); renderCheckout(ERR.PRICE_CHANGED); return;
+        }
+        if (c === 'INSUFFICIENT_FUNDS' || c === 'METHOD_UNAVAILABLE' || c === 'AMOUNT_LIMIT' || c === 'NOT_AVAILABLE' || c === 'WALLET_FROZEN') { S.methods = null; S.idem = uuid(); loadMethods().then(function () { renderCheckout(msg(res)); }); return; }
+        bad(msg(res)); return;
+      }
+      after(res.data, d);
+    });
+  }
+
+  /* ---------- после создания: Кошелёк / тестовый банк / банк / СБП ---------- */
+  function retPage(r) {
+    var id = int(r.order_id) || int(r.topup_id), k = r.topup_id ? 'topup' : 'order';
+    store('vs7pay:ret:' + k + ':' + id, S.p.return_to);
+    var demo = document.documentElement.hasAttribute('data-vs7pay-demo') && document.documentElement.getAttribute('data-vs7pay-ret');
+    return (demo || PAGES.ret) + '?' + k + '=' + id + '&back=' + encodeURIComponent(S.p.return_to);
+  }
+  function after(r, d) {
+    var hosts = Array.isArray(r.allowed_hosts) ? r.allowed_hosts : [];
+    if (r.next === 'done' || r.status === 'active' || r.status === 'scheduled' || r.status === 'paid') { V.closeDialog(); location.href = retPage(r); return; }
+    if (r.next === 'test') return showTestBank(r);
+    if (r.next === 'sbp' && r.sbp) return showSbp(r, hosts);
+    if (r.confirmation_url && hostAllowed(r.confirmation_url, hosts)) {
+      store('vs7pay:last', retPage(r));
+      V.busy(d, true); go(r.confirmation_url); return;
+    }
+    var e = d.querySelector('[data-err]'); e.textContent = ERR.REDIRECT_BLOCKED; e.hidden = false; V.busy(d, false);
+  }
+  /* ТЕСТОВЫЙ РЕЖИМ (сайт без боевых ключей, выключатель pay_test_mode): вместо страницы банка — имитация.
+     Исход выбирает человек; сервер сам проводит заказ ТЕМ ЖЕ кодом, что и уведомление банка (vspApply), сумма — из заказа в БД. */
+  function showTestBank(r) {
+    var id = int(r.order_id) || int(r.topup_id), k = r.topup_id ? 'topup' : 'order', q = S.q || {};
+    var body = '<p class="vs7pay-test vs7pay-test--big" role="note">Тестовая оплата — деньги не списываются</p>' +
+      '<div class="vs7pay-sum"><div class="vsl-row"><span>Получатель</span><b>ВикСейл (тест)</b></div>' +
+      '<div class="vsl-row"><span>' + (k === 'topup' ? 'Пополнение' : 'Заказ') + '</span><b>№' + esc(String(id)) + '</b></div>' +
+      '<div class="vsl-row"><span>Способ</span><b>' + esc((S.pick && S.pick.title) || 'Карта') + '</b></div>' +
+      '<div class="vsl-row vs7pay-total"><span>Сумма</span><b>' + esc(rub(q.to_pay)) + '</b></div></div>' +
+      '<p class="vsl-help">Так выглядит шаг банка в тестовом режиме: выберите, чем закончится оплата. На боевом сайте здесь откроется защищённая страница банка.</p>' +
+      '<span class="vsl-err" data-err hidden></span>';
+    var d = V.dialog('Банк (тестовый режим)', '', body,
+      '<button type="button" class="vsl-btn vsl-btn--ghost" data-out="cancel">Отмена</button><button type="button" class="vsl-btn vsl-btn--ghost" data-out="declined">Отказ банка</button>' +
+      '<button type="button" class="vsl-btn vsl-btn--main" data-out="success" data-go>Оплата прошла</button>', { locked: true });
+    d.classList.add('vs7pay-dlg');
+    d.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-out]'); if (!b || S.sending) return;
+      S.sending = true; d.querySelectorAll('[data-out]').forEach(function (x) { x.disabled = true; });
+      var body2 = {}; body2[k + '_id'] = id; body2.outcome = b.getAttribute('data-out');
+      postIdem(API.test, body2, 'test:' + S.idem).then(function (res) {
+        S.sending = false;
+        if (!res.ok) { d.querySelectorAll('[data-out]').forEach(function (x) { x.disabled = false; }); var er = d.querySelector('[data-err]'); er.textContent = msg(res); er.hidden = false; return; }
+        V.closeDialog(); location.href = retPage(r);
+      });
+    });
+  }
+  function showSbp(r, hosts) {
+    var link = r.sbp.deeplink && hostAllowed(r.sbp.deeplink, hosts) ? r.sbp.deeplink : '';
+    var page = r.confirmation_url && hostAllowed(r.confirmation_url, hosts) ? r.confirmation_url : '';
+    if (isMobile() && (link || page)) { go(link || page); return; }
+    var img = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(String(r.sbp.qr_image || '')) ? r.sbp.qr_image : '';
+    var body = (img ? '<img class="vs7pay-qr" src="' + esc(img) + '" alt="QR-код СБП для оплаты" width="220" height="220">' : '') +
+      '<p class="vsl-help">Наведите камеру телефона на QR-код или откройте приложение банка → «Оплата по QR». Сумма: <b>' + esc(rub(S.q.to_pay)) + '</b>.</p>' +
+      (!img && page ? '<p><a class="vsl-btn vsl-btn--warm" href="' + esc(page) + '" rel="noopener noreferrer">Открыть QR-код на странице банка</a></p>' : '') +
+      '<p class="vsl-help" data-wait aria-live="polite">Ждём подтверждения от банка…</p>';
+    var d = V.dialog('Оплата через СБП', '', body, '<button type="button" class="vsl-btn vsl-btn--ghost" data-dlg-x>Закрыть</button><a class="vsl-btn vsl-btn--main" href="' + esc(retPage(r)) + '">Я оплатил</a>');
+    pollInDialog(r, d);
+  }
+  function pollInDialog(r, d) {
+    var n = 0, k = r.topup_id ? 'topup' : 'order', id = int(r.order_id) || int(r.topup_id);
+    (function tick() {
+      if (!document.body.contains(d) || n++ > 60) return;
+      V.api(API.status + '?' + k + '=' + id).then(function (res) {
+        if (res.ok && res.data && (res.data.state === 'success' || res.data.state === 'failed')) { location.href = retPage(r); return; }
+        setTimeout(tick, 3000);
+      }, function () { setTimeout(tick, 5000); });
+    })();
+  }
+  function fail(text, code) {
+    var off = code === 'GOODS_PAY_OFF' || code === 'DELIVERY_PAY_OFF' || code === 'PAID_OFF' || code === 'BIZ_FREE_START';   // честно: оплата здесь не включена — это не ошибка
+    V.dialog(off ? 'Оплата не нужна' : 'Оплата', '', '<p class="vsl-note vsl-note--' + (off ? 'info' : 'warn') + '">' + esc(text) + '</p>' +
+      (off ? '' : '<p class="vsl-help">Если не получается — <a class="vsl-link" href="' + PAGES.support + '">напишите в поддержку</a>.</p>'),
+      '<button type="button" class="vsl-btn" data-dlg-x>Понятно</button>');
+  }
+
+  /* ---------- открыть кассу ---------- */
+  function open(o) {
+    var p = norm(o);
+    if (!p) { V.toast('Касса: неизвестная услуга', true); return; }
+    S = { p: p, idem: uuid(), q: null, useBonus: null, bonusWant: null, pick: null, methods: null, sending: false, email: null, testMode: false };
+    if (p.product_type === 'seller_offer' && !p.product_code) { location.href = PAGES.offers; return; }   // спецпредложение оплачивается только из созданной кампании (пакет 03)
+    if (p.product_type === 'site_link' && !p.product_code) { location.href = PAGES.pro; return; }       // ссылка на сайт — только одобренная модератором, из «Профи-профиля» (пакет 19)
+    if (needsChoice(p)) stepChoose(); else stepSummary();
+  }
+  V.hints({
+    pay: ['Оплата ВикКойнами', 'Можно покрыть до 50% обычной цены. Акционные цены, автопродление, «Оплата за результат» и «ВикДруг» — только деньгами.', '/pages/vikcoins/', 'Подробнее'],
+    vs7ap: ['Автопродление', 'По умолчанию выключено. Если включите — в конце срока услуга продлится по действующей цене, только деньгами Кошелька; ВикКойны и карта не используются. Если цена изменится, автопродление остановится и мы напишем вам. Отключить — в «Продвижении» или «Подписках» в любой момент.', '/pages/services-agreement/']
+  });
+
+  /* ---------- страница результата /account/pay/return/?order=ID ---------- */
+  var STATE_TXT = {
+    success: ['Оплата прошла', 'ok'], scheduled: ['Запуск запланирован', 'info'], pending: ['Ждём подтверждения банка', 'warn'], failed: ['Оплата не прошла', 'bad']
+  };
+  function mountReturn(root) {
+    var qs = new URLSearchParams(location.search), k = qs.get('topup') ? 'topup' : 'order', id = int(qs.get(k));
+    var back = V.safeUrl(qs.get('back') || '') || V.safeUrl(store('vs7pay:ret:' + k + ':' + id) || '') || '/account/';
+    if (!id) { root.innerHTML = '<div class="vsl-panel"><p>Заказ не найден.</p><a class="vsl-btn" href="/account/">В кабинет</a></div>'; return; }
+    var n = 0, delay = 2000;
+    root.innerHTML = '<div class="vsl-panel vs7pay-ret" aria-live="polite"><h1 class="vsl-h1">Проверяем оплату…</h1><div class="vsl-skel" style="height:90px"></div></div>';
+    (function tick() {
+      V.api(API.status + '?' + k + '=' + id).then(function (res) {
+        if (!res.ok) { renderRet(root, { state: 'error', message: msg(res) }, back, k, id); return; }
+        var d = res.data || {};
+        renderRet(root, d, back, k, id);
+        if (d.state === 'pending' && n++ < 40) { delay = Math.min(10000, Math.round(delay * 1.25)); setTimeout(tick, delay); }
+        else if (d.state === 'pending') renderRet(root, d, back, k, id, true);
+      }, function () { if (n++ < 40) setTimeout(tick, 5000); });
+    })();
+    root.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-retry]'); if (!b || !root._retry) return;
+      var r = root._retry; r.return_to = back; open(r);
+    });
+  }
+  function renderRet(root, d, back, k, id, long) {
+    var st = STATE_TXT[d.state] || ['Не получилось проверить', 'bad'];
+    var bl = backLabel(back), home = /^\/account\/?$/.test(back.replace(/[?#].*$/, '')) ? '' : '<a class="vsl-btn vsl-btn--ghost" href="/account/">В кабинет</a>';
+    var h = '<div class="vsl-panel vs7pay-ret" aria-live="polite"><span class="vsl-st vsl-st--' + st[1] + '">' + esc(st[0]) + '</span>' + (d.test ? ' <span class="vs7pay-test">Тестовая оплата — деньги не списывались</span>' : '') +
+      '<h1 class="vsl-h1">' + esc(d.title || (k === 'topup' ? 'Пополнение Кошелька' : 'Заказ №' + id)) + '</h1>';
+    if (d.state === 'success' || d.state === 'scheduled') {
+      h += '<div class="vsl-rows">' +
+        (d.term ? '<div class="vsl-row"><span>Срок</span><b>' + esc(d.term) + '</b></div>' : '') +
+        (d.starts_at ? '<div class="vsl-row"><span>' + (d.state === 'scheduled' ? 'Запуск' : 'Включено') + '</span><b>' + esc(V.dateTime(d.starts_at)) + '</b></div>' : '') +
+        (d.ends_at ? '<div class="vsl-row"><span>Действует до</span><b>' + esc(V.dateTime(d.ends_at)) + '</b></div>' : '') +
+        (d.paid_money != null ? '<div class="vsl-row"><span>Оплачено деньгами</span><b>' + esc(rub(d.paid_money)) + (d.pay_method_title ? ' · ' + esc(d.pay_method_title) : '') + '</b></div>' : '') +
+        (Number(d.paid_bonus) > 0 ? '<div class="vsl-row"><span>ВикКойнами</span><b>' + esc(V.num(Math.floor(d.paid_bonus))) + '</b></div>' : '') + '</div>';
+      (Array.isArray(d.coins) ? d.coins : []).forEach(function (c) {
+        var on = c.state === 'active';
+        h += '<p class="vsl-why vsl-why--' + (on ? 'ok' : 'info') + '">' + V.ic('coin') + (on ? '+' + esc(V.num(c.amount)) + ' ' + V.pl(c.amount, 'ВикКойн', 'ВикКойна', 'ВикКойнов') + ' начислено' + (c.expires_at ? ', действуют до ' + esc(V.date(c.expires_at)) : '')
+          : esc(V.num(c.amount)) + ' ' + V.pl(c.amount, 'ВикКойн', 'ВикКойна', 'ВикКойнов') + ' — на проверке, начислим после неё') + (c.reason ? ' · ' + esc(c.reason) : '') + '</p>';
+      });
+      if (d.vikcoin_balance != null) { try { document.dispatchEvent(new CustomEvent('vs:vikcoin', { detail: { balance: d.vikcoin_balance } })); localStorage.setItem('vs_vikcoin', String(d.vikcoin_balance)); } catch (e) {} }
+      var rc = d.receipt && V.safeUrl(d.receipt.url);
+      if (d.ledger) h += '<p class="vsl-help vs7pay-ledger">' + esc(d.ledger) + '</p>';
+      h += '<p class="vsl-help">' + (rc ? 'Чек отправлен на ' + esc(d.receipt_to || 'почту') + (d.test ? ' (тест)' : '') + '. ' : 'Чек придёт на ' + esc(d.receipt_to || 'почту') + ' в течение нескольких минут. ') + '</p>' +
+        '<div class="vsl-acts"><a class="vsl-btn vsl-btn--main" href="' + esc(back) + '">' + esc(bl) + '</a>' + home +
+        '<a class="vsl-btn vsl-btn--ghost" href="' + esc(rc || (PAGES.receipts + '?' + k + '=' + id)) + '">Открыть чек</a>' +
+        (k === 'topup' ? '<a class="vsl-btn vsl-btn--ghost" href="' + PAGES.wallet + '">Кошелёк</a>' : '') + '</div>';
+    } else if (d.state === 'pending') {
+      h += '<p>' + (long ? 'Банк ещё не прислал подтверждение. Так бывает до 15 минут. Деньги не потеряются: если оплата пройдёт, услуга включится сама, а если нет — списанное вернётся.' :
+        'Обычно это занимает несколько секунд. Страницу можно не обновлять.') + '</p>' +
+        '<div class="vsl-acts"><a class="vsl-btn" href="' + esc(location.pathname + location.search) + '">Проверить ещё раз</a><a class="vsl-btn vsl-btn--ghost" href="' + esc(back) + '">Вернуться</a></div>';
+    } else if (d.state === 'failed') {
+      root._retry = d.retry || null;
+      h += '<p>' + esc(d.message || (d.fail_reason === 'canceled' ? 'Оплата отменена. Деньги не списаны; ВикКойны, если были зарезервированы, вернулись.' : 'Банк отклонил платёж. Деньги не списаны; ВикКойны, если были зарезервированы, вернулись.')) + '</p>' +
+        '<div class="vsl-acts">' + (d.retry ? '<button type="button" class="vsl-btn vsl-btn--main" data-retry>Попробовать снова</button>' : '') +
+        '<a class="vsl-btn vsl-btn--ghost" href="' + esc(back) + '">' + esc(bl) + '</a>' + home + '<a class="vsl-btn vsl-btn--ghost" href="' + PAGES.support + '">Поддержка</a></div>';
+    } else {
+      h += '<p>' + esc(d.message || 'Не получилось загрузить статус.') + '</p><div class="vsl-acts"><a class="vsl-btn" href="' + esc(location.pathname + location.search) + '">Обновить</a><a class="vsl-btn vsl-btn--ghost" href="' + esc(back) + '">Вернуться</a></div>';
+    }
+    root.innerHTML = h + '</div>';
+  }
+
+  /* Подпись кнопки возврата: к объявлению / в кабинет / в раздел */
+  function backLabel(b) {
+    if (/[?&](ad|listing_id)=\d|^\/(ad|item)\/|#ad-|edit-ad/.test(b)) return 'Вернуться к объявлению';
+    if (/^\/account\/?([?#]|$)/.test(b)) return 'В кабинет';
+    return 'Вернуться';
+  }
+  /* ---------- страница-вход /account/pay/?product=…  (запасной путь, если на странице нет кассы) ---------- */
+  function mountEntry(root) {
+    var qs = new URLSearchParams(location.search);
+    var o = { product_type: qs.get('product_type') || qs.get('product'), product_code: qs.get('product_code') || qs.get('code'), listing_id: qs.get('listing_id'),
+      qty: qs.get('qty'), amount: qs.get('amount'), account: qs.get('account'), route: qs.get('route'), return_to: qs.get('return') || qs.get('return_to') };
+    try { var it = JSON.parse(qs.get('items') || 'null'); if (Array.isArray(it)) o.items = it; } catch (x) {}
+    var back = V.safeUrl(o.return_to || '') || '/account/';
+    root.innerHTML = '<div class="vsl-panel vs7pay-ret"><h1 class="vsl-h1">Оплата на ВикСейл</h1><p>Окно оплаты открыто. Если вы его закрыли — нажмите «Открыть снова».</p>' +
+      '<div class="vsl-acts"><button type="button" class="vsl-btn vsl-btn--main" data-reopen>Открыть снова</button><a class="vsl-btn vsl-btn--ghost" href="' + esc(back) + '">' + esc(backLabel(back)) + '</a></div></div>';
+    root.querySelector('[data-reopen]').addEventListener('click', function () { open(o); });
+    open(o);
+  }
+  function init() {
+    var r = document.querySelector('[data-vs7pay-return]'); if (r) mountReturn(r);
+    var e = document.querySelector('[data-vs7pay-entry]'); if (e) mountEntry(e);
+    /* Делегирование: любая кнопка с data-vs7pay='{"product_type":"vip","product_code":"vip.year"}' открывает кассу */
+    document.addEventListener('click', function (ev) {
+      var b = ev.target.closest && ev.target.closest('[data-vs7pay]'); if (!b) return;
+      ev.preventDefault(); var o; try { o = JSON.parse(b.getAttribute('data-vs7pay') || '{}'); } catch (x) { o = {}; }
+      open(o);
+    });
+  }
+  window.VS7Pay = { v: '2.0', open: open, close: V.closeDialog };
+  /* Общий вызов кассы по назначению (плашка «Поддержать» ВикДруг v2.5 и др.): vsCheckout({purpose:'support', amount:299}).
+     purpose → product_type; 'support' — ВикДруг (своя сумма от 49 ₽, проверяет сервер), после оплаты — значок сразу (activate),
+     ВикКойны-благодарность — cron ВикДруга через 14 дней (vs_bonus_ledger). Остальные поля — как у VS7Pay.open. */
+  var PURPOSE = { support: 'supporter', vikdrug: 'supporter', supporter: 'supporter', topup: 'topup', wallet: 'topup', wallet_topup: 'topup', promo: 'promo', bump: 'promo',
+    vip: 'vip', subscription: 'subscription', placement: 'placement_single', site_link: 'site_link', mailing: 'seller_mailing', offer: 'seller_offer', goods: 'goods_order' };
+  function vsCheckout(o) {
+    o = o || {}; var p = String(o.purpose || o.product_type || o.product || '').toLowerCase(), x = {};
+    Object.keys(o).forEach(function (k) { if (k !== 'purpose') x[k] = o[k]; });
+    x.product_type = PURPOSE[p] || p;
+    if (x.product_type === 'supporter' && !x.return_to) x.return_to = '/account/gifts/';
+    open(x);
+  }
+  vsCheckout.vsPay = '2.0';
+  window.vsCheckout = vsCheckout;
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();

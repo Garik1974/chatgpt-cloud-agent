@@ -1,0 +1,191 @@
+<?php
+declare(strict_types=1);
+/**
+ * ВикСейл — пакет 61. МОДУЛЬ СДЭК (код «cdek»), API v2. ЗАМЕНЯЕТ заглушку пакета 25 (тот же файл и класс).
+ * Боевой адрес api.cdek.ru/v2, учебный api.edu.cdek.ru/v2 (по режиму подключения). Документация: cdek.ru/ru/integration/api.
+ *
+ * IMPLEMENTED = false, пока программист не прогнал проверки протокола 61 (этап 7) в УЧЕБНОЙ среде. Методы уже рабочие:
+ * «Проверить подключение» и расчёт можно смотреть в тесте; включить службу для людей админка даст только после IMPLEMENTED = true.
+ * Названия полей и коды статусов — по документации v2 на 17.10.2026; при расхождении править ТОЛЬКО этот файл (строки помечены «сверить»).
+ *
+ * Правила: ключи — только $this->secret() в момент запроса; токен — зашифрованный кэш VsDlv (vsDlvTokenGet/Put); тела ответов и ключи в лог не пишутся;
+ * таймаут 10 с; хосты — только из CDEK_HOSTS; данные получателя уходят в СДЭК только при создании отправления (152-ФЗ, минимум полей).
+ */
+final class VsDlvCdek extends VsDeliveryStub implements DeliveryLabels, DeliveryWebhooks
+{
+    protected const IMPLEMENTED = false;                                  // true — после проверок этапа 7 протокола 61
+    private const CDEK_HOSTS = ['api.cdek.ru', 'api.edu.cdek.ru'];
+    /** Коды статусов СДЭК → статусы ВикСейл (сверить со справочником «Статусы заказа» v2). Неизвестный код → in_transit с текстом службы. */
+    private const MAP = [
+        'CREATED' => 'created', 'ACCEPTED' => 'created', 'INVALID' => 'error', 'REMOVED' => 'cancelled', 'CANCELED' => 'cancelled',
+        'RECEIVED_AT_SHIPMENT_WAREHOUSE' => 'handed', 'READY_TO_SHIP_AT_SENDING_OFFICE' => 'handed', 'READY_FOR_SHIPMENT_IN_SENDER_CITY' => 'handed',
+        'TAKEN_BY_TRANSPORTER_FROM_SENDER_CITY' => 'in_transit', 'SENT_TO_TRANSIT_CITY' => 'in_transit', 'ACCEPTED_IN_TRANSIT_CITY' => 'in_transit',
+        'SENT_TO_RECIPIENT_CITY' => 'in_transit', 'ACCEPTED_IN_RECIPIENT_CITY' => 'in_transit', 'ACCEPTED_AT_RECIPIENT_CITY_WAREHOUSE' => 'in_transit',
+        'ACCEPTED_AT_PICK_UP_POINT' => 'arrived', 'POSTOMAT_POSTED' => 'arrived', 'TAKEN_BY_COURIER' => 'courier',
+        'DELIVERED' => 'delivered', 'POSTOMAT_RECEIVED' => 'delivered', 'NOT_DELIVERED' => 'returning', 'RETURNED_TO_SENDER_CITY_WAREHOUSE' => 'returning',
+        'RETURNED' => 'returned',
+    ];
+
+    private function base(): string { return $this->isLive() ? 'https://api.cdek.ru/v2' : 'https://api.edu.cdek.ru/v2'; }
+
+    private function token(): string
+    {
+        $k = 'cdek:' . ($this->isLive() ? 'live' : 'test');
+        if (function_exists('vsDlvTokenGet') && ($t = vsDlvTokenGet($k))) return $t;
+        $id = $this->setting('client_id') ?: $this->ident('client_id');               // в 25 client_id — обычное поле; поддержка обоих вариантов
+        $sec = $this->secret('client_secret');
+        if (!$id || !$sec) throw new VsDlvCarrierError('NEED_KEYS', 'Нет ключей СДЭК для этого режима');
+        $r = vsDlvHttp('POST', $this->base() . '/oauth/token', ['Content-Type' => 'application/x-www-form-urlencoded', 'Accept' => 'application/json'],
+            http_build_query(['grant_type' => 'client_credentials', 'client_id' => (string)$id, 'client_secret' => $sec]), self::CDEK_HOSTS);
+        $sec = '';
+        $tok = (string)($r['json']['access_token'] ?? '');
+        if ($r['status'] !== 200 || $tok === '') throw new VsDlvCarrierError('AUTH', 'СДЭК не принял ключи (проверьте Account и Secure password для этого режима)');
+        if (function_exists('vsDlvTokenPut')) vsDlvTokenPut($k, $tok, max(60, (int)($r['json']['expires_in'] ?? 3600) - 120));
+        return $tok;
+    }
+    private function call(string $method, string $path, $body = null): array
+    {
+        $r = vsDlvHttp($method, $this->base() . $path, ['Authorization' => 'Bearer ' . $this->token(), 'Accept' => 'application/json'], $body, self::CDEK_HOSTS);
+        if ($r['status'] === 401 && function_exists('vsDlvTokenPut')) {                       // токен отозван — один повтор с новым
+            vsDlvTokenPut('cdek:' . ($this->isLive() ? 'live' : 'test'), '', 0);
+            $r = vsDlvHttp($method, $this->base() . $path, ['Authorization' => 'Bearer ' . $this->token(), 'Accept' => 'application/json'], $body, self::CDEK_HOSTS);
+        }
+        if ($r['status'] >= 500) throw new VsDlvCarrierError('CARRIER_DOWN', 'СДЭК временно не отвечает');
+        return $r;
+    }
+    private static function errText(array $r): string
+    {
+        $e = $r['json']['errors'][0]['message'] ?? ($r['json']['requests'][0]['errors'][0]['message'] ?? '');
+        return mb_substr(preg_replace('/[^\p{L}\p{N}\s.,:;()«»"\-]/u', '', (string)$e) ?? '', 0, 160) ?: 'СДЭК отклонил запрос';
+    }
+    /** Код города СДЭК по названию (+ индекс, если есть). Кэш — у VsDlv (точки/тарифы), здесь — только запрос. */
+    private function cityCode(array $loc): int
+    {
+        $q = ['country_codes' => 'RU', 'size' => 1];
+        if (!empty($loc['postcode'])) $q['postal_code'] = (string)$loc['postcode']; else $q['city'] = (string)($loc['city'] ?? '');
+        $r = $this->call('GET', '/location/cities?' . http_build_query($q));                   // сверить: /location/cities
+        $c = (int)($r['json'][0]['code'] ?? 0);
+        if ($c <= 0) throw new VsDlvCarrierError('NO_CITY', 'СДЭК не знает такой город — проверьте название');
+        return $c;
+    }
+
+    public function quote(array $q): array
+    {
+        $body = ['type' => 2, 'from_location' => ['code' => $this->cityCode($q['from'])], 'to_location' => ['code' => $this->cityCode($q['to'])],
+                 'packages' => [['weight' => max(1, (int)$q['weight_g']), 'length' => (int)($q['dims_cm'][0] ?? 10), 'width' => (int)($q['dims_cm'][1] ?? 10), 'height' => (int)($q['dims_cm'][2] ?? 10)]]];
+        if (!empty($q['declared_kop'])) $body['services'] = [['code' => 'INSURANCE', 'parameter' => (string)intdiv((int)$q['declared_kop'], 100)]];   // сверить код услуги страхования
+        $r = $this->call('POST', '/calculator/tarifflist', $body);
+        if ($r['status'] !== 200) throw new VsDlvCarrierError('QUOTE', self::errText($r));
+        $allow = array_filter(array_map('trim', explode(',', (string)$this->setting('tariffs_allowed', ''))), 'strlen');
+        $out = [];
+        foreach ((array)($r['json']['tariff_codes'] ?? []) as $t) {
+            $code = (string)($t['tariff_code'] ?? ''); if ($code === '' || ($allow && !in_array($code, $allow, true))) continue;
+            $mode = (int)($t['delivery_mode'] ?? 0);                                            // 1 дверь-дверь, 2 дверь-склад, 3 склад-дверь, 4 склад-склад, 6/7 постамат (сверить)
+            $toPvz = in_array($mode, [2, 4, 6, 7], true);
+            if (!empty($q['to_pickup_point']) !== $toPvz) continue;
+            if (!in_array($mode, [3, 4, 7], true)) continue;                                    // продавец сдаёт в пункт СДЭК (без вызова курьера к продавцу)
+            $out[] = ['tariff' => $code, 'title' => mb_substr((string)($t['tariff_name'] ?? 'Тариф ' . $code), 0, 120),
+                      'price_kop' => (int)round(((float)($t['delivery_sum'] ?? 0)) * 100), 'days_min' => (int)($t['period_min'] ?? 0), 'days_max' => (int)($t['period_max'] ?? 0)];
+        }
+        usort($out, fn($a, $b) => $a['price_kop'] <=> $b['price_kop']);
+        return array_slice($out, 0, 6);
+    }
+
+    public function pickupPoints(string $city, array $filter = []): array
+    {
+        $r = $this->call('GET', '/deliverypoints?' . http_build_query(['city_code' => $this->cityCode(['city' => $city]), 'type' => 'ALL', 'country_code' => 'RU']));
+        if ($r['status'] !== 200) throw new VsDlvCarrierError('POINTS', self::errText($r));
+        $out = [];
+        foreach ((array)$r['json'] as $p) {
+            $out[] = ['id' => (string)($p['code'] ?? ''), 'title' => mb_substr((string)($p['name'] ?? ''), 0, 120),
+                      'address' => mb_substr((string)($p['location']['address'] ?? ''), 0, 200), 'lat' => (float)($p['location']['latitude'] ?? 0),
+                      'lng' => (float)($p['location']['longitude'] ?? 0), 'hours' => mb_substr((string)($p['work_time'] ?? ''), 0, 120),
+                      'postamat' => ($p['type'] ?? '') === 'POSTAMAT'];
+            if (count($out) >= 400) break;
+        }
+        return $out;
+    }
+
+    public function createShipment(array $s): array
+    {
+        $body = ['type' => 2, 'number' => (string)$s['number'], 'tariff_code' => (int)$s['tariff'],
+                 'comment' => 'ВикСейл ' . $s['number'],
+                 'sender' => ['name' => (string)$s['sender']['name'], 'phones' => [['number' => (string)$s['sender']['phone']]]],
+                 'recipient' => ['name' => (string)$s['recipient']['name'], 'phones' => [['number' => (string)$s['recipient']['phone']]]],
+                 'packages' => [['number' => (string)$s['number'], 'weight' => (int)$s['weight_g'], 'length' => (int)$s['dims_cm'][0], 'width' => (int)$s['dims_cm'][1], 'height' => (int)$s['dims_cm'][2], 'comment' => 'Товар с ВикСейл']]];
+        if (!empty($s['from_point'])) $body['shipment_point'] = (string)$s['from_point']; else $body['from_location'] = ['code' => $this->cityCode($s['from'])];
+        if (!empty($s['to_point'])) $body['delivery_point'] = (string)$s['to_point'];
+        else $body['to_location'] = ['code' => $this->cityCode($s['to']), 'address' => (string)($s['to']['address'] ?? '')];
+        if (!empty($s['declared_kop'])) $body['services'] = [['code' => 'INSURANCE', 'parameter' => (string)intdiv((int)$s['declared_kop'], 100)]];
+        $r = $this->call('POST', '/orders', $body);
+        $state = (string)($r['json']['requests'][0]['state'] ?? '');
+        $uuid = (string)($r['json']['entity']['uuid'] ?? '');
+        if (!in_array($r['status'], [200, 202], true) || $uuid === '' || $state === 'INVALID') throw new VsDlvCarrierError('CREATE', self::errText($r));
+        return ['shipment_id' => $uuid, 'track' => null, 'label_url' => null];                // номер СДЭК приходит позже — его заберёт «Трекер»
+    }
+
+    public function track(string $ref): array
+    {
+        $r = $this->call('GET', '/orders/' . rawurlencode($ref));
+        if ($r['status'] === 404) return [['status' => 'error', 'title' => 'СДЭК не нашёл отправление', 'at' => gmdate('Y-m-d H:i:s'), 'place' => null, 'code' => 'NOT_FOUND']];
+        if ($r['status'] !== 200) throw new VsDlvCarrierError('TRACK', self::errText($r));
+        $e = (array)($r['json']['entity'] ?? []);
+        $out = [];
+        foreach ((array)($e['statuses'] ?? []) as $st) {
+            $c = (string)($st['code'] ?? '');
+            $ts = strtotime((string)($st['date_time'] ?? '')) ?: time();
+            $out[] = ['status' => self::MAP[$c] ?? 'in_transit', 'title' => mb_substr((string)($st['name'] ?? $c), 0, 160), 'at' => gmdate('Y-m-d H:i:s', $ts),
+                      'place' => isset($st['city']) ? mb_substr((string)$st['city'], 0, 100) : null, 'code' => mb_substr($c, 0, 48),
+                      'track' => isset($e['cdek_number']) ? (string)$e['cdek_number'] : null];
+        }
+        usort($out, fn($a, $b) => strcmp($a['at'], $b['at']));
+        return $out;
+    }
+
+    public function cancel(string $ref): bool
+    {
+        $r = $this->call('DELETE', '/orders/' . rawurlencode($ref));
+        if (in_array($r['status'], [200, 202], true)) return true;
+        throw new VsDlvCarrierError('CANCEL', 'СДЭК не отменил: ' . self::errText($r) . '. Вероятно, посылка уже принята — оформите возврат');
+    }
+
+    public function label(string $ref, string $format = 'A6'): array
+    {
+        $fmt = in_array($format, ['A4', 'A5', 'A6', 'A7'], true) ? $format : 'A6';
+        $key = 'cdek_lbl:' . $ref;
+        $job = function_exists('vsDlvTokenGet') ? vsDlvTokenGet($key) : null;
+        if (!$job) {
+            $r = $this->call('POST', '/print/barcodes', ['orders' => [['order_uuid' => $ref]], 'format' => $fmt, 'copy_count' => 1]);
+            $job = (string)($r['json']['entity']['uuid'] ?? '');
+            if ($job === '') throw new VsDlvCarrierError('LABEL', self::errText($r));
+            if (function_exists('vsDlvTokenPut')) vsDlvTokenPut($key, $job, 3600);
+            return ['wait' => true];
+        }
+        $r = $this->call('GET', '/print/barcodes/' . rawurlencode($job));
+        $url = (string)($r['json']['entity']['url'] ?? '');
+        if ($url === '') return ['wait' => true];
+        $pdf = vsDlvHttp('GET', $url, ['Authorization' => 'Bearer ' . $this->token()], null, self::CDEK_HOSTS, 20);
+        if ($pdf['status'] !== 200 || strncmp($pdf['raw'], '%PDF', 4) !== 0) throw new VsDlvCarrierError('LABEL', 'Этикетка ещё не готова — попробуйте через минуту');
+        return ['pdf' => $pdf['raw']];
+    }
+
+    public function webhookRef(array $body): ?array
+    {
+        if (($body['type'] ?? '') !== 'ORDER_STATUS') return null;
+        $uuid = (string)($body['uuid'] ?? ''); if (!preg_match('/^[a-f0-9\-]{20,40}$/i', $uuid)) return null;
+        return ['ref' => $uuid, 'track' => isset($body['attributes']['cdek_number']) ? (string)$body['attributes']['cdek_number'] : null];
+    }
+    public function webhookSubscribe(string $url): bool
+    {
+        $r = $this->call('POST', '/webhooks', ['url' => $url, 'type' => 'ORDER_STATUS']);
+        return in_array($r['status'], [200, 202], true);
+    }
+
+    public function ping(): array
+    {
+        $base = parent::ping();
+        if (($base['code'] ?? '') === 'NEED_KEYS' || ($base['code'] ?? '') === 'BAD_SECRETS') return $base;
+        try { $this->token(); return ['ok' => true, 'code' => 'OK', 'message' => 'СДЭК принял ключи (' . ($this->isLive() ? 'боевой' : 'учебный') . ' адрес)' . ($this->isImplemented() ? '' : '. Модуль ещё в проверке — включение после этапа 7')]; }
+        catch (VsDlvCarrierError $e) { return ['ok' => false, 'code' => $e->errCode, 'message' => $e->getMessage()]; }
+    }
+}

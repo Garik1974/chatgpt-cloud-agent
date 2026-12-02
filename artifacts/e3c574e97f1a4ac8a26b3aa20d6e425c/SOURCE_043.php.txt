@@ -1,0 +1,78 @@
+<?php
+declare(strict_types=1);
+/**
+ * ВикСейл — пакет 25. Общая основа провайдеров оплаты/доставки.
+ * ЗДЕСЬ НЕТ СЕТЕВЫХ ЗАПРОСОВ. Все рабочие методы заглушек бросают VsNotConfigured, пока модуль не написан.
+ * Секреты объект НЕ хранит: берёт через $this->secret('поле') в момент вызова (vsIntegrationSecret), чтобы они не
+ * попадали в var_dump/print_r/логи исключений.
+ */
+
+/** «Модуль подключения ещё не написан» — ожидаемая ошибка заглушки. */
+class VsNotConfigured extends RuntimeException
+{
+    public function __construct(string $code, string $method)
+    {
+        parent::__construct('Подключение «' . $code . '»: метод ' . $method . ' ещё не реализован (заглушка пакета 25)');
+    }
+}
+
+abstract class VsIntegrationProviderBase
+{
+    /** true — когда разработчик реализовал методы по официальной документации и проверил в тестовом режиме. */
+    protected const IMPLEMENTED = false;
+
+    public function __construct(
+        protected string $code,
+        protected string $mode,          // test | live
+        protected array $settings,       // только НЕсекретные настройки
+        protected array $fields          // описание полей из каталога (lib/Integrations.php)
+    ) {}
+
+    public function code(): string { return $this->code; }
+    public function isLive(): bool { return $this->mode === 'live'; }
+    public function isImplemented(): bool { return static::IMPLEMENTED; }
+
+    /** Секрет — только внутри методов провайдера, ключ ТЕКУЩЕГО режима (v1.1: тест и бой раздельно). Не логировать. */
+    protected function secret(string $field): ?string { return vsIntegrationSecret($this->code, $field, $this->mode); }
+    /** Идентификатор магазина/терминала/логин текущего режима (v1.1, поля типа ident). */
+    protected function ident(string $field): ?string { return vsIntegrationSecret($this->code, $field, $this->mode); }
+    /** Кому должны приходить деньги: shopId / TerminalKey / мерчант текущего режима — для сверки «получателя» в getStatus() (пакет 60). */
+    public function recipientId(): ?string
+    {
+        foreach ($this->fields as $f) if (($f['t'] ?? '') === 'ident' && !empty($f['req'])) return $this->ident($f['k']);
+        return null;
+    }
+    protected function setting(string $k, $def = null) { return $this->settings[$k] ?? $def; }
+
+    /** Каких обязательных полей не хватает (по названиям). Значения секретов не раскрываются. */
+    public function missingFields(): array
+    {
+        $miss = [];
+        foreach ($this->fields as $f) {
+            if (empty($f['req'])) continue;
+            $ok = ($f['t'] === 'secret' || $f['t'] === 'ident') ? $this->secret($f['k']) !== null : (string)($this->settings[$f['k']] ?? '') !== '';
+            if (!$ok) $miss[] = $f['l'];
+        }
+        return $miss;
+    }
+
+    /**
+     * «Проверить подключение». Сейчас — БЕЗ сети: проверяет наличие ключей и готовность модуля.
+     * После реализации: переопределить и сделать один безопасный запрос (например, получить данные магазина / список тарифов)
+     * с таймаутом 5 с, без вывода тела ответа и ключей.
+     */
+    public function ping(): array
+    {
+        try { $miss = $this->missingFields(); }
+        catch (Throwable $e) { return ['ok' => false, 'code' => 'BAD_SECRETS', 'message' => 'Ключи не читаются: проверьте VS_INTEGRATIONS_KEY и введите ключи заново']; }
+        if ($miss) return ['ok' => false, 'code' => 'NEED_KEYS', 'message' => 'Нужны ключи: ' . implode(', ', $miss)];
+        if (!$this->isImplemented()) return ['ok' => false, 'code' => 'NOT_IMPLEMENTED', 'message' => 'Ключи сохранены. Модуль подключения ещё не написан — проверка связи появится после реализации'];
+        return ['ok' => false, 'code' => 'NOT_IMPLEMENTED', 'message' => 'ping() не переопределён в модуле'];
+    }
+
+    /** В заглушках: throw $this->nc(__FUNCTION__); (совместимо с PHP 8.0) */
+    protected function nc(string $method): VsNotConfigured { return new VsNotConfigured($this->code, $method); }
+
+    /** Ничего секретного в отладочный вывод. */
+    public function __debugInfo(): array { return ['code' => $this->code, 'mode' => $this->mode, 'implemented' => $this->isImplemented()]; }
+}

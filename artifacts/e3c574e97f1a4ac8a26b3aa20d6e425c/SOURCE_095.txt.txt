@@ -1,0 +1,265 @@
+ПРОТОКОЛ ДЛЯ GPT — пакет 26 «Касса ВикСейл» (единая оплата всего платного) — v1.2, 17.10.2026 (+ скидка VIP-клиента пакета 34, аудит g5,
++ исправления пакета 60 «Платёжные системы»)
+
+ЧТО ИЗМЕНЕНО В v1.2 (файлы api/v7/pay-lib.php, pay.php, pay-webhook.php; «было → стало» — пакет 60, 01_ОТЧЁТ_ПРОВЕРКИ_ОПЛАТЫ):
+  - vspCheckProvider($code, $method, $uid): тестовые подключения — только тестировщикам, замороженные — никому;
+  - vspCheckLimits(): лимиты суммы провайдера → 409 AMOUNT_LIMIT (в окне кассы: «Этим способом такую сумму оплатить нельзя — выберите другой»);
+  - чек 54-ФЗ: почта/телефон нужны при ЛЮБОЙ оплате деньгами (было — только пополнение и ВикДруг) → 422 EMAIL_REQUIRED;
+  - vspProcess(): платёж «не в наш магазин» (recipient ≠ shopId/терминал) и тестовый платёж обычного покупателя услугу НЕ включают,
+    результат foreign_recipient / test_blocked в vs_yk_events — сторож пакета 60 замораживает провайдера и зовёт Владельца;
+  - адрес возврата — vsIntegrationReturnUrl() (не из настроек в БД);
+  - pay-webhook: ответ банку — webhookAck() провайдера (Т-Банк — ровно «OK»).
+  - v1.3: vspCheckRoute() — «Куда идут деньги» пакета 60: провайдер из маршрута типа заказа (с автопереключением на запасной), лимиты маршрута;
+    пока маршруты выключены (по умолчанию) — касса работает как раньше.
+=====================================================================================
+
+ПРАВИЛА (читать первым)
+1. Одна касса на всё платное: продвижение и пакеты, VIP, разовое размещение и пакеты размещений, бизнес-подписки, ВикДруг,
+   пополнение Кошелька. Своих форм оплаты на страницах НЕ делать — только window.VS7Pay.open({...}).
+2. Один учёт ТЗ v7: заказы vs_orders, пополнения vs_wallet_topups, ВикКойны vs_bonus_ledger (bonusMaxPayableKop, bonusToUse,
+   bonusSpend, bonusCredit → notifyCredited), чеки ReceiptBuilder/vs_receipts, повторы уведомлений vs_yk_events. НОВЫХ ТАБЛИЦ НЕТ.
+3. Цена — ТОЛЬКО на сервере. С браузера приходят коды (product_type, product_code, listing_id, items, amount для пополнения/ВикДруга).
+4. ВикКойны: не больше 50 % цены каждой позиции, целыми, вниз; 0 — акционные цены (VIP запуска, 745 ₽), пополнение, ВикДруг,
+   автопродление (ТЗ 3.1.1, 3.1.7, ЕР-7). Подарок ВикКойнами за оплату — правила НЕТ, хук выключен (вопрос 1).
+5. Подтверждение оплаты — только уведомление эквайера + перечитывание статуса у эквайера. Страница возврата ничего не подтверждает.
+6. Эквайеры — из реестра пакета 25 (lib/Integrations.php). Ключи не трогать, в логи не писать, в браузер не отдавать.
+7. Папку хостинга «Бегет» не открывать без Игоря. Только файлы сайта по этому протоколу.
+
+ЧТО В ПАПКЕ
+  vs-pay.js / vs-pay.css        окно кассы (window.VS7Pay) + страница результата + страница-вход. → /js/vs-pay.min.js, /css/vs-pay.min.css
+  api/pay-lib.php               общая логика: расчёт, оформление, платёж, проведение (vspProcess), хук подарка
+  api/pay.php                   /api/v7/pay/catalog | quote | create | status
+  api/pay-webhook.php           /api/v7/pay/webhook/<код эквайера> — один приёмник для всех
+  api/pay-support-redirect.php  POST /support/ (ВикДруг) → окно этой кассы; флаг выкл → прежний обработчик ВикДруга (п. 4.6)
+  template.php                  вставка кассы в ОБЩИЙ шаблон кабинета (и карточку объявления владельца, /support/)
+  template-return.php           страница /account/pay/return/
+  template-entry.php            страница /account/pay/ (запасной вход, если на странице не подключена касса)
+  config_flags.txt, RULES_EDITS.txt, NOTES.md (карта кликов), 2_Демо/Демо_Касса.html + Демо_Касса_результат.html (только демо, подставной банк — внутри файлов)
+
+КАК УСТРОЕНО (шаги окна)
+  0 «Выбор» — только если страница не сказала, что именно: GET /pay/catalog (варианты VIP/подписок/пакетов/продвижения; для
+    пополнения и ВикДруга — поле суммы с быстрыми кнопками). Кнопки: «Дальше», «Отмена».
+  1 «Сводка» — POST /pay/quote: название, срок, цена (зачёркнутая обычная при акции), скидка подписки, галочка
+    «Оплатить ВикКойнами до N» (+ «?» с правилом 50 %), «К оплате деньгами», для пополнения — «+N ВикКойнов за пополнение».
+    Кнопки: «Выбрать способ оплаты», «Отмена».
+  2 «Способ» — GET /api/v7/integrations-public: показываются только ВКЛЮЧЁННЫЕ подключения «для услуг» и их методы
+    (СБП, карта, SberPay, T-Pay, ЮMoney) + «Кошелёк ВикСейл» (если разрешён для услуги; при нехватке — серый с подписью).
+    Нет ни одного способа → «Оплата временно недоступна». Кнопки: «Назад», «Дальше».
+  3 «Подтверждение» — итог, галочка автопродления (только где можно, по умолчанию СНЯТА), согласие с условиями ВикДруга
+    (только ВикДруг, по умолчанию снято), ссылки на Оферту/Правила Кошелька. Кнопка «Оплатить N ₽» → POST /pay/create
+    с заголовком Idempotency-Key (один на открытие окна).
+  4 Ответ: Кошелёк → сразу /account/pay/return/?order=ID; эквайер → переход на confirmation_url (только https и только хост из
+    реестра); СБП → на ПК QR (картинка от эквайера или ссылка на его страницу QR), на телефоне — переход в банк; окно само
+    опрашивает статус и переводит на страницу результата.
+  5 Страница результата /account/pay/return/?order=ID&back=… — опрос GET /pay/status (2 с → до 10 с, ~40 раз):
+    «Оплата прошла» (что включилось, срок, сколько деньгами/ВикКойнами, начисленные ВикКойны, «Открыть чек», «Вернуться»),
+    «Ждём подтверждения банка» («Проверить ещё раз», «Вернуться»), «Оплата не прошла» («Попробовать снова» — та же услуга,
+    «Вернуться», «Поддержка»). Баланс ВикКойнов в шапке обновляется событием vs:vikcoin.
+
+КАК ВЫЗЫВАЮТ СТРАНИЦЫ
+  02 Продвижение:  VS7Pay.open({product:'promo', listing_id:ID, return_url:'/account/promotion/?ad=ID&manage=1'})   (уже так)
+                   Окно продвижения #m-promo-modal (VS7Promo) после выбора услуг: VS7Pay.open({product_type:'promo', listing_id, items:[{code:'xl',days:7},{package:'start'}], return_to})
+  10 Кошелёк:      VS7Pay.open({product:'wallet_topup', account:'main', amount:N, return_url:'/account/wallet/?topup=return'})   (уже так)
+  19 Подписки:     VS7Pay.open({product_type:'subscription', product_code:'sub.max', return_to:'/account/subscription/'}) или без кода — выбор
+  23 Приглашения / любые плашки VIP: VS7Pay.open({product_type:'vip', product_code:'vip.year', return_to:location.pathname})
+  Карточка объявления (владелец), подача объявления: placement_single {listing_id}; пакеты размещений: placement_pack 'goods:10'
+  ВикДруг (/support/): VS7Pay.open({product_type:'supporter', amount:299, return_to:'/account/gifts/'}); форма /support/ — через
+                   api/pay-support-redirect.php (п. 4.6, флаг pay_support_via_kassa)
+  19 «Ссылка на сайт» (16.10): VS7Pay.open({product_type:'site_link', product_code:'link:<id>', return_to:'/account/pro/'}) — кнопка есть ТОЛЬКО
+                   у ссылки, одобренной модератором и с согласием «ссылка — реклама» (16.10, вечер: ссылка — РЕКЛАМА, показ только с erid).
+                   erid для оплаты НЕ обязателен: без него оплата «заморожена» (дни не идут), нет erid 30 дней — автовозврат деньгами.
+                   Цена — tariff('site_link.price_month', 690) за 30 дней (+ tariff('site_link.erid_fee', 0), если erid получает ВикСейл), ТОЛЬКО деньги (bonus_allowed=false,
+                   «Ссылка на сайт оплачивается только деньгами — ВикКойны не списываются»). Без кода касса уводит на /account/pro/.
+                   Не одобрена / скрыта → 409 SITE_LINK_NOT_APPROVED; нет согласия → 409 SITE_LINK_NO_AD_CONSENT; оплата уже ждёт erid → 409 SITE_LINK_FROZEN;
+                   чужая → 404. Функции — api/lk-pro-sitelink.php пакета 19.
+  Любая кнопка без кода: <button data-vs7pay='{"product_type":"vip"}'>…</button>
+  Касса не подключена → страницы ведут на /account/pay/?product=…&return=… (template-entry.php откроет окно).
+
+ВЫКЛЮЧАТЕЛИ (config_flags.txt): pay_reconcile_on_status ВКЛ; pay_bonus_slider ВЫКЛ; pay_coins_gift ВЫКЛ; pay_support_via_kassa ВЫКЛ (до п. 4.6 А). Плюс pay.topup_max_rub.
+
+ЭТАПЫ
+0. РАЗВЕДКА (ничего не меняем, пишем отчёт)
+  0.1 Где функции ТЗ: promoQuote, promoOrder, vipPrice, функция за POST /vip/order, subscriptionBuy, функция за /subscription/change
+      (расчёт без оформления), функция за /placement/single, buySlotPack, walletCharge, walletBalance, bonusMaxPayableKop, bonusToUse,
+      bonusBalanceKop, bonusCredit, notifyCredited, activate, markPaid, Orders::paidByYooKassa, Orders::paymentCanceled,
+      Wallet::topupSucceeded, onTopupSucceeded, Refunds::confirm, ReceiptBuilder, DB::transaction/row/insert/update/exec, tariff, feature, rub2kop.
+  0.2 Пакет 25 установлен? lib/Integrations.php с vsIntegrationsPayCheckout, vsIntegrationRedirectAllowed, vsIntegrationMethods;
+      PaymentProvider с createPayment(int $orderId, int $amountKop, string $description, string $returnUrl, string $method, string $key).
+  0.3 Пакет ВикДруг v2: vs_orders.product_type содержит 'supporter'; есть vsSupporterAfterCommit(); ветка supporter в activate().
+  0.4 Ядро ЛК (core): _lk_common.php, vs-lk-core.js, таблица vs_rate_hits.
+  0.5 Как сейчас создаётся платёж ЮKassa в promoOrder / vip / подписке / пополнении и где webhook ЮKassa (адрес в ЛК ЮKassa).
+  0.6 Таблицы users (email, phone) и listings (title, user_id) — настоящие имена.
+1. РЕЗЕРВ: копия БД (vs_orders, vs_wallet_topups, vs_yk_events, vs_receipts, vs_bonus_ledger) и файлов, которые правим. Записать путь.
+2. ТАБЛИЦЫ: новых нет. Проверить UNIQUE(yk_payment_id) в vs_orders и vs_wallet_topups, UNIQUE(idem_key) в vs_orders, UNIQUE(event, object_id) в vs_yk_events.
+3. ВЫКЛЮЧАТЕЛИ: вставить config_flags.txt. Проверить feature('pay_coins_gift') === false.
+4. API
+  4.1 Положить api/pay-lib.php, api/pay.php, api/pay-webhook.php рядом с _lk_common.php. Маршруты роутера:
+      /api/v7/pay/catalog|quote|create|status → pay.php; /api/v7/pay/webhook/<код> → pay-webhook.php.
+  4.2 АДАПТЕРЫ (помечены «АДАПТЕР» в pay-lib.php) — привязать к найденным в 0.1 функциям. Обязательная правка ТЗ-функций
+      оформления (promoOrder, vipOrder, subscriptionBuy, placement*): в ветке НЕ-wallet НЕ вызывать YooKassa::createPayment,
+      а вернуть ['order_id'=>…, 'status'=>'awaiting_payment'] с заполненными paid_bonus_kop/paid_money_kop. Платёж создаёт касса
+      ПОСЛЕ commit (vspStartPayment). subscriptionBuy — добавить параметр $idem (idem_key заказа). Функции subscriptionQuote(),
+      vipOrder(), placementSingleOrder(), placementPackOrder(), sellerOfferPayOrder() (Спецпредложения, пакет 03: оплатить УЖЕ созданный заказ кампании, только при флаге seller_offers; sellerOfferPayReset($order) — если оплата не началась (цена изменилась / эквайер недоступен): вернуть ВикКойны в лоты и оставить заказ кампании «ждёт оплаты», НЕ отменять), placementPriceGroup(), orderPaidExternal(), orderPaymentCanceled(),
+      walletTopupSucceeded(), refundConfirmed() — тонкие обёртки над кодом ТЗ (не новая логика!).
+      site_link (16.10, пакет 19): siteLinkOrder($u, $linkId, $payMethod, $idem) — как placementSingleOrder: заказ vs_orders
+      product_type='site_link', product_code='link:<id>', days=30, price_list_kop=price_final_kop=vslsPriceKop($row) (цена 30 дней + плата за erid по пути by_us),
+      paid_bonus_kop=0 (ВикКойны НИКОГДА), wallet — walletCharge ТЗ, иначе awaiting_payment. Значение 'site_link' в ENUM
+      vs_orders.product_type добавляет ТОЛЬКО общая миграция 00_Общие_миграции\enum_product_type.sql (шаг M1; там же supporter, seller_offer,
+      seller_mailing, ad_*). Свой ALTER ... MODIFY product_type в пакетах НЕ делать; SQL ВикДруга после M1 не перезапускать (перезапустили — M1 ещё раз). В activate() ТЗ — ветка
+      'site_link' → vslsActivate($order->user_id, (int)substr($order->product_code, 5), (int)$order->id): erid проверен — +30 дней показа;
+      erid нет — «заморожено, ждём erid» (pay_state=frozen, дни не идут; статус заказа ТЗ остаётся «оплачен», новых статусов vs_orders НЕ вводим).
+      ВОЗВРАТ «замороженной» оплаты (16.10): siteLinkRefundFull(int $orderId, string $to, string $why) — вызывается ВНУТРИ транзакции пакета 19
+      (vslsRefundFrozen): оформить ПОЛНЫЙ возврат деньгами через Refunds ТЗ (paid_money_kop целиком; ВикКойнов в этом заказе нет):
+        $to='wallet' → зачисление ДЕНЕГ на Кошелёк (walletCredit ТЗ, не ВикКойны; чек возврата прихода);
+        $to='card'   → возврат тем же способом через провайдера (как refund_late в webhook) — сам запрос в банк ПОСЛЕ commit (очередь/cron), не в транзакции;
+        оплата была Кошельком → только 'wallet' (пакет 19 это уже учитывает). Статус заказа — как у обычного полного возврата ТЗ ('refunded').
+      $why: user (по просьбе до запуска) | auto (30 дней без erid) | remove (сам убрал) | hide/remove (модератор, показа не было). Идемпотентно по $orderId.
+      siteLinkRefundRest(int $orderId, int $days) — как было: возврат остатка дней пропорционально (только когда показ уже шёл).
+      Ползунок ВикКойнов: только если Игорь захочет — bonusToUseCapped($uid,$lines,$capKop) и флаг pay_bonus_slider.
+  4.2е ФОТО И ВИДЕО К ОБЪЯВЛЕНИЮ (пакет 43, 16.10 — отметка пакета 43) — ставить вместе с пакетом 43, флаги lk_media.* = false.
+      Касса продаёт два новых типа: product_type 'extra_photos' (product_code 'pack:1|3|5|8|10') и 'listing_video'
+      (product_code 'video_plus1' | 'video_plus2' | 'video_plus1_more'), всегда с listing_id. Цену, владельца, выключатели и допустимость
+      считает vsvPayQuote() из /api/v7/lk/lk-video-lib.php (положить рядом с pay-lib.php; pay-lib подключает его сам, если файл есть).
+      Заказ — vsvPayOrder() (как promoOrder ТЗ: Orders::create, bonusSpend ≤ 50 %, Кошелёк → walletCharge + чек + markPaid + activate).
+      В activate() ТЗ первой строкой: if (function_exists('vsvActivate') && vsvActivate($order)) return;  — фото: photos_limit += N,
+      подарок ВикКойнов bonusCredit(…,'photo_pack_bonus',…) после commit; видео: video_slots_paid. Возврат — функция возврата ТЗ;
+      при полном возврате пакета фото — vsvCancelGift($orderId). Значения ENUM — общая миграция M1 (enum_product_type.sql), здесь не делать.
+      Проверка: /pay/quote {product_type:'extra_photos', product_code:'pack:5', listing_id:<своё>} → 59.00, coins_gift 10; чужое объявление → 404;
+      lk_media.photo_packs=false → 409 NOT_AVAILABLE; 'pack:7' → 422 BAD_PRODUCT; повторный webhook — лимит и подарок не удваиваются.
+  4.2в СКИДКИ НА ПРОДВИЖЕНИЕ (v1.1, пакет 02 «Продвижение», раздел 7) — ставить вместе с пакетом 02, флаг promo_discounts.enabled=false.
+      Своего расчёта в кассе НЕТ: цену считает promoQuote() ТЗ. Нужна одна точечная правка ТЗ-функций (тонкие вызовы, логика — в
+      /api/v7/promo-discounts-lib.php пакета 02):
+      а) promoQuote($user, $listingId, $items, $useBonus, $scheduledAt…): ПОСЛЕ расчёта строк ($lines: it, list, final, price_rule)
+         и скидки по подписке ($discountPct), но ДО итогов и потолка ВикКойнов вставить:
+           $pd = function_exists('vsPdApplyLines') ? vsPdApplyLines((int)$user->id, (int)$listingId, $lines, (int)$discountPct,
+                 $scheduledAt === null && empty($isAutoprolong)) : null;
+         и вернуть в результате 'pd' => $pd. Итоги/ВикКойны дальше считать по изменённым $lines (bonusMaxPayableKop получает
+         price_rule строки — 'personal_discount'/'promo_campaign' НЕ акционные, потолок 50 % от цены после скидки).
+         Если ТЗ кладёт discount_pct/price_rule в заказ одним полем — при $pd писать price_rule = $pd['kind'], discount_pct = $pd['pct'].
+      б) promoOrder(...): внутри его транзакции, сразу после INSERT заказа:  if (!empty($q['pd'])) vsPdReserve((int)$user->id, $orderId, $q['pd']);
+         (VslFail 409 PRICE_CHANGED → касса покажет новую сводку). Автопродление и запланированный запуск зовут promoQuote с
+         $scheduledAt/$isAutoprolong — скидка к ним не применяется.
+      в) Касса уже вызывает (сделано в этом пакете): vsPdOrderPaid() — после orderPaidExternal() в vspProcess и после оплаты Кошельком
+         в pay.php; vsPdOrderReleased() — после orderPaymentCanceled() (vspCancelUnpaid и отмена в vspProcess). Cron ТЗ, отменяющий
+         неоплаченные заказы (4.5), трогать не нужно: cron пакета 02 сам снимает брони отменённых заказов.
+      г) Ответ /pay/quote: новые поля discount_kind ('subscription'|'personal_discount'|'promo_campaign'|null) и discount_note (текст
+         для окна). /pay/catalog?product_type=promo&listing_id=ID — у вариантов old_price (обычная цена) и price (со скидкой), справочно.
+      д) vs_orders.price_rule — если ENUM, значения добавляет общая миграция 00_Общие_миграции\enum_product_type.sql (шаг M1), не здесь и не пакет 02.
+  4.3 Перенести рабочий вызов ЮKassa в lib/providers/payment/VsPayYookassa.php (пакет 25), IMPLEMENTED = true после теста.
+      getStatus() обязан вернуть ['status'=>pending|waiting_for_capture|succeeded|canceled, 'amount_kop'=>int].
+      Ключ идемпотентности: "pay:{order_id}" → чек ReceiptBuilder::forOrder; "topup:{topup_id}" → чек «аванс» пополнения.
+  4.4 Webhook ЮKassa: адрес в ЛК ЮKassa НЕ менять. В старый обработчик /api/yookassa/webhook вставить:
+      $_GET['provider'] = 'yookassa'; require '<путь>/pay-webhook.php';  (вместо тела ykWebhook — логика та же, ТЗ 3.10.2)
+      Для других эквайеров в их ЛК указать https://viksale.ru/api/v7/pay/webhook/<код>.
+  4.5 Cron ТЗ «awaiting_payment старше 1 часа → cancelled + ВикКойны в лоты» — оставить как есть (касса на него опирается).
+  4.6 ВИКДРУГ — ОПЛАТА ТОЛЬКО ЧЕРЕЗ ЭТУ КАССУ, КЛЮЧИ ЮKASSA — ТОЛЬКО В РЕЕСТРЕ ПАКЕТА 25 (16.10; INTEGRATION_MAP К2, К3)
+      Сейчас (пакет ВикДруг v2, 12.10): /support/ (pay/support-pay.php) на POST сам создаёт заказ и платёж ЮKassa по config/yookassa.php.
+      Касса уже умеет то же самое: тип 'supporter' (vspQuote → vspPlaceSupporter — тот же заказ vs_orders, 'supporter_badge', 365 дней,
+      ВикКойны 0; платёж — через реестр 25; проведение — общий vspProcess → activate() → ветка ВикДруга; подарки — vsSupporterAfterCommit).
+      Файлы ВикДруга v2 НЕ правим (одобрены «байт в байт»). Переключаем ТОЧЕЧНО, без потери работающей оплаты — строго по шагам:
+      ШАГ А — ПРОВЕРИТЬ (ничего не переключая; pay_support_via_kassa = false, /support/ работает по-старому):
+        А1 В админке «Подключения» (пакет 25) ЮKassa заполнена ТЕМИ ЖЕ shopId и секретным ключом, что в config/yookassa.php (на тесте —
+           тестовый магазин), «Проверить подключение» — ОК. Сами ключи в отчёт не писать — только «совпадают: да/нет» (сравнить в коде
+           hash_equals(), без вывода на экран и в журнал).
+        А2 На тесте: VS7Pay.open({product_type:'supporter', amount:299, return_to:'/account/gifts/'}) (или /account/pay/?product=supporter&amount=299)
+           → галочка согласия снята; без неё — «Отметьте согласие»; оплата тестовой картой → заказ vs_orders product_type='supporter',
+           paid_bonus_kop=0, status 'active'; значок; подарки 'granted' (проверка 6.11 и шаг 7 ТЗ v7.6); чек full_payment/service ОДИН;
+           повтор webhook 3 раза — одна активация. Старый путь (POST /support/) на тесте тоже проходит — работают оба.
+        А3 Возврат по заказу из кассы (Refunds::confirm) → vsSupporterOnRefund пересчитал дни — как у заказа, созданного старым путём.
+        Любой пункт «нет» → СТОП, флаг не включать, отчёт Игорю.
+      ШАГ Б — ПЕРЕКЛЮЧИТЬ (после «да» по А1–А3):
+        Б1 Положить api/pay-support-redirect.php. В роутере сайта (.htaccess / nginx) ТОЛЬКО для POST /support/ направить запрос в этот файл,
+           например: RewriteCond %{REQUEST_METHOD} =POST
+                     RewriteRule ^support/?$ /api/v7/pay-support-redirect.php [L]
+           GET /support/, /support/thanks/, /account/gifts/, плашки и меню ВикДруга — НЕ трогать (страница подтверждения остаётся).
+        Б2 'pay_support_via_kassa' => true. Кнопка «♥ Перейти к оплате» на /support/ ведёт (303) в окно кассы
+           /account/pay/?product=supporter&amount=N&return=/account/gifts/ (способ оплаты, согласие, чек — как у всех услуг).
+        Б3 config/yookassa.php (его читает только support-pay.php ВикДруга, т. е. теперь — только при выключенном флаге) заменить АДАПТЕРОМ
+           (копия старого — config/yookassa.php.bak-20261016, вне webroot и не в git):
+             <?php require_once __DIR__ . '/../lib/Integrations.php';
+             $r = vsIntegrationGet('yookassa') ?: [];
+             return ['shop_id' => (string)($r['settings']['shop_id'] ?? ''), 'secret_key' => (string)(vsIntegrationSecret('yookassa', 'secret_key') ?? ''),
+                     'return_url' => 'https://viksale.ru/support/thanks/'];
+           Ключи после этого живут в ОДНОМ месте — «Подключения» (25). Если ещё какой-то код сайта читает config/yookassa.php
+           (разведка 0.5) — он получает те же значения из реестра; проверить его оплату тестом.
+        Б4 Проверка: /support/ → «Перейти к оплате» → окно кассы → оплата → /account/pay/return/ → «Оплата прошла» → «Вернуться» →
+           /account/gifts/ (подарки видны). Старые заказы ВикДруга на /support/thanks/?order=ID открываются как раньше. В журнале ошибок
+           PHP пусто. Ключ ЮKassa, сменённый в админке 25, сразу действует и для ВикДруга.
+      ОТКАТ (без потери оплаты): 'pay_support_via_kassa' => false — POST /support/ снова идёт в прежний support-pay.php (адаптер просто
+        подключает его). Откатываем и Б3 — вернуть config/yookassa.php из .bak. Заказы, оплаченные через кассу, — обычные заказы ВикДруга
+        (тот же product_type, та же активация), переносить ничего не нужно.
+      pay/support-webhook.php ВикДруга по-прежнему НЕ нужен (удалён по его пакету); webhook один — п. 4.4.
+  4.9 СКИДКА VIP-КЛИЕНТА (пакет 34 «VIP-клиенты», price_rule 'vip'; уже в pay-lib.php — правки Г.1/Г.2 пакета 34 внедрены, аудит g5 16.10)
+      ЧТО ДЕЛАЕТ КАССА: −50 % (vip_program.discount_pct) на promo, promo_package, vip, placement_single, placement_pack, subscription.
+        НИКОГДА без скидки (жёстко в коде, VSP_VIP_NEVER, даже если поменяют vip_program.exclude_types): реклама ad_*, site_link, платные рассылки
+        (seller_offer — спецпредложения покупателям, seller_mailing, ad_mailing), supporter (ВикДруг), topup, ppr_advance (оплата за результат).
+        ВНИМАНИЕ: в EDITS_00_26_31 (пакет 34, Г.2) seller_offer был в списке «со скидкой» — по решению аудита он ИСКЛЮЧЁН как платная рассылка
+        (его цена к тому же берётся из уже созданного заказа). Вопрос Игорю № 6 ниже.
+      НЕ СУММИРУЕТСЯ: vsVipApplyLines меняет строку, только если цена VIP НИЖЕ уже посчитанной (подписка ТЗ / personal_discount / promo_campaign /
+        акция) — берётся большая скидка. promo/promo_package — скидку ставит promoQuote() ТЗ (правка В.1), касса только подписывает её.
+      ВикКойны в VIP-строке: ≤ coin_cap_pct (20 %) цены со скидкой и деньгами ≥ min_money_rub (30 ₽) — vspBonusCapLine() → vsVipBonusMaxKop();
+        касса берёт меньшее из своего потолка и потолка ТЗ (правка Б в bonusMaxPayableKop всё равно обязательна — по ней списывает ТЗ).
+      ЛИМИТ МЕСЯЦА (10 заказов / 3000 ₽ скидки, календарный месяц МСК) — ТОЛЬКО сервер: vspPlace() для заказа с VIP
+        1) GET_LOCK('vsvip_pay:<uid>') — один VIP-заказ пользователя за раз; 2) ДО заказа vspVipCheck() = DB::transaction + vsVipReserve()
+        (FOR UPDATE строки vs_vip_clients, подсчёт по vs_orders); 3) заказ функцией ТЗ (она тоже зовёт vsVipReserve — правка В.3);
+        4) ПОСЛЕ — сверка заказа (price_rule 'vip', тип не запрещён, ВикКойнов ≤ 20 %, деньгами ≥ 30 ₽, лимит без этого заказа).
+        Не сошлось и не оплачено → заказ отменяется, 409 PRICE_CHANGED (окно покажет новую цену); уже оплачено Кошельком → письмо администратору.
+      ЗАПИСЬ ИСПОЛЬЗОВАНИЯ (стык 34): после оплаты (webhook/сверка или Кошелёк) — vspVipUsageLog() пишет в vs_vip_clients_log действие 'discount'
+        («Заказ №N», сумма скидки, ВикКойны) — видно в админке VIP («Журнал записи»); сами цифры месяца админка берёт из vs_orders.
+        Для этого в ENUM action добавлено 'discount' (34 sql/brand_install.sql; на живой БД — ALTER из того же файла).
+      ВКЛЮЧЕНИЕ: feature('vip_program.tz_hooks') (по умолчанию false, флаги пакета 34). Пока false — касса скидку VIP НЕ показывает и
+        не принимает: если promoQuote всё же вернул VIP — 409 PRICE_CHANGED (не продаём по двум разным ценам). Включать ТОЛЬКО после правок Б и В
+        пакета 34 в коде ТЗ и проверок 6.19.
+5. СТРАНИЦА
+  5.1 template.php — в общий шаблон кабинета (один раз), на карточку объявления владельца, в /support/.
+  5.2 Создать /account/pay/ (template-entry.php) и /account/pay/return/ (template-return.php); noindex; только для вошедших.
+  5.3 Сжать vs-pay.js/css в .min, записать вес (сейчас исходники ≈ 33 КБ JS / 2 КБ CSS; .min ≈ 17 КБ / 1,7 КБ).
+  5.4 Страница «Чеки» (12): поддержать ?order=ID и ?topup=ID (открыть чек этого заказа) — касса даёт ?id=, если чек уже есть.
+6. ПРОВЕРКА (тестовый режим эквайера; всё записать в отчёт)
+  6.1 Все подключения выключены → в окне «Оплата временно недоступна», Кошелёк для услуги виден; пополнение — недоступно.
+  6.2 Продвижение «Старт» 199 ₽ картой с ВикКойнами: «до 99», к оплате 100 ₽; после оплаты — услуга активна, чек 100 ₽ «полный расчёт».
+  6.3 VIP по цене запуска: галочки ВикКойнов нет («только деньгами»); bonus в заказе 0.
+  6.4 Подмена суммы: в DevTools изменить expect_to_pay → 409 PRICE_CHANGED и новая сводка; подставить в quote/create «price» —
+      игнорируется. Подставить чужой listing_id → 403/404. Подставить provider=sber (выключен) → 409 METHOD_UNAVAILABLE.
+  6.5 Двойной клик / два запроса create с одним Idempotency-Key → один заказ, один платёж (тот же confirmation_url).
+  6.6 Повтор webhook (отправить то же уведомление 3 раза) → одна активация, одна строка vs_yk_events, ответ 200.
+  6.7 Webhook с неверной подписью → 403, ничего не изменилось. Webhook на сумму ≠ paid_money_kop → не активировано, письмо админу.
+  6.8 Возврат без оплаты: открыть оплату, закрыть страницу банка, вернуться по return_url → «Ждём подтверждения»; через час
+      cron отменит, ВикКойны вернутся в лоты; страница покажет «Оплата не прошла» и «Попробовать снова».
+  6.9 Оплата пришла ПОСЛЕ отмены заказа → автоматический возврат денег (refund), письмо админу.
+  6.10 Пополнение 3 000 ₽ → +300 ВикКойнов (onTopupSucceeded), на странице результата «+300 начислено», баланс в шапке обновился.
+  6.11 ВикДруг: без галочки согласия — «Отметьте согласие»; оплата → значок + подарки (vsSupporterAfterCommit), ВикКойны не списывались.
+  6.12 Кошелёк: при нехватке — способ серый; принудительно provider=wallet → 402 INSUFFICIENT_FUNDS, ничего не списано.
+  6.13 Подписка с автопродлением: галочка по умолчанию снята; включили → в заказе autoprolong=1.
+  6.14 Редирект: подменить confirmation_url ответом на чужой домен → окно «Адрес оплаты не прошёл проверку», перехода нет.
+  6.15 375 / 768 / 1280 px, тёмная и светлая тема, клавиатура (Tab/Esc), цели ≥ 44 px; клик → реакция ≤ 100 мс.
+  6.16 В ответах /integrations-public и /pay/* нет ключей, shopId, логинов (поиск: secret, key, password, shop).
+  6.18 Скидки на продвижение (флаг promo_discounts.enabled ВКЛ на тесте) — проверки 6.15–6.24 PROTOCOL пакета 02. Минимум здесь:
+       персональная 40 % на XL 119 ₽ → сводка 71,40 ₽ с зачёркнутыми 119,00 и строкой «Ваша скидка 40 % … уже учтена»; ВикКойнами
+       «до 35»; подмена expect_to_pay → 409 PRICE_CHANGED; после оплаты скидка «использована», после отмены — снова свободна;
+       «Ссылка на сайт», VIP запуска, 745 ₽ — без скидки.
+  6.17 site_link (флаг lk_pro.site_link ВКЛ на тесте): ссылка «на проверке» → quote 409 SITE_LINK_NOT_APPROVED; одобренная → сводка
+       «Ссылка на сайт <домен> · 30 дней · 690 ₽», галочки ВикКойнов нет, текст «только деньгами»; подмена use_bonus=true → bonus 0;
+       чужой link:<id> → 404. erid проверен → после оплаты paid_until = +30 дней, ссылка с «Реклама · … · erid» видна через /go/?u=<id>.
+       erid нет → сводка с текстом «деньги будут ждать erid», после оплаты в «Профи-профиле» — «заморожено, ждём erid», paid_until пуст;
+       повторная оплата → 409 SITE_LINK_FROZEN; «Вернуть деньги сейчас» → заказ refunded, деньги на карту/Кошелёк; без согласия → 409 SITE_LINK_NO_AD_CONSENT.
+  6.19 СКИДКА VIP (тестовый VIP-клиент, vip_program.enabled/discount/tz_hooks = true):
+       а) «XL 7 дней» → в окне −50 %, «Цена VIP-клиента…», ВикКойнами не больше 20 % цены VIP; к оплате ≥ 30 ₽; vs_orders: price_rule='vip',
+          price_final_kop = сумма окна; б) VIP-клиент с подпиской (скидка 20 %) → берётся 50 %, не 70 %; персональная 60 % → берётся 60 % (price_rule
+          personal_discount); в) «Ссылка на сайт», ВикДруг, пополнение, спецпредложение → без скидки VIP; г) 10 оплаченных VIP-заказов в месяце →
+          11-й по обычной цене с текстом «лимит исчерпан»; скидка 2 900 ₽ использована → следующий заказ получит не больше 100 ₽ скидки;
+          д) два окна одновременно на последний лимит → один заказ со скидкой, второй — 409 PRICE_CHANGED и новая цена; е) подмена use_bonus/bonus_want
+          → ВикКойнов не больше 20 %; ж) tz_hooks = false → скидки VIP в окне нет; з) после оплаты — строка «Скидка VIP в заказе» в журнале записи VIP.
+7. ОТЧЁТ: что поставлено, куда, какие адаптеры к каким функциям, результаты 6.1–6.19, вес файлов, открытые вопросы.
+
+ОТКАТ: убрать подключение vs-pay из шаблонов; вернуть старые обработчики оплаты и webhook ЮKassa из резерва (этап 1);
+       выключатели пакета оставить выключенными. Данные не удаляются: заказы/пополнения — обычные строки ТЗ.
+
+ВОПРОСЫ К ИГОРЮ
+  1. «ВикКойны в подарок за оплату услуги» — в правилах нет. Нужен ли (сколько, на что, на какой срок)? Пока выключено.
+  2. Ползунок «сколько ВикКойнов списать» или достаточно галочки «оплатить ВикКойнами до N» (как в ТЗ)? Пока — галочка.
+  3. Хранить код эквайера отдельной колонкой (ALTER TABLE vs_orders ADD pay_provider VARCHAR(32) NULL)? Пока — префикс в yk_payment_id.
+  4. Потолок одного пополнения Кошелька — 100 000 ₽?
+  5. Адрес страницы результата: /account/pay/return/ (касса) вместо /pay/return из ТЗ 3.10.2 — подтвердить (старый — 301 сюда).
+  6. Спецпредложения (seller_offer — платная рассылка покупателям): скидка VIP на них НЕ действует (решение аудита 16.10, как «платные рассылки»).
+     Если Игорь решит иначе — убрать 'seller_offer' из VSP_VIP_NEVER в pay-lib.php И поставить скидку в /seller-offers/order (правка В.3 пакета 34).

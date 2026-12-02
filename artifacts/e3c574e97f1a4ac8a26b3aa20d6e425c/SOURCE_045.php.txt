@@ -1,0 +1,72 @@
+<?php
+declare(strict_types=1);
+/**
+ * ВикСейл — пакет 25. Интерфейс провайдера ОПЛАТЫ.
+ * Деньги — только через учёт ТЗ v7: заказ vs_orders создаёт касса, провайдер лишь проводит платёж по нему.
+ * Суммы — в КОПЕЙКАХ (int). Чеки 54-ФЗ — через ReceiptBuilder/vs_receipts (ТЗ v7.6), не здесь.
+ * Один webhook на провайдера: /api/v7/pay/webhook/<code> (файл api/v7/pay-webhook.php пакета 26; у ЮKassa — прежний адрес ТЗ
+ * /api/yookassa/webhook) → verifyWebhook() → перечитать платёж getStatus() → провести в vs_orders → ответ webhookAck().
+ * v1.1 (17.10.2026, пакет 60): ключи теста и боя раздельные ($this->secret()/ident() сами берут нужный режим);
+ *   getStatus() отдаёт ещё 'test' и 'recipient' — касса не включает услугу по тестовому платежу и по платежу «не в наш магазин»;
+ *   webhookAck() — точный ответ, которого ждёт банк (Т-Банк — тело «OK», иначе шлёт уведомление повторно месяц).
+ */
+interface PaymentProvider
+{
+    /**
+     * Создать платёж по заказу vs_orders (касса window.VS7Pay, пакет 26).
+     * $method: sbp | card | sberpay | tpay | yoomoney (VS_PAY_METHODS; только из vsIntegrationMethods()).
+     * $description ≤ 128 символов; $returnUrl — ТОЛЬКО из vsIntegrationReturnUrl('/account/…') (свой сайт, белый список путей);
+     * $idempotencyKey — как в ТЗ v7 3.10.2: 'pay:<order_id>' / 'topup:<topup_id>' (касса 26 передаёт сама; у ЮKassa — заголовок Idempotence-Key).
+     * Сумма для банка — из $amountKop без дробных чисел: ЮKassa — строка sprintf('%d.%02d', intdiv($k,100), $k%100), Т-Банк/Сбер — копейки.
+     * Данные чека 54-ФЗ провайдер берёт сам по $orderId через ReceiptBuilder/vs_receipts (ТЗ v7.6).
+     * Возвращает ['payment_id' => string, 'status' => 'pending'|'waiting_for_capture'|'succeeded'|'canceled',
+     *             'confirmation_url' => ?string (хост — только из vsIntegrationRedirectAllowed()), 'qr_payload' => ?string (СБП)].
+     */
+    public function createPayment(int $orderId, int $amountKop, string $description, string $returnUrl, string $method, string $idempotencyKey): array;
+
+    /** Статус платежа у провайдера (источник истины — ответ провайдера, а не данные из уведомления).
+     *  Возвращает ['status' => pending|waiting_for_capture|succeeded|canceled, 'amount_kop' => int,
+     *              'currency' => 'RUB', 'order_id' => ?int (из metadata/OrderId платежа),
+     *              'test' => bool (ЮKassa: поле test; Т-Банк: терминал …DEMO),
+     *              'recipient' => ?string (ЮKassa: recipient.account_id = shopId; Т-Банк: TerminalKey; Сбер/Альфа: userName/мерчант)]
+     *  — касса (пакет 26) сверяет сумму, валюту, заказ, режим и получателя с recipientId().
+     *  Сумму из ответа переводить в копейки БЕЗ float: '199.90' → 19990 (разбор строки), иначе 0.29*100 = 28.999… */
+    public function getStatus(string $paymentId): array;
+
+    /** Возврат (полный/частичный), сумма в копейках; ключ идемпотентности провайдер строит сам ('refund-<paymentId>-<amount>').
+     *  Возвращает ['refund_id' => string, 'status' => 'pending'|'succeeded'|'canceled']. */
+    public function refund(string $paymentId, int $amountKop): array;
+
+    /**
+     * Проверка входящего уведомления (подпись / секрет; IP берётся из $_SERVER['REMOTE_ADDR'] внутри реализации, если нужен).
+     * $headers — заголовки запроса (ключи в нижнем регистре), $rawBody — тело как есть.
+     * Возвращает НОРМАЛИЗОВАННОЕ событие:
+     *   ['event' => 'payment.succeeded'|'payment.canceled'|'payment.pending'|'refund.succeeded', 'payment_id' => string,
+     *    'order_id' => ?int, 'amount_kop' => ?int, 'provider' => string, 'raw_status' => string]
+     * или бросает исключение (подпись неверна). Итог всё равно перепроверить getStatus() (источник истины — провайдер).
+     * ОБЯЗАТЕЛЬНО в реализации и в приёмнике api/pay/<code>-webhook.php:
+     *  - подпись: HMAC/Token сравнивать только hash_equals(); где провайдер подписи не даёт (ЮKassa) — IP из официального
+     *    списка провайдера (REMOTE_ADDR, не X-Forwarded-For без доверенного прокси) + перечитать платёж getStatus();
+     *  - сумме/статусу из тела НЕ доверять: проводить сумму из vs_orders, сверив её с суммой из getStatus();
+     *  - идемпотентность: уникальный ключ (provider, payment_id, event) в БД; повтор → ответ 200 без повторного проведения;
+     *  - не логировать тело запроса, подписи и заголовки авторизации.
+     */
+    public function verifyWebhook(string $rawBody, array $headers): array;
+
+    /** «Проверить подключение» в админке. Без вывода ключей. */
+    public function ping(): array;
+
+    /** v1.1: ответ банку после успешной обработки уведомления: [HTTP-код, тело, Content-Type].
+     *  ЮKassa и Сбер — [200, '', 'text/plain']; Т-Банк — [200, 'OK', 'text/plain'] (ровно «OK», без JSON). */
+    public function webhookAck(): array;
+}
+
+/** Основа для заглушек оплаты: всё бросает VsNotConfigured, пока IMPLEMENTED = false. */
+abstract class VsPaymentStub extends VsIntegrationProviderBase implements PaymentProvider
+{
+    public function createPayment(int $orderId, int $amountKop, string $description, string $returnUrl, string $method, string $idempotencyKey): array { throw $this->nc(__FUNCTION__); }
+    public function getStatus(string $paymentId): array { throw $this->nc(__FUNCTION__); }
+    public function refund(string $paymentId, int $amountKop): array { throw $this->nc(__FUNCTION__); }
+    public function verifyWebhook(string $rawBody, array $headers): array { throw $this->nc(__FUNCTION__); }
+    public function webhookAck(): array { return [200, '', 'text/plain']; }
+}

@@ -1,0 +1,278 @@
+<?php
+/**
+ * ВикСейл — пакет 60 v1.2 (17.10.2026, решение Игоря «закладываем сейчас полностью»). «КУДА ИДУТ ДЕНЬГИ»: счета получателя, маршруты по типу
+ * платежа, этапы (1 доска · 2 заказы без денег · 3 оплата товаров через ВикСейл), выплаты продавцам, раздельный учёт и сверка.
+ * ВСЁ ВЫКЛЮЧЕНО по умолчанию (этап 1, маршруты выкл.). Ключи банков — потом, в карточках провайдеров.
+ *
+ * Любая смена счёта, маршрута, этапа, графика выплат = ЗАЯВКА раздела 60 (код Владельца + карантин 60 мин, откат, журнал, сторож).
+ * Денег здесь нет: заказы/оплаты — ТЗ v7 и касса 26, товары — пакет 55 (этап 3). Учёт — ОТЧЁТЫ поверх тех же таблиц, второго учёта нет.
+ * Покупателю — одна кнопка «Оплатить»: провайдера выбирает СЕРВЕР по типу заказа (vsIntRouteProviders() в lib/Integrations.php).
+ */
+declare(strict_types=1);
+if (!function_exists('vsprTypes')) {
+
+/* Типы платежей → куда (счёт), что за деньги. Тип заказа ТЗ (product_type) → тип маршрута — vsIntRouteType() в Integrations.php. */
+function vsprTypes(): array
+{
+    return [
+        'services'   => ['Услуги доски (VIP, поднятие, продвижение, пакеты, подписки, ВикДруг, пополнение)', 'board'],
+        'ads'        => ['Реклама (баннеры, нативная, ссылка на сайт, рассылки)', 'board'],
+        'coins_pack' => ['Пакеты ВикКойнов', 'board'],
+        'goods'      => ['Оплата товаров магазина (этап 3)', 'shop'],
+        'shop_fee'   => ['Комиссия магазина (удержание из оплаты товара → на счёт доски)', 'board'],
+        'delivery'   => ['Доставка при оплате через ВикСейл (пакет 61): на счёт магазина и выплата службе', 'shop'],
+        'refund'     => ['Возвраты — тем же маршрутом и провайдером, откуда пришли деньги', 'same'],
+    ];
+}
+function vsprAccKinds(): array { return ['ip_settlement' => 'Расчётный счёт ИП', 'nominal' => 'Номинальный счёт', 'special' => 'Специальный счёт', 'other' => 'Другой счёт']; }
+
+/* ---------- Чтение ---------- */
+function vsprAccounts(): array
+{
+    $out = [];
+    foreach (vspsDb()->query('SELECT id, code, title, kind, mask, enabled, updated_at FROM vs_pay_accounts ORDER BY id')->fetchAll(PDO::FETCH_ASSOC) as $r) {
+        $r['id'] = (int)$r['id']; $r['enabled'] = (bool)$r['enabled']; $out[] = $r;
+    }
+    return $out;
+}
+function vsprAccount(int $id): ?array
+{
+    $st = vspsDb()->prepare('SELECT * FROM vs_pay_accounts WHERE id = ?'); $st->execute([$id]);
+    $r = $st->fetch(PDO::FETCH_ASSOC); return $r ?: null;
+}
+function vsprRoutes(): array
+{
+    $out = [];
+    foreach (vspsDb()->query('SELECT * FROM vs_pay_routes')->fetchAll(PDO::FETCH_ASSOC) as $r) {
+        $out[$r['type']] = ['type' => $r['type'], 'account_id' => $r['account_id'] !== null ? (int)$r['account_id'] : null, 'main' => (string)$r['provider_main'],
+            'backup' => (string)$r['provider_backup'], 'lim_min_rub' => (int)$r['lim_min_rub'], 'lim_max_rub' => (int)$r['lim_max_rub'], 'enabled' => (bool)$r['enabled'],
+            'frozen' => (bool)$r['frozen'], 'scheme' => (string)$r['scheme'], 'updated_at' => $r['updated_at']];
+    }
+    return $out;
+}
+function vsprStage(): int { return max(1, min(3, (int)vspsSet('stage', '1'))); }
+function vsprPayout(): array { $d = json_decode(vspsSet('payout', '') ?: 'null', true); return is_array($d) ? $d : ['days' => 3, 'hold_dispute' => true, 'scheme' => 'split', 'min_rub' => 100]; }
+
+/* ---------- Пункты заявок раздела 60: code '_route' ---------- */
+/** item: stage | payout | onoff | route:<type> | acc:<id> | acc:new */
+function vsprItem(string $item): array
+{
+    if ($item === 'stage') return ['route', '', '', 'Этап работы сайта'];
+    if ($item === 'payout') return ['route', '', '', 'Выплаты продавцам'];
+    if ($item === 'onoff') return ['route', '', '', 'Маршруты: включить/выключить'];
+    if (preg_match('/^route:([a-z_]{3,16})$/', $item, $m) && isset(vsprTypes()[$m[1]])) return ['route', '', '', 'Маршрут: ' . vsprTypes()[$m[1]][0]];
+    if (preg_match('/^acc:(new|\d{1,6})$/', $item, $m)) {
+        if ($m[1] === 'new') return ['route', '', '', 'Новый счёт получателя'];
+        $a = vsprAccount((int)$m[1]); if (!$a) vslErr(404, 'NOT_FOUND');
+        return ['route', '', '', 'Счёт «' . $a['title'] . '»'];
+    }
+    vslErr(422, 'BAD_ITEM');
+}
+function vsprCurrent(string $item): ?string
+{
+    if ($item === 'stage') return json_encode(['k' => 'stage', 'v' => vsprStage()]);
+    if ($item === 'payout') return json_encode(['k' => 'payout'] + vsprPayout(), JSON_UNESCAPED_UNICODE);
+    if ($item === 'onoff') return json_encode(['k' => 'onoff', 'on' => vspsSet('routes_on', '0') === '1']);
+    if (str_starts_with($item, 'route:')) { $r = vsprRoutes()[substr($item, 6)] ?? null; return $r ? json_encode(['k' => 'route'] + array_diff_key($r, ['frozen' => 1, 'updated_at' => 1]), JSON_UNESCAPED_UNICODE) : null; }
+    if ($item === 'acc:new') return null;
+    $a = vsprAccount((int)substr($item, 4)); if (!$a) return null;
+    $req = vspsDec('_acc', 'acc:' . $a['id'], $a['req_enc']);
+    return json_encode(['k' => 'acc', 'title' => $a['title'], 'kind' => $a['kind'], 'enabled' => (bool)$a['enabled']] + (json_decode((string)$req, true) ?: []), JSON_UNESCAPED_UNICODE);
+}
+function vsprMask(?string $v): string
+{
+    $d = json_decode((string)$v, true); if (!is_array($d)) return 'не задано';
+    switch ($d['k'] ?? '') {
+        case 'stage': return ['', 'Этап 1 — только доска', 'Этап 2 — заказы без денег', 'Этап 3 — оплата товаров через ВикСейл'][(int)$d['v']] ?? '—';
+        case 'payout': return 'выплата через ' . (int)$d['days'] . ' дн. после получения, ' . ($d['hold_dispute'] ? 'холд при споре' : 'без холда') . ', ' . ($d['scheme'] === 'split' ? 'сплит' : 'выплаты провайдера');
+        case 'onoff': return !empty($d['on']) ? 'маршруты включены' : 'маршруты выключены';
+        case 'route': return (!empty($d['enabled']) ? 'вкл' : 'выкл') . ', счёт №' . ($d['account_id'] ?? '—') . ', ' . (($d['main'] ?? '') ?: '—') . (($d['backup'] ?? '') ? ' / запасной ' . $d['backup'] : '');
+        case 'acc': return ($d['title'] ?? '') . ': ••••' . mb_substr((string)($d['account'] ?? ''), -4);
+    }
+    return '—';
+}
+/** Проверка значения заявки. Счета — ИНН-«якорь»; деньги покупателей — только на номинальный/спецсчёт, отличный от счёта ИП. */
+function vsprValidate(string $item, string $v): string
+{
+    $d = json_decode($v, true); if (!is_array($d)) vslErr(422, 'BAD_VALUE');
+    $prov = function ($c, $label) { $c = (string)$c; if ($c === '') return ''; if (!isset(VS_INT_CATALOG[$c]) || VS_INT_CATALOG[$c]['kind'] !== 'payment') vslErr(422, 'BAD_VALUE', $label . ': неизвестный провайдер'); return $c; };
+    if ($item === 'onoff') return json_encode(['k' => 'onoff', 'on' => !empty($d['on'])]);
+    if ($item === 'stage') {
+        $s = (int)($d['v'] ?? 0); if ($s < 1 || $s > 3) vslErr(422, 'BAD_VALUE');
+        if ($s === 3) {
+            if (!vsIntFlag('integrations_goods_allowed')) vslErr(409, 'GOODS_LOCKED', 'Этап 3 закрыт: сначала правила площадки и договор с банком на платформенную схему (LEGAL.txt пакета 25), затем флаг integrations_goods_allowed');
+            $g = vsprRoutes()['goods'] ?? null; $acc = $g && $g['account_id'] ? vsprAccount($g['account_id']) : null;
+            if (!$g || !$g['main'] || !$acc || !in_array($acc['kind'], ['nominal', 'special'], true) || !$acc['enabled']) vslErr(409, 'NEED_ROUTE', 'Для этапа 3 нужен маршрут «Оплата товаров»: номинальный/спецсчёт (включён) и провайдер');
+        }
+        return json_encode(['k' => 'stage', 'v' => $s]);
+    }
+    if ($item === 'payout') {
+        $o = ['k' => 'payout', 'days' => max(1, min(30, (int)($d['days'] ?? 3))), 'hold_dispute' => !empty($d['hold_dispute']),
+              'scheme' => in_array($d['scheme'] ?? '', ['split', 'payout'], true) ? $d['scheme'] : 'split', 'min_rub' => max(0, min(100000, (int)($d['min_rub'] ?? 100)))];
+        return json_encode($o, JSON_UNESCAPED_UNICODE);
+    }
+    if (str_starts_with($item, 'route:')) {
+        $type = substr($item, 6); $T = vsprTypes()[$type];
+        $o = ['k' => 'route', 'type' => $type, 'account_id' => isset($d['account_id']) && $d['account_id'] !== '' ? (int)$d['account_id'] : null,
+              'main' => $prov($d['main'] ?? '', 'Основной'), 'backup' => $prov($d['backup'] ?? '', 'Запасной'),
+              'lim_min_rub' => max(0, min(1000000, (int)($d['lim_min_rub'] ?? 0))), 'lim_max_rub' => max(0, min(1000000, (int)($d['lim_max_rub'] ?? 0))),
+              'enabled' => !empty($d['enabled']), 'scheme' => in_array($d['scheme'] ?? '', ['direct', 'split', 'payout'], true) ? $d['scheme'] : 'direct'];
+        if ($o['backup'] !== '' && $o['backup'] === $o['main']) vslErr(422, 'BAD_VALUE', 'Запасной провайдер должен отличаться от основного');
+        if ($o['lim_max_rub'] > 0 && $o['lim_min_rub'] > $o['lim_max_rub']) vslErr(422, 'BAD_VALUE', 'Минимальная сумма больше максимальной');
+        if ($type !== 'refund') {
+            $acc = $o['account_id'] ? vsprAccount($o['account_id']) : null;
+            if ($o['enabled'] && (!$acc || !$o['main'])) vslErr(422, 'BAD_VALUE', 'Для включения маршрута нужны счёт и основной провайдер');
+            if ($acc && $T[1] === 'board' && $acc['kind'] !== 'ip_settlement') vslErr(422, 'WRONG_ACCOUNT', 'Доход доски — только на расчётный счёт ИП');
+            if ($acc && $T[1] === 'shop' && !in_array($acc['kind'], ['nominal', 'special'], true)) vslErr(422, 'WRONG_ACCOUNT', 'Деньги покупателей — только на номинальный или специальный счёт, не на счёт ИП');
+            if ($T[1] === 'shop') $o['scheme'] = $o['scheme'] === 'direct' ? 'split' : $o['scheme'];
+            if ($o['enabled'] && $T[1] === 'shop' && (vsprStage() < 3 || !vsIntFlag('integrations_goods_allowed'))) vslErr(409, 'GOODS_LOCKED', 'Маршрут денег покупателей включается только на этапе 3');
+        } else { $o['account_id'] = null; $o['scheme'] = 'direct'; }
+        return json_encode($o, JSON_UNESCAPED_UNICODE);
+    }
+    /* счёт получателя */
+    $o = ['k' => 'acc', 'title' => vspsClean((string)($d['title'] ?? ''), 80), 'kind' => array_key_exists((string)($d['kind'] ?? ''), vsprAccKinds()) ? (string)$d['kind'] : 'other',
+          'enabled' => !empty($d['enabled']), 'inn' => preg_replace('/\D/', '', (string)($d['inn'] ?? '')), 'account' => preg_replace('/\D/', '', (string)($d['account'] ?? '')),
+          'bik' => preg_replace('/\D/', '', (string)($d['bik'] ?? '')), 'corr' => preg_replace('/\D/', '', (string)($d['corr'] ?? '')), 'bank' => vspsClean((string)($d['bank'] ?? ''), 120)];
+    if (mb_strlen($o['title']) < 3) vslErr(422, 'BAD_VALUE', 'Название счёта — не короче 3 знаков');
+    if ($o['inn'] !== (string)vspsCfg('inn', '')) vslErr(422, 'INN_ANCHOR', 'ИНН владельца счёта не совпадает с ИНН ВикСейл в защищённом конфиге');
+    if (strlen($o['account']) !== 20 || strlen($o['bik']) !== 9 || strlen($o['corr']) !== 20 || $o['bank'] === '') vslErr(422, 'BAD_VALUE', 'Проверьте: счёт 20 цифр, БИК 9 цифр, корр. счёт 20 цифр, банк');
+    if (substr($o['corr'], -3) !== substr($o['bik'], -3)) vslErr(422, 'BAD_VALUE', 'Корр. счёт не соответствует БИК');
+    $self = $item === 'acc:new' ? 0 : (int)substr($item, 4);
+    foreach (vspsDb()->query('SELECT id, req_enc FROM vs_pay_accounts')->fetchAll(PDO::FETCH_ASSOC) as $r) {
+        if ((int)$r['id'] === $self) continue;
+        $x = json_decode((string)vspsDec('_acc', 'acc:' . $r['id'], $r['req_enc']), true) ?: [];
+        if (($x['account'] ?? '') === $o['account']) vslErr(422, 'SAME_ACCOUNT', 'Такой счёт уже есть в справочнике — деньги доски и покупателей на одном счёте вести нельзя');
+    }
+    return json_encode($o, JSON_UNESCAPED_UNICODE);
+}
+function vsprApply(string $item, ?string $val, int $by): void
+{
+    $d = json_decode((string)$val, true) ?: [];
+    if ($item === 'stage') { vspsSetPut('stage', (string)(int)$d['v'], $by); return; }
+    if ($item === 'payout') { unset($d['k']); vspsSetPut('payout', json_encode($d, JSON_UNESCAPED_UNICODE), $by); return; }
+    if ($item === 'onoff') { vspsSetPut('routes_on', !empty($d['on']) ? '1' : '0', $by); return; }
+    if (str_starts_with($item, 'route:')) {
+        vspsDb()->prepare('UPDATE vs_pay_routes SET account_id = ?, provider_main = ?, provider_backup = ?, lim_min_rub = ?, lim_max_rub = ?, enabled = ?, scheme = ?, frozen = 0, updated_at = UTC_TIMESTAMP() WHERE type = ?')
+            ->execute([$d['account_id'] ?? null, (string)($d['main'] ?? ''), (string)($d['backup'] ?? ''), (int)($d['lim_min_rub'] ?? 0), (int)($d['lim_max_rub'] ?? 0), !empty($d['enabled']) ? 1 : 0, (string)($d['scheme'] ?? 'direct'), substr($item, 6)]);
+        return;
+    }
+    $req = json_encode(array_intersect_key($d, array_flip(['inn', 'account', 'bik', 'corr', 'bank'])), JSON_UNESCAPED_UNICODE);
+    $mask = '••••' . mb_substr((string)($d['account'] ?? ''), -4) . ', ' . mb_substr((string)($d['bank'] ?? ''), 0, 40);
+    if ($item === 'acc:new') {
+        vspsDb()->prepare('INSERT INTO vs_pay_accounts (code, title, kind, req_enc, mask, enabled, updated_at) VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP())')
+            ->execute(['acc' . bin2hex(random_bytes(3)), $d['title'], $d['kind'], '', $mask, !empty($d['enabled']) ? 1 : 0]);
+        $id = (int)vspsDb()->lastInsertId();
+        vspsDb()->prepare('UPDATE vs_pay_accounts SET req_enc = ? WHERE id = ?')->execute([vspsEnc('_acc', 'acc:' . $id, $req), $id]);
+        vspsBaselinePut('_route', 'acc:' . $id, vspsFp('_route', 'acc:' . $id, (string)vsprCurrent('acc:' . $id)), $by);
+        return;
+    }
+    $id = (int)substr($item, 4);
+    vspsDb()->prepare('UPDATE vs_pay_accounts SET title = ?, kind = ?, req_enc = ?, mask = ?, enabled = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?')
+        ->execute([$d['title'], $d['kind'], vspsEnc('_acc', 'acc:' . $id, $req), $mask, !empty($d['enabled']) ? 1 : 0, $id]);
+}
+/** Отпечатки для сторожа: этап, выплаты, вкл/выкл, маршруты, счета. */
+function vsprSnapshot(): array
+{
+    $o = [];
+    foreach (['stage', 'payout', 'onoff'] as $i) $o[$i] = vspsFp('_route', $i, (string)vsprCurrent($i));
+    foreach (array_keys(vsprRoutes()) as $t) $o['route:' . $t] = vspsFp('_route', 'route:' . $t, (string)vsprCurrent('route:' . $t));
+    foreach (vsprAccounts() as $a) $o['acc:' . $a['id']] = vspsFp('_route', 'acc:' . $a['id'], (string)vsprCurrent('acc:' . $a['id']));
+    return $o;
+}
+/** Сторож: оплата пришла через провайдера не из маршрута своего типа → тревога + заморозка маршрута. АДАПТЕР: колонки vs_orders. */
+function vsprGuard(): int
+{
+    if (vspsSet('routes_on', '0') !== '1') return 0;
+    $n = 0; $R = vsprRoutes();
+    $rows = vspsDb()->query("SELECT o.id, o.product_type, o.yk_payment_id FROM vs_orders o JOIN vs_yk_events e ON e.object_id = o.yk_payment_id AND e.event = 'payment.succeeded'
+                             WHERE e.processed_at > UTC_TIMESTAMP() - INTERVAL 1 DAY LIMIT 500")->fetchAll(PDO::FETCH_ASSOC);
+    foreach ($rows as $r) {
+        $t = vsIntRouteType((string)$r['product_type']); $route = $R[$t] ?? null;
+        if (!$route || !$route['enabled']) continue;
+        $code = vspsPidCode((string)$r['yk_payment_id']);
+        if (in_array($code, [$route['main'], $route['backup']], true) || ($code === 'sbp' && in_array((string)(vsIntegrationSettings('sbp')['acquirer'] ?? ''), [$route['main'], $route['backup']], true))) continue;
+        $new = vspsAlert('bad', '_route', 'wrong_route', 'Платёж заказа №' . (int)$r['id'] . ' («' . vsprTypes()[$t][0] . '») прошёл через «' . $code . '», которого нет в маршруте. Маршрут заморожен', 'wr:' . (int)$r['id']);
+        if ($new) { vspsDb()->prepare('UPDATE vs_pay_routes SET frozen = 1 WHERE type = ?')->execute([$t]); vspsJournal(null, '_route', 'freeze', 'Маршрут ' . $t . ' заморожен'); }
+        $n += (int)$new;
+    }
+    return $n;
+}
+
+/* ---------- Учёт для Бухгалтера (отчёт поверх учёта ТЗ и пакета 55; второго учёта нет) ---------- */
+/**
+ * Корзины за период: доход доски · деньги продавцов в пути · комиссия магазина · возвраты · к выплате продавцам. В копейках.
+ * Доска — из vs_orders/vs_yk_events (ТЗ v7). Товары — функция пакета 55 vsShopLedger($from, $to) (этап 3; до него — нули).
+ */
+function vsprLedger(string $from, string $to): array
+{
+    $b = ['board_income' => 0, 'by_type' => [], 'goods_in_transit' => 0, 'shop_fee' => 0, 'refunds' => 0, 'to_payout' => 0, 'goods_note' => ''];
+    $st = vspsDb()->prepare("SELECT o.product_type, SUM(o.paid_money_kop) s FROM vs_orders o JOIN vs_yk_events e ON e.object_id = o.yk_payment_id AND e.event = 'payment.succeeded'
+                             WHERE e.processed_at >= ? AND e.processed_at < ? GROUP BY o.product_type");                   // АДАПТЕР: колонки ТЗ
+    $st->execute([$from, $to]);
+    foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) { $t = vsIntRouteType((string)$r['product_type']); $b['by_type'][$t] = ($b['by_type'][$t] ?? 0) + (int)$r['s']; $b['board_income'] += (int)$r['s']; }
+    $st = vspsDb()->prepare("SELECT COALESCE(SUM(o.refunded_money_kop),0) FROM vs_orders o JOIN vs_yk_events e ON e.object_id = o.yk_payment_id AND e.event LIKE 'refund.%' WHERE e.processed_at >= ? AND e.processed_at < ?");
+    $st->execute([$from, $to]); $b['refunds'] = (int)$st->fetchColumn();
+    if (function_exists('vsShopLedger') && vsprStage() >= 3) {                                                           // АДАПТЕР: пакет 55, этап 3
+        $g = (array)vsShopLedger($from, $to);
+        foreach (['goods_in_transit', 'shop_fee', 'to_payout'] as $k) $b[$k] = (int)($g[$k] ?? 0);
+        $b['refunds'] += (int)($g['refunds'] ?? 0);
+    } else $b['goods_note'] = 'Этап ' . vsprStage() . ': деньги за товары через ВикСейл не принимаются — корзины товаров пустые.';
+    return $b;
+}
+/** CSV для 1С/Excel: «;», UTF-8 с BOM, защита от формул. */
+function vsprLedgerCsv(string $from, string $to): void
+{
+    $b = vsprLedger($from, $to);
+    header('Content-Type: text/csv; charset=UTF-8'); header('Content-Disposition: attachment; filename="viksale-dengi-' . substr($from, 0, 10) . '_' . substr($to, 0, 10) . '.csv"'); header('X-Content-Type-Options: nosniff');
+    $out = fopen('php://output', 'w'); fwrite($out, "\xEF\xBB\xBF");
+    $cell = fn($v) => preg_match('/^[=+\-@\t\r]/', (string)$v) ? "'" . $v : (string)$v;
+    $rub = fn($k) => number_format($k / 100, 2, ',', '');
+    fputcsv($out, ['Период', 'Статья', 'Сумма, руб.'], ';');
+    $p = substr($from, 0, 10) . ' — ' . substr($to, 0, 10);
+    foreach ($b['by_type'] as $t => $k) fputcsv($out, array_map($cell, [$p, 'Доход доски: ' . (vsprTypes()[$t][0] ?? $t), $rub($k)]), ';');
+    foreach (['board_income' => 'Доход доски — итого', 'goods_in_transit' => 'Деньги продавцов в пути', 'shop_fee' => 'Комиссия магазина', 'refunds' => 'Возвраты', 'to_payout' => 'К выплате продавцам'] as $k => $l)
+        fputcsv($out, array_map($cell, [$p, $l, $rub($b[$k])]), ';');
+    fclose($out); exit;
+}
+/**
+ * Сверка с выписками провайдеров (cron/paysys-recon.php, раз в сутки): наша сумма за вчера vs выписка провайдера.
+ * Выписку отдаёт метод провайдера statement($dateYmd) → ['amount_kop' => int, 'count' => int] (пишется вместе с модулем банка).
+ * Нет метода → «выписки нет» (не тревога). Расхождение → колокольчик Владельцу и Бухгалтеру + письмо Владельцу.
+ */
+function vsprRecon(string $day): array
+{
+    $res = [];
+    foreach (vsIntegrations('payment') as $p) {
+        if (!$p['enabled']) continue;
+        $st = vspsDb()->prepare("SELECT COALESCE(SUM(o.paid_money_kop),0), COUNT(*) FROM vs_orders o JOIN vs_yk_events e ON e.object_id = o.yk_payment_id AND e.event = 'payment.succeeded'
+                                 WHERE e.processed_at >= ? AND e.processed_at < ? + INTERVAL 1 DAY AND " . ($p['code'] === 'yookassa' ? "o.yk_payment_id NOT LIKE '%:%'" : 'o.yk_payment_id LIKE ?'));
+        $st->execute($p['code'] === 'yookassa' ? [$day, $day] : [$day, $day, $p['code'] . ':%']);
+        [$ours, $cnt] = array_map('intval', $st->fetch(PDO::FETCH_NUM));
+        $prov = vsIntegrationProvider($p['code']); $bank = null; $status = 'no_statement';
+        if ($prov->isImplemented() && method_exists($prov, 'statement')) {
+            try { $s = $prov->statement($day); $bank = (int)($s['amount_kop'] ?? -1); $status = $bank === $ours ? 'ok' : 'diff'; } catch (Throwable $e) { $status = 'error'; }
+        }
+        vspsDb()->prepare('INSERT INTO vs_pay_recon (day, provider, ours_kop, ours_count, bank_kop, status, checked_at) VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP())
+                           ON DUPLICATE KEY UPDATE ours_kop = VALUES(ours_kop), ours_count = VALUES(ours_count), bank_kop = VALUES(bank_kop), status = VALUES(status), checked_at = UTC_TIMESTAMP()')
+            ->execute([$day, $p['code'], $ours, $cnt, $bank, $status]);
+        if ($status === 'diff') {
+            $txt = $p['title'] . ' за ' . $day . ': у нас ' . number_format($ours / 100, 2, ',', ' ') . ' ₽, в выписке ' . number_format($bank / 100, 2, ',', ' ') . ' ₽';
+            try { require_once $_SERVER['DOCUMENT_ROOT'] . '/lib/admin/VsAdminNotify.php'; vsAdminNotify('paysys', 'Сверка: расхождение с выпиской', '/admin/paysys.php', ['owner', 'accountant'], $txt, 'rc:' . $p['code'] . ':' . $day, 'bad'); } catch (Throwable $e) {}
+            vspsJournal(null, '_route', 'recon_diff', $txt);
+        }
+        $res[] = ['provider' => $p['code'], 'status' => $status];
+    }
+    return $res;
+}
+function vsprState(): array
+{
+    $acc = vsprAccounts();
+    $recon = vspsDb()->query('SELECT day, provider, ours_kop, ours_count, bank_kop, status FROM vs_pay_recon ORDER BY day DESC, provider LIMIT 30')->fetchAll(PDO::FETCH_ASSOC);
+    $from = gmdate('Y-m-01 00:00:00'); $to = gmdate('Y-m-d H:i:s', time() + 60);
+    try { $ledger = vsprLedger($from, $to); } catch (Throwable $e) { $ledger = null; }
+    return ['on' => vspsSet('routes_on', '0') === '1', 'stage' => vsprStage(), 'payout' => vsprPayout(), 'types' => vsprTypes(), 'kinds' => vsprAccKinds(),
+            'accounts' => $acc, 'routes' => array_values(vsprRoutes()), 'ledger' => $ledger, 'ledger_from' => $from, 'recon' => $recon,
+            'goods_allowed' => vsIntFlag('integrations_goods_allowed')];
+}
+
+} // if (!function_exists('vsprTypes'))

@@ -1,0 +1,444 @@
+<?php
+/**
+ * ВикСейл — пакет 59, раздел «VIP-клиенты» (17.10.2026). Ядро раздела: список, карточка, подарки, поздравления, уровни, менеджеры, заметки,
+ * напоминания, события бота «VIP-помощник», настройки. Подключается из api/v7/admin-vip.php и cron/dash59-vip-bot.php.
+ *
+ * ОДИН УЧЁТ: кто VIP, статус и срок — таблица пакета 34 vs_vip_clients (не дублируем). ВикКойны — ТОЛЬКО bonusCredit() ТЗ v7
+ *   (vs_bonus_ledger, source 'vip_gift', idem_key 'vip_gift:<id>'); лимиты подарков считаются ИЗ ЛЕДЖЕРА, своих балансов нет.
+ *   vs_dash_vip_gifts — журнал «что подарили» (повод, кто, открытка), не учёт.
+ * ДЕНЕГ НЕТ: в разделе только штуки ВикКойнов и количества. Суммы — «Финансы» (пакеты 31/59).
+ * 152-ФЗ: дата рождения — только день и месяц (без года), только при согласии 'vip_greetings' (пакет 49); отзыв согласия стирает их (правка 22).
+ *   Телефон — маска из vs_vip_clients.phone_mask (34), почта не выдаётся.
+ * 38-ФЗ: поздравление по почте/пушу/SMS — только при согласии 'marketing' и включённом канале; сообщение на сайте — при 'vip_greetings'.
+ * Безопасность: подготовленные запросы, белые списки, роли на сервере, CSRF (vslInput), частота, журнал, ошибки без деталей.
+ */
+declare(strict_types=1);
+require_once __DIR__ . '/VsDashAccess.php';                                                         // + VsDash.php, config59.php
+
+/* ---------- АДАПТЕРЫ (сверить на этапе 0) ---------- */
+const VSDV_T_VIP     = 'vs_vip_clients';                 // пакет 34
+const VSDV_T_USERS   = VSDASH_T_USERS;                   // id, name, city?, created_at, last_login_at
+const VSDV_U_NAME    = 'name';                           // АДАПТЕР: колонка имени
+const VSDV_U_CITY    = 'city';                           // АДАПТЕР: колонка города ('' — нет колонки)
+const VSDV_U_SEEN    = VSDASH_USERS_LOGIN;
+const VSDV_U_REG     = VSDASH_USERS_CREATED;
+const VSDV_T_LEDGER  = 'vs_bonus_ledger';                // ТЗ v7 — только чтение (начисление — bonusCredit)
+const VSDV_SOURCE    = 'vip_gift';                       // новый source (правка 19: ENUM общей миграции)
+const VSDV_LEVELS    = ['silver' => 'Серебро', 'gold' => 'Золото', 'platinum' => 'Платина'];
+const VSDV_KINDS     = ['coins', 'days', 'card', 'boost', 'promo'];
+const VSDV_EVENTS    = ['bday', 'anniv', 'vip_anniv', 'expiry', 'inactive', 'complaint', 'remind', 'holiday'];
+const VSDV_CHANNELS  = ['site', 'email', 'push', 'sms'];
+const VSDV_TPL       = ['bday', 'anniv', 'vip_anniv', 'ny', 'm8', 'f23', 'thanks'];
+const VSDV_WATCH     = ['bday', 'anniv', 'expiry', 'inactive', 'complaints', 'reminders'];
+const VSDV_ROLES_SEE = ['owner', 'admin', 'accountant', 'moderator'];
+/** Значения по умолчанию (Владелец меняет в «Настройках» раздела; хранятся в vs_dash_vip_conf с журналом). */
+const VSDV_DEF = [
+    'levels' => [
+        'silver'   => ['how' => 'Присваивает администрация по программе VIP-клиентов (пакет 34).', 'perks' => ['Значок VIP-клиента', 'Скидка на платные услуги по программе', 'ВикКойны каждый месяц', 'Приоритетная поддержка'], 'bday_gift' => 50],
+        'gold'     => ['how' => 'Активный продавец: полгода в VIP и от 10 объявлений, без нарушений.', 'perks' => ['Всё из «Серебра»', 'Личный менеджер', 'Ранний доступ к новинкам'], 'bday_gift' => 100],
+        'platinum' => ['how' => 'Ключевой партнёр ВикСейл — по решению Владельца.', 'perks' => ['Всё из «Золота»', 'Персональные поздравления и открытки', 'Ответ поддержки в первую очередь'], 'bday_gift' => 150]],
+    'limits' => ['per_gift' => 150, 'client_month' => 300, 'site_month' => 5000, 'gifts_month' => 200, 'days_max' => 30, 'confirm_from' => 150],
+    'templates' => ['bday' => '{имя}, с днём рождения! Спасибо, что вы с ВикСейл. Команда ВикСейл.', 'anniv' => '{имя}, сегодня {лет} с ВикСейл! Спасибо за доверие.',
+        'vip_anniv' => '{имя}, уже год вы — VIP-клиент ВикСейл (уровень «{уровень}»). Спасибо!', 'ny' => '{имя}, с Новым годом! Команда ВикСейл.', 'm8' => '{имя}, с 8 Марта! Команда ВикСейл.',
+        'f23' => '{имя}, с Днём защитника Отечества! Команда ВикСейл.', 'thanks' => '{имя}, просто хотели сказать спасибо. Вы делаете ВикСейл лучше.'],
+    'auto_greet' => false, 'who_gift' => ['admin' => true, 'accountant' => false, 'moderator' => false],
+    'watch' => ['bday' => true, 'anniv' => true, 'expiry' => true, 'inactive' => true, 'complaints' => true, 'reminders' => true],
+    'tags' => ['Крупный продавец', 'Бизнес', 'Магазин', 'Недвижимость', 'Авто', 'Стройматериалы', 'Сделки офлайн', 'Отзывы 5★', 'Проверить номер'],
+    'categories' => ['Авто', 'Запчасти', 'Недвижимость', 'Ремонт и стройка', 'Электроника', 'Мебель', 'Одежда и обувь', 'Детские товары', 'Инструменты', 'Спецтехника', 'Услуги'],
+];
+
+/* ---------- настройки ---------- */
+function vsdvConf(): array {
+    static $c = null; if ($c !== null) return $c;
+    $c = VSDV_DEF;
+    foreach (vsdRows('SELECT k, v FROM vs_dash_vip_conf') as $r) { $v = json_decode((string)$r['v'], true); if (array_key_exists($r['k'], $c) && $v !== null) $c[$r['k']] = $v; }
+    $c['ttl_days'] = max(1, (int)(function_exists('tariff') ? tariff('vikcoins.ttl.vip', 35) : 35));            // пакет 50: VIP — 35 дней (АДАПТЕР: ключ тарифа 50)
+    $c['flags'] = ['gift_boost' => filter_var(vsdFlag('vip_gift_boost', false), FILTER_VALIDATE_BOOLEAN), 'gift_promo' => filter_var(vsdFlag('vip_gift_promo', false), FILTER_VALIDATE_BOOLEAN)];
+    return $c;
+}
+function vsdvConfSave(array $A, array $in): void {
+    if ($A['role'] !== 'owner') vslErr(403, 'FORBIDDEN', 'Настройки раздела меняет Владелец');
+    $old = vsdvConf(); $new = [];
+    $lv = []; foreach (VSDV_LEVELS as $k => $t) { $L = (array)($in['levels'][$k] ?? []);
+        $lv[$k] = ['how' => vslText($L['how'] ?? '', 200), 'perks' => array_slice(array_values(array_filter(array_map(fn($p) => vslText($p, 120), (array)($L['perks'] ?? [])))), 0, 12), 'bday_gift' => max(0, min(500, (int)($L['bday_gift'] ?? 0)))]; }
+    $new['levels'] = $lv;
+    $l = (array)($in['limits'] ?? []); $rng = ['per_gift' => [0, 1000], 'client_month' => [0, 3000], 'site_month' => [0, 100000], 'gifts_month' => [0, 5000], 'days_max' => [1, 90], 'confirm_from' => [1, 1000]];
+    foreach ($rng as $k => [$a, $b]) $new['limits'][$k] = max($a, min($b, (int)($l[$k] ?? $old['limits'][$k])));
+    foreach (VSDV_TPL as $k) $new['templates'][$k] = vslText($in['templates'][$k] ?? $old['templates'][$k], 600);
+    $new['auto_greet'] = !empty($in['auto_greet']);
+    $w = (array)($in['who_gift'] ?? []); $new['who_gift'] = ['admin' => !empty($w['admin']), 'accountant' => !empty($w['accountant']), 'moderator' => !empty($w['moderator'])];
+    vsdConfirm($A, 'Настройки раздела VIP (лимиты подарков, права)');                             // закон 17.10: права и лимиты — с кодом (в наладке без кода)
+    $st = vsdDb()->prepare('INSERT INTO vs_dash_vip_conf (k, v, updated_by, updated_at) VALUES (?, ?, ?, UTC_TIMESTAMP()) ON DUPLICATE KEY UPDATE v = VALUES(v), updated_by = VALUES(updated_by), updated_at = VALUES(updated_at)');
+    foreach ($new as $k => $v) $st->execute([$k, json_encode($v, JSON_UNESCAPED_UNICODE), $A['id']]);
+    vsdvLog($A, null, 'settings', 'лимиты, уровни, шаблоны; автопоздравление ' . ($new['auto_greet'] ? 'вкл.' : 'выкл.'));
+    vsdOA($A, 'vip', 'change', 'Настройки раздела VIP', ['limits' => $old['limits'], 'who_gift' => $old['who_gift'], 'auto_greet' => $old['auto_greet']], ['limits' => $new['limits'], 'who_gift' => $new['who_gift'], 'auto_greet' => $new['auto_greet']]);
+}
+function vsdvWatchSave(array $A, string $key, bool $on): void {
+    if (!in_array($key, VSDV_WATCH, true)) vslErr(422, 'BAD_KEY', 'Нет такого наблюдения');
+    $w = vsdvConf()['watch']; $w[$key] = $on;
+    vsdDb()->prepare("INSERT INTO vs_dash_vip_conf (k, v, updated_by, updated_at) VALUES ('watch', ?, ?, UTC_TIMESTAMP()) ON DUPLICATE KEY UPDATE v = VALUES(v), updated_by = VALUES(updated_by), updated_at = VALUES(updated_at)")->execute([json_encode($w), $A['id']]);
+    vsdvLog($A, null, 'bot_watch', $key . ($on ? ' — включено' : ' — выключено'));
+}
+
+/* ---------- права ---------- */
+function vsdvSee(array $A): void { if (!in_array($A['role'], VSDV_ROLES_SEE, true)) vslErr(403, 'FORBIDDEN', 'Раздел VIP-клиентов недоступен для вашей роли'); }
+function vsdvCanGift(array $A): bool { if ($A['role'] === 'owner') return true; $w = vsdvConf()['who_gift']; return !empty($w[$A['role']]); }
+function vsdvNeedGift(array $A): void { if (!vsdvCanGift($A)) vslErr(403, 'FORBIDDEN', 'Нет прав — по настройке Владельца в разделе VIP'); }
+function vsdvMe(array $A): array { $g = vsdvCanGift($A); return ['role' => $A['role'], 'can_gift' => $g, 'can_edit' => $g, 'can_settings' => $A['role'] === 'owner', 'can_mgr_map' => in_array($A['role'], ['owner', 'accountant'], true)]; }
+
+/* ---------- «Менеджер №07» (17.10.2026, решение Игоря): ФИО/фамилии сотрудников в разделе НЕ выводятся НИГДЕ — ни в карточках, ни в журналах, письмах,
+ * печати, выгрузках и справке. Только номер, как в банках. Связка «номер → сотрудник» — внутренняя таблица vs_dash_mgr_no (sql/dash59_vip_install.sql),
+ * читать её может только Владелец и Бухгалтер (action=mgr_map). Номер выдаётся один раз и не переиспользуется. ---------- */
+function vsdvMgrNo(int $adminId): int {
+    static $cache = [];
+    if ($adminId <= 0) return 0;
+    if (isset($cache[$adminId])) return $cache[$adminId];
+    $n = (int)vsdOne('SELECT mgr_no FROM vs_dash_mgr_no WHERE admin_id = :a', ['a' => $adminId]);
+    for ($try = 0; !$n && $try < 3; $try++) {                                                      // выдать следующий свободный номер (гонка — UNIQUE + повтор)
+        try { vsdDb()->prepare('INSERT IGNORE INTO vs_dash_mgr_no (admin_id, mgr_no, created_at) SELECT ?, COALESCE(MAX(mgr_no), 0) + 1, UTC_TIMESTAMP() FROM vs_dash_mgr_no')->execute([$adminId]); }
+        catch (Throwable $e) { error_log('vip59 mgr_no: ' . get_class($e)); }
+        $n = (int)vsdOne('SELECT mgr_no FROM vs_dash_mgr_no WHERE admin_id = :a', ['a' => $adminId]);
+    }
+    return $cache[$adminId] = $n;
+}
+function vsdvMgr(int $adminId): string { $n = vsdvMgrNo($adminId); return $n ? 'Менеджер №' . str_pad((string)$n, 2, '0', STR_PAD_LEFT) : ($adminId > 0 ? 'Менеджер' : '—'); }
+function vsdvMgrMap(array $A): array {
+    if (!in_array($A['role'], ['owner', 'accountant'], true)) vslErr(403, 'FORBIDDEN', 'Номера менеджеров видят только Владелец и Бухгалтер');
+    vsdOA($A, 'vip', 'view', 'Таблица номеров менеджеров');
+    return array_map(fn($r) => ['no' => str_pad((string)(int)$r['mgr_no'], 2, '0', STR_PAD_LEFT), 'name' => vsdShortName((string)$r['name']), 'role_t' => VSDASH_ROLE_T[vsdRoleNorm((string)($r['role'] ?? ''))] ?? ''],
+        vsdRows('SELECT m.mgr_no, a.name, (SELECT r.role FROM vs_admin_roles r WHERE r.admin_id = m.admin_id LIMIT 1) role FROM vs_dash_mgr_no m JOIN ' . VSDASH_ADMIN_TBL . ' a ON a.id = m.admin_id ORDER BY m.mgr_no'));
+}
+
+/* ---------- журнал раздела (+ журнал Владельца, если включён) ---------- */
+function vsdvLog(?array $A, ?int $clientId, string $action, string $details = ''): void {
+    try { vsdDb()->prepare('INSERT INTO vs_dash_vip_log (client_id, admin_id, action, details, created_at) VALUES (?, ?, ?, ?, UTC_TIMESTAMP())')
+        ->execute([$clientId, $A['id'] ?? null, mb_substr($action, 0, 32), mb_substr($details, 0, 300)]); } catch (Throwable $e) { error_log('vip59 log: ' . get_class($e)); }
+    if ($A) { vsdLog($A, 'vip_' . $action, $clientId ? 'VIP #' . $clientId : ''); vsdOA($A, 'vip', mb_substr($action, 0, 16), ($clientId ? 'VIP #' . $clientId . ': ' : '') . mb_substr($details, 0, 160)); }
+}
+const VSDV_ACT_T = ['gift' => 'Подарок', 'greet' => 'Поздравление', 'extend' => 'Продление', 'level' => 'Уровень', 'manager' => 'Менеджер', 'message' => 'Сообщение клиенту', 'note' => 'Заметка',
+    'remind' => 'Напоминание', 'tags' => 'Метки и интересы', 'event_done' => 'Задача бота разобрана', 'event_snooze' => 'Задача бота отложена', 'bot_watch' => 'Бот: наблюдение', 'bot_run' => 'Бот: запуск вручную',
+    'settings' => 'Настройки раздела', 'bot_tick' => 'Бот: плановая проверка', 'export' => 'Выгрузка CSV', 'auto_greet' => 'Автопоздравление', 'birth_set' => 'Клиент указал день рождения', 'birth_erase' => 'День рождения стёрт (отзыв согласия)'];
+function vsdvJournal(int $page = 1): array {
+    $rows = vsdRows('SELECT l.*, a.name aname, v.user_id FROM vs_dash_vip_log l LEFT JOIN ' . VSDASH_ADMIN_TBL . ' a ON a.id = l.admin_id LEFT JOIN ' . VSDV_T_VIP . ' v ON v.id = l.client_id
+                     ORDER BY l.id DESC LIMIT 100 OFFSET ' . (max(0, $page - 1) * 100));
+    return array_map(fn($r) => ['at' => vsdMsk($r['created_at']), 'who' => $r['admin_id'] ? vsdvMgr((int)($r['admin_id'] ?? 0)) : 'бот «VIP-помощник»', 'what' => VSDV_ACT_T[$r['action']] ?? 'Действие',
+        'client' => $r['user_id'] ? vsdNameMask((int)$r['user_id']) : '—', 'details' => (string)$r['details']], $rows);
+}
+
+/* ---------- согласия (пакет 49) ---------- */
+function vsdvConsent(int $uid): array {
+    $out = ['greet' => false, 'greet_at' => null, 'marketing' => false, 'marketing_at' => null, 'channels' => ['site' => true, 'email' => false, 'push' => false, 'sms' => false]];
+    if (!$uid || !function_exists('vscConsentState')) return $out;
+    try {
+        $s = vscConsentState($uid);                                                                   // АДАПТЕР: [type => ['state' => 'given'|..., 'at' => …]]
+        $g = $s['vip_greetings'] ?? []; $m = $s['marketing'] ?? [];
+        $out['greet'] = ($g['state'] ?? '') === 'given'; $out['greet_at'] = $g['at'] ?? null;
+        $out['marketing'] = ($m['state'] ?? '') === 'given'; $out['marketing_at'] = $m['at'] ?? null;
+        $ns = vsdOne('SELECT JSON_OBJECT("email", marketing_email, "push", marketing_push, "sms", marketing_sms) FROM vs_notif_settings WHERE user_id = :u', ['u' => $uid]);   // АДАПТЕР: каналы рассылок ЛК 09/49
+        $ch = $ns ? json_decode((string)$ns, true) : [];
+        foreach (['email', 'push', 'sms'] as $k) $out['channels'][$k] = $out['marketing'] && !empty($ch[$k]);
+    } catch (Throwable $e) { error_log('vip59 consent: ' . get_class($e)); }
+    return $out;
+}
+/** Клиент сам указывает день и месяц рождения в ЛК (правка 22). Год не храним. Только при согласии. */
+function vsdvBirthSet(int $uid, int $d, int $m): bool {
+    if ($m < 1 || $m > 12 || $d < 1 || $d > (int)date('t', mktime(0, 0, 0, $m, 1, 2024))) return false;
+    if (!vsdvConsent($uid)['greet']) return false;
+    $cid = (int)vsdOne('SELECT id FROM ' . VSDV_T_VIP . " WHERE user_id = :u AND status IN ('active','paused')", ['u' => $uid]); if (!$cid) return false;
+    vsdDb()->prepare('INSERT INTO vs_dash_vip_extra (client_id, birth_day, birth_month, birth_set_at, updated_at) VALUES (?, ?, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP()) ON DUPLICATE KEY UPDATE birth_day = VALUES(birth_day), birth_month = VALUES(birth_month), birth_set_at = VALUES(birth_set_at), updated_at = VALUES(updated_at)')->execute([$cid, $d, $m]);
+    vsdvLog(null, $cid, 'birth_set', ''); return true;
+}
+/** Отзыв согласия 'vip_greetings' (хук в vscWithdraw, правка 22): стереть день рождения и будущие события о нём. */
+function vsdvBirthErase(int $uid): void {
+    foreach (vsdRows('SELECT id FROM ' . VSDV_T_VIP . ' WHERE user_id = :u', ['u' => $uid]) as $r) {
+        vsdDb()->prepare('UPDATE vs_dash_vip_extra SET birth_day = NULL, birth_month = NULL, birth_set_at = NULL WHERE client_id = ?')->execute([(int)$r['id']]);
+        vsdDb()->prepare("DELETE FROM vs_dash_vip_events WHERE client_id = ? AND kind = 'bday' AND state = 'new'")->execute([(int)$r['id']]);
+        vsdvLog(null, (int)$r['id'], 'birth_erase', '');
+    }
+}
+
+/* ---------- клиенты ---------- */
+function vsdvMonthStartUtc(): string { $t = new DateTimeImmutable('first day of this month 00:00', new DateTimeZone('Europe/Moscow')); return $t->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s'); }
+function vsdvGiftedMonth(?int $uid = null): int {                                                     // ИЗ ЛЕДЖЕРА ТЗ v7 — единственный источник
+    $sql = 'SELECT COALESCE(SUM(amount_kop),0) FROM ' . VSDV_T_LEDGER . ' WHERE source = :s AND created_at >= :m' . ($uid ? ' AND user_id = :u' : '');   // АДАПТЕР: колонка суммы партии (amount_kop)
+    $p = ['s' => VSDV_SOURCE, 'm' => vsdvMonthStartUtc()]; if ($uid) $p['u'] = $uid;
+    return intdiv((int)vsdOne($sql, $p), 100);
+}
+function vsdvRowsSql(string $where = '1=1'): string {
+    $city = VSDV_U_CITY !== '' ? 'u.' . VSDV_U_CITY : "''";
+    return 'SELECT v.id, v.user_id, v.status, v.phone_mask, v.activated_at, v.term_until, v.no_renew, v.added_at, u.' . VSDV_U_NAME . ' uname, ' . $city . ' city, u.' . VSDV_U_REG . ' reg, u.' . VSDV_U_SEEN . ' seen,
+            x.level, x.manager_admin_id, x.tags_json, x.prefs_json, x.birth_day, x.birth_month, a.name mname,
+            (SELECT COUNT(*) FROM ' . VSDASH_T_ADS . " ad WHERE ad.user_id = v.user_id AND ad.status = 'active') ads,
+            (SELECT COALESCE(SUM(remaining_kop),0) FROM " . VSDV_T_LEDGER . " l WHERE l.user_id = v.user_id AND l.status = 'active') coins_kop,
+            (SELECT COUNT(*) FROM vs_dash_vip_events e WHERE e.client_id = v.id AND e.kind = 'complaint' AND e.state = 'new') complaints
+            FROM " . VSDV_T_VIP . ' v LEFT JOIN ' . VSDV_T_USERS . ' u ON u.id = v.user_id LEFT JOIN vs_dash_vip_extra x ON x.client_id = v.id LEFT JOIN ' . VSDASH_ADMIN_TBL . ' a ON a.id = x.manager_admin_id
+            WHERE ' . $where;
+}
+function vsdvRow(array $r, ?array $consent = null): array {
+    $uid = (int)$r['user_id']; $c = $consent ?? vsdvConsent($uid);
+    $seen = $r['seen'] ? (int)floor((time() - strtotime($r['seen'] . ' UTC')) / 86400) : null;
+    $bday = ($c['greet'] && $r['birth_month']) ? sprintf('%02d-%02d', (int)$r['birth_month'], (int)$r['birth_day']) : null;   // без согласия дату не отдаём даже сотрудникам
+    return ['id' => (int)$r['id'], 'uid' => $uid, 'vs_id' => $uid ? vsdVsId($uid) : '—', 'name' => $uid ? vsdvName((string)$r['uname']) : 'Ждём регистрации · ' . $r['phone_mask'],
+        'level' => isset(VSDV_LEVELS[$r['level'] ?? '']) ? $r['level'] : 'silver', 'status' => (string)$r['status'], 'type' => vsdOne('SELECT 1 FROM vs_acc_clients WHERE user_id = :u AND type = \'business\'', ['u' => $uid]) ? 'business' : 'private',
+        'city' => mb_substr((string)$r['city'], 0, 40), 'phone_mask' => (string)$r['phone_mask'], 'since' => $r['activated_at'] ? vsdMsk($r['activated_at'], 'Y-m-d') : '', 'until' => $r['term_until'] ? vsdMsk($r['term_until'], 'Y-m-d') : '',
+        'no_renew' => (bool)$r['no_renew'], 'seen_days' => $seen, 'reg' => $r['reg'] ? vsdMsk($r['reg'], 'Y-m-d') : vsdMsk($r['added_at'], 'Y-m-d'), 'ads' => (int)$r['ads'], 'coins' => intdiv((int)$r['coins_kop'], 100),
+        'bday' => $bday, 'manager' => $r['manager_admin_id'] ? vsdvMgr((int)$r['manager_admin_id']) : '', 'manager_id' => (int)$r['manager_admin_id'],
+        'tags' => array_slice((array)json_decode((string)($r['tags_json'] ?? '[]'), true), 0, 10), 'prefs' => array_slice((array)json_decode((string)($r['prefs_json'] ?? '[]'), true), 0, 12),
+        'consent' => $c, 'complaints' => (int)$r['complaints'], 'gift_month' => $uid ? vsdvGiftedMonth($uid) : 0];
+}
+/** Имя для сотрудников: «Анна Соколова» (имя + фамилия, без отчества и контактов). Бизнес — как в профиле. АДАПТЕР формата имени. */
+function vsdvName(string $n): string { $p = preg_split('/\s+/u', trim($n)) ?: []; return mb_substr(trim(($p[0] ?? '') . ' ' . ($p[1] ?? '')), 0, 60) ?: '—'; }
+function vsdvList(): array {
+    $rows = vsdRows(vsdvRowsSql("v.status IN ('active','paused','waiting')") . ' ORDER BY v.id DESC LIMIT 1000');   // программа: до 200 активных с личным чатом (34) — 1000 с запасом
+    $items = array_map(fn($r) => vsdvRow($r), $rows);
+    $by = ['silver' => 0, 'gold' => 0, 'platinum' => 0]; foreach ($items as $c) $by[$c['level']]++;
+    $soon = fn($iso, $n) => $iso && (strtotime($iso) - strtotime('today')) / 86400 <= $n;
+    $nextB = function ($md) { if (!$md) return null; $y = (int)date('Y'); $t = strtotime("$y-$md"); if ($t < strtotime('today')) $t = strtotime(($y + 1) . "-$md"); return (int)round(($t - strtotime('today')) / 86400); };
+    return ['summary' => ['total' => count($items), 'by_level' => $by,
+        'bday7' => count(array_filter($items, fn($c) => ($n = $nextB($c['bday'])) !== null && $n <= 7)), 'bday_today' => count(array_filter($items, fn($c) => $nextB($c['bday']) === 0)),
+        'expiring14' => count(array_filter($items, fn($c) => $c['status'] === 'active' && $soon($c['until'], 14))), 'inactive30' => count(array_filter($items, fn($c) => ($c['seen_days'] ?? 0) >= 30)),
+        'complaints' => array_sum(array_column($items, 'complaints')), 'events_new' => (int)vsdOne("SELECT COUNT(*) FROM vs_dash_vip_events WHERE state = 'new' AND due <= CURDATE() + INTERVAL 7 DAY")],
+        'items' => $items];
+}
+function vsdvClientRaw(int $id): array { $r = vsdRows(vsdvRowsSql('v.id = :id'), ['id' => $id]); if (!$r) vslErr(404, 'NOT_FOUND', 'Клиент не найден'); return $r[0]; }
+function vsdvClient(int $id): array {
+    $c = vsdvRow(vsdvClientRaw($id)); $uid = $c['uid'];
+    $c['history'] = array_map(fn($r) => ['at' => vsdMsk($r['created_at'], 'Y-m-d'), 'text' => (VSDV_ACT_T[$r['action']] ?? $r['action']) . ($r['details'] !== '' ? ': ' . $r['details'] : ''), 'who' => $r['admin_id'] ? vsdvMgr((int)($r['admin_id'] ?? 0)) : ''],
+        vsdRows("SELECT l.*, a.name aname FROM vs_dash_vip_log l LEFT JOIN " . VSDASH_ADMIN_TBL . " a ON a.id = l.admin_id WHERE l.client_id = :id AND l.action IN ('gift','extend','level','manager','greet') ORDER BY l.id DESC LIMIT 30", ['id' => $id]));
+    foreach (vsdRows('SELECT action, reason, created_at FROM vs_vip_clients_log WHERE client_id = :id ORDER BY id DESC LIMIT 20', ['id' => $id]) as $r)   // история пакета 34
+        $c['history'][] = ['at' => vsdMsk($r['created_at'], 'Y-m-d'), 'text' => (['add' => 'Номер добавлен в список', 'activate' => 'Включён статус VIP-клиента', 'renew' => 'Статус продлён', 'pause' => 'Пауза: сменён номер', 'resume' => 'Проверено — включён', 'remove' => 'Статус снят', 'restore' => 'Статус возвращён'][$r['action']] ?? 'Событие программы') . ($r['reason'] ? ': ' . $r['reason'] : ''), 'who' => ''];
+    usort($c['history'], fn($a, $b) => strcmp($b['at'], $a['at']));
+    $c['gifts'] = vsdvGifts(['client' => $id]);
+    $c['notes'] = array_map(fn($r) => ['text' => (string)$r['text'], 'at' => vsdMsk($r['created_at'], 'Y-m-d'), 'who' => vsdvMgr((int)($r['admin_id'] ?? 0))], vsdRows('SELECT n.*, a.name aname FROM vs_dash_vip_notes n LEFT JOIN ' . VSDASH_ADMIN_TBL . ' a ON a.id = n.admin_id WHERE n.client_id = :id ORDER BY n.id DESC LIMIT 50', ['id' => $id]));
+    $c['reminders'] = array_map(fn($r) => ['text' => (string)$r['text'], 'at' => (string)$r['due'], 'who' => vsdvMgr((int)$r['for_admin_id'])], vsdRows("SELECT e.* FROM vs_dash_vip_events e WHERE e.client_id = :id AND e.kind = 'remind' AND e.state = 'new' ORDER BY e.due", ['id' => $id]));
+    $c['ads_list'] = $uid ? array_map(fn($r) => ['t' => mb_substr((string)$r['title'], 0, 80), 'st' => $r['status'] === 'active' ? 'active' : ($r['status'] === 'moderation' ? 'moder' : 'archive'), 'views' => (int)($r['views'] ?? 0)],
+        vsdRows('SELECT title, status, views FROM ' . VSDASH_T_ADS . ' WHERE user_id = :u ORDER BY id DESC LIMIT 5', ['u' => $uid])) : [];      // АДАПТЕР: колонки title/views
+    $c['tickets'] = $uid ? array_map(fn($r) => ['at' => vsdMsk($r['created_at'], 'Y-m-d'), 't' => mb_substr((string)$r['subject'], 0, 80), 'st' => $r['status'] === 'closed' ? 'closed' : 'open'],
+        vsdRows('SELECT subject, status, created_at FROM site38_tickets WHERE user_id = :u ORDER BY id DESC LIMIT 5', ['u' => $uid])) : [];    // АДАПТЕР: пакет 38
+    return $c;
+}
+
+/* ---------- подарки ---------- */
+const VSDV_REASONS = ['День рождения', 'Годовщина на сайте', 'Годовщина VIP', 'Благодарность', 'Извинение', 'Праздник', 'Другое'];
+function vsdvGifts(array $f = []): array {
+    $w = '1=1'; $p = []; if (!empty($f['client'])) { $w = 'g.client_id = :c'; $p['c'] = (int)$f['client']; }
+    return array_map(fn($r) => ['id' => (int)$r['id'], 'client_id' => (int)$r['client_id'], 'name' => $r['user_id'] ? vsdvName((string)$r['uname']) : '—', 'kind' => (string)$r['kind'], 'qty' => (int)$r['qty'], 'reason' => (string)$r['reason'],
+        'text' => (string)$r['text'], 'who' => vsdvMgr((int)($r['admin_id'] ?? 0)), 'date' => vsdMsk($r['created_at'], 'Y-m-d'), 'state' => (string)$r['state'], 'until' => $r['kind'] === 'coins' ? vsdMsk(gmdate('Y-m-d H:i:s', strtotime($r['created_at'] . ' UTC') + (int)vsdvConf()['ttl_days'] * 86400), 'Y-m-d') : ''],
+        vsdRows('SELECT g.*, a.name aname, u.' . VSDV_U_NAME . ' uname FROM vs_dash_vip_gifts g LEFT JOIN ' . VSDASH_ADMIN_TBL . ' a ON a.id = g.admin_id LEFT JOIN ' . VSDV_T_USERS . ' u ON u.id = g.user_id WHERE ' . $w . ' ORDER BY g.id DESC LIMIT 300', $p));
+}
+function vsdvGift(array $A, int $id, string $kind, int $qty, string $reason, string $text, bool $greet): array {
+    vsdvNeedGift($A);
+    if (!in_array($kind, VSDV_KINDS, true)) vslErr(422, 'BAD_KIND', 'Нет такого подарка');
+    $cfg = vsdvConf(); $L = $cfg['limits'];
+    if (($kind === 'boost' && !$cfg['flags']['gift_boost']) || ($kind === 'promo' && !$cfg['flags']['gift_promo'])) vslErr(409, 'FLAG_OFF', 'Этот подарок пока выключен');
+    if (!in_array($reason, VSDV_REASONS, true)) $reason = 'Другое';
+    $raw = vsdvClientRaw($id); $uid = (int)$raw['user_id'];
+    if (!$uid || $raw['status'] !== 'active') vslErr(409, 'BAD_STATUS', 'Дарить можно только VIP-клиенту со статусом «включён»');
+    if ($kind === 'coins') { if ($qty < 1 || $qty > $L['per_gift']) vslErr(422, 'LIMIT_GIFT', 'За один подарок — не больше ' . $L['per_gift'] . ' ВикКойнов'); if ($qty >= $L['confirm_from']) vsdConfirm($A, 'Подарок VIP: ' . $qty . ' ВикКойнов'); }
+    if ($kind === 'days' && ($qty < 1 || $qty > $L['days_max'])) vslErr(422, 'LIMIT_DAYS', 'Не больше ' . $L['days_max'] . ' дней');
+    if ($kind === 'card') $qty = 0;
+    $pdo = vsdDb();
+    if ((int)$pdo->query("SELECT GET_LOCK('vs_vip_gift', 5)")->fetchColumn() !== 1) vslErr(409, 'BUSY', 'Другой подарок оформляется — повторите через секунду');
+    $err = null; $gid = 0;                                                                           // vslErr делает exit — поэтому ошибки копим и отдаём ПОСЛЕ снятия блокировки
+    try {
+        if ((int)vsdOne('SELECT COUNT(*) FROM vs_dash_vip_gifts WHERE created_at >= :m', ['m' => vsdvMonthStartUtc()]) >= $L['gifts_month']) $err = [422, 'LIMIT_COUNT', 'Лимит подарков в этом месяце исчерпан'];
+        elseif ($kind === 'coins' && vsdvGiftedMonth($uid) + $qty > $L['client_month']) $err = [422, 'LIMIT_CLIENT', 'Этому клиенту в этом месяце можно ещё ' . max(0, $L['client_month'] - vsdvGiftedMonth($uid))];   // лимиты — из леджера ТЗ v7, под блокировкой
+        elseif ($kind === 'coins' && vsdvGiftedMonth() + $qty > $L['site_month']) $err = [422, 'LIMIT_SITE', 'Потолок подарков всем VIP в этом месяце исчерпан'];
+        elseif ($kind === 'coins' && !function_exists('bonusCredit')) $err = [503, 'NO_LEDGER', 'Учёт ВикКойнов недоступен — подарок не оформлен'];
+        if (!$err) {
+            $pdo->prepare("INSERT INTO vs_dash_vip_gifts (client_id, user_id, kind, qty, reason, text, state, admin_id, created_at) VALUES (?, ?, ?, ?, ?, ?, 'pending', ?, UTC_TIMESTAMP())")
+                ->execute([$id, $uid, $kind, $qty, $reason, mb_substr($text, 0, 300), $A['id']]);
+            $gid = (int)$pdo->lastInsertId();
+            if ($kind === 'coins') {
+                bonusCredit($uid, VSDV_SOURCE, $qty * 100, (int)$cfg['ttl_days'], 'vip_gift:' . $gid, 'vipgift:' . $gid);   // ТЗ: notifyCredited сам; idem_key — повтор невозможен
+                $pdo->prepare('UPDATE vs_dash_vip_gifts SET idem_key = ? WHERE id = ?')->execute(['vip_gift:' . $gid, $gid]);
+            } elseif ($kind === 'days') {
+                $pdo->prepare('UPDATE ' . VSDV_T_VIP . " SET term_until = GREATEST(COALESCE(term_until, UTC_TIMESTAMP()), UTC_TIMESTAMP()) + INTERVAL ? DAY WHERE id = ? AND status = 'active'")->execute([$qty, $id]);
+                if (function_exists('vsVipLog')) vsVipLog($id, $A['id'], 'renew', 'Подарок: +' . $qty . ' дн.');            // журнал пакета 34 (АДАПТЕР имени функции)
+            }
+            $pdo->prepare("UPDATE vs_dash_vip_gifts SET state = 'done' WHERE id = ?")->execute([$gid]);
+        }
+    } catch (Throwable $e) {
+        if ($gid) { try { $pdo->prepare("UPDATE vs_dash_vip_gifts SET state = 'cancelled' WHERE id = ? AND state = 'pending'")->execute([$gid]); } catch (Throwable $e2) { /* */ } }
+        error_log('vip59 gift: ' . get_class($e)); $err = [500, 'GIFT_FAILED', 'Подарок не оформлен. Ничего не начислено — попробуйте ещё раз'];
+    } finally { $pdo->query("SELECT RELEASE_LOCK('vs_vip_gift')"); }
+    if ($err) vslErr($err[0], $err[1], $err[2]);
+    if ($greet) vsdvSendSite($uid, 'vip_gift', ['text' => $text !== '' ? $text : 'Вам подарок от ВикСейл: ' . vsdvGiftText($kind, $qty)]);   // служебное: о начислении
+    vsdvLog($A, $id, 'gift', vsdvGiftText($kind, $qty) . ', повод «' . $reason . '»');
+    return ['ok' => true, 'gift' => vsdvGifts(['client' => $id])[0] ?? ['id' => $gid, 'kind' => $kind, 'qty' => $qty]];
+}
+function vsdvGiftText(string $k, int $q): string { return $k === 'coins' ? $q . ' ВикКойнов' : ($k === 'days' ? '+' . $q . ' дн. VIP' : 'персональная открытка'); }
+
+/* ---------- поздравления и сообщения ---------- */
+function vsdvSendSite(int $uid, string $code, array $p): bool {                                     // АДАПТЕР: служебное уведомление ЛК 09 (Notifier ТЗ)
+    try { if (function_exists('notify')) { notify($uid, $code, $p); return true; } if (class_exists('Notifier')) { Notifier::send($uid, $code, $p); return true; } } catch (Throwable $e) { error_log('vip59 notify: ' . get_class($e)); }
+    return false;
+}
+function vsdvFill(string $t, array $c): string {
+    $y = max(1, (int)floor((time() - strtotime($c['reg'])) / (365 * 86400)));
+    $yt = $y % 10 === 1 && $y % 100 !== 11 ? 'год' : (in_array($y % 10, [2, 3, 4], true) && !in_array($y % 100, [12, 13, 14], true) ? 'года' : 'лет');
+    return strtr($t, ['{имя}' => explode(' ', $c['name'])[0], '{уровень}' => VSDV_LEVELS[$c['level']], '{лет}' => $y . ' ' . $yt]);
+}
+function vsdvGreet(?array $A, int $id, string $tpl, string $text, array $channels): array {
+    if ($A) vsdvNeedGift($A);
+    if (!in_array($tpl, VSDV_TPL, true)) vslErr(422, 'BAD_TEMPLATE', 'Нет такого шаблона');
+    $channels = array_values(array_intersect(VSDV_CHANNELS, $channels)); if (!$channels) vslErr(422, 'NO_CHANNEL', 'Выберите способ');
+    $c = vsdvRow(vsdvClientRaw($id)); $uid = $c['uid'];
+    if (!$uid) vslErr(409, 'BAD_STATUS', 'Клиент ещё не зарегистрирован');
+    $text = trim(preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F]/u', '', $text)); if ($text === '') $text = vsdvFill(vsdvConf()['templates'][$tpl], $c);
+    $text = mb_substr($text, 0, 600);
+    if (!$c['consent']['greet']) {
+        vsdDb()->prepare("INSERT INTO vs_dash_vip_greets (client_id, template, channels, state, admin_id, created_at) VALUES (?, ?, ?, 'no_consent', ?, UTC_TIMESTAMP())")->execute([$id, $tpl, json_encode($channels), $A['id'] ?? null]);
+        vslErr(409, 'NO_CONSENT', 'Клиент не дал согласие на поздравления — сообщение не отправлено');
+    }
+    $sent = []; $skip = [];
+    foreach ($channels as $ch) {
+        $ok = false;
+        if ($ch === 'site') $ok = vsdvSendSite($uid, 'vip_greeting', ['text' => $text]);
+        elseif (!$c['consent']['channels'][$ch]) $ok = false;                                         // 38-ФЗ: только с согласием на рассылки и включённым каналом
+        elseif ($ch === 'email') $ok = function_exists('vsMailUser') && vsMailUser($uid, 'Поздравление от ВикСейл', $text);         // АДАПТЕР: письмо пакета 49 (VsMail, отписка в подвале)
+        elseif ($ch === 'push') $ok = function_exists('vsPushUser') && vsPushUser($uid, 'ВикСейл', mb_substr($text, 0, 180));      // АДАПТЕР: пуш ЛК 09
+        elseif ($ch === 'sms') { $ph = function_exists('vsUserPhone') ? (string)vsUserPhone($uid) : '';                              // АДАПТЕР: номер из профиля (в разделе не хранится)
+            $ok = $ph !== '' && function_exists('vsSmsSend') && vsSmsSend($ph, mb_substr($text, 0, 140), 'marketing'); }             // пакет 58: платно, только явно
+        $ok ? $sent[] = $ch : $skip[] = $ch;
+    }
+    vsdDb()->prepare('INSERT INTO vs_dash_vip_greets (client_id, template, channels, state, admin_id, created_at) VALUES (?, ?, ?, ?, ?, UTC_TIMESTAMP())')->execute([$id, $tpl, json_encode($sent), $sent ? 'sent' : 'failed', $A['id'] ?? null]);
+    vsdvLog($A, $id, $A ? 'greet' : 'auto_greet', 'шаблон ' . $tpl . '; отправлено: ' . implode(', ', $sent) . ($skip ? '; не отправлено: ' . implode(', ', $skip) : ''));
+    return ['ok' => true, 'sent' => $sent, 'skipped' => $skip];
+}
+function vsdvGreets(): array {
+    return array_map(fn($r) => ['client_id' => (int)$r['client_id'], 'name' => $r['user_id'] ? vsdvName((string)$r['uname']) : '—', 'template' => (string)$r['template'], 'channels' => (array)json_decode((string)$r['channels'], true),
+        'state' => (string)$r['state'], 'who' => $r['admin_id'] ? vsdvMgr((int)($r['admin_id'] ?? 0)) : 'bot', 'date' => vsdMsk($r['created_at'], 'Y-m-d')],
+        vsdRows('SELECT g.*, v.user_id, u.' . VSDV_U_NAME . ' uname, a.name aname FROM vs_dash_vip_greets g JOIN ' . VSDV_T_VIP . ' v ON v.id = g.client_id LEFT JOIN ' . VSDV_T_USERS . ' u ON u.id = v.user_id LEFT JOIN ' . VSDASH_ADMIN_TBL . ' a ON a.id = g.admin_id ORDER BY g.id DESC LIMIT 200'));
+}
+function vsdvMessage(array $A, int $id, string $text): void { vsdvNeedGift($A);   /* АУДИТ 19-10 — исправлено: право «can_edit» (= настройка Владельца who_gift) проверяет сервер */
+    $raw = vsdvClientRaw($id); if (!$raw['user_id']) vslErr(409, 'BAD_STATUS', 'Клиент ещё не зарегистрирован');
+    $text = mb_substr(trim($text), 0, 1000); if (mb_strlen($text) < 2) vslErr(422, 'EMPTY', 'Напишите сообщение');
+    $ok = function_exists('vsMessagesSystemSend') ? vsMessagesSystemSend((int)$raw['user_id'], $text, $A['id']) : vsdvSendSite((int)$raw['user_id'], 'admin_message', ['text' => $text]);   // АДАПТЕР: «Сообщения» 08
+    if (!$ok) vslErr(503, 'NOT_SENT', 'Сообщение не отправлено — попробуйте позже');
+    vsdvLog($A, $id, 'message', mb_substr($text, 0, 60));
+}
+
+/* ---------- срок, уровень, менеджер, заметки, метки, напоминания ---------- */
+function vsdvExtend(array $A, int $id, int $days, string $reason): string {
+    vsdvNeedGift($A); if (!in_array($days, [30, 90, 365], true)) vslErr(422, 'BAD_DAYS', 'Выберите срок'); if (mb_strlen($reason) < 3) vslErr(422, 'REASON', 'Напишите причину');
+    $raw = vsdvClientRaw($id); if ($raw['status'] !== 'active') vslErr(409, 'BAD_STATUS', 'Продлить можно только включённый статус');
+    vsdDb()->prepare('UPDATE ' . VSDV_T_VIP . ' SET term_until = GREATEST(COALESCE(term_until, UTC_TIMESTAMP()), UTC_TIMESTAMP()) + INTERVAL ? DAY WHERE id = ?')->execute([$days, $id]);
+    if (function_exists('vsVipLog')) vsVipLog($id, $A['id'], 'renew', $reason);
+    vsdvLog($A, $id, 'extend', '+' . $days . ' дн.: ' . $reason);
+    return vsdMsk((string)vsdOne('SELECT term_until FROM ' . VSDV_T_VIP . ' WHERE id = :i', ['i' => $id]), 'Y-m-d');
+}
+function vsdvExtra(int $id): void { vsdDb()->prepare('INSERT IGNORE INTO vs_dash_vip_extra (client_id, updated_at) VALUES (?, UTC_TIMESTAMP())')->execute([$id]); }
+function vsdvLevel(array $A, int $id, string $level, string $reason): void {
+    vsdvNeedGift($A); if (!isset(VSDV_LEVELS[$level])) vslErr(422, 'BAD_LEVEL', 'Нет такого уровня'); if (mb_strlen($reason) < 3) vslErr(422, 'REASON', 'Напишите причину');
+    $raw = vsdvClientRaw($id); $was = isset(VSDV_LEVELS[$raw['level'] ?? '']) ? $raw['level'] : 'silver'; if ($was === $level) vslErr(409, 'SAME', 'Уровень не изменился');
+    vsdvExtra($id); vsdDb()->prepare('UPDATE vs_dash_vip_extra SET level = ?, updated_at = UTC_TIMESTAMP() WHERE client_id = ?')->execute([$level, $id]);
+    vsdvLog($A, $id, 'level', VSDV_LEVELS[$was] . ' → ' . VSDV_LEVELS[$level] . ': ' . $reason);
+}
+function vsdvManager(array $A, int $id, int $adminId): void {
+    vsdvNeedGift($A); vsdvClientRaw($id);
+    if ($adminId && !vsdOne('SELECT id FROM ' . VSDASH_ADMIN_TBL . ' WHERE id = :i', ['i' => $adminId])) vslErr(404, 'NOT_FOUND', 'Нет такого сотрудника');
+    vsdvExtra($id); vsdDb()->prepare('UPDATE vs_dash_vip_extra SET manager_admin_id = ?, updated_at = UTC_TIMESTAMP() WHERE client_id = ?')->execute([$adminId ?: null, $id]);
+    vsdvLog($A, $id, 'manager', $adminId ? vsdvMgr($adminId) : 'снят');
+}
+function vsdvNote(array $A, int $id, string $text): void { vsdvNeedGift($A);   /* АУДИТ 19-10 — исправлено: право «can_edit» (= настройка Владельца who_gift) проверяет сервер */
+    vsdvClientRaw($id); $text = mb_substr(trim($text), 0, 500); if (mb_strlen($text) < 2) vslErr(422, 'EMPTY', 'Заметка пустая');
+    vsdDb()->prepare('INSERT INTO vs_dash_vip_notes (client_id, admin_id, text, created_at) VALUES (?, ?, ?, UTC_TIMESTAMP())')->execute([$id, $A['id'], $text]);
+    vsdvLog($A, $id, 'note', '');
+}
+function vsdvTags(array $A, int $id, array $tags, array $prefs): void { vsdvNeedGift($A);   /* АУДИТ 19-10 — исправлено: право «can_edit» (= настройка Владельца who_gift) проверяет сервер */
+    vsdvClientRaw($id); $cfg = vsdvConf();
+    $tags = array_values(array_slice(array_intersect((array)$cfg['tags'], array_map('strval', $tags)), 0, 10));          // только из списка Владельца
+    $prefs = array_values(array_slice(array_intersect((array)$cfg['categories'], array_map('strval', $prefs)), 0, 12));
+    vsdvExtra($id); vsdDb()->prepare('UPDATE vs_dash_vip_extra SET tags_json = ?, prefs_json = ?, updated_at = UTC_TIMESTAMP() WHERE client_id = ?')->execute([json_encode($tags, JSON_UNESCAPED_UNICODE), json_encode($prefs, JSON_UNESCAPED_UNICODE), $id]);
+    vsdvLog($A, $id, 'tags', '');
+}
+function vsdvRemind(array $A, int $id, string $at, string $text): void { vsdvNeedGift($A);   /* АУДИТ 19-10 — исправлено: право «can_edit» (= настройка Владельца who_gift) проверяет сервер */
+    vsdvClientRaw($id); $d = DateTimeImmutable::createFromFormat('!Y-m-d', $at);
+    if (!$d || $d->format('Y-m-d') !== $at || $at < date('Y-m-d') || $at > date('Y-m-d', strtotime('+2 years'))) vslErr(422, 'BAD_DATE', 'Выберите дату не раньше сегодня');
+    $text = mb_substr(trim($text), 0, 200) ?: 'Напоминание';
+    vsdDb()->prepare("INSERT INTO vs_dash_vip_events (client_id, kind, due, ref_key, text, state, for_admin_id, created_at) VALUES (?, 'remind', ?, ?, ?, 'new', ?, UTC_TIMESTAMP())")->execute([$id, $at, 'remind:' . $id . ':' . bin2hex(random_bytes(6)), $text, $A['id']]);
+    vsdvLog($A, $id, 'remind', $at);
+}
+
+/* ---------- события бота и календарь ---------- */
+function vsdvEvents(array $A): array {
+    $rows = vsdRows("SELECT e.*, v.user_id, u." . VSDV_U_NAME . " uname, a.name aname FROM vs_dash_vip_events e JOIN " . VSDV_T_VIP . " v ON v.id = e.client_id LEFT JOIN " . VSDV_T_USERS . " u ON u.id = v.user_id
+        LEFT JOIN " . VSDASH_ADMIN_TBL . " a ON a.id = e.admin_id WHERE (e.state = 'new' AND e.due <= CURDATE() + INTERVAL 30 DAY OR e.done_at > UTC_TIMESTAMP() - INTERVAL 14 DAY)
+        AND (e.kind <> 'remind' OR e.for_admin_id = :me) ORDER BY e.due LIMIT 300", ['me' => $A['id']]);
+    return array_map(fn($r) => ['id' => (int)$r['id'], 'client_id' => (int)$r['client_id'], 'name' => vsdvName((string)$r['uname']), 'kind' => (string)$r['kind'], 'due' => (string)$r['due'], 'text' => (string)$r['text'],
+        'state' => (string)$r['state'], 'result' => (string)($r['result'] ?? ''), 'who' => $r['admin_id'] ? vsdvMgr((int)($r['admin_id'] ?? 0)) : 'бот', 'done_at' => $r['done_at'] ? vsdMsk($r['done_at'], 'Y-m-d') : '',
+        'snooze_to' => (string)($r['snooze_to'] ?? ''), 'consent' => $r['kind'] === 'bday' ? true : null], $rows);
+}
+function vsdvEventSet(array $A, int $eid, bool $done, string $result = '', int $days = 1): void {
+    $e = vsdRows('SELECT * FROM vs_dash_vip_events WHERE id = :i', ['i' => $eid]); if (!$e) vslErr(404, 'NOT_FOUND', 'Задача не найдена'); $e = $e[0];
+    if ($e['kind'] === 'remind' && (int)$e['for_admin_id'] !== $A['id'] && $A['role'] !== 'owner') vslErr(403, 'FORBIDDEN', 'Это чужое напоминание');
+    if ($done) vsdDb()->prepare("UPDATE vs_dash_vip_events SET state = 'done', result = ?, admin_id = ?, done_at = UTC_TIMESTAMP() WHERE id = ?")->execute([mb_substr($result ?: 'готово', 0, 60), $A['id'], $eid]);
+    else vsdDb()->prepare("UPDATE vs_dash_vip_events SET state = 'snoozed', snooze_to = CURDATE() + INTERVAL ? DAY, admin_id = ?, done_at = UTC_TIMESTAMP() WHERE id = ?")->execute([max(1, min(30, $days)), $A['id'], $eid]);
+    vsdvLog($A, (int)$e['client_id'], $done ? 'event_done' : 'event_snooze', mb_substr((string)$e['text'], 0, 120));
+}
+function vsdvCalendar(array $A, string $ym): array {
+    if (!preg_match('/^(\d{4})-(\d{2})$/', $ym, $m) || (int)$m[2] < 1 || (int)$m[2] > 12) $ym = date('Y-m');
+    [$y, $mo] = array_map('intval', explode('-', $ym)); $out = [];
+    foreach (vsdvList()['items'] as $c) {
+        if ($c['status'] === 'waiting') continue;
+        if ($c['bday'] && (int)substr($c['bday'], 0, 2) === $mo) $out[] = ['date' => $y . '-' . $c['bday'], 'kind' => 'bday', 'client_id' => $c['id'], 'name' => $c['name'], 'text' => 'День рождения'];
+        if ($c['reg'] && (int)substr($c['reg'], 5, 2) === $mo && (int)substr($c['reg'], 0, 4) < $y) $out[] = ['date' => $y . substr($c['reg'], 4), 'kind' => 'anniv', 'client_id' => $c['id'], 'name' => $c['name'], 'text' => ($y - (int)substr($c['reg'], 0, 4)) . ' г. на сайте'];
+        if ($c['since'] && (int)substr($c['since'], 5, 2) === $mo && (int)substr($c['since'], 0, 4) < $y) $out[] = ['date' => $y . substr($c['since'], 4), 'kind' => 'vip_anniv', 'client_id' => $c['id'], 'name' => $c['name'], 'text' => 'Годовщина VIP'];
+        if ($c['until'] && substr($c['until'], 0, 7) === $ym && $c['status'] === 'active') $out[] = ['date' => $c['until'], 'kind' => 'expiry', 'client_id' => $c['id'], 'name' => $c['name'], 'text' => 'Заканчивается VIP'];
+    }
+    foreach (vsdRows("SELECT e.client_id, e.due, e.text, u." . VSDV_U_NAME . " uname FROM vs_dash_vip_events e JOIN " . VSDV_T_VIP . " v ON v.id = e.client_id LEFT JOIN " . VSDV_T_USERS . " u ON u.id = v.user_id
+                      WHERE e.kind = 'remind' AND e.state = 'new' AND e.for_admin_id = :me AND DATE_FORMAT(e.due, '%Y-%m') = :ym", ['me' => $A['id'], 'ym' => $ym]) as $r)
+        $out[] = ['date' => (string)$r['due'], 'kind' => 'remind', 'client_id' => (int)$r['client_id'], 'name' => vsdvName((string)$r['uname']), 'text' => (string)$r['text']];
+    return array_values(array_filter($out, fn($e) => checkdate((int)substr($e['date'], 5, 2), (int)substr($e['date'], 8, 2), (int)substr($e['date'], 0, 4))));   // 29.02 в невисокосный год — пропуск
+}
+
+/** Бот «VIP-помощник»: создаёт события (идемпотентно по ref_key), шлёт уведомления в колокольчик 53, автопоздравление (если включено и есть согласие). */
+function vsdvBotRun(?array $A = null): array {
+    $cfg = vsdvConf(); $w = $cfg['watch']; $made = 0; $auto = 0; $today = vsdDay()['day']; $hourMsk = (int)(new DateTimeImmutable('now', new DateTimeZone('Europe/Moscow')))->format('G');
+    $ins = vsdDb()->prepare("INSERT IGNORE INTO vs_dash_vip_events (client_id, kind, due, ref_key, text, state, created_at) VALUES (?, ?, ?, ?, ?, 'new', UTC_TIMESTAMP())");
+    $add = function (array $c, string $kind, string $due, string $text, string $ref, string $sev = 'info') use ($ins, &$made): void {
+        $ins->execute([$c['id'], $kind, $due, $ref, mb_substr($text, 0, 200)]);
+        if ($ins->rowCount() > 0) {
+            $made++;
+            if (function_exists('vsAdminNotify')) {
+                $roles = ['owner', 'admin']; $t = ['bday' => 'День рождения VIP-клиента', 'anniv' => 'Годовщина VIP-клиента на сайте', 'vip_anniv' => 'Год в VIP', 'expiry' => 'Заканчивается статус VIP', 'inactive' => 'VIP-клиент давно не заходит', 'complaint' => 'Жалоба VIP-клиента'][$kind] ?? 'VIP-клиенты';
+                try { vsAdminNotify('vip_event', $t . ': ' . $c['name'], '/admin2/?s=vip', $roles, $text, 'vip59:' . $ref, $sev); } catch (Throwable $e) { error_log('vip59 notify: ' . get_class($e)); }
+            }
+        }
+    };
+    $nextIn = function (?string $md) use ($today) { if (!$md) return null; $y = (int)date('Y'); $d = "$y-$md"; if (!checkdate((int)substr($md, 0, 2), (int)substr($md, 3), $y)) $d = "$y-02-28"; if ($d < $today) $d = ($y + 1) . '-' . $md; return [$d, (int)round((strtotime($d) - strtotime($today)) / 86400)]; };
+    foreach (vsdvList()['items'] as $c) {
+        if ($c['status'] !== 'active') continue;
+        if ($w['bday'] && $c['bday'] && $c['consent']['greet'] && ($n = $nextIn($c['bday'])) && in_array($n[1], [7, 3, 1, 0], true)) {
+            $gift = (int)($cfg['levels'][$c['level']]['bday_gift'] ?? 0);
+            $add($c, 'bday', $n[0], ($n[1] === 0 ? 'Сегодня день рождения.' : 'День рождения через ' . $n[1] . ' дн.') . ($gift ? ' Предлагаемый подарок: ' . $gift . ' ВикКойнов' : ''), 'bday:' . $c['id'] . ':' . $n[0]);
+            if ($n[1] === 0 && $cfg['auto_greet'] && $hourMsk >= 10 && !vsdOne("SELECT 1 FROM vs_dash_vip_greets WHERE client_id = :c AND template = 'bday' AND created_at > UTC_TIMESTAMP() - INTERVAL 20 HOUR", ['c' => $c['id']])) {
+                try { vsdvGreet(null, $c['id'], 'bday', '', ['site']); $auto++; } catch (Throwable $e) { error_log('vip59 auto: ' . get_class($e)); }   // только сообщение на сайте; подарки бот не дарит
+            }
+        }
+        if ($w['anniv'] && ($n = $nextIn(substr($c['reg'], 5))) && in_array($n[1], [3, 0], true) && substr($c['reg'], 0, 4) < substr($n[0], 0, 4)) $add($c, 'anniv', $n[0], ((int)substr($n[0], 0, 4) - (int)substr($c['reg'], 0, 4)) . ' г. на сайте', 'anniv:' . $c['id'] . ':' . $n[0]);
+        if ($w['anniv'] && $c['since'] && ($n = $nextIn(substr($c['since'], 5))) && in_array($n[1], [3, 0], true) && substr($c['since'], 0, 4) < substr($n[0], 0, 4)) $add($c, 'vip_anniv', $n[0], 'Год в VIP', 'vipanniv:' . $c['id'] . ':' . $n[0]);
+        if ($w['expiry'] && $c['until'] && !$c['no_renew']) { $d = (int)round((strtotime($c['until']) - strtotime($today)) / 86400); if (in_array($d, [14, 3], true)) $add($c, 'expiry', $c['until'], 'Статус закончится через ' . $d . ' дн.', 'expiry:' . $c['id'] . ':' . $c['until'] . ':' . $d, $d <= 3 ? 'warn' : 'info'); }
+        if ($w['inactive'] && ($c['seen_days'] ?? 0) >= 30) $add($c, 'inactive', $today, 'Не заходил ' . $c['seen_days'] . ' дн.', 'inactive:' . $c['id'] . ':' . date('Y-W'), 'warn');      // не чаще раза в неделю
+    }
+    if ($w['complaints']) foreach (vsdRows("SELECT v.id, c.id cid FROM vs_complaints c JOIN " . VSDV_T_VIP . " v ON v.user_id IN (c.author_id, c.target_user_id) AND v.status = 'active' WHERE c.created_at > UTC_TIMESTAMP() - INTERVAL 2 HOUR") as $r) {   // АДАПТЕР: жалобы 32/53
+        $c = ['id' => (int)$r['id'], 'name' => vsdNameMask((int)vsdOne('SELECT user_id FROM ' . VSDV_T_VIP . ' WHERE id = :i', ['i' => (int)$r['id']]))];
+        $add($c, 'complaint', $today, 'Новая жалоба № ' . (int)$r['cid'], 'complaint:' . (int)$r['cid'], 'bad');
+    }
+    if ($w['reminders']) foreach (vsdRows("SELECT id, for_admin_id, client_id, text FROM vs_dash_vip_events WHERE kind = 'remind' AND state = 'new' AND due = CURDATE() AND notified = 0") as $r) {
+        if (function_exists('vsAdminNotify')) try { vsAdminNotify('vip_event', 'Ваше напоминание по VIP-клиенту', '/admin2/?s=vip', ['owner', 'admin', 'accountant', 'moderator'], (string)$r['text'], 'vip59:remind:' . $r['id'], 'info'); } catch (Throwable $e) { /* */ }   // АДАПТЕР 53: адресно — admin_id, если поддерживается
+        vsdDb()->prepare('UPDATE vs_dash_vip_events SET notified = 1 WHERE id = ?')->execute([(int)$r['id']]);
+    }
+    vsdDb()->exec("UPDATE vs_dash_vip_events SET state = 'new', snooze_to = NULL WHERE state = 'snoozed' AND snooze_to <= CURDATE()");
+    vsdvLog($A, null, $A ? 'bot_run' : 'bot_tick', 'новых задач ' . $made . ', автопоздравлений ' . $auto);
+    return ['created' => $made, 'auto' => $auto];
+}
+function vsdvBotInfo(): array {
+    $b = vsdRows("SELECT enabled, fails_in_row, last_run_at, next_run_at FROM vs_bots WHERE code = 'vip59'")[0] ?? [];   // реестр 56
+    return ['bot' => ['enabled' => (bool)($b['enabled'] ?? false), 'status' => (int)($b['fails_in_row'] ?? 0) > 0 ? 'error' : 'ok', 'schedule_h' => 'раз в час (в :10), запускает диспетчер ботов',
+        'last_run' => vsdMsk($b['last_run_at'] ?? null), 'next_run' => vsdMsk($b['next_run_at'] ?? null), 'events_7d' => (int)vsdOne('SELECT COUNT(*) FROM vs_dash_vip_events WHERE created_at > UTC_TIMESTAMP() - INTERVAL 7 DAY'),
+        'auto_7d' => (int)vsdOne("SELECT COUNT(*) FROM vs_dash_vip_greets WHERE admin_id IS NULL AND created_at > UTC_TIMESTAMP() - INTERVAL 7 DAY")],
+        'watch' => vsdvConf()['watch'],
+        'log' => array_map(fn($r) => ['at' => vsdMsk($r['created_at']), 'text' => (string)$r['details'], 'ok' => true], vsdRows("SELECT * FROM vs_dash_vip_log WHERE action IN ('bot_tick','bot_run') ORDER BY id DESC LIMIT 30"))];
+}

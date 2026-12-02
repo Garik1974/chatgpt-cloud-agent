@@ -1,0 +1,42 @@
+<?php
+declare(strict_types=1);
+/**
+ * ВикСейл — пакет 61. ШАБЛОН модуля новой службы доставки. НЕ подключается сам — скопировать в VsDlv<Имя>.php и заполнить.
+ *
+ * 1. Каталог: строка в VS_DLV61_CATALOG (kind 'delivery', class, file, doc, fields с ключами) и в VS_DLV61_META (виды, логотип, ссылки).
+ * 2. Этот файл: адрес API по режиму (тест/бой), список разрешённых хостов, методы ниже. Деньги — в копейках, вес — граммы, размеры — см.
+ * 3. SQL: INSERT IGNORE INTO vs_integrations (code, kind, title, enabled, mode, settings_json, use_for_services, use_for_goods, sort)
+ *         VALUES ('<код>', 'delivery', '<Название>', 0, 'test', JSON_OBJECT('pickup_points', 1), 0, 0, <порядок>);
+ * 4. Логотип: /img/delivery/<код>.svg|png — ТОЛЬКО с официального сайта службы, строка в ИСТОЧНИКИ_значков.txt.
+ * 5. Проверка в тесте (протокол 61, этап 7) → IMPLEMENTED = true → Владелец включает в разделе «Службы доставки».
+ * Правила: ключи — $this->secret('поле') только в момент запроса; запросы — только vsDlvHttp(); никаких логов тел ответов и ключей;
+ * статусы службы → наши: created, handed, in_transit, arrived, courier, delivered, returning, returned, cancelled, error.
+ */
+final class VsDlvTemplateExample extends VsDlvStub61 implements DeliveryWebhooks
+{
+    protected const IMPLEMENTED = false;
+    private const HOSTS = ['api.example-carrier.ru', 'test-api.example-carrier.ru'];    // официальные хосты службы
+    private const MAP = ['NEW' => 'created', 'ACCEPTED' => 'handed', 'IN_WAY' => 'in_transit', 'AT_POINT' => 'arrived', 'DONE' => 'delivered', 'BACK' => 'returning'];
+
+    private function base(): string { return $this->isLive() ? 'https://api.example-carrier.ru/v1' : 'https://test-api.example-carrier.ru/v1'; }
+    private function call(string $m, string $path, $body = null): array
+    {
+        $r = vsDlvHttp($m, $this->base() . $path, ['Authorization' => 'Bearer ' . (string)$this->secret('api_token'), 'Accept' => 'application/json'], $body, self::HOSTS);
+        if ($r['status'] >= 500) throw new VsDlvCarrierError('CARRIER_DOWN', 'Служба временно не отвечает');
+        return $r;
+    }
+
+    /** [['tariff','title','price_kop','days_min','days_max'], …] — только тарифы «продавец сдаёт в пункт службы». */
+    public function quote(array $q): array { throw $this->nc(__FUNCTION__); }
+    /** [['id','title','address','lat','lng','hours','postamat'=>bool], …] не больше 400. */
+    public function pickupPoints(string $city, array $filter = []): array { throw $this->nc(__FUNCTION__); }
+    /** ['shipment_id' => id у службы, 'track' => ?string, 'label_url' => null]. Данные получателя — только из $s (уже расшифрованы VsDlv). */
+    public function createShipment(array $s): array { throw $this->nc(__FUNCTION__); }
+    /** [['status','title','at' => 'Y-m-d H:i:s UTC','place','code','track'], …] по возрастанию времени. */
+    public function track(string $ref): array { throw $this->nc(__FUNCTION__); }
+    public function cancel(string $ref): bool { throw $this->nc(__FUNCTION__); }
+    /** ['pdf' => бинарные данные] или ['wait' => true]. */
+    public function label(string $ref, string $format = 'A6'): array { throw $this->nc(__FUNCTION__); }
+    public function webhookRef(array $body): ?array { return null; }
+    public function webhookSubscribe(string $url): bool { return false; }
+}

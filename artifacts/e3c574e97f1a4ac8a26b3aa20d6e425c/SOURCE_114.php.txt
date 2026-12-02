@@ -1,0 +1,867 @@
+<?php
+/**
+ * ВикСейл — пакет 60 «Платёжные системы и защита денег» v1.3 (17.10.2026).
+ *  v1.3: изменения ключей/реквизитов/маршрутов — письмо сразу Владельцу И Бухгалтеру; «Отменить» — только Владелец/Бухгалтер кодом;
+ *        Администраторы наладки (их может быть несколько) ничего не меняют — только смотрят, проверяют и могут «Заморозить». PHP 8.0+, sodium, PDO MySQL.
+ *  v1.1 (решения 17.10): «Применить сейчас» (Владелец, второй код + причина); карантин в режиме наладки 10 мин; письма о входе Владельца —
+ *        только новое устройство/IP или ночь 00–06 МСК (остальное — колокольчик); о входе Бухгалтера и попытках других ролей — письмо всегда;
+ *        «Окно обновления» файлов оплаты на 2 часа.
+ *  v1.2: «Куда идут деньги» (VsPayRoutes.php): счета, маршруты, этапы, выплаты, учёт, сверка; вход — общий код «Финансов» 59.
+ *
+ * ЧТО ДЕЛАЕТ
+ *  - Раздел админки «Платёжные системы» (Деньги → сразу после «Бухгалтерии»): только Владелец и Бухгалтер (id и почты — в config/paysys.php
+ *    ВНЕ папки сайта, из браузера не меняются). Остальным раздел отвечает 404.
+ *  - Вход по коду из письма (Владелец — своя почта, Бухгалтер — своя). Пока «Режим наладки: вход без кода» ВКЛЮЧЁН — без кода.
+ *  - Смена ключа / идентификатора магазина / режима «бой» / реквизитов / QR СБП = ЗАЯВКА: значение шифруется, Владелец подтверждает кодом
+ *    из письма, затем карантин (60 мин), в течение которого любое лицо может отменить; применяет сторож (cron каждые 5 мин).
+ *    Старое значение хранится зашифрованным для отката.
+ *  - Любое открытие раздела, просмотр маски ключа, заявка, подтверждение, отмена, включение/выключение — колокольчик Владельцу (пакет 53)
+ *    + письмо на его почту + неизменяемый журнал (цепочка хэшей; копия — в журнал Владельца пакета 59).
+ *  - Сторож платежей (cron/paysys-guard.php, реестр ботов 56): сверяет отпечатки ключей/реквизитов/QR/адресов/файлов оплаты с утверждённым
+ *    эталоном, ищет аномалии (возвраты подряд, рост возвратов, платёж «не в наш магазин», несовпадение суммы); при расхождении —
+ *    красная тревога, провайдер «заморожен» (касса его не показывает, уведомления по старым платежам принимаются), возвраты закрываются.
+ *
+ * ДЕНЕГ ЗДЕСЬ НЕТ: заказы, оплаты, ВикКойны — только учёт ТЗ v7 и касса 26. Ключи — только реестр пакета 25 (sodium, VS_INTEGRATIONS_KEY).
+ * В журнал, письма, уведомления и ответы API значения ключей НЕ попадают — только маска «••••1234» и короткий отпечаток.
+ */
+declare(strict_types=1);
+
+if (!function_exists('vspsCfg')) {
+
+require_once $_SERVER['DOCUMENT_ROOT'] . '/lib/Integrations.php';                    // АДАПТЕР: путь к lib пакета 25 (v1.1)
+require_once __DIR__ . '/VsPayRoutes.php';                                             // v1.2: «Куда идут деньги»
+
+defined('VSPS_PURPOSES') || define('VSPS_PURPOSES', ['enter', 'confirm', 'enable', 'unfreeze', 'rollback', 'setup_on', 'approve', 'apply_now', 'upd_open', 'grant', 'cancel']);
+defined('VSPS_TPL') || define('VSPS_TPL', ['shop_secret' => 'ID магазина + секретный ключ', 'terminal_password' => 'Терминал + пароль', 'login_password' => 'Логин API + пароль + ключ уведомлений']);
+/* Файлы оплаты, за которыми следит сторож (относительно корня сайта). АДАПТЕР: сверить пути на этапе 0. */
+defined('VSPS_FILES') || define('VSPS_FILES', ['lib/Integrations.php', 'lib/providers/Base.php', 'lib/providers/PaymentProvider.php',
+    'lib/providers/payment/VsPayYookassa.php', 'lib/providers/payment/VsPayTbank.php', 'lib/providers/payment/VsPaySber.php',
+    'lib/providers/payment/VsPayAlfa.php', 'lib/providers/payment/VsPayVtb.php', 'lib/providers/payment/VsPaySovcom.php',
+    'lib/providers/payment/VsPayGazprom.php', 'lib/providers/payment/VsPaySbp.php', 'lib/providers/payment/VsPayRaif.php',
+    'lib/providers/payment/VsPayPsb.php', 'lib/providers/payment/VsPayTochka.php',
+    'api/v7/pay-lib.php', 'api/v7/pay.php', 'api/v7/pay-webhook.php', 'lib/paysys/VsPaysys.php', 'lib/paysys/VsPayRoutes.php', 'api/v7/admin-paysys.php', 'cron/paysys-guard.php', 'cron/paysys-recon.php']);
+
+/* ---------- 1. Конфиг (файл вне сайта), база, время ---------- */
+function vspsCfg(string $k, $def = null)
+{
+    static $c = null;
+    if ($c === null) {
+        $p = (string)(getenv('VS_PAYSYS_CONFIG') ?: dirname(rtrim((string)$_SERVER['DOCUMENT_ROOT'], '/\\')) . '/config/paysys.php');
+        $c = is_file($p) ? (array)(require $p) : [];
+    }
+    return $c[$k] ?? $def;
+}
+function vspsDb(): PDO { return vsIntDb(); }
+function vspsMsk(?string $utc, string $fmt = 'd.m.Y H:i'): string
+{
+    if (!$utc) return '';
+    try { return (new DateTimeImmutable($utc, new DateTimeZone('UTC')))->setTimezone(new DateTimeZone('Europe/Moscow'))->format($fmt); } catch (Throwable $e) { return ''; }
+}
+function vspsSiteOrigin(): string { $o = (string)vspsCfg('site_origin', 'https://viksale.ru'); return preg_match('#^https://[a-z0-9.\-]+$#i', $o) ? $o : 'https://viksale.ru'; }
+function vspsEmailMask(string $e): string { $p = explode('@', $e, 2); return count($p) === 2 ? mb_substr($p[0], 0, 2) . '***@' . $p[1] : '—'; }
+/** Ключи для отпечатков и кодов — производные от VS_INTEGRATIONS_KEY (новых секретов не нужно). */
+function vspsKey(string $ctx): string { return hash_hkdf('sha256', vsIntKey(), 32, 'vs-paysys-' . $ctx); }
+
+/* ---------- 2. Настройки раздела ---------- */
+function vspsSet(string $k, string $def = ''): string
+{
+    $st = vspsDb()->prepare('SELECT v FROM vs_paysys_settings WHERE k = ?'); $st->execute([$k]);
+    $v = $st->fetchColumn();
+    return $v === false || $v === null ? $def : (string)$v;
+}
+function vspsSetPut(string $k, ?string $v, int $by = 0): void
+{
+    vspsDb()->prepare('INSERT INTO vs_paysys_settings (k, v, updated_by, updated_at) VALUES (?, ?, ?, UTC_TIMESTAMP()) ON DUPLICATE KEY UPDATE v = VALUES(v), updated_by = VALUES(updated_by), updated_at = UTC_TIMESTAMP()')
+        ->execute([$k, $v, $by ?: null]);
+}
+
+/* ---------- 3. Кто вошёл ---------- */
+/** Текущий сотрудник: id, роль, имя, who = owner|accountant. Иначе 404 (раздела для остальных «нет»). */
+function vspsAdmin(): array
+{
+    if (function_exists('vsdAdmin')) {
+        $A = vsdAdmin();                                                              // пакет 59: роль из vs_admin_roles + 2FA
+    } else {
+        $adm = function_exists('currentAdmin') ? currentAdmin() : null;              // АДАПТЕР: как в 25/56
+        if (!is_array($adm) || empty($adm['id'])) vslErr(401, 'AUTH');
+        if (empty($adm['twofa_ok'])) vslErr(403, 'TWOFA', 'Нужен второй шаг входа');
+        $A = ['id' => (int)$adm['id'], 'role' => '', 'name' => (string)($adm['name'] ?? '')];
+    }
+    $who = vspsWho($A);
+    if ($who === null) { vspsIntruder($A); vslErr(404, 'NOT_FOUND'); }
+    $A['who'] = $who;
+    return $A;
+}
+function vspsWho(array $A): ?string
+{
+    $own = array_map('intval', (array)vspsCfg('owner_admin_ids', []));
+    $acc = array_map('intval', (array)vspsCfg('accountant_admin_ids', []));
+    $roleKnown = function_exists('vsdAdmin');
+    if (in_array((int)$A['id'], $own, true) && (!$roleKnown || $A['role'] === 'owner')) return 'owner';
+    if (in_array((int)$A['id'], $acc, true) && (!$roleKnown || $A['role'] === 'accountant')) return 'accountant';
+    /* Администратор наладки (Васильков В. В.): ТОЛЬКО пока включён режим наладки или Владелец временно выдал доступ кодом. */
+    $adm = array_map('intval', (array)vspsCfg('setup_admin_ids', []));
+    if (in_array((int)$A['id'], $adm, true) && (vspsSetupMode() || vspsAdminGrantOk())) return 'admin';
+    return null;
+}
+/** Временный доступ Администратора после наладки — до времени, которое задал Владелец кодом (UTC в vs_paysys_settings). */
+function vspsAdminGrantOk(): bool { $u = vspsSet('admin_grant_until', ''); return $u !== '' && strtotime($u . ' UTC') > time(); }
+function vspsAdminGrant(array $A, string $otp, int $hours): array
+{
+    vspsOwner($A);
+    $hours = max(0, min(72, $hours));
+    if ($hours > 0) vspsCodeCheck($A, 'grant', 5, $otp);
+    $until = $hours > 0 ? gmdate('Y-m-d H:i:s', time() + $hours * 3600) : '';
+    vspsSetPut('admin_grant_until', $until, (int)$A['id']);
+    vspsJournal($A, '_all', 'admin_grant', $hours > 0 ? 'Доступ Администратору до ' . vspsMsk($until) . ' МСК' : 'Доступ Администратора снят');
+    vspsNotify($hours > 0 ? 'Администратору выдан доступ к «Платёжным системам»' : 'Доступ Администратора снят', $hours > 0 ? 'До ' . vspsMsk($until) . ' МСК. Только тестовые ключи, все действия — в журнале и письмом.' : 'Снят Владельцем.', 'warn', 'psag:' . time());
+    return ['until' => $until];
+}
+/** Администратор наладки: только просмотр, проверка и ТЕСТОВЫЕ ключи/идентификаторы. Боевые ключи, реквизиты, маршруты — Владелец/Бухгалтер. */
+function vspsNotAdmin(array $A, string $what = 'Это действие'): void { if (($A['who'] ?? '') === 'admin') vslErr(403, 'ADMIN_SETUP', $what . ' недоступно Администратору наладки — только Владельцу или Бухгалтеру'); }
+/** Попытка входа сотрудника без доступа: письмо Владельцу (не чаще раза в час на сотрудника) + журнал. Самому — обычный 404. */
+function vspsIntruder(array $A): void
+{
+    try {
+        vspsJournal(['id' => (int)$A['id'], 'who' => 'other'], '_all', 'intrude', 'Попытка открыть раздел: роль ' . ($A['role'] ?: 'не указана') . ', id ' . (int)$A['id']);
+        vspsNotify('Попытка входа в «Платёжные системы»', 'Сотрудник id ' . (int)$A['id'] . ' (роль: ' . ($A['role'] ?: '—') . ', ' . (string)($A['name'] ?? '') . ') пытался открыть раздел. Доступа у него нет — показана «страница не найдена». ' . vspsDevice() . ', IP ' . vspsIpMask(), 'bad', 'psin:' . (int)$A['id'] . ':' . gmdate('YmdH'));
+    } catch (Throwable $e) { error_log('paysys intruder: ' . get_class($e)); }
+}
+function vspsWhoName(string $who): string { return $who === 'owner' ? (string)vspsCfg('owner_name', 'Владелец') : ($who === 'accountant' ? (string)vspsCfg('accountant_name', 'Бухгалтер') : ($who === 'admin' ? (string)vspsCfg('setup_admin_name', 'Администратор') . ' (наладка)' : 'Сотрудник без доступа')); }
+function vspsOwner(array $A): void { if ($A['who'] !== 'owner') vslErr(403, 'OWNER_ONLY', 'Это действие — только для Владельца'); }
+
+/* ---------- 4. Вход по коду ---------- */
+/** Режим наладки: общий флаг 59 («Финансы»), без 59 — свой. */
+function vspsSetupMode(): bool { return function_exists('vsdSet') ? vsdSet('setup_mode') === '1' : vspsSet('setup_mode', '1') === '1'; }
+/**
+ * Вход в раздел (v1.2, решение 17.10): код спрашивается ОДИН раз при входе в категорию «Финансы» пакета 59 — общий флаг сессии
+ * $_SESSION['finance_unlocked'] = ['admin_id' => id, 'at' => время последнего действия] (30 минут бездействия; ставит 59).
+ * Раздел 60 свой код на вход НЕ спрашивает. Без пакета 59 — запасной вариант: свой код входа (purpose enter).
+ * Опасные действия (ключи, реквизиты, маршруты, этапы, окно обновления) — отдельный код Владельца + карантин, как раньше.
+ */
+function vspsGateOk(array $A): bool
+{
+    /* АУДИТ 19-10 — исправлено (решение Игоря 17.10): «Финансы» — только по коду, в наладке тоже (было: if (vspsSetupMode()) return true;) */
+    if (session_status() !== PHP_SESSION_ACTIVE) session_start();
+    if (function_exists('vsdAdmin')) {
+        if (function_exists('vsdFinanceOk')) return (bool)vsdFinanceOk($A);                  // АДАПТЕР: если 59 даёт функцию — она главнее
+        $f = $_SESSION['finance_unlocked'] ?? null;
+        if (!is_array($f) || (int)($f['admin_id'] ?? 0) !== (int)$A['id'] || (int)($f['at'] ?? 0) < time() - 1800) return false;
+        $_SESSION['finance_unlocked']['at'] = time();                                         // продлеваем бездействие
+        return true;
+    }
+    $t = (int)($_SESSION['vsps_ok'][$A['id']] ?? 0);
+    return $t > time() - max(1, (int)vspsCfg('session_hours', 2)) * 3600;
+}
+function vspsGate(array $A): void { if (!vspsGateOk($A)) vslErr(403, 'CODE_REQUIRED', 'Нужен код из письма', ['finance' => function_exists('vsdAdmin')]); }
+function vspsCodeHash(int $aid, string $purpose, int $ref, string $code): string { return hash_hmac('sha256', $aid . '|' . $purpose . '|' . $ref . '|' . $code, vspsKey('code')); }
+/**
+ * Отправить 6-значный код. Вход — на почту того, кто входит; ВСЕ подтверждения — только на почту Владельца (второе лицо).
+ * $what — что подтверждается, простыми словами (без ключей). 10 минут, 5 попыток, затем блок 15 минут; не чаще 5 писем за 15 минут.
+ */
+function vspsCodeSend(array $A, string $purpose, int $ref, string $what): array
+{
+    if (!in_array($purpose, VSPS_PURPOSES, true)) vslErr(422, 'BAD_PURPOSE');
+    if ($purpose === 'cancel') { if (!in_array($A['who'], ['owner', 'accountant'], true)) vslErr(403, 'FORBIDDEN', 'Отменить может только Владелец или Бухгалтер'); }
+    elseif ($purpose !== 'enter') vspsOwner($A);
+    vslRate('paysys_code', $A['id'], 5, 900);
+    $st = vspsDb()->prepare('SELECT blocked_until FROM vs_paysys_codes WHERE admin_id = ? AND purpose = ? AND ref_id = ?'); $st->execute([$A['id'], $purpose, $ref]);
+    $bl = $st->fetchColumn();
+    if ($bl && strtotime($bl . ' UTC') > time()) vslErr(429, 'CODE_BLOCKED', 'Слишком много попыток. Попробуйте через 15 минут');
+    $code = str_pad((string)random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+    vspsDb()->prepare('INSERT INTO vs_paysys_codes (admin_id, purpose, ref_id, code_hash, expires_at, tries, blocked_until, sent_at) VALUES (?, ?, ?, ?, UTC_TIMESTAMP() + INTERVAL 10 MINUTE, 0, NULL, UTC_TIMESTAMP())
+                       ON DUPLICATE KEY UPDATE code_hash = VALUES(code_hash), expires_at = VALUES(expires_at), tries = 0, blocked_until = NULL, sent_at = VALUES(sent_at)')
+        ->execute([$A['id'], $purpose, $ref, vspsCodeHash($A['id'], $purpose, $ref, $code)]);
+    $to = (in_array($purpose, ['enter', 'cancel'], true) && $A['who'] === 'accountant') ? (string)vspsCfg('accountant_email', '') : (string)vspsCfg('owner_email', '');   // ОТВЕТЫ ИГОРЯ 18-10: код — только ОСНОВНАЯ почта Владельца, на дежурную коды не идут
+    if (!filter_var($to, FILTER_VALIDATE_EMAIL)) vslErr(503, 'NO_EMAIL', 'В config/paysys.php не указана почта');
+    $body = "Код: $code\nДействует 10 минут.\n\nЧто подтверждаете: " . vspsClean($what, 300) . "\nКто запросил: " . vspsWhoName($A['who']) . ', ' . vspsMsk(gmdate('Y-m-d H:i:s')) . " МСК\n\n"
+          . "Никому не сообщайте код — сотрудники ВикСейл и банки его не спрашивают.\nЕсли это не вы — не вводите код, откройте раздел «Платёжные системы» и нажмите «Отменить», затем смените пароль админки.";
+    if (!vspsMail($to, 'ВикСейл: код ' . $code . ' — платёжные системы', $body)) vslErr(502, 'MAIL', 'Письмо не ушло. Попробуйте ещё раз через минуту');
+    vspsJournal($A, '_all', 'code_sent', $purpose . ($ref ? ' #' . $ref : ''), null, vspsEmailMask($to));
+    return ['sent_to' => vspsEmailMask($to), 'ttl' => 600];
+}
+function vspsCodeCheck(array $A, string $purpose, int $ref, string $code): void
+{
+    if (!preg_match('/^\d{6}$/', $code)) vslErr(422, 'CODE_BAD', 'Введите 6 цифр из письма');
+    $pdo = vspsDb(); $pdo->beginTransaction();
+    $st = $pdo->prepare('SELECT code_hash, expires_at, tries, blocked_until FROM vs_paysys_codes WHERE admin_id = ? AND purpose = ? AND ref_id = ? FOR UPDATE');
+    $st->execute([$A['id'], $purpose, $ref]); $r = $st->fetch(PDO::FETCH_ASSOC);
+    if (!$r) { $pdo->commit(); vslErr(422, 'CODE_NONE', 'Сначала нажмите «Отправить код»'); }
+    if ($r['blocked_until'] && strtotime($r['blocked_until'] . ' UTC') > time()) { $pdo->commit(); vslErr(429, 'CODE_BLOCKED', 'Слишком много попыток. Попробуйте через 15 минут'); }
+    if (strtotime($r['expires_at'] . ' UTC') < time()) { $pdo->commit(); vslErr(422, 'CODE_OLD', 'Код устарел — отправьте новый'); }
+    if (!hash_equals((string)$r['code_hash'], vspsCodeHash($A['id'], $purpose, $ref, $code))) {
+        $tries = (int)$r['tries'] + 1;
+        $pdo->prepare('UPDATE vs_paysys_codes SET tries = ?, blocked_until = IF(? >= 5, UTC_TIMESTAMP() + INTERVAL 15 MINUTE, NULL) WHERE admin_id = ? AND purpose = ? AND ref_id = ?')
+            ->execute([$tries, $tries, $A['id'], $purpose, $ref]);
+        $pdo->commit();
+        vspsJournal($A, '_all', 'code_fail', $purpose . ' попытка ' . $tries);
+        if ($tries >= 3) vspsNotify('Неверный код в «Платёжных системах»', vspsWhoName($A['who']) . ': ' . $tries . '-я неверная попытка (' . $purpose . ')', 'bad', 'pscf:' . $A['id'] . ':' . $purpose . ':' . $ref . ':' . $tries);
+        if ($tries >= 5) vslErr(429, 'CODE_BLOCKED', 'Пять неверных кодов. Подтверждение закрыто на 15 минут');
+        vslErr(422, 'CODE_BAD', 'Код не подошёл. Осталось попыток: ' . (5 - $tries), ['left' => 5 - $tries]);
+    }
+    $pdo->prepare('DELETE FROM vs_paysys_codes WHERE admin_id = ? AND purpose = ? AND ref_id = ?')->execute([$A['id'], $purpose, $ref]);
+    $pdo->commit();
+    if ($purpose === 'enter') {
+        if (session_status() !== PHP_SESSION_ACTIVE) session_start();
+        session_regenerate_id(true);
+        $_SESSION['vsps_ok'][$A['id']] = time();
+    }
+}
+
+/* ---------- 5. Письма, уведомления, журнал ---------- */
+function vspsClean(string $s, int $max): string { return mb_substr(trim(preg_replace('/[\x00-\x09\x0B-\x1F\x7F\x{200B}-\x{200F}\x{202A}-\x{202E}\x{2066}-\x{2069}]/u', ' ', strip_tags($s)) ?? ''), 0, $max); }
+function vspsMail(string $to, string $subj, string $body): bool
+{
+    try {
+        if (function_exists('vsMailSystem')) return (bool)vsMailSystem($to, $subj, $body, ['kind' => 'paysys', 'priority' => 'high', 'no_unsubscribe' => true]);   // 49: служебные письма
+        if (function_exists('vsMailSend')) return (bool)vsMailSend($to, $subj, $body);
+        $from = 'no-reply@' . (parse_url(vspsSiteOrigin(), PHP_URL_HOST) ?: 'viksale.ru');
+        return mail($to, '=?UTF-8?B?' . base64_encode($subj) . '?=', $body, "From: $from\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit");
+    } catch (Throwable $e) { error_log('paysys mail: ' . get_class($e)); return false; }
+}
+/** Колокольчик Владельцу (пакет 53) + письмо на почту Владельца из конфига (если центр уведомлений шлёт на другой адрес или не установлен). */
+function vspsNotify(string $title, string $text, string $sev = 'warn', string $ref = '', bool $both = false): void
+{
+    /* v1.3 (Игорь 17.10): изменения ключей/реквизитов/маршрутов — НЕМЕДЛЕННО письмо И Владельцу, И Бухгалтеру + колокольчик обоим. */
+    if ($both) {
+        $acc = (string)vspsCfg('accountant_email', '');
+        if (filter_var($acc, FILTER_VALIDATE_EMAIL)) vspsMail($acc, 'ВикСейл: ' . vspsClean($title, 120), vspsClean($title, 160) . "\n" . vspsClean($text, 600) . "\n\nВремя: " . vspsMsk(gmdate('Y-m-d H:i:s')) . " МСК\nОткрыть: " . vspsSiteOrigin() . "/admin/paysys.php\n\n— Сторож платежей ВикСейл");
+    }
+    $ref = $ref !== '' ? mb_substr($ref, 0, 64) : 'ps:' . bin2hex(random_bytes(8));
+    $owners = vspsOwnerMails();                                                                       // ОТВЕТЫ ИГОРЯ 18-10: основная + дежурная (уведомление, не код)
+    $centerList = [];
+    try {
+        $f = $_SERVER['DOCUMENT_ROOT'] . '/lib/admin/VsAdminNotify.php';
+        if (is_file($f)) {
+            require_once $f;
+            $id = vsAdminNotify('paysys', $title, '/admin/paysys.php', $both ? ['owner', 'accountant'] : ['owner'], $text, $ref, in_array($sev, ['info', 'warn', 'bad'], true) ? $sev : 'warn');
+            if ($id > 0 && vsanOn('email')) $centerList = array_map('strtolower', function_exists('vsAdminNotifyOwnerMails') ? vsAdminNotifyOwnerMails() : [vsAdminNotifyEmailTo()]);
+        }
+    } catch (Throwable $e) { error_log('paysys notify: ' . get_class($e)); }
+    foreach ($owners as $owner) {                                                                     // кому центр уведомлений уже написал — второй раз не пишем
+        if (in_array($owner, $centerList, true)) continue;
+        vspsMail($owner, 'ВикСейл: ' . vspsClean($title, 120), vspsClean($title, 160) . "\n" . vspsClean($text, 600) . "\n\nВремя: " . vspsMsk(gmdate('Y-m-d H:i:s')) . " МСК\nОткрыть: " . vspsSiteOrigin() . "/admin/paysys.php\n\n— Сторож платежей ВикСейл");
+    }
+}
+/** ОТВЕТЫ ИГОРЯ 18-10: почты Владельца для УВЕДОМЛЕНИЙ — ядро VsOwnerCfg (основная + дежурная); без ядра — owner_email + owner_email_duty
+ *  из этого же конфига. Коды подтверждения — ТОЛЬКО owner_email (vspsCodeSend), на дежурную не идут. */
+function vspsOwnerMails(): array
+{
+    if (function_exists('vsOwnerMails')) return vsOwnerMails(true);
+    $out = [];
+    foreach ([vspsCfg('owner_email', ''), vspsCfg('owner_email_duty', '')] as $m) {
+        $m = strtolower(trim((string)$m));
+        if (filter_var($m, FILTER_VALIDATE_EMAIL) && !preg_match('/[\r\n,;]/', $m) && !in_array($m, $out, true)) $out[] = $m;
+    }
+    return $out;
+}
+function vspsDevice(): string
+{
+    $ua = (string)($_SERVER['HTTP_USER_AGENT'] ?? '');
+    if (PHP_SAPI === 'cli') return 'сервер (cron)';
+    $os = preg_match('/Windows/i', $ua) ? 'Windows' : (preg_match('/Android/i', $ua) ? 'Android' : (preg_match('/iPhone|iPad/i', $ua) ? 'iOS' : (preg_match('/Mac OS/i', $ua) ? 'macOS' : 'другое')));
+    return mb_substr((preg_match('/YaBrowser/i', $ua) ? 'Яндекс Браузер' : (preg_match('/Edg\//i', $ua) ? 'Edge' : (preg_match('/Firefox/i', $ua) ? 'Firefox' : (preg_match('/Chrome/i', $ua) ? 'Chrome' : (preg_match('/Safari/i', $ua) ? 'Safari' : 'браузер'))))) . ', ' . $os, 0, 60);
+}
+function vspsIpMask(): string
+{
+    if (PHP_SAPI === 'cli') return '—';
+    $ip = (string)($_SERVER['REMOTE_ADDR'] ?? '');
+    if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) { $p = explode('.', $ip); return $p[0] . '.' . $p[1] . '.' . $p[2] . '.***'; }
+    if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6)) { $p = explode(':', $ip); return implode(':', array_slice($p, 0, 3)) . ':****'; }
+    return '—';
+}
+/** Неизменяемый журнал раздела (цепочка хэшей). before/after — ТОЛЬКО маски и отпечатки. Копия — в журнал Владельца 59 (всегда, даже если он выключен). */
+function vspsJournal(?array $A, string $code, string $action, string $item, ?string $before = null, ?string $after = null): void
+{
+    $pdo = vspsDb();
+    try {
+        $pdo->beginTransaction();
+        $prev = (string)($pdo->query('SELECT hash FROM vs_paysys_journal ORDER BY id DESC LIMIT 1 FOR UPDATE')->fetchColumn() ?: str_repeat('0', 64));
+        $row = [gmdate('Y-m-d H:i:s'), $A ? (int)$A['id'] : null, $A ? (string)$A['who'] : 'guard', vspsIpMask(), vspsDevice(), mb_substr($code, 0, 32), mb_substr($action, 0, 24),
+                mb_substr(vspsClean($item, 160), 0, 160), $before !== null ? mb_substr($before, 0, 120) : null, $after !== null ? mb_substr($after, 0, 120) : null];
+        $hash = hash('sha256', $prev . '|' . implode('|', array_map(fn($v) => (string)$v, $row)));
+        $pdo->prepare('INSERT INTO vs_paysys_journal (at, admin_id, role, ip_mask, device, code, action, item, before_v, after_v, prev_hash, hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+            ->execute(array_merge($row, [$prev, $hash]));
+        $pdo->commit();
+    } catch (Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); error_log('paysys journal: ' . get_class($e)); }
+    if ($A && function_exists('vsdOA')) {                                                     // пакет 59: «Журнал действий Владельца»
+        try {
+            $args = [$A, 'paysys', mb_substr($action, 0, 16), mb_substr($code . ' · ' . $item, 0, 200), $before !== null ? ['v' => $before] : null, $after !== null ? ['v' => $after] : null];
+            if ((new ReflectionFunction('vsdOA'))->getNumberOfParameters() >= 7) $args[] = true;   // правка EDITS_59: писать всегда
+            vsdOA(...$args);
+        } catch (Throwable $e) { error_log('paysys oa: ' . get_class($e)); }
+    }
+}
+function vspsJournalVerify(int $max = 20000): array
+{
+    $prev = str_repeat('0', 64); $n = 0;
+    $st = vspsDb()->query('SELECT * FROM vs_paysys_journal ORDER BY id LIMIT ' . max(1, min(200000, $max)));
+    foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
+        $row = [$r['at'], $r['admin_id'], $r['role'], $r['ip_mask'], $r['device'], $r['code'], $r['action'], $r['item'], $r['before_v'], $r['after_v']];
+        $h = hash('sha256', $prev . '|' . implode('|', array_map(fn($v) => (string)$v, $row)));
+        if ($r['prev_hash'] !== $prev || !hash_equals((string)$r['hash'], $h)) return ['ok' => false, 'broken_id' => (int)$r['id'], 'checked' => $n];
+        $prev = (string)$r['hash']; $n++;
+    }
+    return ['ok' => true, 'checked' => $n];
+}
+
+/* ---------- 6. Значения, маски, отпечатки ---------- */
+function vspsFp(string $code, string $item, string $val): string { return hash_hmac('sha256', $code . '|' . $item . '|' . $val, vspsKey('fp')); }
+function vspsEnc(string $code, string $item, string $val): string
+{
+    $nonce = random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
+    return $nonce . sodium_crypto_secretbox(json_encode(['c' => $code, 'i' => $item, 'v' => $val], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR), $nonce, vsIntKey());
+}
+function vspsDec(string $code, string $item, ?string $blob): ?string
+{
+    if ($blob === null || $blob === '') return null;
+    $p = sodium_crypto_secretbox_open(substr($blob, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES), substr($blob, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES), vsIntKey());
+    $d = $p === false ? null : json_decode($p, true);
+    if (!is_array($d) || ($d['c'] ?? '') !== $code || ($d['i'] ?? '') !== $item) throw new RuntimeException('paysys: значение не расшифровывается');
+    return (string)$d['v'];
+}
+/** Описание пункта заявки: [тип, поле, режим, подпись]. item: <mode>.<field> | mode | qr | req */
+function vspsItem(string $code, string $item): array
+{
+    if ($code === '_req') { if ($item !== 'req') vslErr(422, 'BAD_ITEM'); return ['req', '', '', 'Реквизиты ВикСейл']; }
+    if ($code === '_route') return vsprItem($item);
+    $cat = vsIntCatalog($code);
+    if ($cat['kind'] !== 'payment') vslErr(422, 'BAD_ITEM');
+    if ($item === 'mode') return ['mode', '', '', 'Режим работы (тест / бой)'];
+    if ($item === 'qr') { if ($code !== 'sbp') vslErr(422, 'BAD_ITEM'); return ['qr', 'static_qr', '', 'Постоянный QR-код СБП']; }
+    if (!preg_match('/^(test|live)\.([a-z_]{2,32})$/', $item, $m)) vslErr(422, 'BAD_ITEM');
+    foreach ($cat['fields'] as $f) if ($f['k'] === $m[2] && vsIntIsModeField($f)) return [$f['t'], $f['k'], $m[1], $f['l'] . ' (' . ($m[1] === 'live' ? 'боевой' : 'тестовый') . ')'];
+    vslErr(422, 'BAD_ITEM');
+}
+/** Текущее значение пункта (расшифрованное) — только внутри сервера. */
+function vspsCurrent(string $code, string $item): ?string
+{
+    [$t, $k, $mode] = vspsItem($code, $item);
+    if ($t === 'req') { $v = vspsSet('requisites', ''); return $v !== '' ? $v : null; }
+    if ($t === 'route') return vsprCurrent($item);
+    if ($t === 'mode') { $g = vsIntegrationGet($code); return $g ? (string)$g['mode'] : null; }
+    if ($t === 'qr') { $v = (string)(vsIntegrationSettings('sbp')['static_qr'] ?? ''); return $v !== '' ? $v : null; }
+    return vsIntegrationSecret($code, $k, $mode);
+}
+function vspsMaskOf(string $type, ?string $v): string
+{
+    if ($v === null || $v === '') return 'не задано';
+    if ($type === 'secret') return vsIntMask($v);
+    if ($type === 'mode') return $v === 'live' ? 'боевой' : 'тестовый';
+    if ($type === 'qr') return 'qr.nspk.ru/…' . mb_substr($v, -6);
+    if ($type === 'req') { $d = json_decode($v, true) ?: []; return 'ИНН ' . ($d['inn'] ?? '—') . ', р/с ••••' . mb_substr((string)($d['account'] ?? ''), -4); }
+    if ($type === 'route') return vsprMask($v);
+    return mb_substr($v, 0, 40);                                                              // ident: shopId/терминал — не секрет
+}
+/** Проверка нового значения. Реквизиты: ИНН обязан совпасть с «якорем» из config/paysys.php. */
+function vspsValidate(string $code, string $item, string $type, string $field, string $mode, string $v): string
+{
+    $v = trim($v);
+    if ($v === '' || strlen($v) > 1024 || preg_match('/[\x00-\x1F\x7F]/', $v)) vslErr(422, 'BAD_VALUE', 'Пустое или недопустимое значение');
+    if ($type === 'mode') { if (!in_array($v, ['test', 'live'], true)) vslErr(422, 'BAD_VALUE'); return $v; }
+    if ($type === 'qr') { if (!preg_match('#^https://qr\.nspk\.ru/[A-Za-z0-9]{8,64}(\?[A-Za-z0-9=&_.\-]{0,300})?$#', $v)) vslErr(422, 'BAD_VALUE', 'Только ссылка вида https://qr.nspk.ru/…'); return $v; }
+    if ($type === 'req') {
+        $d = json_decode($v, true);
+        if (!is_array($d)) vslErr(422, 'BAD_VALUE');
+        $o = ['inn' => preg_replace('/\D/', '', (string)($d['inn'] ?? '')), 'account' => preg_replace('/\D/', '', (string)($d['account'] ?? '')),
+              'bik' => preg_replace('/\D/', '', (string)($d['bik'] ?? '')), 'corr' => preg_replace('/\D/', '', (string)($d['corr'] ?? '')), 'bank' => vspsClean((string)($d['bank'] ?? ''), 120)];
+        if ($o['inn'] !== (string)vspsCfg('inn', '')) vslErr(422, 'INN_ANCHOR', 'ИНН не совпадает с ИНН ВикСейл в защищённом конфиге — такие реквизиты принять нельзя');
+        if (strlen($o['account']) !== 20 || strlen($o['bik']) !== 9 || strlen($o['corr']) !== 20 || $o['bank'] === '') vslErr(422, 'BAD_VALUE', 'Проверьте: счёт 20 цифр, БИК 9 цифр, корр. счёт 20 цифр, банк');
+        if (substr($o['corr'], -3) !== substr($o['bik'], -3)) vslErr(422, 'BAD_VALUE', 'Корр. счёт не соответствует БИК (последние 3 цифры должны совпасть)');
+        return json_encode($o, JSON_UNESCAPED_UNICODE);
+    }
+    if ($type === 'route') return vsprValidate($item, $v);
+    foreach (vsIntCatalog($code)['fields'] as $f) if ($f['k'] === $field) {
+        try { vsIntCheckFormat($f, $mode, $v); } catch (VsIntegrationError $e) { vslErr(422, 'KEY_MODE', $e->getMessage()); }
+    }
+    return $v;
+}
+
+/* ---------- 7. Заявки: запрос → код Владельца → карантин → применение сторожем ---------- */
+function vspsRequest(array $A, string $code, string $item, string $value): array
+{
+    [$type, $field, $mode, $label] = vspsItem($code, $item);
+    vspsNotAdmin($A, 'Смена ключей, паролей, реквизитов и маршрутов');           // v1.3: Администраторы не меняют ничего, даже тестовые ключи
+    if ($code !== '_req' && $type === 'mode' && $value === 'test') {                          // «бой → тест» денег не уводит: сразу, но с уведомлением
+        vspsApplyValue($code, 'mode', 'test', (int)$A['id']);
+        vspsBaselinePut($code, 'mode', vspsFp($code, 'mode', 'test'), (int)$A['id']);
+        vspsJournal($A, $code, 'mode_test', $label, 'боевой', 'тестовый');
+        vspsNotify(vspsTitle($code) . ': переведено в тестовый режим', vspsWhoName($A['who']) . ' перевёл(а) в тест. Покупатели этот способ больше не видят.', 'warn', '', true);
+        return ['applied' => true];
+    }
+    $value = vspsValidate($code, $item, $type, $field, $mode, $value);
+    $old = vspsCurrent($code, $item);
+    if ($old !== null && hash_equals($old, $value)) vslErr(422, 'SAME_VALUE', 'Это значение уже действует');
+    $pdo = vspsDb();
+    $pdo->prepare("UPDATE vs_paysys_pending SET status = 'canceled', closed_by = ?, closed_at = UTC_TIMESTAMP() WHERE code = ? AND item = ? AND status IN ('wait_code','quarantine')")
+        ->execute([$A['id'], $code, $item]);
+    $pdo->prepare('INSERT INTO vs_paysys_pending (code, item, new_enc, new_mask, new_fp, old_fp, status, requested_by, requested_role, requested_at) VALUES (?, ?, ?, ?, ?, ?, \'wait_code\', ?, ?, UTC_TIMESTAMP())')
+        ->execute([$code, $item, vspsEnc($code, $item, $value), vspsMaskOf($type, $value), vspsFp($code, $item, $value), $old !== null ? vspsFp($code, $item, $old) : null, $A['id'], $A['who']]);
+    $id = (int)$pdo->lastInsertId();
+    vspsJournal($A, $code, 'request', $label . ' #' . $id, vspsMaskOf($type, $old), vspsMaskOf($type, $value));
+    vspsNotify('Запрошена смена: ' . vspsTitle($code) . ' — ' . $label,
+        'Кто: ' . vspsWhoName($A['who']) . '. Было: ' . vspsMaskOf($type, $old) . ', станет: ' . vspsMaskOf($type, $value) . '. Вступит в силу только после вашего кода и ' . vspsQuarantineMin() . ' мин карантина. Если это не вы и не Бухгалтер — нажмите «Отменить».',
+        'warn', 'psrq:' . $id, true);
+    return ['pending_id' => $id, 'status' => 'wait_code'];
+}
+/** Карантин: 60 мин (config); в режиме наладки — 10 мин (решение 17.10). */
+function vspsQuarantineMin(): int { return vspsSetupMode() ? 10 : max(15, (int)vspsCfg('quarantine_min', 60)); }
+/** «Применить сейчас» — авария у банка: только Владелец, ВТОРОЙ код из письма (отдельный от подтверждения) и обязательная причина. */
+function vspsApplyNow(array $A, int $id, string $otp, string $reason): array
+{
+    vspsOwner($A);
+    $reason = vspsClean($reason, 200);
+    if (mb_strlen($reason) < 10) vslErr(422, 'REASON', 'Напишите причину (не короче 10 знаков) — она попадёт в журнал');
+    $p = vspsPending($id);
+    if ($p['status'] !== 'quarantine') vslErr(409, 'BAD_STATUS', 'Применить сразу можно только заявку в карантине (уже подтверждённую кодом)');
+    vspsCodeCheck($A, 'apply_now', $id, $otp);
+    vspsDb()->prepare("UPDATE vs_paysys_pending SET effective_at = UTC_TIMESTAMP() WHERE id = ? AND status = 'quarantine'")->execute([$id]);
+    [, , , $label] = vspsItem($p['code'], $p['item']);
+    vspsJournal($A, $p['code'], 'apply_now', $label . ' #' . $id . ' · причина: ' . $reason);
+    vspsNotify('Применено досрочно: ' . vspsTitle($p['code']) . ' — ' . $label, 'Владелец применил без карантина. Причина: ' . $reason, 'bad', 'psan:' . $id, true);
+    $n = vspsApplyDue();
+    return ['applied' => $n];
+}
+function vspsTitle(string $code): string { return $code === '_req' ? 'Реквизиты' : ($code === '_all' ? 'Все платёжные системы' : (string)((vsIntegrationGet($code) ?? [])['title'] ?? $code)); }
+function vspsPending(int $id): array
+{
+    $st = vspsDb()->prepare('SELECT * FROM vs_paysys_pending WHERE id = ?'); $st->execute([$id]);
+    $p = $st->fetch(PDO::FETCH_ASSOC);
+    if (!$p) vslErr(404, 'NOT_FOUND');
+    return $p;
+}
+function vspsConfirm(array $A, int $id, string $otp): array
+{
+    vspsOwner($A);
+    $p = vspsPending($id);
+    if ($p['status'] !== 'wait_code') vslErr(409, 'BAD_STATUS', 'Заявка уже подтверждена или закрыта');
+    vspsCodeCheck($A, 'confirm', $id, $otp);
+    $min = vspsQuarantineMin();
+    vspsDb()->prepare("UPDATE vs_paysys_pending SET status = 'quarantine', confirmed_by = ?, confirmed_at = UTC_TIMESTAMP(), effective_at = UTC_TIMESTAMP() + INTERVAL ? MINUTE WHERE id = ? AND status = 'wait_code'")
+        ->execute([$A['id'], $min, $id]);
+    $eff = gmdate('Y-m-d H:i:s', time() + $min * 60);
+    [, , , $label] = vspsItem($p['code'], $p['item']);
+    vspsJournal($A, $p['code'], 'confirm', $label . ' #' . $id, null, 'карантин до ' . vspsMsk($eff) . ' МСК');
+    vspsNotify('Подтверждено: ' . vspsTitle($p['code']) . ' — ' . $label, 'Вступит в силу около ' . vspsMsk($eff, 'H:i') . ' МСК (сторож применяет раз в 5 минут). До этого можно отменить в разделе «Платёжные системы».', 'warn', 'pscf2:' . $id, true);
+    return ['status' => 'quarantine', 'effective_at' => $eff];
+}
+function vspsCancel(array $A, int $id, string $otp): array
+{
+    if (!in_array($A['who'], ['owner', 'accountant'], true)) vslErr(403, 'FORBIDDEN', 'Отменить может только Владелец или Бухгалтер');
+    $p = vspsPending($id);
+    if (!in_array($p['status'], ['wait_code', 'quarantine'], true)) vslErr(409, 'BAD_STATUS', 'Заявка уже закрыта');
+    vspsCodeCheck($A, 'cancel', $id, $otp);
+    vspsDb()->prepare("UPDATE vs_paysys_pending SET status = 'canceled', closed_by = ?, closed_at = UTC_TIMESTAMP() WHERE id = ? AND status IN ('wait_code','quarantine')")->execute([$A['id'], $id]);
+    [, , , $label] = vspsItem($p['code'], $p['item']);
+    vspsJournal($A, $p['code'], 'cancel', $label . ' #' . $id);
+    vspsNotify('Отменена смена: ' . vspsTitle($p['code']) . ' — ' . $label, 'Отменил(а): ' . vspsWhoName($A['who']) . '. Действует прежнее значение.', 'info', 'pscn:' . $id, true);
+    return ['status' => 'canceled'];
+}
+/** Записать значение в реестр пакета 25 (единственный путь записи оплаты при paysys_enabled). */
+function vspsApplyValue(string $code, string $item, ?string $val, int $by): void
+{
+    [$type, $field, $mode] = vspsItem($code, $item);
+    if ($type === 'req') { vspsSetPut('requisites', $val, $by); return; }
+    if ($type === 'route') { vsprApply($item, $val, $by); return; }
+    $GLOBALS['VSPS_APPLYING'] = true;
+    try {
+        if ($type === 'mode') vsIntegrationSave($code, ['mode' => (string)$val], max(1, $by));
+        elseif ($type === 'qr') vsIntegrationSave('sbp', ['settings' => ['static_qr' => (string)$val]], max(1, $by));
+        elseif ($val === null) vsIntegrationSave($code, ['secrets_clear' => [$field], 'secrets_mode' => $mode], max(1, $by));
+        else vsIntegrationSave($code, ['secrets' => [$field => $val], 'secrets_mode' => $mode], max(1, $by));
+    } finally { unset($GLOBALS['VSPS_APPLYING']); }
+}
+/** Сторож: применить заявки, у которых закончился карантин. Старое значение — в историю (для отката). */
+function vspsApplyDue(): int
+{
+    $n = 0;
+    $rows = vspsDb()->query("SELECT * FROM vs_paysys_pending WHERE status = 'quarantine' AND effective_at <= UTC_TIMESTAMP() ORDER BY id LIMIT 20")->fetchAll(PDO::FETCH_ASSOC);
+    foreach ($rows as $p) {
+        [$type, , , $label] = vspsItem($p['code'], $p['item']);
+        try {
+            $old = vspsCurrent($p['code'], $p['item']);
+            $new = vspsDec($p['code'], $p['item'], $p['new_enc']);
+            vspsApplyValue($p['code'], $p['item'], $new, (int)$p['requested_by']);
+            vspsDb()->prepare('INSERT INTO vs_paysys_history (code, item, old_enc, old_mask, old_fp, pending_id, replaced_at) VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP())')
+                ->execute([$p['code'], $p['item'], $old !== null ? vspsEnc($p['code'], $p['item'], $old) : null, vspsMaskOf($type, $old), $old !== null ? vspsFp($p['code'], $p['item'], $old) : null, $p['id']]);
+            if ($p['code'] === '_route') { if ($p['item'] !== 'acc:new') vspsBaselinePut('_route', $p['item'], vspsFp('_route', $p['item'], (string)vsprCurrent($p['item'])), (int)$p['confirmed_by']); }
+            else vspsBaselinePut($p['code'], $p['item'], (string)$p['new_fp'], (int)$p['confirmed_by']);
+            vspsDb()->prepare("UPDATE vs_paysys_pending SET status = 'applied', closed_at = UTC_TIMESTAMP() WHERE id = ?")->execute([$p['id']]);
+            vspsJournal(null, $p['code'], 'applied', $label . ' #' . $p['id'], vspsMaskOf($type, $old), (string)$p['new_mask']);
+            vspsNotify('Применено: ' . vspsTitle($p['code']) . ' — ' . $label, 'Новое значение ' . $p['new_mask'] . ' действует. Старое сохранено — можно вернуть кнопкой «Откатить».', 'info', 'psap:' . $p['id'], true);
+            $n++;
+        } catch (Throwable $e) {
+            vspsDb()->prepare("UPDATE vs_paysys_pending SET status = 'canceled', closed_at = UTC_TIMESTAMP() WHERE id = ?")->execute([$p['id']]);
+            $why = $e instanceof VsIntegrationError ? $e->getMessage() : 'ошибка сервера';
+            vspsJournal(null, $p['code'], 'apply_fail', $label . ' #' . $p['id'], null, mb_substr($why, 0, 120));
+            vspsNotify('Не применено: ' . vspsTitle($p['code']) . ' — ' . $label, 'Причина: ' . $why . '. Действует прежнее значение.', 'bad', 'psaf:' . $p['id'], true);
+            error_log('paysys apply #' . $p['id'] . ': ' . get_class($e));
+        }
+    }
+    return $n;
+}
+/** Откат к значению из истории — Владелец + код; без карантина (возвращается проверенное значение). */
+function vspsRollback(array $A, int $hid, string $otp): array
+{
+    vspsOwner($A);
+    $st = vspsDb()->prepare('SELECT * FROM vs_paysys_history WHERE id = ?'); $st->execute([$hid]); $h = $st->fetch(PDO::FETCH_ASSOC);
+    if (!$h) vslErr(404, 'NOT_FOUND');
+    if ($h['item'] === 'acc:new') vslErr(409, 'NO_ROLLBACK', 'Новый счёт откатом не удаляется — выключите его заявкой');
+    vspsCodeCheck($A, 'rollback', $hid, $otp);
+    [$type, , , $label] = vspsItem($h['code'], $h['item']);
+    $old = vspsDec($h['code'], $h['item'], $h['old_enc']);
+    $cur = vspsCurrent($h['code'], $h['item']);
+    vspsApplyValue($h['code'], $h['item'], $old, (int)$A['id']);
+    vspsDb()->prepare('INSERT INTO vs_paysys_history (code, item, old_enc, old_mask, old_fp, pending_id, replaced_at) VALUES (?, ?, ?, ?, ?, NULL, UTC_TIMESTAMP())')
+        ->execute([$h['code'], $h['item'], $cur !== null ? vspsEnc($h['code'], $h['item'], $cur) : null, vspsMaskOf($type, $cur), $cur !== null ? vspsFp($h['code'], $h['item'], $cur) : null]);
+    if ($h['code'] === '_route') vspsBaselinePut('_route', $h['item'], vspsFp('_route', $h['item'], (string)vsprCurrent($h['item'])), (int)$A['id']);
+    elseif ($old === null) vspsDb()->prepare('DELETE FROM vs_paysys_baseline WHERE code = ? AND item = ?')->execute([$h['code'], $h['item']]);
+    else vspsBaselinePut($h['code'], $h['item'], vspsFp($h['code'], $h['item'], $old), (int)$A['id']);
+    vspsJournal($A, $h['code'], 'rollback', $label, vspsMaskOf($type, $cur), (string)$h['old_mask']);
+    vspsNotify('Откат: ' . vspsTitle($h['code']) . ' — ' . $label, 'Возвращено прежнее значение ' . $h['old_mask'] . '.', 'warn', 'psrb:' . $hid . ':' . time(), true);
+    return ['ok' => true];
+}
+
+/* ---------- 8. Эталон и отпечатки ---------- */
+function vspsWebhookUrl(string $code): string { return vspsSiteOrigin() . ($code === 'yookassa' ? '/api/yookassa/webhook' : '/api/v7/pay/webhook/' . $code); }
+/** Снимок «как сейчас»: [code => [item => отпечаток]]. Значения наружу не выходят. */
+function vspsSnapshot(): array
+{
+    $out = [];
+    $st = vspsDb()->query("SELECT code, mode, settings_json, secrets_enc FROM vs_integrations WHERE kind = 'payment'");
+    foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
+        $code = (string)$r['code'];
+        if (!isset(VS_INT_CATALOG[$code])) continue;
+        $cat = vsIntCatalog($code); $set = json_decode((string)($r['settings_json'] ?? '{}'), true) ?: [];
+        try { $all = vsIntDecryptAll($code, $r['secrets_enc'], (string)$r['mode']); } catch (Throwable $e) { $out[$code]['_secrets'] = 'unreadable'; continue; }
+        foreach ($cat['fields'] as $f) if (vsIntIsModeField($f)) foreach (['test', 'live'] as $m) {
+            if (isset($all[$m][$f['k']]) && $all[$m][$f['k']] !== '') $out[$code][$m . '.' . $f['k']] = vspsFp($code, $m . '.' . $f['k'], (string)$all[$m][$f['k']]);
+        }
+        foreach ($all as $m => $s) foreach ($s as $k => $_) $all[$m][$k] = '';
+        $out[$code]['mode'] = vspsFp($code, 'mode', (string)$r['mode']);
+        $out[$code]['webhook'] = vspsFp($code, 'webhook', vspsWebhookUrl($code));
+        $out[$code]['hosts'] = vspsFp($code, 'hosts', json_encode(vsIntegrationRedirectHosts($code)));
+        if ($code === 'sbp') {
+            if (($set['static_qr'] ?? '') !== '') $out[$code]['qr'] = vspsFp($code, 'qr', (string)$set['static_qr']);
+            $out[$code]['acquirer'] = vspsFp($code, 'acquirer', (string)($set['acquirer'] ?? ''));
+        }
+    }
+    $req = vspsSet('requisites', '');
+    if ($req !== '') $out['_req']['req'] = vspsFp('_req', 'req', $req);
+    try { $out['_route'] = vsprSnapshot(); } catch (Throwable $e) { error_log('paysys routes snap: ' . get_class($e)); }
+    $root = rtrim((string)$_SERVER['DOCUMENT_ROOT'], '/\\');
+    foreach (VSPS_FILES as $f) { $p = $root . '/' . $f; $out['_files'][$f] = is_file($p) ? hash_file('sha256', $p) : 'missing'; }
+    return $out;
+}
+function vspsBaseline(): array
+{
+    $b = [];
+    foreach (vspsDb()->query('SELECT code, item, fp FROM vs_paysys_baseline')->fetchAll(PDO::FETCH_ASSOC) as $r) $b[$r['code']][$r['item']] = (string)$r['fp'];
+    return $b;
+}
+function vspsBaselinePut(string $code, string $item, string $fp, ?int $by): void
+{
+    vspsDb()->prepare('INSERT INTO vs_paysys_baseline (code, item, fp, approved_by, approved_at) VALUES (?, ?, ?, ?, UTC_TIMESTAMP()) ON DUPLICATE KEY UPDATE fp = VALUES(fp), approved_by = VALUES(approved_by), approved_at = UTC_TIMESTAMP()')
+        ->execute([$code, mb_substr($item, 0, 160), $fp, $by ?: null]);
+}
+/** Расхождения снимка с эталоном: [[code, item, how: changed|added|removed]]. */
+function vspsCompare(?array $snap = null, ?array $base = null): array
+{
+    $snap ??= vspsSnapshot(); $base ??= vspsBaseline(); $d = [];
+    foreach ($snap as $code => $items) foreach ($items as $item => $fp) {
+        if (!isset($base[$code][$item])) { if (isset($base[$code]) || $code === '_files') $d[] = [$code, $item, 'added']; continue; }
+        if (!hash_equals($base[$code][$item], (string)$fp)) $d[] = [$code, $item, 'changed'];
+    }
+    foreach ($base as $code => $items) foreach ($items as $item => $_) if (!isset($snap[$code][$item])) $d[] = [$code, $item, 'removed'];
+    return $d;
+}
+/** «Утвердить текущее как эталон» — Владелец + код (после установки, после выкладки нового кода оплаты программистом). */
+function vspsApprove(array $A, string $otp, string $scope): array
+{
+    vspsOwner($A);
+    vspsCodeCheck($A, 'approve', $scope === 'files' ? 2 : 1, $otp);
+    $snap = vspsSnapshot(); $n = 0;
+    foreach ($snap as $code => $items) {
+        if (($scope === 'files') !== ($code === '_files')) continue;
+        foreach ($items as $item => $fp) { vspsBaselinePut((string)$code, (string)$item, (string)$fp, (int)$A['id']); $n++; }
+    }
+    vspsDb()->prepare("UPDATE vs_paysys_alerts SET status = 'ack', ack_by = ?, ack_at = UTC_TIMESTAMP() WHERE status = 'open' AND kind IN ('fp_mismatch','file_changed','no_baseline')" . ($scope === 'files' ? " AND code = '_files'" : " AND code <> '_files'"))->execute([$A['id']]);
+    vspsJournal($A, $scope === 'files' ? '_files' : '_all', 'approve', 'Утверждён эталон: ' . $n . ' отпечатков');
+    vspsNotify('Утверждён эталон ' . ($scope === 'files' ? 'файлов оплаты' : 'ключей и реквизитов'), 'Владелец подтвердил кодом. Сторож сверяет с ним каждые 5 минут.', 'info', 'psapr:' . time());
+    return ['approved' => $n];
+}
+
+/* ---------- 9. Заморозка, включение, возвраты ---------- */
+function vspsFreeze(string $code, string $reason, ?array $A = null): bool
+{
+    $sql = "UPDATE vs_integrations SET frozen = 1, frozen_reason = ?, frozen_at = UTC_TIMESTAMP() WHERE kind = 'payment' AND frozen = 0" . ($code === '_all' ? '' : ' AND code = ?');
+    $st = vspsDb()->prepare($sql); $st->execute($code === '_all' ? [mb_substr($reason, 0, 200)] : [mb_substr($reason, 0, 200), $code]);
+    if ($st->rowCount() < 1) return false;
+    vspsJournal($A, $code, 'freeze', vspsClean($reason, 160));
+    return true;
+}
+/** Ручная заморозка — может любой с доступом (Владелец, Бухгалтер, Администраторы наладки). Снять — только Владелец кодом. */
+function vspsFreezeManual(array $A, string $code): array
+{
+    if ($code !== '_all') vsIntCode($code);
+    $ok = vspsFreeze($code, 'Заморожено вручную: ' . vspsWhoName($A['who']), $A);
+    if ($ok) vspsNotify('Заморожено вручную: ' . vspsTitle($code), vspsWhoName($A['who']) . ' остановил(а) новые платежи. Начатые платежи не теряются. Разморозить может только Владелец кодом.', 'bad', 'psfm:' . $code . ':' . time(), true);
+    return ['frozen' => true];
+}
+function vspsUnfreeze(array $A, string $code, string $otp): array
+{
+    vspsOwner($A);
+    vsIntCode($code);
+    vspsCodeCheck($A, 'unfreeze', crc32($code), $otp);
+    foreach (vspsCompare() as [$c]) if ($c === $code || $c === '_req' || ($c === '_files' && vspsCfg('files_freeze', true))) vslErr(409, 'MISMATCH', 'Сначала разберитесь с расхождением с эталоном (вкладка «Тревоги») или утвердите новый эталон');
+    vspsDb()->prepare("UPDATE vs_integrations SET frozen = 0, frozen_reason = NULL, frozen_at = NULL WHERE code = ? AND kind = 'payment'")->execute([$code]);
+    vspsJournal($A, $code, 'unfreeze', 'Разморожено');
+    vspsNotify(vspsTitle($code) . ': разморожено', 'Владелец разморозил кодом. Касса снова показывает этот способ (если он включён).', 'warn', 'psuf:' . $code . ':' . time());
+    return ['ok' => true];
+}
+function vspsRefundsLocked(): bool { try { return vspsSet('refunds_locked', '0') === '1'; } catch (Throwable $e) { return false; } }
+function vspsRefundsUnlock(array $A, string $otp): array
+{
+    vspsOwner($A);
+    vspsCodeCheck($A, 'unfreeze', 1, $otp);
+    vspsSetPut('refunds_locked', '0', (int)$A['id']);
+    vspsJournal($A, '_all', 'refunds_on', 'Возвраты снова разрешены');
+    vspsNotify('Возвраты снова разрешены', 'Владелец снял блокировку возвратов кодом.', 'warn', 'psru:' . time());
+    return ['ok' => true];
+}
+/** Включить (Владелец + код) / выключить (Владелец или Бухгалтер, сразу). */
+function vspsToggle(array $A, string $code, bool $on, string $otp = ''): array
+{
+    vsIntCode($code);
+    vspsNotAdmin($A, 'Включение и выключение');
+    $g = vsIntegrationGet($code);
+    if (!$g || $g['kind'] !== 'payment') vslErr(404, 'NOT_FOUND');
+    if ($on) {
+        vspsOwner($A);
+        if ($g['frozen']) vslErr(409, 'FROZEN', 'Провайдер заморожен — сначала «Разморозить»');
+        vspsCodeCheck($A, 'enable', crc32($code), $otp);
+    }
+    $GLOBALS['VSPS_APPLYING'] = true;
+    try { vsIntegrationSave($code, ['enabled' => $on], (int)$A['id']); }
+    catch (VsIntegrationError $e) { vslErr(409, $e->errCode, $e->getMessage()); }
+    finally { unset($GLOBALS['VSPS_APPLYING']); }
+    vspsJournal($A, $code, $on ? 'enable' : 'disable', $g['title'], $g['enabled'] ? 'вкл' : 'выкл', $on ? 'вкл' : 'выкл');
+    vspsNotify(($on ? 'Включено: ' : 'Выключено: ') . $g['title'], vspsWhoName($A['who']) . ($on ? ' включил(а). Способ появился в кассе.' : ' выключил(а). Способ исчез из кассы, уведомления по уже начатым платежам принимаются.'), $on ? 'warn' : 'info', 'pst:' . $code . ':' . time());
+    return ['enabled' => $on];
+}
+/** Порядок, способы, лимиты, заметка о комиссии, эквайер СБП — сразу (с уведомлением и журналом). */
+function vspsSettings(array $A, string $code, array $in): array
+{
+    vspsNotAdmin($A, 'Изменение порядка, способов и лимитов');
+    vsIntCode($code);
+    $g = vsIntegrationGet($code);
+    if (!$g || $g['kind'] !== 'payment') vslErr(404, 'NOT_FOUND');
+    $data = ['settings' => []];
+    foreach (['methods_enabled', 'commission_note', 'lim_min_rub', 'lim_max_rub', 'acquirer'] as $k) if (array_key_exists($k, $in)) $data['settings'][$k] = is_array($in[$k]) ? implode(',', array_map('strval', $in[$k])) : (string)$in[$k];
+    if (array_key_exists('sort', $in)) $data['sort'] = (int)$in['sort'];
+    if (array_key_exists('use_for_services', $in)) $data['use_for_services'] = !empty($in['use_for_services']);
+    if (isset($data['settings']['acquirer'])) vspsOwner($A);                                    // куда идут деньги СБП — решает Владелец
+    $GLOBALS['VSPS_APPLYING'] = true;
+    try { $ch = vsIntegrationSave($code, $data, (int)$A['id']); }
+    catch (VsIntegrationError $e) { vslErr(422, $e->errCode, $e->getMessage()); }
+    finally { unset($GLOBALS['VSPS_APPLYING']); }
+    if ($ch) {
+        $txt = implode(', ', array_map(fn($k) => str_replace('settings.', '', (string)$k), array_keys($ch)));
+        vspsJournal($A, $code, 'settings', $g['title'] . ': ' . $txt);
+        vspsNotify('Изменены настройки: ' . $g['title'], vspsWhoName($A['who']) . ' изменил(а): ' . $txt . '.', 'info', 'psst:' . $code . ':' . time());
+    }
+    return ['changed' => array_keys($ch)];
+}
+
+/* ---------- 10. Тревоги и сторож ---------- */
+function vspsAlert(string $level, string $code, string $kind, string $text, string $ref): bool
+{
+    $st = vspsDb()->prepare('INSERT IGNORE INTO vs_paysys_alerts (at, level, code, kind, text, ref) VALUES (UTC_TIMESTAMP(), ?, ?, ?, ?, ?)');
+    $st->execute([$level, $code, $kind, vspsClean($text, 300), mb_substr($ref, 0, 64)]);
+    if ($st->rowCount() < 1) return false;
+    vspsJournal(null, $code, 'alert_' . $level, $kind . ': ' . vspsClean($text, 140));
+    vspsNotify(($level === 'bad' ? 'ТРЕВОГА: ' : 'Внимание: ') . vspsTitle($code), $text, $level === 'bad' ? 'bad' : 'warn', 'psal:' . mb_substr($ref, 0, 58));
+    return true;
+}
+function vspsAck(array $A, int $id): array
+{
+    vspsOwner($A);
+    vspsDb()->prepare("UPDATE vs_paysys_alerts SET status = 'ack', ack_by = ?, ack_at = UTC_TIMESTAMP() WHERE id = ? AND status = 'open'")->execute([$A['id'], $id]);
+    vspsJournal($A, '_all', 'alert_ack', 'Тревога #' . $id . ' принята');
+    return ['ok' => true];
+}
+function vspsPidCode(string $pid): string { return str_contains($pid, ':') ? explode(':', $pid, 2)[0] : 'yookassa'; }
+/** Один обход сторожа (cron каждые 5 минут). Возвращает сводку без ПДн. */
+function vspsGuardRun(): array
+{
+    $res = ['applied' => 0, 'mismatch' => 0, 'alerts' => 0];
+    $G = (array)vspsCfg('guard', []);
+    try { vsIntKey(); } catch (Throwable $e) {
+        $res['alerts'] += (int)vspsAlert('bad', '_all', 'no_key', 'Нет ключа шифрования VS_INTEGRATIONS_KEY — ключи банков не читаются, оплата не работает', 'nokey:' . gmdate('YmdH'));
+        vspsSetPut('guard_last', gmdate('Y-m-d H:i:s'));
+        return $res;
+    }
+    $res['applied'] = vspsApplyDue();
+
+    /* 1) Отпечатки: ключи, идентификаторы, режим, адреса уведомлений, хосты оплаты, QR, реквизиты, файлы. */
+    $base = vspsBaseline();
+    if (!$base) {
+        $res['alerts'] += (int)vspsAlert('warn', '_all', 'no_baseline', 'Эталон не утверждён: сторож не может заметить подмену. Владельцу: вкладка «Доступ» → «Утвердить эталон»', 'nobase:' . gmdate('Ymd'));
+    } else {
+        $diff = vspsCompare(null, $base);
+        $res['mismatch'] = count($diff);
+        $frozeAll = false;
+        $win = vspsUpdWindow();
+        if ($win['state'] === 'expired') {                                                 // окно не закрыли кнопкой — закрываем, эталон НЕ меняем
+            vspsSetPut('upd_until', '');
+            vspsJournal(null, '_files', 'upd_auto_close', 'Окно обновления закрыто автоматически через 2 часа — эталон файлов не изменён');
+            vspsNotify('Окно обновления закрыто автоматически', 'Эталон файлов не изменён. Если файлы оплаты менялись — сторож заморозит оплату. Утвердите новые файлы кодом, если обновление было плановым.', 'warn', 'psuw:' . gmdate('YmdHi'));
+        }
+        foreach ($diff as [$code, $item, $how]) {
+            $ref = 'fp:' . $code . ':' . substr(hash('sha256', $item . $how . json_encode($base[$code][$item] ?? '')), 0, 20);
+            if ($code === '_files' && $win['state'] === 'open') { $res['mismatch']--; continue; }   // плановое обновление Виктора: не замораживаем
+            if ($code === '_files') {
+                $new = vspsAlert('bad', '_files', 'file_changed', 'Изменён файл оплаты на сервере: ' . $item . ' (' . $how . '). Если это не плановая выкладка программиста — срочно проверьте сервер', $ref);
+                if ($new && vspsCfg('files_freeze', true) && !$frozeAll) { vspsFreeze('_all', 'Изменены файлы оплаты на сервере — проверка Владельцем'); $frozeAll = true; }
+                $res['alerts'] += (int)$new;
+                continue;
+            }
+            $what = $code === '_route' ? 'маршруты «Куда идут деньги»' : ($code === '_req' ? 'реквизиты ВикСейл' : ($item === 'webhook' ? 'адрес уведомлений' : ($item === 'hosts' ? 'адреса страницы оплаты в коде' : ($item === 'mode' ? 'режим тест/бой' : ($item === 'qr' ? 'QR-код СБП' : (preg_match('/^(test|live)\./', $item) ? '«' . vspsItem($code, $item)[3] . '»' : $item))))));
+            $new = vspsAlert('bad', $code, 'fp_mismatch', 'Тихая подмена: ' . $what . ' изменён(ы) в обход раздела (' . $how . '). Провайдер заморожен, новые платежи не принимаются', $ref);
+            if ($new) vspsFreeze(in_array($code, ['_req', '_route'], true) ? '_all' : $code, 'Расхождение с эталоном: ' . $what);
+            $res['alerts'] += (int)$new;
+        }
+    }
+
+    try { $res['alerts'] += vsprGuard(); } catch (Throwable $e) { error_log('paysys guard routes: ' . get_class($e)); }
+
+    /* 2) Аномалии по платежам (vs_yk_events пакета 26 / ТЗ 2.14). АДАПТЕР: имена колонок сверить на этапе 0. */
+    try {
+        $n = (int)vspsDb()->query("SELECT COUNT(*) FROM vs_yk_events WHERE event LIKE 'refund.%' AND processed_at > UTC_TIMESTAMP() - INTERVAL " . max(1, (int)($G['refund_burst_min'] ?? 10)) . ' MINUTE')->fetchColumn();
+        if ($n >= max(2, (int)($G['refund_burst_n'] ?? 3))) {
+            $new = vspsAlert('bad', '_all', 'refund_burst', $n . ' возврата(ов) подряд за ' . (int)($G['refund_burst_min'] ?? 10) . ' минут. Новые возвраты закрыты до решения Владельца', 'rb:' . intdiv(time(), 600));
+            if ($new) vspsSetPut('refunds_locked', '1');
+            $res['alerts'] += (int)$new;
+        }
+        $pay = (int)vspsDb()->query("SELECT COUNT(*) FROM vs_yk_events WHERE event = 'payment.succeeded' AND processed_at > UTC_TIMESTAMP() - INTERVAL 1 DAY")->fetchColumn();
+        $ref = (int)vspsDb()->query("SELECT COUNT(*) FROM vs_yk_events WHERE event LIKE 'refund.%' AND processed_at > UTC_TIMESTAMP() - INTERVAL 1 DAY")->fetchColumn();
+        $share = (int)($G['refund_share_pct'] ?? 30);
+        if ($ref >= 3 && $pay > 0 && $ref * 100 >= $pay * $share) $res['alerts'] += (int)vspsAlert('warn', '_all', 'refund_share', 'Возвратов за сутки ' . $ref . ' при ' . $pay . ' оплатах (≥ ' . $share . ' %)', 'rs:' . gmdate('Ymd'));
+        $wk = (int)vspsDb()->query("SELECT COUNT(*) FROM vs_yk_events WHERE event LIKE 'refund.%' AND processed_at BETWEEN UTC_TIMESTAMP() - INTERVAL 8 DAY AND UTC_TIMESTAMP() - INTERVAL 1 DAY")->fetchColumn();
+        $x = max(2, (int)($G['refund_growth_x'] ?? 3));
+        if ($ref >= 5 && $ref > $x * max(1, intdiv($wk, 7))) $res['alerts'] += (int)vspsAlert('warn', '_all', 'refund_growth', 'Возвратов за сутки ' . $ref . ' — в ' . $x . '+ раз больше обычного (за неделю ' . $wk . ')', 'rg:' . gmdate('Ymd'));
+        foreach (vspsDb()->query("SELECT object_id, result FROM vs_yk_events WHERE result IN ('amount_mismatch','foreign_recipient','test_blocked') AND processed_at > UTC_TIMESTAMP() - INTERVAL 1 DAY LIMIT 50")->fetchAll(PDO::FETCH_ASSOC) as $e) {
+            $code = vspsPidCode((string)$e['object_id']);
+            if (!isset(VS_INT_CATALOG[$code])) continue;
+            $refK = 'ev:' . substr(hash('sha256', (string)$e['object_id'] . $e['result']), 0, 24);
+            if ($e['result'] === 'test_blocked') { $res['alerts'] += (int)vspsAlert('warn', $code, 'test_on_live', 'Тестовый платёж у обычного покупателя — услуга не включена. Проверьте режим провайдера', $refK); continue; }
+            $txt = $e['result'] === 'foreign_recipient' ? 'Платёж ушёл НЕ в магазин ВикСейл (чужой получатель). Услуга не включена' : 'Сумма платежа у банка не совпала с заказом. Услуга не включена';
+            $new = vspsAlert('bad', $code, $e['result'], $txt . '. Провайдер заморожен', $refK);
+            if ($new) vspsFreeze($code, $e['result'] === 'foreign_recipient' ? 'Платёж на чужие реквизиты' : 'Несовпадение суммы платежа');
+            $res['alerts'] += (int)$new;
+        }
+    } catch (Throwable $e) { error_log('paysys guard anomalies: ' . get_class($e)); }
+
+    vspsSetPut('guard_last', gmdate('Y-m-d H:i:s'));
+    return $res;
+}
+
+/* ---------- 11. Данные для страницы ---------- */
+function vspsState(array $A): array
+{
+    $pending = vspsDb()->query("SELECT id, code, item, new_mask, status, requested_by, requested_role, requested_at, confirmed_at, effective_at FROM vs_paysys_pending WHERE status IN ('wait_code','quarantine') OR closed_at > UTC_TIMESTAMP() - INTERVAL 3 DAY ORDER BY id DESC LIMIT 60")->fetchAll(PDO::FETCH_ASSOC);
+    $byCode = [];
+    foreach ($pending as &$p) { $p['label'] = vspsItem($p['code'], $p['item'])[3]; $p['who_name'] = vspsWhoName((string)$p['requested_role']); $p['mine'] = (int)$p['requested_by'] === (int)$A['id']; $byCode[$p['code']][] = (int)$p['id']; }
+    unset($p);
+    $hist = vspsDb()->query('SELECT id, code, item, old_mask, replaced_at FROM vs_paysys_history ORDER BY id DESC LIMIT 60')->fetchAll(PDO::FETCH_ASSOC);
+    foreach ($hist as &$h) $h['label'] = vspsItem($h['code'], $h['item'])[3]; unset($h);
+    $diff = []; try { foreach (vspsCompare() as [$c, $i, $how]) $diff[$c][] = ['item' => $i, 'how' => $how]; } catch (Throwable $e) { $diff['_all'][] = ['item' => 'key', 'how' => 'unreadable']; }
+    $fees = function_exists('tariff') ? (array)tariff('accountant.fees', []) : [];
+    $prov = [];
+    foreach (vsIntegrations('payment') as $g) {
+        $cat = vsIntCatalog($g['code']);
+        $prov[] = ['code' => $g['code'], 'title' => $g['title'], 'enabled' => $g['enabled'], 'frozen' => $g['frozen'], 'frozen_reason' => $g['frozen_reason'], 'mode' => $g['mode'],
+            'implemented' => vsIntegrationProvider($g['code'])->isImplemented(), 'sort' => $g['sort'], 'use_for_services' => $g['use_for_services'],
+            'fields' => array_values(array_map(fn($f) => ['k' => $f['k'], 't' => $f['t'], 'l' => $f['l'], 'req' => !empty($f['req']), 'opts' => $f['opts'] ?? null], $cat['fields'])),
+            'masks' => $g['secrets_by_mode'] ?? ['test' => [], 'live' => []], 'ident' => $g['ident_by_mode'] ?? ['test' => [], 'live' => []],
+            'settings' => array_intersect_key($g['settings'], array_flip(['methods_enabled', 'commission_note', 'lim_min_rub', 'lim_max_rub', 'acquirer', 'static_qr', 'merchant_id'])),
+            'methods_all' => $cat['methods'] ?? [], 'webhook' => vspsWebhookUrl($g['code']), 'doc' => $g['doc'], 'secrets_error' => $g['secrets_error'] ?? '',
+            'fees' => $fees[$g['code']] ?? null, 'pending' => $byCode[$g['code']] ?? [], 'diff' => $diff[$g['code']] ?? []];
+    }
+    $alerts = vspsDb()->query("SELECT id, at, level, code, kind, text, status FROM vs_paysys_alerts WHERE status = 'open' OR at > UTC_TIMESTAMP() - INTERVAL 7 DAY ORDER BY id DESC LIMIT 60")->fetchAll(PDO::FETCH_ASSOC);
+    $last = vspsSet('guard_last', '');
+    $req = json_decode(vspsSet('requisites', '') ?: 'null', true);
+    return [
+        'who' => $A['who'], 'me' => vspsWhoName($A['who']),
+        'access' => ['owner' => (string)vspsCfg('owner_name', ''), 'accountant' => (string)vspsCfg('accountant_name', ''),
+                     'owner_email' => vspsEmailMask((string)vspsCfg('owner_email', '')), 'accountant_email' => vspsEmailMask((string)vspsCfg('accountant_email', '')),
+                     'setup_mode' => vspsSetupMode(), 'mail_owner_open' => vspsSet('mail_owner_open', '1') === '1', 'quarantine_min' => vspsQuarantineMin()],
+        'guard' => ['last' => $last, 'late' => $last === '' || strtotime($last . ' UTC') < time() - 60 * (int)(((array)vspsCfg('guard', []))['late_min'] ?? 15),
+                    'refunds_locked' => vspsRefundsLocked(), 'baseline' => (bool)vspsBaseline(), 'diff' => $diff],
+        'providers' => $prov, 'pending' => $pending, 'history' => $hist, 'alerts' => $alerts,
+        'requisites' => is_array($req) ? $req : null, 'req_anchor' => ['inn' => (string)vspsCfg('inn', ''), 'ogrnip' => (string)vspsCfg('ogrnip', '')],
+        'requests' => vspsDb()->query('SELECT id, title, template, status, created_at FROM vs_paysys_requests ORDER BY id DESC LIMIT 30')->fetchAll(PDO::FETCH_ASSOC),
+        'templates' => VSPS_TPL,
+        'money' => vsprState(), 'upd' => vspsUpdWindow(), 'finance59' => function_exists('vsdAdmin'),
+        'admin_setup' => ['name' => (string)vspsCfg('setup_admin_name', ''), 'grant_until' => vspsSet('admin_grant_until', '') ?: null, 'active' => vspsSetupMode() || vspsAdminGrantOk()],
+        'goods_allowed' => vsIntFlag('integrations_goods_allowed'),
+    ];
+}
+
+/* ---------- 12. «Окно обновления» файлов оплаты (решение 17.10) ---------- */
+/** state: closed | open | expired; until — UTC. */
+function vspsUpdWindow(): array
+{
+    $u = vspsSet('upd_until', '');
+    if ($u === '') return ['state' => 'closed', 'until' => null];
+    return ['state' => strtotime($u . ' UTC') > time() ? 'open' : 'expired', 'until' => $u];
+}
+/** Открыть окно на 2 часа — Владелец кодом. Изменения файлов в окне не замораживают оплату. */
+function vspsUpdOpen(array $A, string $otp): array
+{
+    vspsOwner($A);
+    vspsCodeCheck($A, 'upd_open', 3, $otp);
+    $until = gmdate('Y-m-d H:i:s', time() + 7200);
+    vspsSetPut('upd_until', $until, (int)$A['id']);
+    vspsJournal($A, '_files', 'upd_open', 'Окно обновления открыто до ' . vspsMsk($until) . ' МСК');
+    vspsNotify('Открыто окно обновления файлов оплаты', 'До ' . vspsMsk($until, 'H:i') . ' МСК программист может ставить обновления — сторож не замораживает оплату. После установки: «Закрыть окно и утвердить файлы» (код). Не закроете — окно закроется само, эталон не изменится.', 'warn', 'psuo:' . time());
+    return ['until' => $until];
+}
+/** Закрыть окно и утвердить новый эталон файлов — Владелец кодом (purpose approve, ref 2). */
+function vspsUpdClose(array $A, string $otp): array
+{
+    $r = vspsApprove($A, $otp, 'files');
+    vspsSetPut('upd_until', '', (int)$A['id']);
+    vspsJournal($A, '_files', 'upd_close', 'Окно обновления закрыто, файлы утверждены');
+    return $r;
+}
+
+/** Открытие раздела: колокольчик + письмо Владельцу (один раз на сессию), журнал — всегда. */
+function vspsOpened(array $A): void
+{
+    if (session_status() !== PHP_SESSION_ACTIVE) session_start();
+    $sid = substr(hash('sha256', session_id()), 0, 16);
+    vspsJournal($A, '_all', 'open', 'Открыт раздел «Платёжные системы»');
+    if (($_SESSION['vsps_open'] ?? '') === $sid) return;
+    $_SESSION['vsps_open'] = $sid;
+    $txt = vspsWhoName($A['who']) . ' · ' . vspsDevice() . ' · IP ' . vspsIpMask() . ' · ' . vspsMsk(gmdate('Y-m-d H:i:s')) . ' МСК';
+    if ($A['who'] !== 'owner') { vspsNotify('Открыт раздел «Платёжные системы»', $txt, 'warn', 'psop:' . $A['id'] . ':' . $sid); return; }   // Бухгалтер и Администратор наладки — письмо всегда
+    /* Владелец (решение 17.10): письмо — только новое устройство/сеть или ночь 00:00–06:00 МСК; обычный вход — колокольчик и журнал. */
+    $dev = substr(hash_hmac('sha256', vspsDevice() . '|' . vspsIpMask(), vspsKey('dev')), 0, 16);
+    $known = json_decode(vspsSet('owner_devices', '') ?: '[]', true) ?: [];
+    $isNew = !in_array($dev, $known, true);
+    $h = (int)(new DateTimeImmutable('now', new DateTimeZone('Europe/Moscow')))->format('G');
+    if ($isNew) { array_unshift($known, $dev); vspsSetPut('owner_devices', json_encode(array_slice($known, 0, 20)), (int)$A['id']); }
+    if ($isNew || $h < 6) vspsNotify('Вход Владельца в «Платёжные системы»' . ($isNew ? ' с нового устройства' : ' ночью'), $txt . '. Если это не вы — смените пароль админки.', 'warn', 'psop:' . $A['id'] . ':' . $sid);
+    else vspsBell('Открыт раздел «Платёжные системы»', $txt, 'psop:' . $A['id'] . ':' . $sid);
+}
+/** Только колокольчик (без письма) — центр уведомлений 53 напрямую. */
+function vspsBell(string $title, string $text, string $ref): void
+{
+    try {
+        vspsDb()->prepare('INSERT IGNORE INTO vs_admin_notify (kind, severity, title, text, link, roles_json, ref, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP())')
+            ->execute(['paysys', 'info', vspsClean($title, 160), vspsClean($text, 300), '/admin/paysys.php', json_encode(['owner']), mb_substr($ref, 0, 64)]);
+    } catch (Throwable $e) { error_log('paysys bell: ' . get_class($e)); }
+}
+
+} // if (!function_exists('vspsCfg'))

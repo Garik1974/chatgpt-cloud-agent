@@ -1,0 +1,243 @@
+<?php
+/**
+ * ВикСейл — пакет 61. API раздела «Финансы → Службы доставки»: /api/v7/admin/dlvsys?action=…  (маршрут — протокол, этап 6)
+ *  GET  state | shipments(&status,&provider,&q,&page) | shipment&id | journal&page | journal_verify | recon | recon_lines&id
+ *  POST (JSON + X-CSRF-Token):
+ *       code_send {purpose, ref?|code?}     — код ТОЛЬКО на почту Владельца (confirm, enable, unfreeze, rollback, approve)
+ *       request {code, item, value}         — смена ключа/идентификатора/режима/договора/адреса возврата: тест — сразу; бой и договор — заявка
+ *       confirm {id, otp} | cancel {id} | rollback {id, otp}
+ *       toggle {code, on, otp?}             — включить для людей: Владелец + код; выключить: сразу
+ *       settings {code, tariffs_allowed?, pickup_points?, webhook_on?, providers?, sort?}
+ *       ping {code} | webhook_subscribe {code} | unfreeze {code, otp} | approve {otp}
+ *       alert {id, status: review|resolved, note?} | ship {id, act: cancel|resolve|recheck}
+ *       recon_close {id} | bot_cfg {k, v} | bot_run {bot} | service_request {title, docs_url, note}
+ *       people {code, on?, mode: site|viksale?, site_url?, otp?} — 18.10 службы для частных: вкл/режим/адрес — Владелец + код; выкл — сразу.  GET people_state
+ *  POST recon_upload&id=  — тело: текст CSV акта службы (до 2 МБ), заголовок X-CSRF-Token (JSON не нужен)
+ * Доступ: Владелец/Бухгалтер (config/paysys.php 60) — всё; Администратор — пока «Режим наладки» (без боевых ключей и договоров), после — только отправления.
+ * Вход — один код на «Финансы» (59). Ответы — без ключей, без ПДн получателей, без трассировок.
+ */
+declare(strict_types=1);
+ini_set('display_errors', '0');
+require_once __DIR__ . '/_lk_common.php';                                                     // АДАПТЕР: путь
+if (is_file($_SERVER['DOCUMENT_ROOT'] . '/lib/dash/VsDashAccess.php')) require_once $_SERVER['DOCUMENT_ROOT'] . '/lib/dash/VsDashAccess.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/lib/dlv/VsDlvBots.php';
+header('X-Robots-Tag: noindex, nofollow'); header('Cache-Control: no-store'); header('X-Frame-Options: DENY'); header('Referrer-Policy: same-origin');
+if (!vsIntFlag('dlvsys_enabled')) vslErr(404, 'NOT_FOUND');
+if (session_status() !== PHP_SESSION_ACTIVE) session_start();
+$A = vsdsAdmin();
+
+$GET = ['state', 'shipments', 'shipment', 'journal', 'journal_verify', 'recon', 'recon_lines', 'people_state'];   // 18.10: people_state/people — службы для частных
+$POST = ['code_send', 'request', 'confirm', 'cancel', 'freeze', 'rollback', 'toggle', 'settings', 'ping', 'webhook_subscribe', 'unfreeze', 'approve', 'alert', 'ship',
+         'recon_close', 'recon_upload', 'bot_cfg', 'bot_run', 'service_request', 'people'];
+$action = (string)($_GET['action'] ?? '');
+if (!in_array($action, array_merge($GET, $POST), true)) vslErr(404, 'NOT_FOUND');
+$isGet = in_array($action, $GET, true);
+if ($isGet !== (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET')) vslErr(405, 'METHOD');
+if (!$isGet && !vsIntIsHttps()) vslErr(403, 'HTTPS', 'Только по https://');
+vslRate('dlvsys_' . ($isGet ? 'r' : 'w'), $A['id'], $isGet ? 300 : 60, 600);
+vsdsGate($A);
+if ($action === 'recon_upload') {
+    if (!csrfCheck((string)($_SERVER['HTTP_X_CSRF_TOKEN'] ?? ''))) vslErr(403, 'CSRF');            // АДАПТЕР: csrfCheck()
+    if ((int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 2 * 1024 * 1024) vslErr(413, 'TOO_BIG', 'Файл больше 2 МБ');
+    $csv = (string)file_get_contents('php://input', false, null, 0, 2 * 1024 * 1024 + 1);
+    if (!mb_check_encoding($csv, 'UTF-8')) $csv = (string)mb_convert_encoding($csv, 'UTF-8', 'Windows-1251');
+    vslOk(vsDlvReconUpload($A, vslId($_GET['id'] ?? 0), $csv));
+}
+$in = $isGet ? [] : vslInput(['POST']);
+$s = fn(string $k, int $max = 64) => vslText($in[$k] ?? '', $max);
+$code = fn() => vsdsCode($s('code', 32));
+$otp = fn() => preg_match('/^\d{6}$/', (string)($in['otp'] ?? '')) ? (string)$in['otp'] : vslErr(422, 'CODE_BAD', 'Введите 6 цифр из письма');
+$id = fn() => max(0, (int)($in['id'] ?? 0)) ?: vslErr(422, 'BAD_ID');
+$money = vsdsMoney($A);
+
+/* ---- вид отправления для админки: без ПДн; Администратору — без денег ---- */
+$shipRow = function (array $r) use ($money): array {
+    $st = VSDLV_ST[$r['status']] ?? ['—', 'off'];
+    $o = ['id' => (int)$r['id'], 'number' => $r['number'], 'provider' => $r['provider'], 'status' => $r['status'], 'status_title' => $st[0], 'tone' => $st[1], 'track' => $r['track'],
+          'route' => $r['from_city'] . ' → ' . $r['to_city'], 'review' => $r['review'], 'created_at' => vslMsk($r['created_at'], 'd.m.Y H:i'), 'status_at' => vslMsk($r['status_at'], 'd.m H:i'),
+          'seller' => '#' . (int)$r['seller_id'], 'buyer' => '#' . (int)$r['buyer_id'], 'mode' => $r['mode']];
+    if ($money) $o['money'] = ['carrier_kop' => (int)$r['carrier_kop'], 'fee_kop' => (int)$r['fee_kop'], 'buyer_kop' => (int)$r['buyer_part_kop'], 'seller_kop' => (int)$r['seller_part_kop'], 'refund_kop' => (int)$r['refund_kop']];
+    return $o;
+};
+
+try {
+    switch ($action) {
+        case 'state': {
+            $cards = vsdsCards($A);
+            $svc = [];
+            if ($cards) foreach (vsIntegrations('delivery') as $g) {
+                $m = vsDlvMeta($g['code']); $cat = vsIntCatalog($g['code']);
+                try { $impl = vsIntegrationProvider($g['code'])->isImplemented(); } catch (Throwable $e) { $impl = false; }
+                $keys = [];
+                foreach ($cat['fields'] as $f) if (vsIntIsModeField($f)) foreach (['test', 'live'] as $md) {
+                    if ($md === 'live' && !$money) continue;                                          // Администратор боевых не видит даже масками
+                    $v = $f['t'] === 'secret' ? (string)($g['secrets_by_mode'][$md][$f['k']] ?? '') : (string)($g['ident_by_mode'][$md][$f['k']] ?? '');
+                    $keys[] = ['item' => $md . '.' . $f['k'], 'label' => $f['l'], 'mode' => $md, 'type' => $f['t'], 'req' => !empty($f['req']), 'mask' => $v !== '' ? ($f['t'] === 'secret' ? $v : $v) : ''];
+                }
+                $sets = [];
+                foreach ($cat['fields'] as $f) {
+                    if (vsIntIsModeField($f)) continue;
+                    $prot = in_array($f['k'], VSDS_PROTECTED, true);
+                    if ($prot && !$money) continue;
+                    $sets[] = ['k' => $f['k'], 'label' => $f['l'], 't' => $f['t'], 'protected' => $prot, 'v' => $g['settings'][$f['k']] ?? '', 'opts' => $f['opts'] ?? null];
+                }
+                $lamp = $g['frozen'] ? 'broken' : ($g['enabled'] ? ($g['mode'] === 'live' ? 'ok' : 'wait') : 'off');
+                $svc[] = ['code' => $g['code'], 'title' => $g['title'], 'enabled' => $g['enabled'] && $g['use_for_goods'], 'frozen' => $g['frozen'], 'frozen_reason' => $g['frozen_reason'], 'mode' => $g['mode'],
+                          'implemented' => $impl, 'lamp' => $lamp, 'logo' => vsDlvLogo($g['code']), 'plate' => $m['plate'], 'kinds' => $m['k'], 'api' => $m['api'], 'rank' => $m['rank'], 'c2c' => $m['c2c'],
+                          'docs' => $m['docs'] ?? '', 'partner' => $m['partner'] ?? '', 'contract' => $m['contract'] ?? '', 'keys_where' => $m['keys'] ?? '', 'lk' => $m['lk'] ?? '', 'doc' => $g['doc'],
+                          'keys' => $keys, 'settings' => $sets, 'webhook' => $money ? vsDlvWebhookUrl($g['code']) : null, 'sort' => $g['sort']];
+            }
+            usort($svc, fn($a, $b) => $a['rank'] <=> $b['rank']);
+            $pend = $cards ? vsDlvRows("SELECT id, code, item, new_mask, status, requested_role, requested_at, effective_at FROM vs_dlvsys_pending WHERE status IN ('wait_code','quarantine') ORDER BY id DESC LIMIT 50") : [];
+            foreach ($pend as &$p) { [, , , $p['label']] = vsdsItem($p['code'], $p['item']); $p['requested_at'] = vslMsk($p['requested_at'], 'd.m H:i'); $p['effective_at'] = $p['effective_at'] ? vslMsk($p['effective_at'], 'd.m H:i') : null; } unset($p);
+            $botsSee = $money ? array_keys(VSDLV_BOTS) : ($cards ? array_keys(VSDLV_BOTS) : ['tracker', 'deadlines', 'stuck', 'unclaimed']);
+            $alerts = vsDlvRows('SELECT id, bot, rule, severity, text, shipment_id, provider, status, found_at FROM vs_dlv_alerts WHERE status <> \'resolved\' AND bot IN (' . vsDlvIn($botsSee) . ') ORDER BY id DESC LIMIT 100', $botsSee);
+            foreach ($alerts as &$al) $al['found_at'] = vslMsk($al['found_at'], 'd.m H:i'); unset($al);
+            $bots = [];
+            foreach (VSDLV_BOTS as $k => [$t, $d]) {
+                if (!in_array($k, $botsSee, true)) continue;
+                [$at, $res] = array_pad(explode('|', vsDlvCfg('botlast.' . $k), 2), 2, '');
+                $bots[] = ['code' => $k, 't' => $t, 'd' => $d, 'on' => vsDlvCfg('bot.' . $k) === '1', 'last' => $at ? vslMsk($at, 'd.m H:i') : null, 'res' => json_decode($res, true) ?: null];
+            }
+            $cfg = []; if ($money) foreach (VSDLV_CFG_DEF as $k => $_) if (!str_starts_with($k, 'bot.')) $cfg[$k] = vsDlvCfg($k);
+            $fl = array_map(fn($g) => ['code' => $g['code'], 'title' => $g['title'], 'frozen' => $g['frozen'], 'enabled' => $g['enabled']], array_values(array_filter(vsIntegrations('delivery'), fn($g) => $g['enabled'] || $g['frozen'])));
+            vslOk(['me' => ['who' => $A['who'], 'name' => vsdsWhoName($A)], 'freeze_list' => $fl, 'setup' => vsdsSetup(), 'cards' => $cards, 'money' => $money,
+                   'flags' => ['dlv' => vsDlvOn('enabled'), 'goods_delivery' => vsIntFlag('goods_delivery'), 'goods_allowed' => vsIntFlag('integrations_goods_allowed'), 'listing' => vsDlvOn('listing_block'), 'badge' => vsDlvOn('card_badge'), 'cod' => vsDlvOn('cod')],
+                   'tiles' => ['enabled' => count(array_filter($svc, fn($x) => $x['enabled'])), 'frozen' => count(array_filter($svc, fn($x) => $x['frozen'])), 'pending' => count($pend),
+                               'alerts' => count(array_filter($alerts, fn($x) => in_array($x['severity'], ['warn', 'high'], true))),
+                               'active' => (int)vsDlvVal("SELECT COUNT(*) FROM vs_dlv_shipments WHERE status IN ('" . implode("','", VSDLV_ACTIVE) . "')"), 'guard_last' => vsDlvCfg('guard_last') ? vslMsk(vsDlvCfg('guard_last'), 'd.m H:i') : null],
+                   'fee' => $money ? ['pct' => (float)vsDlvT('fee.pct', 5), 'min_rub' => (int)vsDlvT('fee.min_rub', 29), 'max_rub' => (int)vsDlvT('fee.max_rub', 149), 'integrator_rub' => (int)vsDlvT('fee.integrator_rub', 19)] : null,
+                   'services' => $svc, 'pending' => $pend, 'alerts' => $alerts, 'bots' => $bots, 'cfg' => $cfg, 'statuses' => VSDLV_ST]);
+        }
+        case 'shipments': {
+            $w = ['1=1']; $p = [];
+            if (($st = vslText($_GET['status'] ?? '', 16)) !== '' && isset(VSDLV_ST[$st])) { $w[] = 's.status = ?'; $p[] = $st; }
+            if (($pr = vslText($_GET['provider'] ?? '', 32)) !== '') { $w[] = 's.provider = ?'; $p[] = $pr; }
+            if (($q = preg_replace('/[^A-Za-z0-9\-]/', '', (string)($_GET['q'] ?? '')) ?? '') !== '') { $w[] = '(s.number = ? OR s.track = ?)'; $p[] = $q; $p[] = $q; }
+            if (($_GET['review'] ?? '') === '1') $w[] = "s.review = 'hold'";
+            $page = max(1, min(1000, (int)($_GET['page'] ?? 1))); $per = 30;
+            $rows = vsDlvRows('SELECT s.* FROM vs_dlv_shipments s WHERE ' . implode(' AND ', $w) . ' ORDER BY s.id DESC LIMIT ' . $per . ' OFFSET ' . (($page - 1) * $per), $p);
+            vslOk(['items' => array_map($shipRow, $rows), 'page' => $page, 'total' => (int)vsDlvVal('SELECT COUNT(*) FROM vs_dlv_shipments s WHERE ' . implode(' AND ', $w), $p)]);
+        }
+        case 'shipment': {
+            $r = vsDlvRow('SELECT * FROM vs_dlv_shipments WHERE id = ?', [vslId($_GET['id'] ?? 0)]); if (!$r) vslErr(404, 'NOT_FOUND');
+            $o = $shipRow($r);
+            $o['events'] = array_map(fn($e) => ['status' => $e['status'], 'title' => $e['title'], 'place' => $e['place'], 'at' => vslMsk($e['at'], 'd.m H:i'), 'src' => $e['src']],
+                vsDlvRows('SELECT status, title, place, at, src FROM vs_dlv_events WHERE shipment_id = ? ORDER BY at, id', [(int)$r['id']]));
+            $o['pd'] = $r['pd_enc'] ? 'хранится шифром' : ($r['pd_purged_at'] ? 'стёрто ' . vslMsk($r['pd_purged_at'], 'd.m.Y') : '—');
+            vslOk($o);
+        }
+        case 'journal': {
+            if (!vsdsCards($A)) vslErr(403, 'FORBIDDEN');
+            $page = max(1, (int)($_GET['page'] ?? 1)); $per = 50;
+            $rows = vsDlvRows('SELECT id, at, actor_type, actor_id, action, target, details FROM vs_dlv_journal ORDER BY id DESC LIMIT ' . $per . ' OFFSET ' . (($page - 1) * $per));
+            foreach ($rows as &$r) { $r['at'] = vslMsk($r['at'], 'd.m.Y H:i'); $r['details'] = json_decode((string)$r['details'], true); } unset($r);
+            vslOk(['items' => $rows, 'page' => $page, 'total' => (int)vsDlvVal('SELECT COUNT(*) FROM vs_dlv_journal')]);
+        }
+        case 'journal_verify': if (!$money) vslErr(403, 'FORBIDDEN'); vslOk(vsDlvJournalVerify());
+        case 'recon': {
+            if (!$money) vslErr(403, 'FORBIDDEN');
+            vslOk(['items' => vsDlvRows('SELECT id, month, provider, our_count, our_kop, act_count, act_kop, diff_kop, status FROM vs_dlv_recon ORDER BY month DESC, provider LIMIT 120')]);
+        }
+        case 'recon_lines': {
+            if (!$money) vslErr(403, 'FORBIDDEN');
+            vslOk(['items' => vsDlvRows("SELECT ref, our_kop, act_kop, kind FROM vs_dlv_recon_lines WHERE recon_id = ? AND kind <> 'ok' LIMIT 2000", [vslId($_GET['id'] ?? 0)])]);
+        }
+
+        case 'code_send': {
+            $purpose = $s('purpose', 16); $ref = max(0, (int)($in['ref'] ?? 0)); $what = '';
+            if ($purpose === 'confirm') { $p = vsdsPending($ref); [, , , $lb] = vsdsItem($p['code'], $p['item']); $what = 'смена «' . $lb . '» — служба ' . $p['code'] . ', новое значение ' . $p['new_mask']; }
+            if ($purpose === 'rollback') { $h = vsDlvRow('SELECT code, old_mask FROM vs_dlvsys_history WHERE id = ?', [$ref]) ?: vslErr(404, 'NOT_FOUND'); $what = 'откат ' . $h['code'] . ' к ' . $h['old_mask']; }
+            if (in_array($purpose, ['enable', 'unfreeze'], true)) { $c = $code(); $ref = crc32($c); $what = ($purpose === 'enable' ? 'включение для людей: ' : 'разморозка: ') . (vsIntegrationGet($c)['title'] ?? $c); }
+            if ($purpose === 'approve') { $ref = 1; $what = 'утверждение эталона ключей и файлов доставки'; }
+            if ($purpose === 'cancel') { $p = vsdsPending($ref); [, , , $lb] = vsdsItem($p['code'], $p['item']); $what = 'ОТМЕНА смены «' . $lb . '» — служба ' . $p['code'] . ' (заявка #' . $ref . ')'; }
+            if ($what === '') vslErr(422, 'BAD_PURPOSE');
+            vslOk(vsdsCodeSend($A, $purpose, $ref, $what));
+        }
+        case 'request':  vslOk(vsdsRequest($A, $code(), $s('item', 48), (string)($in['value'] ?? '')));
+        case 'confirm':  vslOk(vsdsConfirm($A, $id(), $otp()));
+        case 'cancel':   vslOk(vsdsCancel($A, $id(), $otp()));
+        case 'freeze':   vslOk(vsdsFreezeManual($A, $code(), $s('why', 150)));
+        case 'rollback': vslOk(vsdsRollback($A, $id(), $otp()));
+        case 'people_state': vsdsNeedCards($A); vslOk(['people' => vsdpAdminState(), 'who' => $A['who']]);
+        case 'people':   vslOk(vsdpSet($A, $in));
+        case 'toggle':   { $c = $code(); $on = !empty($in['on']); vslOk(vsdsToggle($A, $c, $on, $on ? $otp() : '')); }
+        case 'settings': vslOk(vsdsSettings($A, $code(), $in));
+        case 'ping': {
+            vsdsNeedCards($A); $c = $code(); vslRate('dlvsys_ping', $A['id'], 10, 60);
+            $r = vsIntegrationProvider($c)->ping();
+            vsdsJournal($A, $c, 'ping', $r['ok'] ? 'связь есть' : (string)($r['code'] ?? 'ошибка'));
+            vslOk($r);
+        }
+        case 'webhook_subscribe': {
+            if (!$money) vslErr(403, 'FORBIDDEN'); $c = $code(); $p = vsDlvProvider($c);
+            if (!$p instanceof DeliveryWebhooks) vslErr(409, 'NO_WEBHOOK', 'Эта служба не присылает уведомления — статусы берёт «Трекер»');
+            $ok = $p->webhookSubscribe(vsDlvWebhookUrl($c)); vsdsJournal($A, $c, 'webhook', $ok ? 'подписка оформлена' : 'служба отказала');
+            vslOk(['ok' => $ok]);
+        }
+        case 'unfreeze': vslOk(vsdsUnfreeze($A, $code(), $otp()));
+        case 'approve':  vslOk(vsdsApprove($A, $otp()));
+        case 'alert': {
+            $st = (string)($in['status'] ?? ''); if (!in_array($st, ['review', 'resolved'], true)) vslErr(422, 'BAD_STATUS');
+            $al = vsDlvRow('SELECT id, bot FROM vs_dlv_alerts WHERE id = ?', [$id()]) ?: vslErr(404, 'NOT_FOUND');
+            if (!$money && !in_array($al['bot'], ['tracker', 'deadlines', 'stuck', 'unclaimed'], true)) vslErr(403, 'FORBIDDEN');
+            vsDlvExec('UPDATE vs_dlv_alerts SET status = ?, resolved_by = ?, resolved_at = IF(? = \'resolved\', UTC_TIMESTAMP(), NULL), note = ? WHERE id = ?', [$st, $A['id'], $st, $s('note', 300) ?: null, (int)$al['id']]);
+            vsdsJournal($A, '_all', 'alert_' . $st, 'Тревога #' . $al['id']);
+            vslOk(['ok' => true]);
+        }
+        case 'ship': {
+            $sid = $id(); $act = $s('act', 16);
+            if ($act === 'cancel') { if (!$money) vslErr(403, 'OWNER_ACC', 'Отмена с возвратом денег — Владелец или Бухгалтер'); $r = vsDlvCancel($A['who'], (int)$A['id'], $sid, $s('reason', 150) ?: 'отменено администрацией'); vsdsTell($A, 'Отменено отправление #' . $sid, 'с возвратом денег'); vslOk($r); }
+            if ($act === 'resolve') {
+                $r = vsDlvRow("SELECT status, prev_status FROM vs_dlv_shipments WHERE id = ?", [$sid]) ?: vslErr(404, 'NOT_FOUND');
+                if ($r['status'] === 'problem') vsDlvSetStatus($sid, $r['prev_status'] ?: 'in_transit', 'Проблема решена', 'admin');
+                vsDlvExec("UPDATE vs_dlv_shipments SET review = IF(review = 'hold', 'checked', review) WHERE id = ?", [$sid]);
+                vsdsJournal($A, '_ship', 'resolve', '#' . $sid); vslOk(['ok' => true]);
+            }
+            if ($act === 'recheck') {
+                $r = vsDlvRow('SELECT provider, carrier_ref FROM vs_dlv_shipments WHERE id = ?', [$sid]) ?: vslErr(404, 'NOT_FOUND');
+                if (!$r['carrier_ref']) vslErr(409, 'NO_REF', 'Отправление ещё не оформлено в службе');
+                vslOk(['status' => vsDlvApplyTrack($sid, vsDlvProvider((string)$r['provider'])->track((string)$r['carrier_ref']), 'carrier')]);
+            }
+            vslErr(422, 'BAD_ACT');
+        }
+        case 'recon_close': {
+            if (!$money) vslErr(403, 'FORBIDDEN');
+            vsDlvExec("UPDATE vs_dlv_recon SET status = 'closed', closed_by = ?, closed_at = UTC_TIMESTAMP() WHERE id = ? AND status IN ('ok','diff')", [$A['id'], $id()]);
+            vsdsJournal($A, '_recon', 'close', '#' . (int)$in['id']); vsdsTell($A, 'Закрыта сверка доставки', '#' . (int)$in['id']); vslOk(['ok' => true]);
+        }
+        case 'bot_cfg': {
+            if (!$money && !($A['who'] === 'admin' && vsdsSetup())) vslErr(403, 'FORBIDDEN');
+            $k = $s('k', 32); if (!array_key_exists($k, VSDLV_CFG_DEF)) vslErr(422, 'BAD_KEY');
+            $v = trim((string)($in['v'] ?? ''));
+            if (str_starts_with($k, 'bot.')) { $v = $v === '1' ? '1' : '0'; if ($v === '0' && in_array($k, ['bot.guard', 'bot.cleanup'], true) && $A['who'] !== 'owner') vslErr(403, 'OWNER_ONLY', 'Сторож и Чистка (закон) выключаются только Владельцем'); }
+            elseif (in_array($k, ['remind_hours', 'unclaimed_days'], true)) { if (!preg_match('/^\d{1,3}(,\d{1,3}){0,3}$/', $v)) vslErr(422, 'BAD_VALUE', 'Числа через запятую'); }
+            elseif (!preg_match('/^\d{1,6}$/', $v)) vslErr(422, 'BAD_VALUE', 'Только целое число');
+            if ($k === 'pd_keep_days' && (int)$v < 30) vslErr(422, 'BAD_VALUE', 'Не меньше 30 дней (споры и возвраты)');
+            $old = vsDlvCfg($k); vsDlvCfgPut($k, $v, (int)$A['id']);
+            vsdsJournal($A, '_bots', 'cfg', $k, $old, $v); vsdsTell($A, 'Настройка ботов доставки: ' . $k, 'было ' . $old . ', стало ' . $v . '.');
+            vslOk(['ok' => true]);
+        }
+        case 'bot_run': {
+            vsdsOwner($A); $b = $s('bot', 16); if (!isset(VSDLV_BOTS[$b])) vslErr(422, 'BAD_BOT');
+            vslRate('dlvsys_botrun', $A['id'], 6, 600);
+            vslOk(['result' => vsDlvBotRun($b)]);
+        }
+        case 'service_request': {
+            vsdsOwner($A);
+            $url = $s('docs_url', 300); if ($url !== '' && !preg_match('#^https://[A-Za-z0-9.\-]+(/[^\s]*)?$#', $url)) vslErr(422, 'BAD_URL', 'Ссылка — только https://');
+            vsdsJournal($A, '_new', 'service_request', $s('title', 80), null, $url !== '' ? parse_url($url, PHP_URL_HOST) : null);
+            vsdsNotify('Заявка программисту: новая служба доставки', $s('title', 80) . ($url ? ' · ' . $url : '') . ($s('note', 300) ? ' · ' . $s('note', 300) : '') . '. Подключается по шаблону (протокол 61, «Добавить службу»).', 'info');
+            vslOk(['ok' => true]);
+        }
+    }
+} catch (VsDlvCarrierError $e) {
+    vslErr(422, $e->errCode, $e->getMessage());
+} catch (VsIntegrationError $e) {
+    vslErr(422, $e->errCode, $e->getMessage());
+} catch (VsNotConfigured $e) {
+    vslErr(409, 'NOT_IMPLEMENTED', 'Модуль этой службы ещё не написан');
+} catch (Throwable $e) {
+    error_log('admin-dlvsys ' . $action . ': ' . get_class($e));
+    vslErr(500, 'SERVER', 'Ошибка сервера. Подробности — в журнале сервера');
+}

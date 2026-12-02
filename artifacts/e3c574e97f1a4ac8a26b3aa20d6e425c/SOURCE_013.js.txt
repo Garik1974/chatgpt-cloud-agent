@@ -1,0 +1,165 @@
+/* ВикСейл — пакет 50 «Срок действия ВикКойнов» v1.0 (16.10.2026). Плашка «ВикКойны скоро закончат действие».
+   ОДИН учёт ТЗ v7: данные — только GET /api/v7/bonus/summary (поле expiring_soon, правка ТЗ Т-9; запасной вариант — поле expiring).
+   Свои суммы не считает, ничего не списывает. Без библиотек, без eval/innerHTML из данных, без inline-обработчиков (CSP).
+   Куда ставить: пустой блок <div data-vs-coin-expiry="wallet|overview|pay|header"></div> — скрипт сам его заполнит или оставит пустым.
+     wallet   — Кошелёк (пакет 10), над разделом;      overview — Обзор (пакет 24);
+     pay      — окно оплаты (пакет 26), под переключателем «Оплатить ВикКойнами» — короткая строка без кнопок;
+     header   — всплывающая панель монеты в шапке (ТЗ #m-header-bonus) — короткая строка со ссылкой.
+   Выключатель: tariff flags coins_expiry.banner (сервер не отдаёт expiring_soon, если выключен). «Скрыть до завтра» — только в этом браузере. */
+(function () {
+  'use strict';
+  if (window.VSCoinExpiry) return;
+  var API = '/api/v7/bonus/summary', CACHE_MS = 60000, data = null, at = 0, loading = null;
+  var PAGES = { apply: '/account/ads/?promote=1', coins: '/account/vikcoins/', rules: '/pages/vikcoins/' };
+  var MONTHS = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = String(text); return e; }
+  function pl(n, a, b, c) { n = Math.abs(n) % 100; var m = n % 10; return (n > 10 && n < 20) ? c : m === 1 ? a : (m > 1 && m < 5) ? b : c; }
+  function coins(n) { return Number(n).toLocaleString('ru-RU') + ' ' + pl(n, 'ВикКойн', 'ВикКойна', 'ВикКойнов'); }
+  function isoDay(s) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || '')); return m ? { y: +m[1], m: +m[2], d: +m[3] } : null; }
+  function dateTxt(s) { var p = isoDay(s); if (!p) return ''; var t = p.d + ' ' + MONTHS[p.m - 1]; return p.y !== new Date().getFullYear() ? t + ' ' + p.y : t; }
+  function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function daysLeft(s) { var p = isoDay(s); if (!p) return null; var a = new Date(p.y, p.m - 1, p.d), n = new Date(); n.setHours(0, 0, 0, 0); return Math.round((a - n) / 864e5); }
+  function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; }
+
+  /* Нормализация ответа: {amount, date, days, parts:[{amount,date,reason}]} или null */
+  function soon(s) {
+    if (!s || typeof s !== 'object') return null;
+    var e = s.expiring_soon, out = null;
+    if (e && Number(e.amount) > 0 && isoDay(e.date)) {
+      out = { amount: Math.floor(Number(e.amount)), date: String(e.date).slice(0, 10), parts: [] };
+      (Array.isArray(e.parts) ? e.parts : []).slice(0, 3).forEach(function (p) {
+        if (p && Number(p.amount) > 0 && isoDay(p.date)) out.parts.push({ amount: Math.floor(Number(p.amount)), date: String(p.date).slice(0, 10), reason: String(p.reason || '').slice(0, 80) });
+      });
+    } else if (s.expiring && Number(s.expiring.amount) > 0 && isoDay(s.expiring.date)) {          // сайт ещё без правки Т-9
+      var dl = daysLeft(s.expiring.date); if (dl === null || dl > 7 || dl < 0) return null;
+      out = { amount: Math.floor(Number(s.expiring.amount)), date: String(s.expiring.date).slice(0, 10), parts: [] };
+    }
+    if (!out || out.amount <= 0) return null;
+    out.days = daysLeft(out.date);
+    if (out.days === null || out.days < 0) return null;
+    if (!out.parts.length) out.parts.push({ amount: out.amount, date: out.date, reason: '' });
+    return out;
+  }
+
+  /* Тексты — тёплые, без «сгорят/потеряете» (решение 50, раздел 4) */
+  function title(x) {
+    if (x.days <= 0) return 'Сегодня последний день для ' + coins(x.amount);
+    if (x.days === 1) return 'Завтра заканчивается срок ' + coins(x.amount);
+    return coins(x.amount) + ' закончат действие ' + dateTxt(x.date);
+  }
+  function sub(x) {
+    return x.days <= 1 ? 'Успейте применить их к поднятию или выделению объявления — до половины цены услуги.'
+      : 'Их можно применить к поднятию или выделению объявления — до половины цены услуги.';
+  }
+  function qBtn() {   // «?» — одна система подсказок: в кабинете ядро ЛК (VSL), на остальных страницах — vs-hint.js сайта (пакет 12.10)
+    var b = el('button', window.VSL ? 'vsl-q' : 'vh', '?'); b.type = 'button'; b.setAttribute('data-hint', 'expiry'); b.setAttribute('aria-label', 'Как идут сроки ВикКойнов'); b.setAttribute('aria-expanded', 'false');
+    return b;
+  }
+  var ICON = 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 4v5l3 2';
+  function icon() {
+    var ns = 'http://www.w3.org/2000/svg', s = document.createElementNS(ns, 'svg'), p = document.createElementNS(ns, 'path');
+    s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); s.setAttribute('class', 'vsce__ic');
+    p.setAttribute('d', ICON); s.appendChild(p); return s;
+  }
+
+  function render(slot, x) {
+    var kind = slot.getAttribute('data-vs-coin-expiry') || 'wallet';
+    slot.textContent = '';
+    if (!x) { slot.hidden = true; return; }
+    if ((kind === 'wallet' || kind === 'overview') && store('vs_ce_hide') === today() + ':' + x.date + ':' + x.amount) { slot.hidden = true; return; }
+    slot.hidden = false;
+    var box = el('div', 'vsce vsce--' + kind + (window.VSL ? ' vsl' : '')); box.setAttribute('role', 'status');   // в кабинете — цвета и кнопки ядра (.vsl)
+    if (kind === 'pay') {
+      box.appendChild(icon());
+      var t = el('span', 'vsce__line', 'Сначала спишутся ВикКойны, срок которых заканчивается раньше: ' + coins(x.amount) + ' действуют до ' + dateTxt(x.date) + '.');
+      box.appendChild(t); box.appendChild(qBtn()); slot.appendChild(box); return;
+    }
+    if (kind === 'header') {
+      box.appendChild(icon());
+      var hl = el('a', 'vsce__line', title(x)); hl.href = PAGES.coins; box.appendChild(hl); slot.appendChild(box); return;
+    }
+    box.appendChild(icon());
+    var txt = el('div', 'vsce__txt'), h = el('b', 'vsce__t', title(x));
+    txt.appendChild(h); txt.appendChild(document.createTextNode(' ')); txt.appendChild(qBtn());
+    txt.appendChild(el('small', 'vsce__s', sub(x)));
+    box.appendChild(txt);
+    var acts = el('div', 'vsce__acts');
+    var go = el('a', 'vsl-btn vsl-btn--sm vsl-btn--warm vsce__go', 'Применить к объявлению'); go.href = PAGES.apply;
+    var more = el('button', 'vsl-btn vsl-btn--sm vsl-btn--ghost vsce__more', 'Подробнее'); more.type = 'button';
+    more.addEventListener('click', function () { openInfo(x, more); });
+    var hide = el('button', 'vsce__x', '×'); hide.type = 'button'; hide.setAttribute('aria-label', 'Скрыть до завтра'); hide.title = 'Скрыть до завтра';
+    hide.addEventListener('click', function () { store('vs_ce_hide', today() + ':' + x.date + ':' + x.amount); slot.hidden = true; });
+    acts.appendChild(go); acts.appendChild(more); box.appendChild(acts); box.appendChild(hide);
+    slot.appendChild(box);
+    if (window.VSL && window.VSL.coins) window.VSL.coins(slot);
+  }
+
+  /* Окно «Скоро закончат действие»: что, когда, как применить. Ядро ЛК (VSL.dialog) — если есть; иначе своё окно с тем же поведением. */
+  function infoBody(x) {
+    var w = el('div', 'vsce-dlg');
+    var ul = el('ul', 'vsce-dlg__list');
+    x.parts.forEach(function (p) {
+      var li = el('li'); li.appendChild(el('b', null, coins(p.amount)));
+      li.appendChild(el('span', null, (p.reason ? p.reason + ' · ' : '') + 'действуют до ' + dateTxt(p.date) + ' включительно'));
+      ul.appendChild(li);
+    });
+    w.appendChild(ul);
+    w.appendChild(el('p', 'vsce-dlg__p', 'При оплате сначала списываются ВикКойны, срок которых заканчивается раньше, — так они успевают пригодиться. ВикКойнами можно оплатить до половины обычной цены услуги, остальное — деньгами.'));
+    w.appendChild(el('p', 'vsce-dlg__p', 'Мы напоминаем за 7 дней и за день до окончания срока. Деньги в Кошельке срока не имеют.'));
+    var l = el('a', 'vsl-link', 'Как применить ВикКойны'); l.href = PAGES.rules; w.appendChild(l);
+    return w;
+  }
+  function openInfo(x, from) {
+    var V = window.VSL;
+    if (V && V.dialog) {
+      var d = V.dialog('ВикКойны скоро закончат действие', '', '<div data-vsce-body></div>',
+        '<a class="vsl-btn vsl-btn--main" href="' + PAGES.apply + '">Выбрать объявление</a><button type="button" class="vsl-btn vsl-btn--ghost" data-dlg-x>Понятно</button>', { returnFocus: from });
+      var slot = d.querySelector('[data-vsce-body]'); if (slot) slot.appendChild(infoBody(x));
+      return;
+    }
+    var bg = el('div', 'vsce-modal'), box = el('div', 'vsce-modal__box');
+    box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-labelledby', 'vsceT');
+    var h = el('h2', 'vsce-modal__t', 'ВикКойны скоро закончат действие'); h.id = 'vsceT';
+    box.appendChild(h); box.appendChild(infoBody(x));
+    var acts = el('div', 'vsce-modal__acts'), go = el('a', 'vsce-btn vsce-btn--main', 'Выбрать объявление'); go.href = PAGES.apply;
+    var ok = el('button', 'vsce-btn', 'Понятно'); ok.type = 'button';
+    acts.appendChild(go); acts.appendChild(ok); box.appendChild(acts); bg.appendChild(box); document.body.appendChild(bg);
+    function close() { bg.remove(); document.removeEventListener('keydown', key, true); if (from && document.body.contains(from)) from.focus(); }
+    function key(e) {
+      if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+      if (e.key !== 'Tab') return;
+      var f = box.querySelectorAll('a[href],button'), a = f[0], z = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
+    }
+    ok.addEventListener('click', close); bg.addEventListener('click', function (e) { if (e.target === bg) close(); });
+    document.addEventListener('keydown', key, true); go.focus();
+  }
+
+  function load(force) {
+    if (!force && data !== null && Date.now() - at < CACHE_MS) return Promise.resolve(data);
+    if (loading) return loading;
+    loading = fetch(API, { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { data = soon(j); at = Date.now(); loading = null; return data; })
+      .catch(function () { loading = null; return null; });   // сбой сети — плашки просто нет, страница работает
+    return loading;
+  }
+  function slots(root) { return [].slice.call((root || document).querySelectorAll('[data-vs-coin-expiry]')); }
+  function paint(force) {
+    var list = slots(); if (!list.length) return;
+    load(force).then(function (x) { list.forEach(function (s) { render(s, x); s.setAttribute('data-vsce-done', ''); }); });
+  }
+  /* Новые блоки (окно оплаты рисуется позже) — дорисовать; баланс поменялся — перечитать (событие ТЗ v7.6 п. 6) */
+  var mo = window.MutationObserver ? new MutationObserver(function (ms) {
+    for (var i = 0; i < ms.length; i++) for (var j = 0; j < ms[i].addedNodes.length; j++) {
+      var n = ms[i].addedNodes[j]; if (n.nodeType !== 1) continue;
+      if ((n.matches && n.matches('[data-vs-coin-expiry]:not([data-vsce-done])')) || (n.querySelector && n.querySelector('[data-vs-coin-expiry]:not([data-vsce-done])'))) { paint(false); return; }
+    }
+  }) : null;
+  var t = null;
+  document.addEventListener('vs:vikcoin', function () { clearTimeout(t); t = setTimeout(function () { paint(true); }, 400); });
+  function start() { paint(false); if (mo) mo.observe(document.body, { childList: true, subtree: true }); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+  window.VSCoinExpiry = { refresh: function () { paint(true); }, _soon: soon };
+})();

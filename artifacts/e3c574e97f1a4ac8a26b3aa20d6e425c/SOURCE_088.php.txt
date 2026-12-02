@@ -1,0 +1,36 @@
+<?php
+/**
+ * ВикСейл — пакет 55, «Деньги магазина»: запуск ботов магазина (19.10.2026). Один файл — пять ботов, код бота — аргументом.
+ *   php cron/shop-money-bots.php --bot=shop_cashier   (каждые 5 мин)     — Кассир магазина
+ *   php cron/shop-money-bots.php --bot=shop_payouts   (каждые 30 мин)    — Выплаты продавцам
+ *   php cron/shop-money-bots.php --bot=shop_refunds   (каждые 10 мин)    — Возвраты и споры
+ *   php cron/shop-money-bots.php --bot=shop_recon     (07:40 МСК)        — Сверка с банком
+ *   php cron/shop-money-bots.php --bot=shop_admin     (каждые 5 мин)     — Администратор магазина (главный над четырьмя)
+ * Запускает Диспетчер ботов 56 по реестру (lib/bots/registry.php, поле 'a' => ['--bot=…']). Над «Администратором магазина» — Главный бот 56.
+ * Только из командной строки. Лёгкий: ≤200 записей за проход, замок от двойного запуска.
+ */
+declare(strict_types=1);
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
+$_SERVER['DOCUMENT_ROOT'] = $_SERVER['DOCUMENT_ROOT'] ?? dirname(__DIR__);
+if ($_SERVER['DOCUMENT_ROOT'] === '') $_SERVER['DOCUMENT_ROOT'] = dirname(__DIR__);
+require_once $_SERVER['DOCUMENT_ROOT'] . '/api/v7/_lk_common.php';                                    // АДАПТЕР: ядро (db(), vslOn)
+foreach (['/lib/Integrations.php', '/lib/alerts/VsAlerts.php', '/lib/bots/VsBots.php', '/lib/receipts/VsReceipts.php'] as $f)
+    if (is_file($_SERVER['DOCUMENT_ROOT'] . $f)) require_once $_SERVER['DOCUMENT_ROOT'] . $f;          // 25, 62, 56, 70
+require_once $_SERVER['DOCUMENT_ROOT'] . '/lib/shopmoney/VsShopBots.php';
+
+$bot = '';
+foreach ($argv ?? [] as $a) if (preg_match('/^--bot=([a-z_]{3,24})$/', $a, $m)) $bot = $m[1];
+if (!in_array($bot, VSSM_BOTS, true)) { fwrite(STDERR, "нужен --bot=" . implode('|', VSSM_BOTS) . "\n"); exit(2); }
+if (is_file($_SERVER['DOCUMENT_ROOT'] . '/lib/bots/VsBotReport.php')) require_once $_SERVER['DOCUMENT_ROOT'] . '/lib/bots/VsBotReport.php';   // 19-10: отчёт главному боту (62\ПРАВИЛА ОТЧЁТОВ БОТОВ)
+$vsbCode = $bot;                                                                                             // код в реестре ботов 56 = --bot=… (shop_cashier|shop_refunds|shop_payouts|shop_recon|shop_admin)
+if (function_exists('vsBotStart') && !vsBotStart($vsbCode)) exit(0);                                        // отключён после 3 сбоев или человеком — ждёт «Включить»
+try {
+    $r = vssmBotRun($bot);
+    echo $bot . ': ' . (!empty($r['busy']) ? 'уже работает' : (!empty($r['off']) ? ($r['msg'] ?? 'выключен') : 'готово, сделано ' . (int)($r['n'] ?? 0))) . "\n";
+    if (empty($r['busy']) && function_exists('vsBotReport')) vsBotReport($vsbCode, 'ok', !empty($r['off']) ? 0 : (int)($r['n'] ?? 0), 0, null, !empty($r['off']) ? 'выключено: ' . $bot : 'сделано: ' . (int)($r['n'] ?? 0));   // 19-10: отчёт (было vsBotReportOk; «уже работает» — без отчёта)
+    exit(0);
+} catch (Throwable $e) {
+    error_log($bot . ': ' . get_class($e));
+    if (function_exists('vsBotReport')) vsBotReport($vsbCode, 'fail', 0, 1, null, get_class($e));   // 19-10: отчёт о сбое (было vsBotReport($bot, 'error', …))
+    exit(1);
+}

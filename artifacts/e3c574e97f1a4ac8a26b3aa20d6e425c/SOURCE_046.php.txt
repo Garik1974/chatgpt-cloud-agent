@@ -1,0 +1,33 @@
+<?php
+declare(strict_types=1);
+/**
+ * ВикСейл — GET /api/v7/integrations-public  (пакет 25 v1.0)
+ * Список ВКЛЮЧЁННЫХ подключений для интерфейса сайта (касса, ЛК «Доставка»). БЕЗ секретов, без настроек, без ID магазинов.
+ * Ответ: {"ok":true,"payment":[{code,title,kind,use_for:{services,goods},test}],"delivery":[…+pickup_points],"goods_delivery":bool}
+ *  - delivery пуст, пока выключен feature('goods_delivery') или нет включённой службы с «доставка товаров».
+ * v1.1: ответ зависит от покупателя (тестовые подключения видит только тестировщик) и должен меняться СРАЗУ при выключении/заморозке —
+ * поэтому Cache-Control: private, no-store (было: public, max-age=60 — выключенный способ ещё минуту висел в кассе и в кэше прокси).
+ * Ключ шифрования для этого запроса не нужен.
+ */
+ini_set('display_errors', '0');                               // аудит g3
+require_once __DIR__ . '/../../bootstrap.php';                 // АДАПТЕР: путь к bootstrap сайта
+require_once __DIR__ . '/../../lib/Integrations.php';          // АДАПТЕР: куда положили lib пакета
+
+header('Content-Type: application/json; charset=utf-8');
+header('X-Content-Type-Options: nosniff');
+
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') {
+    http_response_code(405); header('Allow: GET');
+    echo json_encode(['ok' => false, 'error' => ['code' => 'METHOD', 'message' => 'Только GET']], JSON_UNESCAPED_UNICODE); exit;
+}
+try {
+    $uid = function_exists('currentUserId') ? (int)currentUserId() : 0;            // АДАПТЕР: id вошедшего пользователя (0 — гость)
+    $data = vsIntegrationsPublic($uid ?: null);
+    header('Cache-Control: private, no-store');
+    echo json_encode(['ok' => true] + $data, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+} catch (Throwable $e) {
+    error_log('integrations-public: ' . get_class($e) . ' at ' . basename($e->getFile()) . ':' . $e->getLine());
+    http_response_code(500);
+    header('Cache-Control: no-store');
+    echo json_encode(['ok' => false, 'error' => ['code' => 'SERVER', 'message' => 'Не получилось загрузить список']], JSON_UNESCAPED_UNICODE);
+}

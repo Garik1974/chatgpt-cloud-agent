@@ -1,0 +1,584 @@
+/* ВикСейл — пакет 72 «Путешествия». Модуль дашборда 59: группа меню «Путешествия» + пункт «Финансы → Бухгалтерия → Путешествия».
+   Экраны: travel_home (обзор, выключатели с «?» и «Подробнее», числа, боты) · travel_bots (БОТЫ В ДЕЙСТВИИ: кто за что, лента, очередь человека; в демо — «Прогнать день») · travel_cos (туркомпании и реестры) · travel_mod (модерация предложений)
+           · travel_partners (партнёры авиа/ж/д: подключение, ключи, тест соединения) · travel_show (подборки и витрина) · travel_stats (переходы, без рублей)
+           · fin_travel (ТОЛЬКО в «Финансах»: доход по кодам, сверка партнёров, строки КУДиР, CSV).
+   Подключается ПОСЛЕ vs-dash.min.js (или до — через очередь VSDashPlugins), чужие экраны не трогает, помощники берёт из VSDash.ui.
+   Данные — /api/v7/admin/travel (api/v7/admin-travel.php). Вывод — только textContent. Рублей вне fin_travel нет (проверка и на сервере).
+   Ключи партнёров: поля всегда пустые, вносит только Владелец, с кодом из письма; в ответах — только «задан, …последние 4». */
+(function () {
+  'use strict';
+  function plug(VD) {
+  if (!VD || !VD.ui || !(VD.registerScreen || VD.screen)) return;
+  var U = VD.ui, h = U.h, add = U.add, clear = U.clear, q = U.q, tabs = U.tabs, tile = U.tile, card = U.card, btn = U.btn, field = U.field, input = U.input,
+    select = U.select, table = U.table, loading = U.loading, errorBox = U.errorBox, dialog = U.dialog, req = U.req, qs = U.qs, sw = U.sw, status = U.status;
+  var D = document, root = D.querySelector('[data-vd-root]');
+  var toast = U.toast || VD.toast || function (t) { var x = h('div.vtr-toast', { role: 'status', text: t }); D.body.appendChild(x); setTimeout(function () { x.remove(); }, 3600); };
+  var fail = U.fail || function (e) { toast(e && e.message ? e.message : 'Не получилось. Попробуйте ещё раз'); };
+  var API = (root && root.getAttribute('data-travel-api')) || '/api/v7/admin/travel';
+  var ROLE = VD.role || (root && root.getAttribute('data-role')) || 'owner', DEMO = !!VD.demo || !!(root && root.hasAttribute('data-demo'));
+  var OWNER = ROLE === 'owner', EDIT = OWNER || ROLE === 'admin';
+  var HELP = (root && root.getAttribute('data-travel-help')) || (DEMO ? '../../72_Путешествия/2_Демо/help-travel.html' : '/admin2/help/travel.html');
+  var SITE = DEMO ? '../../72_Путешествия/2_Демо/Демо_Путешествия.html' : '/travel/';
+  var HINTS = U.HINTS || VD.HINTS || {};
+  function qa(key, title, text) { HINTS[key] = [title, text]; var b = q(key); b.setAttribute('data-help', HELP); b.classList.add('vtr-q'); return b; }
+  if (!D.getElementById('vtrCss')) {
+    var css = D.createElement('style'); css.id = 'vtrCss';
+    css.textContent = '.vtr-q{margin-left:6px;vertical-align:middle;flex:0 0 auto}'
+      + '.vtr-flag{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--s1);display:grid;grid-template-columns:1fr auto;gap:6px 14px;margin-bottom:8px}'
+      + '.vtr-flag__t{font-weight:var(--vs-fw-medium,460);display:flex;align-items:center;flex-wrap:wrap;gap:4px}.vtr-flag__w{font-size:13.5px;color:var(--tx2);line-height:1.45}'
+      + '.vtr-flag__d{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-size:12.5px;color:var(--tx2)}'
+      + '.vtr-flag__d span{background:var(--s2);border-radius:8px;padding:6px 8px;line-height:1.4}.vtr-flag__d b{display:block;color:var(--tx);font-weight:var(--vs-fw-medium,460);margin-bottom:2px}'
+      + '.vtr-lock{font-size:12px;color:var(--mute)}.vtr-form{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin:8px 0 12px}'
+      + '.vtr-note{padding:10px 14px;border-radius:10px;background:var(--s2);color:var(--tx);font-size:14px;line-height:1.5;margin:0 0 12px}.vtr-note--wait{border-left:4px solid var(--wait)}.vtr-note--ok{border-left:4px solid var(--ok)}.vtr-note--bad{border-left:4px solid var(--bad,#E06C6C)}'
+      + '.vtr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}'
+      + '.vtr-it{border:1px solid var(--line);border-radius:14px;background:var(--s1);padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}'
+      + '.vtr-it h3{margin:0;font-size:15px;font-weight:var(--vs-fw-medium,460);overflow-wrap:anywhere}.vtr-meta{font-size:13px;color:var(--tx2);line-height:1.45;overflow-wrap:anywhere}'
+      + '.vtr-chips{display:flex;flex-wrap:wrap;gap:6px}.vtr-chip{display:inline-flex;align-items:center;padding:2px 9px;border-radius:999px;font-size:12.5px;border:1px solid var(--line);background:var(--s2);color:var(--tx2)}'
+      + '.vtr-chip--bad{background:var(--bad-bg);color:var(--bad-tx);border-color:transparent}.vtr-chip--wait{background:var(--wait-bg);color:var(--wait-tx);border-color:transparent}.vtr-chip--ok{background:var(--ok-bg);color:var(--ok-tx);border-color:transparent}'
+      + '.vtr-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto}.vtr-acts .vd-btn{flex:1 1 auto}'
+      + '.vtr-kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13.5px;margin:6px 0}.vtr-kv dt{color:var(--tx2)}.vtr-kv dd{margin:0;overflow-wrap:anywhere}'
+      + '.vtr-bar{display:flex;align-items:flex-end;gap:3px;height:90px;padding:6px 0}.vtr-bar i{flex:1;min-width:3px;background:var(--acc);opacity:.75;border-radius:3px 3px 0 0}'
+      + '.vtr-ta{width:100%;min-height:120px;font:12.5px/1.45 ui-monospace,Consolas,monospace;box-sizing:border-box}'
+      + '.vtr-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--s3,#36365A);color:var(--tx,#fff);padding:10px 16px;border-radius:10px;z-index:9999;max-width:90vw}'
+      + '.vtr-bot{position:relative}.vtr-bot.is-live{border-color:var(--acc);box-shadow:0 0 0 2px color-mix(in srgb,var(--acc) 35%,transparent)}.vtr-bot__n{display:flex;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--tx2)}.vtr-bot__n b{color:var(--tx);font-weight:var(--vs-fw-medium,460)}'
+      + '.vtr-bot__last{font-size:13px;line-height:1.45;color:var(--tx);background:var(--s2);border-radius:8px;padding:6px 8px;min-height:2.9em;overflow-wrap:anywhere}.vtr-bot__sub{font-size:12px;color:var(--mute)}'
+      + '.vtr-cts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:0 0 12px}.vtr-ct{border:1px solid var(--line);border-radius:12px;background:var(--s1);padding:10px 12px}.vtr-ct span{display:block;font-size:12.5px;color:var(--tx2)}.vtr-ct b{font-size:22px;font-weight:var(--vs-fw-medium,460);font-variant-numeric:tabular-nums}'
+      + '.vtr-play{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}.vtr-clock{font-variant-numeric:tabular-nums;font-size:15px;padding:6px 12px;border-radius:999px;background:var(--s2)}'
+      + '.vtr-feed{list-style:none;margin:0;padding:0;max-height:420px;overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--s1)}.vtr-feed li{display:grid;grid-template-columns:52px 1fr;gap:4px 10px;padding:8px 12px;border-bottom:1px solid var(--line);font-size:13.5px;line-height:1.45}'
+      + '.vtr-feed li:last-child{border-bottom:0}.vtr-feed time{color:var(--tx2);font-variant-numeric:tabular-nums}.vtr-feed .is-new{animation:vtrIn .5s ease}.vtr-feed .is-bad{border-left:3px solid var(--bad,#E06C6C)}.vtr-feed .is-warn{border-left:3px solid var(--wait)}.vtr-feed .is-human{border-left:3px solid var(--ok)}'
+      + '@keyframes vtrIn{from{background:var(--s2)}to{background:transparent}}@media (prefers-reduced-motion:reduce){.vtr-feed .is-new{animation:none}}'
+      + '.vtr-path{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px;counter-reset:st}.vtr-path button{all:unset;cursor:pointer;border:1px solid var(--line);border-radius:12px;background:var(--s1);padding:10px 12px;display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--tx2);line-height:1.4}'
+      + '.vtr-path button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}.vtr-path button b{color:var(--tx);font-weight:var(--vs-fw-medium,460);font-size:14px}.vtr-path button b::before{counter-increment:st;content:counter(st) ". "}.vtr-path i{font-style:normal;color:var(--acc)}'
+      + '.vtr-alerts{display:flex;flex-direction:column;gap:6px;margin:0 0 12px}.vtr-wait{display:flex;flex-direction:column;gap:8px}.vtr-wait .vtr-it{flex-direction:row;flex-wrap:wrap;align-items:center}.vtr-wait .vtr-meta{flex:1 1 260px}'
+      + '@media (max-width:640px){.vtr-flag{grid-template-columns:1fr}.vtr-flag__d{grid-template-columns:1fr}.vtr-grid{grid-template-columns:1fr}.vtr-feed li{grid-template-columns:1fr}.vtr-cts{grid-template-columns:repeat(2,minmax(0,1fr))}}';
+    D.head.appendChild(css);
+  }
+  function get(a, p) { return req(API + '?action=' + encodeURIComponent(a) + (p ? '&' + qs(p) : '')); }
+  function post(a, body) {
+    return req(API + '?action=' + encodeURIComponent(a), { method: 'POST', body: body || {} }).catch(function (e) {
+      if (e.code !== 'CONFIRM_REQUIRED' || !U.codeDialog) throw e;
+      return new Promise(function (ok, no) { U.codeDialog('confirm', function () { post(a, body).then(ok, no); }); });
+    });
+  }
+  function note(t, tone) { return h('div.vtr-note' + (tone ? '.vtr-note--' + tone : ''), { text: t }); }
+  function chip(t, tone) { return h('span.vtr-chip' + (tone ? '.vtr-chip--' + tone : ''), { text: t }); }
+  function rub(kop) { return kop == null ? '—' : (Math.round(kop) / 100).toLocaleString('ru-RU', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + ' ₽'; }
+  function head(boxEl, title, text, key) { boxEl.appendChild(h('div', { style: 'display:flex;justify-content:flex-end;align-items:center;margin:0 0 6px' }, [h('span.vd-mute', { style: 'font-size:13px', text: 'Как работает раздел' }), qa(key, title, text)])); }
+  function nav(k) { if (DEMO) location.hash = k; else location.href = '/admin2/?s=' + k; }
+  function siteLink(t) { return h('a.vd-btn.vd-btn--sm', { href: SITE, target: '_blank', rel: 'noopener noreferrer', text: t || 'Открыть раздел на сайте ↗' }); }
+
+  /* ---------- боты раздела (описания — те же, что в «Справочнике ботов») ---------- */
+  /* [код, название, за что отвечает, расписание, мин. без пульса до «молчит», выключатель раздела, что «ждёт решения»] — те же описания, что в «Справочнике ботов» */
+  var BOTS = [
+    ['travel_admin', 'Администратор Путешествий (главный)', 'Каждые 5 минут следит за всеми ботами раздела: замолчал — перезапускает (раз в час), не помогло — тревога. Партнёр «лежит» 10 раз подряд — снимает с витрины. Письма компаниям от всех ботов отправляет ОДНИМ дайджестом в день, с 9 до 21. Сам подчинён Главному боту сайта.', 'каждые 5 минут', 10, 'company_notices', ''],
+    ['travel_report', 'Отчёт дня (задача главного)', 'В 08:05 присылает Владельцу сводку: новые компании и предложения, что скрыто, что ждёт человека, как работают боты. Только штуки и статусы — рублей нет, суммы только в «Финансах».', '08:05 ежедневно', 1500, 'daily_report', ''],
+    ['travel_registry', 'Сторож реестров', 'Каждый час смотрит новые анкеты (подсказка модератору), ночью перепроверяет 300 компаний: реестр туроператоров, средств размещения, лицензия на перевозки, статус ИНН. Промах 1 и 2 — письмо компании, промах 3 — предложения скрыты (обратимо), выписка с отпечатком — в журнал. Больше 5 % за ночь — стоп-кран, ничего не скрывает.', 'каждый час · 03:07 полностью', 150, 'registry_watch', 'flags'],
+    ['travel_moder', 'Модератор Путешествий', 'Проверяет каждое новое предложение: запрещённое (оплата на карту, паспорта в переписке), контакты в тексте, жильё без номера в реестре, автобус без лицензии, «прежняя цена», дубль у той же компании, МИД. Явное — отклоняет с причиной, сомнение — человеку.', 'каждые 10 минут', 20, 'robot_moder', 'offers'],
+    ['travel_fresh', 'Актуальность', 'Ночью снимает прошедшие даты, днём напоминает компаниям: дата скоро пройдёт, цена не подтверждалась 30 дней («Всё верно» — одно нажатие). Без подтверждения 45 дней — из поиска, не удаление.', '00:20 и 10:00', 800, 'freshness', ''],
+    ['travel_complaints', 'Жалобы Путешествий', 'Разбирает жалобы посетителей: одна с устройства, вес по причине (8 причин). 3 жалобы «похоже на обман» за 7 дней — временно скрывает до решения человека. Жалобщик компании не показывается. Ждёт больше суток — тревога.', 'каждые 15 минут', 30, 'complaints_bot', 'complaints'],
+    ['travel_fraud', 'Анти-дубли и анти-фрод', 'Ночью ищет одинаковые предложения разных компаний, цену ниже половины обычной по направлению, один телефон у нескольких компаний, повторные нарушения. ТОЛЬКО пометки человеку — сам ничего не скрывает.', '02:30 ежедневно', 1500, 'antifraud', 'flags'],
+    ['travel_docs', 'Проверка документов (этап 2)', 'Независимо перепроверяет каждый файл туркомпании из карантина: другой разбор PDF по объектам, сверка отпечатка (файл не подменён), страницы, пересборка картинок, антивирус (если подключён). Только после двух «чисто» файл видит модератор. Ничего никуда не отправляет.', 'каждые 5 минут', 15, '', ''],
+    ['travel_reputation', 'Репутация', 'Раз в неделю на компанию берёт из ОТКРЫТОЙ карточки (адрес дала компания или модератор) только цифры: рейтинг и число отзывов — из машиночитаемой разметки. robots.txt соблюдается, 1 запрос в 20 с на сайт, без логина, тексты отзывов не хранит. Падение рейтинга — пометка модератору.', '01:40 ежедневно (по 30 карточек)', 1500, 'reputation', 'flags'],
+    ['travel_tariffs', 'Тарифы партнёров', 'Читает тарифы партнёров из файла (PDF, DOCX, TXT — после двух проверок безопасности) или из вставленного текста письма: ставки, фикс за заказ, холд, минимальная выплата, cookie, выплаты, подключение. Показывает «было → стало». Пересчитывает ожидаемое вознаграждение по нашим ставкам. САМ НИЧЕГО НЕ ПРИМЕНЯЕТ.', 'каждые 10 минут · 06:10 пересчёт', 30, 'ai_tariffs', ''],
+    ['travel_sverka', 'Сверка (проверяет «Тарифы»)', 'Независимо, другим способом разбирает тот же текст и сам пересчитывает вознаграждение по каждому заказу. Не совпало с ботом «Тарифы» или отчёт партнёра отличается больше чем на 3 % — тревога и пометка; применить такой тариф можно только с отметкой «проверено вручную».', 'каждые 10 минут · 06:40', 30, '', 'flags'],
+    ['travel_suggest', 'Подсказка мест (аэропорты, вокзалы)', 'Раз в сутки загружает справочник мест в базу и готовит компактный справочник для браузера — подсказка «откуда/куда» работает мгновенно, с раскладкой и опечатками.', '04:10 ежедневно', 1500, '', ''],
+    ['travel_routes', 'Маршруты', 'Раз в час считает популярные направления и места — для порядка подсказки и блока «Куда летят чаще». На странице помогает построить маршрут: соседние даты, другой транспорт, через крупный город.', 'каждый час', 120, '', ''],
+    ['travel_partners', 'Синхронизация партнёров', 'Проверяет, что партнёры отвечают, заранее прогревает цены популярных направлений (посетитель не ждёт), раз в сутки забирает отчёт о заказах по нашим меткам. Страницу сайта не держит.', 'каждые 15 минут', 30, '', ''],
+    ['travel_finance', 'Финансы Путешествий', 'Только считает: ожидаемые комиссии по нашим меткам, акт к 20-му, заказы без метки, расхождение больше 3 %, оплаты размещения без чека дольше часа. Деньги не двигает; суммы — только в «Финансах».', '06:20 ежедневно', 1500, '', '']
+  ];
+
+  /* ================= ОБЗОР И ВЫКЛЮЧАТЕЛИ ================= */
+  function homeScreen(box) {
+    head(box, 'Путешествия', 'Витрина туркомпаний (туры, экскурсии, автобусные поездки, жильё) и билеты партнёров (авиа, ж/д). ВикСейл — площадка: договор и оплата у туркомпании или партнёра. Здесь — выключатели раздела, пороги и боты. Деньги — только в «Финансы → Бухгалтерия → Путешествия».', 'vtr_home');
+    var tiles = h('div.vd-tiles'), body = h('div'); add(box, [tiles, body]);
+    get('overview').then(function (o) {
+      add(tiles, [tile('Раздел', o.on ? 'включён' : 'выключен', o.on ? 'посетители видят /travel/' : 'до оформления юридической части', { tone: o.on ? 'ok' : 'wait' }),
+        tile('Компании ждут проверки', String(o.cos.new), 'проверенных: ' + o.cos.ok, { tone: o.cos.new ? 'wait' : null, go: function () { nav('travel_cos'); } }),
+        tile('Предложения на проверке', String(o.offers.review), 'активных: ' + o.offers.active, { tone: o.offers.review ? 'wait' : null, go: function () { nav('travel_mod'); } }),
+        tile('Переходы за 7 дней', String(o.clicks7), 'к туркомпаниям и партнёрам'),
+        tile('Партнёры', String(o.partners.on), o.partners.bad ? 'не отвечают: ' + o.partners.bad : 'включены', { tone: o.partners.bad ? 'bad' : null })]);
+      if (o.cos.noreg) body.insertBefore(note('Компаний, пропавших из реестра: ' + o.cos.noreg + '. Их предложения скрыты — проверьте во вкладке «Туркомпании → Нет в реестре».', 'bad'), body.firstChild);
+      body.insertBefore(note(o.strip.ready ? 'Порог для полосы на главной набран — полосу можно включить.' : 'Полоса на главной покажется, когда наберётся ' + o.strip.need_o + ' предложений и ' + o.strip.need_c + ' проверенных компаний (решение маркетолога: пустой раздел хуже, чем никакой).', o.strip.ready ? 'ok' : 'wait'), body.firstChild);
+      if (o.places && o.places.nocode) body.appendChild(note('Справочник мест: ' + o.places.all + ', из них без кода партнёра — ' + o.places.nocode + ' (во вкладке ж/д такие вокзалы не предлагаются), кодов «сверить» — ' + o.places.chk + '. Коды заполняются по справочнику станций партнёра до включения вкладки «Ж/д билеты».', 'wait'));
+      bots(body, o);
+    }).catch(function (e) { errorBox(tiles, e); });
+    var fl = h('div'); body.appendChild(card('Выключатели раздела', [fl], { q: 'vtr_flags' }));
+    HINTS.vtr_flags = ['Выключатели раздела', 'У каждого: для чего, что при включении и выключении, кого касается. Помеченные «только Владелец» меняются с кодом из письма. По умолчанию раздел выключен до оформления правил раздела, оферты туркомпаний и договора с партнёрской сетью.'];
+    var nums = h('div.vtr-form'); body.appendChild(card('Числа раздела', [nums], { q: 'vtr_nums' }));
+    HINTS.vtr_nums = ['Числа раздела', 'Сроки, пороги и ожидание партнёров. Цены в рублях — не здесь, а в «Финансы → Бухгалтерия → Путешествия» и «Цены и тарифы» (группа «Путешествия»).'];
+    get('flags').then(function (s) {
+      Object.keys(s.flags).forEach(function (k) {
+        var f = s.flags[k], lock = f.lock || !EDIT;
+        fl.appendChild(h('div.vtr-flag', null, [h('div', null, [h('div.vtr-flag__t', null, [f.t, qa('vtr_f_' + k, f.t, f.what + ' Включено: ' + f.on + ' Выключено: ' + f.off + ' Кого касается: ' + f.who),
+          f.owner ? h('span.vtr-lock', { text: '· только Владелец, с кодом' }) : null]), h('div.vtr-flag__w', { text: f.what })]),
+          sw(f.v, f.t, function (v, done) { post('flag', { k: k, v: v }).then(function () { toast('«' + f.t + '» — ' + (v ? 'включено' : 'выключено')); if (DEMO) try { var x = JSON.parse(localStorage.getItem('vsdemo_travel_flags') || '{}'); x[k] = v; localStorage.setItem('vsdemo_travel_flags', JSON.stringify(x)); } catch (e) { /* демо */ } done(true); }).catch(function (e) { fail(e); done(false); }); }, { disabled: lock, locked: lock }),
+          h('div.vtr-flag__d', null, [h('span', null, [h('b', { text: 'Включено' }), f.on]), h('span', null, [h('b', { text: 'Выключено' }), f.off]), h('span', null, [h('b', { text: 'Кого касается' }), f.who])])]));
+      });
+      Object.keys(s.nums).forEach(function (k) {
+        var n = s.nums[k], inp = input(String(n.v), { type: 'number', min: String(n.min), max: String(n.max), disabled: !EDIT });
+        inp.addEventListener('change', function () { post('num', { k: k, v: +inp.value }).then(function () { toast('Сохранено: ' + n.t); }).catch(function (e) { inp.value = String(n.v); fail(e); }); });
+        nums.appendChild(field(n.t, inp, n.what));
+      });
+    }).catch(function (e) { errorBox(fl, e); });
+  }
+  function botCards(o, fl) {
+    var map = {}, day = {}; (o.bots || []).forEach(function (b) { map[b.code] = b; }); (o.bots_day || []).forEach(function (r) { day['travel_' + r.bot] = +r.n; });
+    var wait = { offers: (o.offers || {}).review || 0, flags: (o.wait || {}).flags || 0, complaints: (o.wait || {}).complaints || 0 };
+    return h('div.vtr-grid', null, BOTS.map(function (b) {
+      var x = map[b[0]] || {}, age = x.age == null ? null : +x.age, silent = age == null || age > b[4], f = b[5] && fl && fl[b[5]], off = f && !f.v;
+      var killed = (o.bots_off || []).indexOf(b[0].replace('travel_', '')) > -1;
+      var st = killed ? status('broken', 'отключён главным после 3 сбоев') : off ? status('off', 'выключен') : x.at ? (silent ? status('broken', 'молчит · ' + x.at) : status('on', 'работает · ' + x.at)) : status('wait', 'ещё не запускался');
+      var tg = null;
+      if (f) { var lock = f.lock || !EDIT;
+        tg = h('div', { style: 'display:flex;align-items:center;gap:6px;flex-wrap:wrap' }, [sw(f.v, f.t, function (v, done) { post('flag', { k: b[5], v: v }).then(function () { toast('«' + f.t + '» — ' + (v ? 'включено' : 'выключено')); done(true); }).catch(function (e) { fail(e); done(false); }); }, { disabled: lock, locked: lock }),
+          h('span.vtr-bot__sub', { text: f.t }), qa('vtr_f_' + b[5], f.t, f.what + ' Включено: ' + f.on + ' Выключено: ' + f.off + ' Кого касается: ' + f.who)]); }
+      return h('div.vtr-it.vtr-bot', { 'data-bot': b[0].replace('travel_', '') }, [h('h3', null, [b[1]]), h('div.vtr-chips', null, [st, chip(b[3])]),
+        h('div.vtr-bot__n', null, [h('span', null, ['Сделано за день: ', h('b', { text: String(day[b[0]] || 0) })]), b[6] ? h('span', null, ['Ждёт решения: ', h('b', { text: String(wait[b[6]] || 0) })]) : null]),
+        h('div.vtr-meta', { text: b[2] }), x.res ? h('div.vtr-bot__last', { text: 'Последнее: ' + x.res }) : null, tg,
+        killed && EDIT ? btn('Проверил — включить снова', function () { post('bot_on', { bot: b[0].replace('travel_', '') }).then(function () { toast('Бот включён'); }).catch(fail); }, '.vd-btn--sm') : null,
+        h('div.vtr-bot__sub', { text: b[0] === 'travel_admin' ? 'Подчиняется Главному боту сайта. Тревоги — Бот-диспетчер тревог (62).' : 'Подчиняется Администратору Путешествий: замолчал — перезапуск, не помог — тревога Владельцу.' })]); }));
+  }
+  function bots(body, o) {
+    var box = h('div.vd-mute', { text: 'Загружаем…' });
+    body.appendChild(card('Боты раздела', [h('div', { style: 'margin:0 0 10px' }, btn('Боты в действии →', function () { nav('travel_bots'); }, '.vd-btn--sm.vd-btn--main')), box], { q: 'vtr_bots' }));
+    HINTS.vtr_bots = ['Боты Путешествий', 'Десять лёгких ботов и «Отчёт дня»: главный «Администратор Путешествий» и помощники. Работают по расписанию, страницы сайта не держат. Сами скрывают только по точным признакам и обратимо; блокировки, возвраты и споры решает человек. Описания — и в «Боты → Справочник ботов».'];
+    get('flags').then(function (s2) { clear(box); box.className = ''; box.appendChild(botCards(o, s2.flags)); }).catch(function () { clear(box); box.className = ''; box.appendChild(botCards(o, null)); });
+  }
+
+  /* ================= БОТЫ В ДЕЙСТВИИ ================= */
+  var BOT_T = {}; BOTS.forEach(function (b) { BOT_T[b[0].replace('travel_', '')] = b[1].replace(/ \(.*\)$/, ''); }); BOT_T.site = 'Сайт'; BOT_T.human = 'Модератор (человек)'; BOT_T.kassa = 'Касса и чеки'; BOT_T.visitor = 'Посетитель';
+  function botsScreen(box) {
+    head(box, 'Боты в действии', 'Что делает каждый бот раздела «Путешествия» — понятными фразами, по времени. Боты скрывают только по точным признакам и обратимо; всё спорное — в «Ждёт решения человека». Тревоги приходят Владельцу через Бот-диспетчер тревог. Рублей здесь нет — суммы только в «Финансах».', 'vtr_botsact');
+    var DAY = DEMO && window.VS_TRAVEL_DEMO_DAY; if (DAY && DAY.actors) Object.keys(DAY.actors).forEach(function (k) { BOT_T[k] = DAY.actors[k]; });
+    var cards = h('div'), feed = h('ol.vtr-feed', { role: 'log', 'aria-live': 'polite', 'aria-label': 'Лента действий ботов' }), alerts = h('div.vtr-alerts', { 'aria-live': 'polite' }), waitBox = h('div.vtr-wait'),
+      cts = h('div.vtr-cts'), C = {}, ctl = h('div.vtr-play');
+    [['ev', 'Событий за день'], ['stp', 'Штамп «Проверено»: выдан / снят'], ['hide', 'Скрыто (обратимо)'], ['wait', 'Ждёт решения'], ['alert', 'Тревог Владельцу'], ['mail', 'Писем компаниям в папке']].forEach(function (k) { var b = h('b', { text: '0' }); C[k[0]] = b; cts.appendChild(h('div.vtr-ct', null, [h('span', { text: k[1] }), b])); });
+    var SP = [0, 0]; C.stp.textContent = '0 / 0';
+    function ct(k, d) { C[k].textContent = String(Math.max(0, (+C[k].textContent || 0) + d)); }
+    function line(t, bot, text, tone, fresh) {
+      var li = h('li' + (tone ? '.is-' + tone : '') + (fresh ? '.is-new' : ''), null, [h('time', { text: t }), h('span', null, [h('b', { text: (BOT_T[bot] || bot) + ' · ' }), text.replace(/^[^:]{2,40}: /, '')])]);
+      feed.insertBefore(li, feed.firstChild);
+    }
+    var path = h('div.vtr-path');
+    var P = (DAY && DAY.path) || [['Регистрация компании', 'site', 'Анкета, ИНН с проверкой цифр.'], ['Проверка реестров и ИНН', 'registry', 'Сторож реестров.'], ['Модерация предложений', 'moder', 'Модератор Путешествий.'], ['Показ и подсказки', 'suggest', 'Подсказка мест, Маршруты.'], ['Переход к партнёру', 'partners', 'Синхронизация партнёров.'], ['Комиссия, чеки, КУДиР', 'finance', 'Финансы Путешествий.'], ['Жалобы', 'complaints', 'Жалобы Путешествий.'], ['Устаревшие туры и цены', 'fresh', 'Актуальность.'], ['Дубли и подозрительные цены', 'fraud', 'Анти-дубли и анти-фрод.'], ['Отчёты и порядок', 'admin', 'Администратор Путешествий, Отчёт дня.']];
+    P.forEach(function (st) { var pb = h('button', { type: 'button' }, [h('b', { text: st[0] }), h('i', { text: BOT_T[st[1]] || st[1] }), st[2]]); path.appendChild(pb); pb.addEventListener('click', function () { var el = cards.querySelector('[data-bot="' + st[1] + '"]'); if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.add('is-live'); setTimeout(function () { el.classList.remove('is-live'); }, 1600); } }); });
+    add(box, [card('Кто за что отвечает — путь туркомпании и посетителя', [path], { q: 'vtr_path' }), ctl, cts, alerts, card('Боты раздела', [cards]), card('Лента действий', [feed], { q: 'vtr_feed' }), card('Ждёт решения человека', [waitBox], { q: 'vtr_wait' })]);
+    HINTS.vtr_path = ['Кто за что отвечает', 'Двенадцать шагов от регистрации туркомпании до отчёта. Нажмите шаг — подсветится бот, который за него отвечает.'];
+    HINTS.vtr_feed = ['Лента действий', 'Каждая строка — запись журнала раздела: время, бот, что сделал. Только номера и числа, без имён и телефонов. Хранится 3 года, реестровые и финансовые события — 5 лет.'];
+    HINTS.vtr_wait = ['Ждёт решения человека', 'Пометки ботов и жалобы. Бот только помечает — решаете вы: «Проверено» (меры приняты), «Нарушения нет» (пометка снимается, временно скрытое возвращается).'];
+    var O = null, FL = null;
+    Promise.all([get('overview'), get('flags').catch(function () { return { flags: null }; })]).then(function (r) { O = r[0]; FL = r[1].flags; clear(cards); cards.appendChild(botCards(O, FL));
+      if (!DAY) { C.wait.textContent = String((O.wait || {}).flags + (O.wait || {}).complaints + (O.offers || {}).review); C.ev.textContent = String((O.bots_day || []).reduce(function (a, x) { return a + (+x.n); }, 0)); } }).catch(function (e) { errorBox(cards, e); });
+    function loadFeed() { if (DAY) return; get('bots_feed', { hours: 24 }).then(function (j) { clear(feed); if (!j.items.length) feed.appendChild(h('li', null, [h('time', { text: '' }), 'За сутки боты ещё ничего не записали.'])); j.items.slice().reverse().forEach(function (x) { line(x.at, x.bot, x.t, /скрыт|снят|стоп-кран|молчит/.test(x.t) ? 'warn' : '', false); }); }).catch(function (e) { errorBox(feed, e, loadFeed); }); }
+    function waitItem(id, type, t, extra) {
+      var e0 = waitBox.querySelector('p.vd-mute'); if (e0) e0.remove();
+      var it = h('div.vtr-it', null, [h('div.vtr-meta', { text: t })]);
+      function act(a, label) { (DEMO && !id ? Promise.resolve() : post('queue_decide', { type: type, id: id, act: a })).then(function () { it.remove(); ct('wait', -1); line(DAY ? clock.textContent.replace('Время: ', '') : new Date().toTimeString().slice(0, 5), 'human', 'Человек: ' + label + ' — ' + t.slice(0, 90), 'human', true); toast('Готово: ' + label); }).catch(fail); }
+      it.appendChild(h('div.vtr-acts', null, [btn('Проверено', function () { act(type === 'complaint' ? 'hide' : 'done', 'проверено, меры приняты'); }, '.vd-btn--sm.vd-btn--main'), btn('Нарушения нет', function () { act(type === 'complaint' ? 'restore' : 'dismiss', 'нарушения нет'); }, '.vd-btn--sm'), extra || null]));
+      waitBox.appendChild(it); ct('wait', 1);
+    }
+    function loadQueue() { get('queue').then(function (j) { clear(waitBox); C.wait.textContent = '0';
+      j.flags.forEach(function (f) { waitItem(f.id, 'flag', f.t + ' (' + (BOT_T[f.bot] || f.bot) + ', ' + f.at + ')'); });
+      j.complaints.forEach(function (c) { waitItem(c.offer, 'complaint', 'Предложение №' + c.offer + ': жалоб ' + c.n + ' (вес ' + c.w + ') — ' + c.reasons.join('; ') + (c.hidden ? '. Временно скрыто.' : '') + (c.late ? ' Ждёт больше суток!' : '')); });
+      if (!waitBox.firstChild) waitBox.appendChild(note('Очередь пуста — боты ничего не передали человеку.', 'ok')); }).catch(function (e) { errorBox(waitBox, e, loadQueue); }); }
+    var clock = h('span.vtr-clock', { text: 'Время: —' });
+    if (!DAY) { ctl.appendChild(btn('Обновить ленту', function () { loadFeed(); loadQueue(); }, '.vd-btn--sm')); loadFeed(); loadQueue(); return; }
+    /* ---------- ДЕМО: «Прогнать день» на учебных данных ---------- */
+    waitBox.appendChild(h('p.vd-mute', { text: 'Нажмите «Прогнать день» — боты передадут сюда спорное.' }));
+    var idx = 0, timer = null, speed = 900, sp = h('select', { 'aria-label': 'Скорость показа' }, [['1600', 'Медленно'], ['900', 'Обычно'], ['350', 'Быстро']].map(function (o2) { return h('option', { value: o2[0], text: o2[1] }); }));
+    sp.value = '900'; sp.addEventListener('change', function () { speed = +sp.value; });
+    var run = btn('Прогнать день', function () { if (timer) return; if (idx >= DAY.steps.length || idx === 0) reset(); tick(); run.textContent = 'Идёт день…'; pause.disabled = false; }, '.vd-btn--main');
+    var pause = btn('Пауза', function () { if (timer) { clearTimeout(timer); timer = null; pause.textContent = 'Продолжить'; run.textContent = 'Прогнать день'; } else { pause.textContent = 'Пауза'; run.textContent = 'Идёт день…'; tick(); } }, '');
+    pause.disabled = true;
+    add(ctl, [run, pause, h('label', { style: 'display:flex;gap:6px;align-items:center;font-size:13.5px' }, ['Скорость', sp]), clock, h('span.vd-mute', { style: 'font-size:13px', text: 'Демо: учебный день, номера выдуманы. На сайте здесь — настоящая лента за сутки.' })]);
+    function reset() { idx = 0; SP = [0, 0]; C.stp.textContent = '0 / 0'; clear(feed); clear(alerts); ['ev', 'hide', 'alert', 'mail'].forEach(function (k) { C[k].textContent = '0'; }); [].forEach.call(cards.querySelectorAll('.vtr-bot'), function (c) { var n = c.querySelector('.vtr-bot__n b'); if (n) n.textContent = '0'; var l = c.querySelector('.vtr-bot__last'); if (l) l.remove(); }); }
+    function tick() {
+      if (idx >= DAY.steps.length) { timer = null; run.textContent = 'Прогнать день ещё раз'; pause.disabled = true; toast('День прогнан: ' + DAY.steps.length + ' действий ботов'); return; }
+      var st = DAY.steps[idx++]; clock.textContent = 'Время: ' + st.t;
+      line(st.t, st.bot, st.text, st.alert ? (st.alert.g === 'bad' ? 'bad' : 'warn') : (st.hide || st.stamp < 0 ? 'warn' : (st.bot === 'human' || st.stamp > 0 ? 'human' : '')), true); ct('ev', 1);
+      if (st.stamp) { SP[st.stamp > 0 ? 0 : 1]++; C.stp.textContent = SP[0] + ' / ' + SP[1]; }
+      if (st.hide) ct('hide', st.hide); if (st.notice) ct('mail', st.notice); if (st.bot === 'admin' && /дайджест/.test(st.text)) C.mail.textContent = '0';
+      var c = cards.querySelector('[data-bot="' + st.bot + '"]');
+      if (c) { c.classList.add('is-live'); setTimeout(function () { c.classList.remove('is-live'); }, Math.min(1400, speed * 1.4));
+        var n = c.querySelector('.vtr-bot__n b'); if (n) n.textContent = String((+n.textContent || 0) + (st.done || 1));
+        var l = c.querySelector('.vtr-bot__last') || (function () { var x = h('div.vtr-bot__last'); c.insertBefore(x, c.querySelector('.vtr-meta').nextSibling); return x; })(); l.textContent = st.t + ' — ' + st.text.replace(/^[^:]{2,40}: /, '');
+        var chips = c.querySelector('.vtr-chips'); if (chips && chips.firstChild) chips.replaceChild(status('on', 'работает · ' + st.t), chips.firstChild); }
+      if (st.fix) { var fc = cards.querySelector('[data-bot="' + st.fix + '"]'); if (fc) { var ch = fc.querySelector('.vtr-chips'); ch.replaceChild(status('wait', 'перезапущен главным · ' + st.t), ch.firstChild); fc.classList.add('is-live'); setTimeout(function () { fc.classList.remove('is-live'); }, 1400); } }
+      if (st.wait) waitItem(0, st.wait.kind === 'complaint' ? 'complaint' : 'flag', st.wait.t);
+      if (st.alert) { ct('alert', 1); alerts.insertBefore(note('Владельцу (' + ({ info: 'сводка', warn: 'внимание', bad: 'срочно' })[st.alert.g] + ', ' + st.t + '): ' + st.alert.t, st.alert.g === 'info' ? 'ok' : st.alert.g === 'bad' ? 'bad' : 'wait'), alerts.firstChild); if (st.alert.g === 'bad') toast('Срочно Владельцу: ' + st.alert.t); }
+      timer = setTimeout(tick, speed);
+    }
+    if (/[?&]autoplay=1/.test(location.search)) setTimeout(function () { run.click(); }, 400);
+  }
+
+  var DOC_ST = { quarantine: ['на проверке', 'wait'], s1_ok: ['этап 1 пройден, ждёт этап 2', 'wait'], clean: ['чисто — обе проверки', 'ok'], rejected: ['отклонён', 'bad'] };
+  function docsBlock(files) {
+    var wrap = h('div', null, [h('h3', { style: 'margin:12px 0 6px;font-size:15px', text: 'Документы компании' }),
+      note('Каждый файл проходит две независимые проверки на сервере (вирусы, скрипты и JS в PDF, вложенные файлы, внешние ссылки, ключи). Открыть можно только «чистый» — скачиванием. Файлы никуда не отправляются.', '')]);
+    if (!files.length) { wrap.appendChild(h('p.vd-mute', { text: 'Компания ещё не загружала документы.' })); return wrap; }
+    wrap.appendChild(table([{ t: 'Файл', f: function (d) { return d.n + ' (' + d.kind.toUpperCase() + ', ' + d.kb + ' КБ)'; } }, { t: 'Проверка', f: function (d) { var x = DOC_ST[d.st] || [d.st, '']; return chip(x[0], x[1]); } },
+      { t: 'Подробно', f: function (d) { return d.why || ['этап 1: ' + (d.s1.av ? 'антивирус ' + d.s1.av : 'ок'), d.s2 && d.s2.av ? 'этап 2: ' + (d.s2.pages ? d.s2.pages + ' стр., ' : '') + 'антивирус ' + d.s2.av : ''].filter(Boolean).join(' · '); } },
+      { t: '', f: function (d) { return d.st === 'clean' ? h('a.vd-btn.vd-btn--sm', { href: DEMO ? '#' : API + '?action=doc_get&id=' + d.id, download: '', text: 'Скачать', on: DEMO ? { click: function (e) { e.preventDefault(); toast('Демо: файл скачается (только «чистый»)'); } } : null }) : ''; } }], files, { min: 620 }));
+    return wrap;
+  }
+  function repBlock(cid, rep, reload) {
+    var url = input('', { placeholder: 'https://… открытая карточка компании', maxlength: '400' });
+    var REP_ST = { 'new': 'ждёт первой проверки', ok: 'обновлено', robots: 'сайт запрещает ботам (robots.txt)', no_data: 'на странице нет машиночитаемого рейтинга', error: 'страница не открылась', off: 'источник на паузе (ограничил доступ)' };
+    return h('div', null, [h('h3', { style: 'margin:12px 0 6px;font-size:15px', text: 'Репутация (открытые источники)' }),
+      note('Только цифры: рейтинг и число отзывов из машиночитаемой разметки открытой страницы, раз в неделю. Без логина, robots.txt соблюдается, тексты отзывов не хранятся. Только для админки — на сайте не показывается.', ''),
+      rep.length ? table([{ t: 'Источник', k: 'host' }, { t: 'Рейтинг', f: function (r) { return r.rating == null ? '—' : String(r.rating).replace('.', ',') + (r.prev != null && r.prev !== r.rating ? ' (было ' + String(r.prev).replace('.', ',') + ')' : ''); } },
+        { t: 'Отзывов', f: function (r) { return r.reviews == null ? '—' : String(r.reviews); } }, { t: 'Состояние', f: function (r) { return (REP_ST[r.st] || r.st) + (r.at ? ' · ' + r.at : ''); } }, { t: 'Кто дал', f: function (r) { return r.by_co ? 'компания' : 'модератор'; } },
+        { t: '', f: function (r) { return btn('Убрать', function () { post('rep_del', { id: r.id }).then(function () { toast('Источник убран'); reload(); }).catch(fail); }, '.vd-btn--sm'); } }], rep, { min: 620 }) : h('p.vd-mute', { text: 'Источников нет.' }),
+      h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap;margin-top:6px' }, [url, btn('Добавить источник', function () { post('rep_save', { company_id: cid, url: url.value.trim() }).then(function () { toast('Добавлено — бот посмотрит в ближайшую ночь'); reload(); }).catch(fail); }, '.vd-btn--sm')])]);
+  }
+
+  /* ================= «РАЗГОВОР» С БОТОМ «ТАРИФЫ» ================= */
+  var TF_ST = { wait_file: ['файл на проверке безопасности', 'wait'], 'new': ['разбирается', 'wait'], parsed: ['ждёт решения', 'wait'], applied: ['применено', 'ok'], rejected: ['отклонено', ''], failed: ['не прочитано', 'bad'] };
+  function money(v) { return v == null || v === '' ? '—' : String(v).replace('.', ','); }
+  function tariffItem(t, canApply, reload) {
+    var it = h('div.vtr-it', null, [h('div.vtr-chips', null, [chip((TF_ST[t.st] || [t.st])[0], (TF_ST[t.st] || ['', ''])[1]), chip(t.src === 'file' ? 'файл' : 'текст'), t.agree === true ? chip('«Сверка» согласна', 'ok') : t.agree === false ? chip('«Сверка» поняла иначе', 'bad') : null, chip(t.at)]),
+      t.text ? h('div.vtr-meta', { text: 'Вы: ' + t.text + (t.text.length >= 400 ? '…' : '') }) : null, t.reply ? h('div.vtr-bot__last', { text: 'Бот: ' + t.reply }) : null]);
+    if (t.diff && t.diff.length) it.appendChild(table([{ t: 'Что', k: 't' }, { t: 'Было', f: function (d) { return money(d.was); } }, { t: 'Станет', f: function (d) { return money(d.now); } }], t.diff, { min: 360 }));
+    if (t.st === 'parsed' && canApply) {
+      var man = h('input', { type: 'checkbox' });
+      it.appendChild(h('div.vtr-acts', null, [t.agree === false ? h('label', { style: 'display:flex;gap:6px;align-items:center;font-size:13px' }, [man, 'Проверено вручную']) : null,
+        btn('Применить', function () { post('fin_tariff_apply', { id: t.id, manual_ok: man.checked }).then(function () { toast('Тариф применён — записано в журнал'); reload(); }).catch(fail); }, '.vd-btn--sm.vd-btn--main'),
+        btn('Отклонить', function () { post('fin_tariff_reject', { id: t.id }).then(function () { toast('Отклонено'); reload(); }).catch(fail); }, '.vd-btn--sm')]));
+    } else if (t.decided) it.appendChild(h('div.vtr-meta', { text: 'Решение: ' + t.decided }));
+    return it;
+  }
+  function tariffChat(p) {
+    var b = h('div'), hist = h('div', { style: 'display:flex;flex-direction:column;gap:8px;margin:10px 0' });
+    var ta = h('textarea.vd-in.vtr-ta', { placeholder: 'Вставьте текст письма партнёра с условиями (ставки, холд, выплаты)…', maxlength: '20000', rows: '5' });
+    var file = h('input', { type: 'file', accept: '.pdf,.docx,.txt', 'aria-label': 'Файл тарифа' });
+    function load() { get('fin_tariffs', { partner_id: p.id }).then(function (j) { clear(hist); if (!j.items.length) hist.appendChild(note('Сообщений пока нет. Закиньте файл или вставьте текст — бот ответит, что понял и что предлагает изменить.', '')); j.items.forEach(function (t) { hist.appendChild(tariffItem(t, j.can_apply, load)); }); }).catch(function (e) { errorBox(hist, e, load); }); }
+    file.addEventListener('change', function () { var f0 = file.files[0]; if (!f0) return; if (/\.doc$/i.test(f0.name)) { toast('Старый формат .doc не принимаем — сохраните, пожалуйста, как PDF или DOCX'); file.value = ''; return; }
+      if (f0.size > 10485760) { toast('Файл больше 10 МБ'); file.value = ''; return; }
+      var fd = new FormData(); fd.append('partner_id', String(p.id)); fd.append('file', f0);
+      (DEMO ? req(API + '?action=fin_tariff_upload', { method: 'POST', body: { partner_id: p.id, name: f0.name, size: f0.size } }) : fetch(API + '?action=fin_tariff_upload', { method: 'POST', credentials: 'same-origin', headers: { 'X-CSRF-Token': (D.querySelector('meta[name="csrf-token"]') || { content: '' }).content }, body: fd }).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error((j.error && j.error.message) || 'Не получилось'); return j; }); }))
+        .then(function (j) { toast(j.reply || 'Файл принят'); file.value = ''; load(); }).catch(function (e) { fail(e); file.value = ''; }); });
+    add(b, [note('«' + p.t + '». Закиньте файл (PDF, DOCX, TXT; старый .doc — нет) или вставьте текст письма. Файл сначала проходит две проверки безопасности. Бот ответит, что понял и что предлагает изменить; второй бот («Сверка») проверит его независимо. Применяет только Бухгалтер или Владелец — кнопкой, с кодом из письма.', ''),
+      field('Текст письма', ta), h('div.vtr-acts', null, [btn('Отправить боту', function () { var v = ta.value.trim(); if (v.length < 15) { toast('Вставьте хотя бы пару строк условий'); return; } post('fin_tariff_submit', { partner_id: p.id, text: v }).then(function (r) { ta.value = ''; toast('Бот ответил'); load(); }).catch(fail); }, '.vd-btn--main'),
+        h('label.vd-btn', { style: 'position:relative' }, ['Закинуть файл', h('span', { style: 'position:absolute;inset:0;opacity:0;overflow:hidden' }, [file])])]), hist]);
+    dialog('Тарифы: ' + p.t, b, [{ t: 'Закрыть' }]); load();
+  }
+  function whoTab(body) {                                                                              // кто, сколько, за что, когда пришло, что удержано, акты, сверка
+    loading(body);
+    get('fin_partners').then(function (j) { clear(body);
+      add(body, [note('По каждому партнёру и месяцу: ожидаем по отчёту партнёра, по нашим ставкам (бот «Тарифы») и независимо (бот «Сверка»), акт, пришло на р/с и когда, удержание сети, статус сверки. Ключи подключения вносит только Владелец («Путешествия → Партнёры → Настроить»).', ''),
+        table([{ t: 'Партнёр', f: function (r) { return r.partner + (r.on ? '' : ' (выкл.)'); } }, { t: 'Месяц', k: 'period' }, { t: 'По отчёту', f: function (r) { return rub(r.expected); } }, { t: '«Тарифы»', f: function (r) { return rub(r.calc_a); } }, { t: '«Сверка»', f: function (r) { return rub(r.calc_b); } },
+          { t: 'Акт', f: function (r) { return r.act == null ? '—' : rub(r.act) + (r.act_doc ? ' · ' + r.act_doc : ''); } }, { t: 'Пришло', f: function (r) { return r.received == null ? '—' : rub(r.received) + ' · ' + r.received_at + (r.pay_doc ? ' · п/п ' + r.pay_doc : ''); } },
+          { t: 'Удержано', f: function (r) { return rub(r.withheld); } }, { t: 'Сверка', f: function (r) { return ({ open: 'ждём акт', act: 'акт есть', paid: 'сошлось', diff: 'расхождение', closed: 'закрыто' })[r.status] || '—'; } },
+          { t: 'Ключ', f: function (r) { return r.key ? 'задан' : 'нет'; } }], j.items, { min: 1000 })]); }).catch(function (e) { errorBox(body, e); });
+  }
+  function tariffsTab(body) {
+    loading(body);
+    get('fin_tariffs').then(function (j) { clear(body);
+      add(body, [note('Предложения бота «Тарифы», ждущие решения. Ничего не применяется само: только Бухгалтер или Владелец, с кодом из письма. Если «Сверка» поняла иначе — сверьте глазами и отметьте «проверено вручную».', 'wait')]);
+      if (!j.items.length) body.appendChild(note('Ждущих решения тарифов нет. Закинуть файл или текст — «Путешествия → Партнёры → Тарифы».', 'ok'));
+      j.items.forEach(function (t) { body.appendChild(h('div', { style: 'margin-bottom:8px' }, [h('b', { text: t.partner }), tariffItem(t, j.can_apply, function () { tariffsTab(clear(body) || body); })])); });
+    }).catch(function (e) { errorBox(body, e); });
+  }
+  function payTab(body) {
+    loading(body);
+    get('fin_payments').then(function (j) { clear(body);
+      add(body, [note(j.note, ''), !j.connected ? note('Касса и чеки (пакеты 26 и 70) ещё не подключены к этому экрану — после подключения здесь появятся оплаты туркомпаний и статусы чеков.', 'wait') : null,
+        j.items.length ? table([{ t: 'Когда', k: 'at' }, { t: 'Заказ Кассы', k: 'order' }, { t: 'За что', k: 'what' }, { t: 'Сумма', f: function (r) { return rub(r.kop); } }, { t: 'Плательщик (ИНН)', k: 'inn' },
+          { t: 'Чек', f: function (r) { return r.receipt === 'done' ? chip('пробит' + (r.receipt_no ? ' · № ' + r.receipt_no : ''), 'ok') : r.receipt ? chip(r.receipt, 'bad') : chip('нет', 'bad'); } }], j.items, { min: 760 }) : null]); }).catch(function (e) { errorBox(body, e); });
+  }
+
+  /* ================= ТУРКОМПАНИИ ================= */
+  var CO_ST = { new: ['ждёт проверки', 'wait'], checking: ['проверяется', 'wait'], ok: ['проверена', 'ok'], rejected: ['отклонена', 'bad'], blocked: ['заблокирована', 'bad'] };
+  function cosScreen(box) {
+    head(box, 'Туркомпании', 'Компания заполняет анкету: ИНН, роль (туроператор, турагентство, перевозчик, жильё, гид), номер в реестре, документы. Модератор открывает государственный реестр по ссылке, сверяет номер и ИНН и одобряет. Без проверки предложения компании не видны. Ночью бот сверяет реестры снова.', 'vtr_cos');
+    var body = h('div'), cur = 'new', qv = '';
+    var search = input('', { type: 'search', placeholder: 'Название, ИНН или номер в реестре', 'aria-label': 'Поиск компаний' });
+    var t; search.addEventListener('input', function () { clearTimeout(t); t = setTimeout(function () { qv = search.value.trim(); list(); }, 300); });
+    add(box, [tabs([['new', 'Ждут проверки'], ['ok', 'Проверены'], ['noreg', 'Нет в реестре'], ['rejected', 'Отклонены'], ['blocked', 'Заблокированы'], ['all', 'Все']], cur, function (v) { cur = v; list(); }, 'Туркомпании'),
+      h('div', { style: 'margin:8px 0' }, search), body]);
+    function list() {
+      loading(body);
+      get('companies', { st: cur, q: qv }).then(function (j) {
+        clear(body);
+        if (!j.items.length) { body.appendChild(note(cur === 'new' ? 'Новых анкет нет.' : 'Ничего не найдено.', 'ok')); return; }
+        body.appendChild(h('div.vtr-grid', null, j.items.map(function (c) {
+          var st = CO_ST[c.status] || ['', ''];
+          return h('div.vtr-it', null, [h('h3', { text: c.n }), h('div.vtr-chips', null, [chip(st[0], st[1]), chip(c.role_t), c.reg_ok ? chip('в реестре', 'ok') : chip('реестр не подтверждён', 'wait'), c.docs_ok ? chip('документы проверены', 'ok') : null]),
+            h('dl.vtr-kv', null, [h('dt', { text: 'ИНН' }), h('dd', { text: c.inn }), h('dt', { text: c.reg_t }), h('dd', { text: c.reg_no }), c.op ? h('dt', { text: 'Туроператор' }) : null, c.op ? h('dd', { text: c.op + (c.op_rto ? ', ' + c.op_rto : '') }) : null,
+              h('dt', { text: 'Предложений' }), h('dd', { text: String(c.offers) }), c.free_until ? h('dt', { text: 'Бесплатно до' }) : null, c.free_until ? h('dd', { text: c.free_until }) : null]),
+            h('div.vtr-acts', null, [btn('Открыть', function () { coCard(c.id, list); }, '.vd-btn--sm.vd-btn--main')])]);
+        })));
+      }).catch(function (e) { errorBox(body, e, list); });
+    }
+    list();
+  }
+  function coCard(id, reload) {
+    var b = h('div'); loading(b);
+    var close = dialog('Туркомпания', b, [{ t: 'Закрыть' }]);
+    get('company', { id: id }).then(function (j) {
+      var c = j.company; clear(b);
+      var reason = input('', { placeholder: 'Причина (увидит компания)', maxlength: '300' }), nt = input(c.note, { placeholder: 'Заметка модератора (компания не видит)', maxlength: '500' });
+      function act(a) { post('co_decide', { id: c.id, act: a, reason: reason.value.trim(), note: nt.value.trim() }).then(function () { toast('Готово'); close(); reload(); }).catch(fail); }
+      add(b, [h('h3', { style: 'margin:0 0 6px', text: c.n }), h('div.vtr-chips', null, [chip((CO_ST[c.status] || [''])[0], (CO_ST[c.status] || [0, ''])[1]), chip(c.role_t), c.reg_ok ? chip('в реестре · ' + c.reg_at + (c.reg_src === 'manual' ? ' · вручную' : c.reg_src === 'auto' ? ' · по выгрузке' : ''), 'ok') : chip('реестр не подтверждён', 'wait'),
+          c.stamp === 'verified' ? chip('✓ Проверено по гос. реестру', 'ok') : c.stamp === 'docs' ? chip('Документы на проверке', 'wait') : chip('штампа нет', '')]),
+        c.stamp_why && c.stamp_why.length ? note('Штампа «Проверено по гос. реестру» нет: ' + c.stamp_why.join('; ') + '.', 'wait') : note('Все условия штампа выполнены. Сверка повторяется каждую ночь.', 'ok'),
+        h('dl.vtr-kv', null, [['ИНН', c.inn], [c.reg_t, c.reg_no], ['Туроператор', c.op ? c.op + (c.op_rto ? ', ' + c.op_rto : '') : ''], ['Фин. обеспечение', c.fin], ['Договор финобеспечения', c.fin_doc ? c.fin_doc + (c.fin_until ? ', до ' + c.fin_until : '') : ''], ['Юр. адрес', c.legal_addr], ['Название в реестре', c.reg_name],
+          ['Статус ИНН', { active: 'действует', closed: 'закрыт', unknown: 'не подтверждён' }[c.inn_status] || ''], ['Оферта и согласие', (c.offer_ok ? 'оферта принята' : 'оферта НЕ принята') + ', ' + (c.consent ? 'согласие на проверку есть' : 'согласия НЕТ')], ['Город', c.city], ['Сайт', c.site], ['Документы', c.docs.join(', ')], ['Анкета от', c.at], ['Причина отказа', c.reason]]
+          .filter(function (r) { return r[1]; }).reduce(function (a, r) { a.push(h('dt', { text: r[0] }), h('dd', { text: r[1] })); return a; }, [])),
+        c.reg_link ? h('a.vd-btn.vd-btn--sm', { href: c.reg_link, target: '_blank', rel: 'noopener noreferrer', text: 'Открыть государственный реестр ↗' }) : null,
+        note('Порядок: 1) откройте реестр и выписку ЕГРЮЛ/ЕГРИП; 2) номер, ИНН, название совпали и компания действует — «Подтвердить по реестру» (в причине напишите, где и что сверили); 3) проверьте загруженные документы — «Документы проверены»; 4) «Одобрить». Штамп появится только при всех условиях.', 'wait'),
+        field('Причина', reason), field('Заметка', nt),
+        h('div.vtr-acts', null, [btn('Одобрить', function () { act('approve'); }, '.vd-btn--main'), btn('Отклонить', function () { act('reject'); }), btn(c.docs_ok ? 'Снять «Документы проверены»' : 'Документы проверены', function () { act(c.docs_ok ? 'docs_no' : 'docs_ok'); }),
+          btn('Подтвердить по реестру', function () { act('reg_confirm'); }), btn('ИНН закрыт (по выписке)', function () { act('inn_closed'); }), btn('Сохранить заметку', function () { act('note'); }), EDIT ? btn('Заблокировать', function () { act('block'); }, '.vd-btn--bad') : null]),
+        docsBlock(j.files || []), repBlock(c.id, j.rep || [], function () { close(); coCard(id, reload); }),
+        j.offers.length ? h('h3', { style: 'margin:12px 0 6px;font-size:15px', text: 'Предложения (' + j.offers.length + ')' }) : null,
+        j.offers.length ? table([{ t: 'Название', k: 't' }, { t: 'Вид', k: 'kind_t' }, { t: 'Статус', f: function (o) { return (OF_ST[o.status] || [''])[0]; } }, { t: 'Просмотры', k: 'views' }, { t: 'Обращения', k: 'contacts' }], j.offers, { min: 520 }) : null]);
+    }).catch(function (e) { errorBox(b, e); });
+  }
+
+  /* ================= МОДЕРАЦИЯ ПРЕДЛОЖЕНИЙ ================= */
+  var OF_ST = { review: ['на проверке', 'wait'], active: ['опубликовано', 'ok'], rejected: ['отклонено', 'bad'], hidden: ['скрыто', 'bad'], expired: ['даты прошли', ''], draft: ['черновик', ''] };
+  function modScreen(box) {
+    head(box, 'Модерация предложений', 'Бот-модератор проверяет каждое новое предложение и ставит пометки: явные нарушения отклоняет сам (оплата «на карту», паспорта в переписке, контакты в тексте, жильё без номера в реестре), сомнения — сюда. Публикует человек (если не включена «Публикация до проверки»).', 'vtr_mod');
+    var body = h('div'), cur = 'review';
+    add(box, [tabs([['review', 'На проверке'], ['active', 'Опубликованы'], ['rejected', 'Отклонены'], ['hidden', 'Скрыты'], ['expired', 'Даты прошли'], ['all', 'Все']], cur, function (v) { cur = v; list(); }, 'Предложения'), body]);
+    function list() {
+      loading(body);
+      get('offers', { st: cur }).then(function (j) {
+        clear(body);
+        if (!j.items.length) { body.appendChild(note(cur === 'review' ? 'Очередь пуста.' : 'Ничего нет.', 'ok')); return; }
+        body.appendChild(h('div.vtr-grid', null, j.items.map(function (o) {
+          var st = OF_ST[o.status] || ['', ''], rb = o.robot || {}, reason = input('', { placeholder: 'Причина (увидит компания)', maxlength: '300' });
+          function act(a) { post('offer_decide', { id: o.id, act: a, reason: reason.value.trim() }).then(function () { toast('Готово'); list(); }).catch(fail); }
+          return h('div.vtr-it', null, [h('h3', { text: o.t }), h('div.vtr-chips', null, [chip(st[0], st[1]), chip(o.kind_t), rb.v === 'clean' ? chip('бот: чисто', 'ok') : rb.v === 'doubt' ? chip('бот: сомнение', 'wait') : rb.v === 'reject' ? chip('бот: нарушение', 'bad') : chip('бот ещё не смотрел')]),
+            (rb.why || []).length ? h('div.vtr-meta', { text: 'Бот: ' + rb.why.join('; ') }) : null,
+            h('div.vtr-meta', { text: [o.place, o.n ? o.n + ' ноч.' : '', o.who, o.co.n + ' (' + o.co.role + ')'].filter(Boolean).join(' · ') }),
+            o.kind === 'stay' ? h('div.vtr-meta', { text: 'Реестр средств размещения: ' + (o.ksr || 'не указан') }) : null, o.kind === 'bus' ? h('div.vtr-meta', { text: 'Лицензия: ' + (o.bus || 'не указана') }) : null,
+            o.reason ? h('div.vtr-meta', { text: 'Причина: ' + o.reason }) : null,
+            h('div.vtr-acts', null, o.status === 'review' ? [btn('Опубликовать', function () { act('approve'); }, '.vd-btn--sm.vd-btn--main'), btn('Подробнее', function () { offerCard(o.id); }, '.vd-btn--sm'), reason, btn('Отклонить', function () { act('reject'); }, '.vd-btn--sm.vd-btn--bad')]
+              : o.status === 'active' ? [btn('Подробнее', function () { offerCard(o.id); }, '.vd-btn--sm'), reason, btn('Скрыть', function () { act('hide'); }, '.vd-btn--sm.vd-btn--bad')]
+              : [btn('Подробнее', function () { offerCard(o.id); }, '.vd-btn--sm'), btn('Вернуть на проверку', function () { act('unhide'); }, '.vd-btn--sm')])]);
+        })));
+      }).catch(function (e) { errorBox(body, e, list); });
+    }
+    list();
+  }
+  function offerCard(id) {
+    var b = h('div'); loading(b); dialog('Предложение', b, [{ t: 'Закрыть' }]);
+    get('offer', { id: id }).then(function (j) { var o = j.offer; clear(b);
+      add(b, [h('h3', { style: 'margin:0 0 6px', text: o.t }), h('div.vtr-meta', { text: [o.kind_t, o.place, o.from ? 'из ' + o.from : '', o.n ? o.n + ' ноч.' : '', o.food].filter(Boolean).join(' · ') }),
+        h('dl.vtr-kv', null, [h('dt', { text: 'Компания' }), h('dd', { text: o.co.n + ' — ' + o.co.role }), h('dt', { text: 'Ближайшая дата' }), h('dd', { text: o.date || '—' }), h('dt', { text: 'Метки' }), h('dd', { text: (o.tags || []).join(', ') || '—' }), h('dt', { text: 'Просмотры / обращения' }), h('dd', { text: o.views + ' / ' + o.contacts })]),
+        h('h4', { text: 'Входит' }), h('ul', null, (o.inc.y || []).map(function (x) { return h('li', { text: String(x) }); })), h('h4', { text: 'Не входит' }), h('ul', null, (o.inc.n || []).map(function (x) { return h('li', { text: String(x) }); })),
+        note('Цены здесь не показываются: суммы — только в «Финансах». Цену предложения видят посетители на сайте.', '')]); }).catch(function (e) { errorBox(b, e); });
+  }
+
+  /* ================= ПАРТНЁРЫ (авиа, ж/д) ================= */
+  function partnersScreen(box) {
+    head(box, 'Партнёры: авиа и ж/д', 'Партнёр — агрегатор билетов с партнёрской программой. ВикСейл показывает его предложения, посетитель оформляет у партнёра по ссылке с меткой, ВикСейл получает вознаграждение по акту. Здесь: адреса API, разметка ответа, разрешённые сайты, маркировка рекламы (erid) и ключи. Ключи вносит только Владелец, с кодом из письма.', 'vtr_pa');
+    var body = h('div'); box.appendChild(body);
+    function list() {
+      loading(body);
+      get('partners').then(function (j) {
+        clear(body);
+        body.appendChild(note('Сначала договор с партнёрской сетью (российская, выплаты в рублях по акту), потом — подключение здесь. Без erid партнёра включить нельзя (закон о рекламе).', 'wait'));
+        if (EDIT) body.appendChild(btn('Добавить партнёра', function () { paForm(null, list); }, '.vd-btn--main', 'plus'));
+        if (!j.items.length) { body.appendChild(note('Партнёров пока нет. Вкладки «Авиабилеты» и «Ж/д билеты» на сайте серые «скоро».', '')); return; }
+        body.appendChild(h('div.vtr-grid', { style: 'margin-top:10px' }, j.items.map(function (p) {
+          var res = h('div.vtr-meta');
+          var tg = h('div', { style: 'display:flex;align-items:center;gap:6px;flex-wrap:wrap' }, [sw(p.enabled, 'Партнёр «' + p.t + '»', function (v, done) { post('partner_enable', { id: p.id, on: v }).then(function () { toast(v ? 'Партнёр включён' : 'Партнёр выключен'); done(true); list(); }).catch(function (e) { fail(e); done(false); }); }, { disabled: !OWNER, locked: !OWNER }),
+            h('span.vd-mute', { style: 'font-size:13px', text: p.enabled ? 'включён' : 'выключен — включите, когда заключите договор' }), qa('vtr_pa_' + p.id, p.t, (p.about || 'Партнёр-агрегатор.') + ' Включает только Владелец, с кодом; без erid, адреса и «куда переводить» не включится. Настоящее название пишется в «Настроить → Как показывать посетителю».')]);
+          var rt = p.rates && Object.keys(p.rates).length ? Object.keys(p.rates).map(function (k) { return ({ avia: 'авиа', rail: 'ж/д', bus: 'автобусы', stay: 'жильё', all: 'все', cpa_rub: 'фикс' })[k] + ' ' + String(p.rates[k]).replace('.', ',') + (k === 'cpa_rub' ? ' ₽' : ' %'); }).join(', ') : '';
+          return h('div.vtr-it', null, [h('h3', { text: p.t }), tg, rt || p.tariff_at ? h('div.vtr-meta', { text: (rt ? 'Ставки: ' + rt : '') + (p.hold_days ? ' · холд ' + p.hold_days + ' дн.' : '') + (p.tariff_at ? ' · тариф применён ' + p.tariff_at : '') }) : null, h('div.vtr-chips', null, [p.enabled ? (p.fail_n >= 3 ? status('broken', 'не отвечает') : status('on', 'включён')) : status('off', 'выключен'), chip(p.kinds.map(function (k) { return { avia: 'авиа', rail: 'ж/д', bus: 'автобус', stay: 'жильё' }[k]; }).join(', ')),
+            p.key_set ? chip('ключ задан ' + p.key_fp, 'ok') : chip('ключа нет', 'wait'), p.erid ? chip('erid есть', 'ok') : chip('нет erid', 'bad')]),
+            h('div.vtr-meta', { text: 'Код: ' + p.code + (p.last_ok ? ' · последний ответ ' + p.last_ok : '') + (p.last_err ? ' · ошибка: ' + p.last_err : '') + (p.pct_hint ? ' · комиссия: ' + p.pct_hint : '') }), res,
+            h('div.vtr-acts', null, [btn('Проверить соединение', function () { res.textContent = 'Проверяем…'; post('partner_test', { id: p.id }).then(function (r) { res.textContent = r.msg; }).catch(function (e) { res.textContent = e.message; }); }, '.vd-btn--sm'),
+              EDIT ? btn('Настроить', function () { paForm(p, list); }, '.vd-btn--sm.vd-btn--main') : null, btn('Тарифы: закинуть файл или написать', function () { tariffChat(p); }, '.vd-btn--sm')])]);
+        })));
+      }).catch(function (e) { errorBox(body, e, list); });
+    }
+    list();
+  }
+  function paForm(p, reload) {
+    p = p || { code: '', t: '', reward_model: 'pct', hold_days: 45, min_payout_kop: 0, kinds: ['avia'], search_url: '', report_url: '', deeplink_url: '', allowed_hosts: '', map_json: '', marker: '', erid: '', advertiser: '', timeout_ms: 2500, cache_min: 30, pct_hint: '', enabled: false };
+    var I = {}; var b = h('div'); p.min_payout_rub = Math.round((p.min_payout_kop || 0) / 100);
+    function inp(k, lab, help, attrs) { I[k] = input(p[k] == null ? '' : String(p[k]), attrs || {}); return field(lab, I[k], help); }
+    var kinds = h('div.vtr-chips', null, [['avia', 'Авиабилеты'], ['rail', 'Ж/д билеты'], ['bus', 'Автобусы'], ['stay', 'Жильё']].map(function (k) { var c = h('input', { type: 'checkbox', value: k[0] }); c.checked = p.kinds.indexOf(k[0]) > -1; return h('label.vtr-chip', null, [c, ' ' + k[1]]); }));
+    I.map = h('textarea.vd-in.vtr-ta', { placeholder: '{"list":"data","price":"price","depart":"departure_at","arrive":"arrival_at","dur":"duration","carrier":"airline","transfers":"transfers","offer":"link","auth":"header:X-Access-Token"}' }); I.map.value = p.map_json || '';
+    var en = h('input', { type: 'checkbox' }); en.checked = !!p.enabled; en.disabled = !OWNER;
+    add(b, [h('div.vtr-form', null, [inp('code', 'Код (латиница)', 'Например partner1. Менять потом не нужно.', { maxlength: '32' }), inp('t', 'Как показывать посетителю', '«Оформление у партнёра …»', { maxlength: '80' }),
+      inp('marker', 'Партнёрская метка (ID)', 'Из кабинета партнёрской программы. Не секрет — видна в ссылке.'), inp('erid', 'Маркировка рекламы (erid)', 'Выдаёт сеть или ОРД. Без неё включить нельзя.'),
+      inp('advertiser', 'Рекламодатель', '«ООО …» — пишется рядом с блоком «Реклама».'), inp('pct_hint', 'Комиссия (для сверки)', 'Например «1,2 % авиа» — для Бухгалтера.'),
+      inp('timeout_ms', 'Ожидание ответа, мс', 'Дольше страница не ждёт — покажет сохранённые цены.', { type: 'number', min: '500', max: '8000' }), inp('cache_min', 'Хранить цены, минут', 'Пометка «цены на … могли измениться».', { type: 'number', min: '5', max: '180' })]),
+      field('Что продаёт', kinds), field('Модель вознаграждения', I.rm = select([['pct', 'Процент от брони'], ['cpa', 'Фикс за подтверждённый заказ (CPA)'], ['mixed', 'Смешанная']], p.reward_model || 'pct'), 'Из договора/оферты партнёра — для сверки.'),
+      inp('hold_days', 'Холд партнёра, дней', 'Сколько дней отмена ещё снимает комиссию.', { type: 'number', min: '0', max: '365' }), inp('min_payout_rub', 'Минимальная выплата, ₽', 'Меньше — партнёр переносит на следующий месяц.', { type: 'number', min: '0' }),
+      inp('search_url', 'Адрес поиска (https)', 'Подстановки: {from} {to} {date} {adults} {children} {marker}. Из документации партнёра.', { maxlength: '500' }),
+      inp('deeplink_url', 'Ссылка на оформление (https)', 'Подстановки: {from} {to} {date} {adults} {marker} {sub_id} {offer}. Можно пусто, если партнёр отдаёт готовую ссылку.', { maxlength: '500' }),
+      inp('report_url', 'Отчёт о заказах (https)', 'Подстановки: {date_from} {date_to} {marker}. Нужен для сверки комиссий.', { maxlength: '500' }),
+      inp('allowed_hosts', 'Куда можно переводить посетителя', 'Сайты партнёра через пробел, например partner.ru. Остальные ссылки бот не пропустит.', { maxlength: '300' }),
+      field('Разметка ответа партнёра (JSON)', I.map, 'Где в ответе список, цена, время… Заполняет Виктор по документации партнёра; «Проверить соединение» покажет, сработало ли.'),
+      h('label', { style: 'display:flex;gap:8px;align-items:center;margin:8px 0' }, [en, 'Включён (видят посетители) — только Владелец, с кодом']),
+      p.id ? secrets(p) : note('Ключи можно внести после сохранения партнёра.', '')]);
+    dialog(p.id ? 'Партнёр «' + p.t + '»' : 'Новый партнёр', b, [{ t: 'Отмена' }, { t: 'Сохранить', main: true, fn: function (close) {
+      var body = { reward_model: I.rm.value, hold_days: +I.hold_days.value || 0, min_payout_kop: Math.round((+I.min_payout_rub.value || 0) * 100), id: p.id || 0, kinds: [].map.call(kinds.querySelectorAll('input:checked'), function (x) { return x.value; }), map_json: I.map.value.trim(), enabled: en.checked, title: I.t.value };
+      ['code', 'marker', 'erid', 'advertiser', 'pct_hint', 'timeout_ms', 'cache_min', 'search_url', 'deeplink_url', 'report_url', 'allowed_hosts'].forEach(function (k) { body[k] = I[k].value.trim(); });
+      post('partner_save', body).then(function () { toast('Сохранено'); close(); reload(); }).catch(fail); return false; } }]);
+  }
+  function secrets(p) {
+    var wrap = h('div', { style: 'border-top:1px solid var(--line);margin-top:10px;padding-top:10px' }, [h('b', null, ['Ключи партнёра ', qa('vtr_secret', 'Ключи партнёра', 'Поля всегда пустые: сохранённый ключ не показывается никому, даже Владельцу. Вносит только Владелец, с кодом из письма. Хранится зашифрованным. Оставьте пустым — останется прежний.')])]);
+    [['key', 'API-токен', p.key_set ? 'задан ' + p.key_fp : 'не задан'], ['secret', 'Секрет подписи (если есть)', p.secret_set ? 'задан' : 'не задан']].forEach(function (s) {
+      var i = input('', { type: 'password', autocomplete: 'new-password', placeholder: OWNER ? 'Вставьте ключ' : 'Вносит только Владелец', disabled: !OWNER, maxlength: '400' });
+      wrap.appendChild(field(s[1] + ' — ' + s[2], h('div', { style: 'display:flex;gap:6px' }, [i, OWNER ? btn('Сохранить ключ', function () { if (!i.value.trim()) { toast('Поле пустое — ключ не изменён'); return; } post('partner_secret', { id: p.id, item: s[0], value: i.value }).then(function () { i.value = ''; toast('Ключ сохранён (зашифрован)'); }).catch(function (e) { i.value = ''; fail(e); }); }, '.vd-btn--sm') : null])));
+    });
+    return wrap;
+  }
+
+  /* ================= ПОДБОРКИ И ВИТРИНА ================= */
+  var RULES = [['tag:hot', 'Горящие (метка «горящий»)'], ['tag:weekend', 'На выходные'], ['tag:russia', 'По России'], ['tag:sea', 'К морю'], ['tag:mountains', 'Горы'], ['tag:north', 'Север'], ['tag:kids', 'С детьми'], ['tag:abroad', 'За границу'], ['from:$city', 'Из города посетителя']];
+  function showScreen(box) {
+    head(box, 'Подборки и витрина', 'Подборки — ленты на странице раздела («Горящие», «На выходные»…). Порядок, названия, правило отбора, выключатель. Полоса на главной — вариант выбирает Игорь (рекомендуем «Посадочный талон»), включается выключателем «Полоса на главной» и порогом наполнения.', 'vtr_show');
+    var body = h('div'); add(box, [h('div', { style: 'margin:0 0 10px' }, siteLink()), body]);
+    function list() {
+      loading(body);
+      get('collections').then(function (j) {
+        clear(body);
+        body.appendChild(table([{ t: 'Порядок', k: 'sort' }, { t: 'Название', k: 't' }, { t: 'Подпись', k: 'sub' }, { t: 'Правило', f: function (c) { var r = c.rule || {}, k = r.tag ? 'tag:' + r.tag : r.from ? 'from:$city' : 'ids'; var x = RULES.filter(function (q) { return q[0] === k; })[0]; return x ? x[1] : 'Выбранные вручную'; } },
+          { t: 'Показ', f: function (c) { return c.enabled ? status('on', 'показывается') : status('off', 'скрыта'); } }, { t: '', f: function (c) { return EDIT ? btn('Изменить', function () { colForm(c, list); }, '.vd-btn--sm') : ''; } }], j.items, { min: 620 }));
+        if (EDIT) body.appendChild(h('div', { style: 'margin-top:10px' }, btn('Добавить подборку', function () { colForm(null, list); }, '.vd-btn--main', 'plus')));
+      }).catch(function (e) { errorBox(body, e, list); });
+    }
+    list();
+  }
+  function colForm(c, reload) {
+    c = c || { code: '', t: '', sub: '', rule: { tag: 'hot' }, sort: 100, enabled: true };
+    var code = input(c.code, { maxlength: '32' }), t = input(c.t, { maxlength: '80' }), sub = input(c.sub, { maxlength: '160' }), sort = input(String(c.sort), { type: 'number', min: '0', max: '999' });
+    var rk = c.rule.tag ? 'tag:' + c.rule.tag : 'from:$city', rule = select(RULES, rk), en = h('input', { type: 'checkbox' }); en.checked = !!c.enabled;
+    dialog(c.id ? 'Подборка «' + c.t + '»' : 'Новая подборка', h('div.vtr-form', null, [field('Код (латиница)', code), field('Название', t), field('Подпись', sub), field('Правило', rule), field('Порядок', sort), h('label', null, [en, ' Показывать'])]),
+      [{ t: 'Отмена' }, { t: 'Сохранить', main: true, fn: function (close) { var r = rule.value.split(':'), ru = {}; ru[r[0]] = r[1];
+        post('collection_save', { id: c.id || 0, code: code.value.trim(), title: t.value.trim(), sub: sub.value.trim(), rule: ru, sort: +sort.value, enabled: en.checked }).then(function () { toast('Сохранено'); close(); reload(); }).catch(fail); return false; } }]);
+  }
+
+  /* ================= СТАТИСТИКА (без рублей) ================= */
+  var KIND_T = { avia: 'к партнёру: авиа', rail: 'к партнёру: ж/д', bus: 'к партнёру: автобус', stay: 'к партнёру: жильё', offer_site: 'на сайт туркомпании', offer_chat: 'написали туркомпании', offer_phone: 'открыли телефон' };
+  function statsScreen(box) {
+    head(box, 'Статистика переходов', 'Сколько людей перешли к туркомпаниям и партнёрам, популярные направления и предложения. Без денег — суммы только в «Финансах». Переходы без персональных данных: только случайная метка.', 'vtr_stats');
+    var body = h('div'), d = 30;
+    add(box, [tabs([['7', '7 дней'], ['30', '30 дней'], ['90', '90 дней']], '30', function (v) { d = +v; load(); }, 'Период'), body]);
+    function load() {
+      loading(body);
+      get('stats', { days: d }).then(function (j) {
+        clear(body);
+        var tot = j.by_kind.reduce(function (a, r) { return a + (+r.n); }, 0), mx = Math.max.apply(null, j.by_day.map(function (r) { return +r.n; }).concat([1]));
+        add(body, [h('div.vd-tiles', null, [tile('Всего переходов', String(tot), 'за ' + d + ' дней')].concat(j.by_kind.map(function (r) { return tile(KIND_T[r.kind] || r.kind, String(r.n), ''); }))),
+          card('По дням', [h('div.vtr-bar', { role: 'img', 'aria-label': 'Переходы по дням' }, j.by_day.map(function (r) { return h('i', { title: r.d + ': ' + r.n, style: 'height:' + Math.max(3, Math.round(+r.n / mx * 100)) + '%' }); }))]),
+          card('Партнёры', [table([{ t: 'Партнёр', k: 't' }, { t: 'Переходы', k: 'clicks' }, { t: 'Подтверждённые заказы', k: 'orders' }, { t: 'Конверсия', f: function (r) { return +r.clicks ? (r.orders / r.clicks * 100).toFixed(1) + ' %' : '—'; } }], j.partners)]),
+          card('Предложения: больше всего обращений', [table([{ t: 'Предложение', k: 't' }, { t: 'Просмотры', k: 'views' }, { t: 'Обращения', k: 'contacts' }], j.top_offers)]),
+          card('Направления', [table([{ t: 'Вид', k: 'kind' }, { t: 'Откуда', k: 'f' }, { t: 'Куда', k: 't' }, { t: 'Поисков', k: 'n' }], j.routes)])]);
+      }).catch(function (e) { errorBox(body, e, load); });
+    }
+    load();
+  }
+
+  /* ================= ФИНАНСЫ → ПУТЕШЕСТВИЯ ================= */
+  var CODE_T = { travel_pack: 'Пакеты размещения', travel_vip: 'VIP', travel_bump: 'Поднятия', travel_hot: 'Места в «Горящих»', travel_lead: 'Оплата за обращения' };
+  var SET_ST = { open: ['ждём акт', 'wait'], act: ['акт есть, денег нет', 'wait'], paid: ['получено', 'ok'], diff: ['расхождение', 'bad'], closed: ['закрыто', 'ok'] };
+  function finScreen(box) {
+    head(box, 'Бухгалтерия → Путешествия', 'Деньги раздела. 1) Оплаты туркомпаний за размещение и продвижение — через Кассу ВикСейл, с чеком «услуга», в КУДиР — датой оплаты. 2) Вознаграждение партнёров (авиа, ж/д) — по акту, на расчётный счёт; доход в КУДиР — в день поступления, сумма по акту целиком (удержание сети доход не уменьшает). Чек на поступление от юрлица безналом не нужен (проверить у бухгалтера).', 'vtr_fin');
+    var body = h('div'), cur = 'who'; add(box, [tabs([['who', 'Кто сколько'], ['sum', 'Доход'], ['settle', 'Сверка партнёров'], ['tariffs', 'Тарифы партнёров'], ['ledger', 'Записи учёта'], ['kudir', 'Строки КУДиР'], ['pay', 'Оплаты и чеки'], ['free', 'Бесплатный период'], ['prices', 'Цены']], cur, function (v) { cur = v; show(); }, 'Финансы Путешествий'), body]);
+    function show() { clear(body); ({ who: whoTab, sum: sum, settle: settle, tariffs: tariffsTab, ledger: ledger, kudir: kudir, pay: payTab, free: freeTab, prices: prices })[cur](body); }
+    show();
+  }
+  function period() { var d = new Date(); return { from: d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-01', to: d.toISOString().slice(0, 10) }; }
+  function sum(body) {
+    var p = period(); loading(body);
+    get('fin_overview', p).then(function (j) {
+      clear(body);
+      var tot = j.orders.reduce(function (a, r) { return a + (+r.kop || 0); }, 0) + j.partners.reduce(function (a, r) { return a + r.income_kop; }, 0);
+      add(body, [h('div.vd-tiles', null, [tile('Доход раздела', rub(tot), 'с ' + j.from.split('-').reverse().join('.') + ' по ' + j.to.split('-').reverse().join('.')), tile('Оплаты туркомпаний', rub(j.orders.reduce(function (a, r) { return a + (+r.kop || 0); }, 0)), 'Касса ВикСейл'), tile('Партнёры', rub(j.partners.reduce(function (a, r) { return a + r.income_kop; }, 0)), 'по датам поступления')]),
+        card('По кодам операций', [table([{ t: 'Код', k: 'code' }, { t: 'Что', f: function (r) { return CODE_T[r.code] || r.code; } }, { t: 'Операций', k: 'n' }, { t: 'Сумма', f: function (r) { return rub(r.kop); } }], j.orders, { empty: 'Оплат за период нет (бесплатный старт или платное размещение выключено).' })]),
+        note('Сюда приходят только деньги. Туркомпании оплачивают через Кассу (чек «услуга», без НДС), ВикКойны в «Путешествиях» запрещены полностью.', '')]);
+    }).catch(function (e) { errorBox(body, e); });
+  }
+  function settle(body) {
+    var d = new Date(); d.setMonth(d.getMonth() - 1); var per = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+    var pin = input(per, { type: 'month', 'aria-label': 'Месяц' }), box = h('div');
+    pin.addEventListener('change', function () { per = pin.value; load(); });
+    add(body, [h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px' }, [field('Месяц', pin), btn('Пересчитать ожидаемое', function () { post('fin_expected', { period: per }).then(function () { toast('Пересчитано по заказам с нашими метками'); load(); }).catch(fail); }, '.vd-btn--sm'), qa('vtr_settle', 'Сверка партнёров', 'А — ожидаемая комиссия по нашим меткам (подтверждённые заказы). Б — по акту партнёра. В — пришло на счёт. Б и А расходятся больше 3 % — запросить у партнёра список меток. Б − В — удержание сети: в КУДиР всё равно идёт Б.')]), box]);
+    function load() {
+      loading(box);
+      get('fin_settle', { period: per }).then(function (j) {
+        clear(box);
+        if (!j.items.length) { box.appendChild(note('Партнёров нет — сверять нечего.', '')); return; }
+        box.appendChild(table([{ t: 'Партнёр', k: 't' }, { t: 'А: ожидаем', f: function (r) { return rub(r.expected_kop); } }, { t: 'Б: по акту', f: function (r) { return rub(r.act_kop); } }, { t: 'В: пришло', f: function (r) { return rub(r.received_kop); } },
+          { t: 'Удержано', f: function (r) { return rub(r.withheld_kop); } }, { t: 'Статус', f: function (r) { var s = SET_ST[r.status] || ['', '']; return chip(s[0], s[1]); } },
+          { t: '', f: function (r) { return (ROLE === 'owner' || ROLE === 'accountant') ? btn('Внести', function () { setForm(r, per, load); }, '.vd-btn--sm') : ''; } }], j.items, { min: 720 }));
+      }).catch(function (e) { errorBox(box, e, load); });
+    }
+    load();
+  }
+  function setForm(r, per, reload) {
+    var I = {}; function f(k, lab, v, at) { I[k] = input(v == null ? '' : String(v), at || {}); return field(lab, I[k]); }
+    // ПРИЁМКА 19.10: каждое поступление — отдельной строкой (частичные оплаты партнёра не затираются); «последнее по акту» закрывает акт
+    var pays = r.pays || [], fin = document.createElement('input'); fin.type = 'checkbox'; fin.checked = true;
+    var paid = pays.length ? h('div.vtr-note', { text: 'Уже пришло: ' + pays.map(function (x) { return rub(x.kop) + ' (п/п № ' + x.doc + ' от ' + x.at.split('-').reverse().join('.') + (x.final ? ', последнее' : '') + ')'; }).join('; ') }) : null;
+    var recBox = r.final ? [h('div.vtr-note', { text: 'Акт закрыт: последнее поступление внесено. Ошибка — исправляет Владелец сторно-строкой в «Бухгалтерии».' })]
+      : [f('rec', pays.length ? 'Новое поступление, ₽' : 'Пришло на счёт, ₽', '', { inputmode: 'decimal' }), f('pay_doc', 'Номер платёжного поручения', ''), f('received_at', 'Дата поступления (дата дохода)', '', { type: 'date' }),
+        (function () { var l = document.createElement('label'); l.className = 'vtr-chk'; l.style.cssText = 'display:flex;gap:8px;align-items:flex-start;font-size:14px;margin:6px 0'; l.appendChild(fin); l.appendChild(document.createTextNode('Последнее поступление по этому акту (остаток — удержание сети, идёт в доход)')); return l; })()];
+    dialog('Сверка «' + r.t + '» за ' + per, h('div.vtr-form', null, [f('act', 'Сумма по акту, ₽', r.act_kop != null ? r.act_kop / 100 : '', { inputmode: 'decimal' }), f('act_no', 'Номер акта', r.act_no), f('act_date', 'Дата акта', r.act_date, { type: 'date' })].concat(paid ? [paid] : [], recBox, [f('note', 'Заметка', r.note)])),
+      [{ t: 'Отмена' }, { t: 'Сохранить', main: true, fn: function (close) {
+        var kop = function (v) { v = String(v).replace(/\s/g, '').replace(',', '.'); if (!v) return null; if (!/^\d+(\.\d{1,2})?$/.test(v)) { toast('Сумма — числом, до копеек'); throw new Error('bad'); } return String(Math.round(parseFloat(v) * 100)); };
+        try { post('fin_settle_save', { partner_id: r.pid, period: per, act_kop: kop(I.act.value), received_kop: I.rec ? kop(I.rec.value) : null, act_no: I.act_no.value.trim(), act_date: I.act_date.value, pay_doc: I.pay_doc ? I.pay_doc.value.trim() : '', received_at: I.received_at ? I.received_at.value : '', final: fin.checked, note: I.note.value.trim() })
+          .then(function (x) { toast(x.status === 'diff' ? 'Сохранено. Есть расхождение больше 3 % — бот поставил тревогу' : 'Сохранено'); close(); reload(); }).catch(fail); } catch (e) { /* toast уже показан */ }
+        return false; } }]);
+  }
+  /* п. 36: журнал записей учёта — только здесь. Записи не правятся: ошибка — сторно-строкой. */
+  function ledger(body) {
+    var y = new Date().getFullYear(), p = { from: y + '-01-01', to: new Date().toISOString().slice(0, 10) }; loading(body);
+    get('fin_ledger', p).then(function (j) { clear(body);
+      add(body, [note('Как идут деньги партнёров: переход с меткой → заказ у партнёра → подтверждён → «Начислено по отчёту» → акт → «Поступление на р/с» (ДОХОД УСН в день поступления, строка КУДиР) → при отмене после выплаты — «Сторно» (партнёр зачтёт из следующей выплаты). Начисления и акты доходом не являются. ВикКойнов в «Путешествиях» нет.', ''),
+        h('div.vd-tiles', null, [tile('В КУДиР за период', rub(j.kudir_kop), j.from.split('-').reverse().join('.') + ' — ' + j.to.split('-').reverse().join('.'))]),
+        j.items.length ? table([{ t: 'Дата', k: 'at' }, { t: 'Запись', k: 'kind_t' }, { t: 'Партнёр', k: 'who' }, { t: 'Период', k: 'period' }, { t: 'Сумма', f: function (r) { return rub(r.kop); } },
+          { t: 'КУДиР', f: function (r) { return r.kudir ? 'да' : '—'; } }, { t: 'Документ', k: 'doc' }, { t: 'Пояснение', k: 'note' }, { t: 'Кто', k: 'by' }], j.items, { min: 900 }) : note('Записей за период нет.', '')]);
+    }).catch(function (e) { errorBox(body, e); });
+  }
+  /* п. 37: бесплатный период 3 месяца; напоминания за 14, 7, 1 день; платное включает ТОЛЬКО Бухгалтер или Владелец — кнопкой, с кодом, в журнал */
+  function freeTab(body) {
+    loading(body);
+    get('fin_free').then(function (j) { clear(body);
+      var CAN = ROLE === 'owner' || ROLE === 'accountant';
+      add(body, [note('Бесплатный старт — ' + j.months + ' мес. после проверки компании. За 14, 7 и 1 день до конца компания получает напоминание. Сайт сам платное НЕ включает: включает Бухгалтер или Владелец кнопкой ниже (с кодом из письма), запись — в «Журнал финансовых действий».' + (CAN ? '' : ' У вашей роли кнопки нет.'), 'wait'),
+        j.items.length ? table([{ t: 'Компания', f: function (c) { return '№' + c.id + ' · ' + c.role_t; } }, { t: 'Бесплатно до', k: 'free_until' },
+          { t: 'Осталось', f: function (c) { return c.days == null ? '—' : c.days < 0 ? 'закончился' : c.days + ' дн.'; } }, { t: 'Предложений', k: 'offers' },
+          { t: 'Платное', f: function (c) { return c.paid_on ? status('on', 'включено · ' + c.paid_at + ' · ' + c.paid_by) : status('off', 'не включено'); } },
+          { t: '', f: function (c) { return CAN ? btn(c.paid_on ? 'Выключить платное' : 'Включить платное', function () { post('fin_paid_switch', { id: c.id, on: !c.paid_on }).then(function () { toast(c.paid_on ? 'Платное выключено' : 'Платное включено — компании ушло уведомление'); freeTab(clear(body) || body); }).catch(fail); }, c.paid_on ? '.vd-btn--sm' : '.vd-btn--sm.vd-btn--main') : ''; } }], j.items, { min: 760 }) : note('Проверенных компаний пока нет.', '')]);
+    }).catch(function (e) { errorBox(body, e); });
+  }
+  function kudir(body) {
+    var y = new Date().getFullYear(), p = { from: y + '-01-01', to: new Date().toISOString().slice(0, 10) }; loading(body);
+    get('fin_kudir', p).then(function (j) {
+      clear(body);
+      add(body, [note(j.note, ''), table([{ t: 'Дата', k: 'date' }, { t: 'Документ', k: 'doc' }, { t: 'Содержание', k: 'what' }, { t: 'Доход', f: function (r) { return rub(r.income_kop); } }, { t: 'Удержано сетью', f: function (r) { return rub(r.withheld_kop); } }], j.rows, { min: 720, empty: 'Поступлений от партнёров ещё не было.' }),
+        h('a.vd-btn', { href: DEMO ? '#' : API + '?action=fin_csv&' + qs(p), download: 'travel_kudir.csv', text: 'Скачать CSV для Excel', on: DEMO ? { click: function (e) { e.preventDefault(); toast('Демо: скачается CSV (Excel, русские буквы, защита от формул).'); } } : null })]);
+    }).catch(function (e) { errorBox(body, e); });
+  }
+  function prices(body) {
+    loading(body);
+    get('fin_overview', period()).then(function (j) { var P = j.prices; clear(body);
+      add(body, [table([{ t: 'Услуга для туркомпаний', k: 't' }, { t: 'Цена', k: 'v' }], [{ t: 'Пакет «до 30 предложений», месяц', v: rub(P.pack30) }, { t: 'Пакет «до 100 предложений», месяц', v: rub(P.pack100) }, { t: 'Поднятие', v: rub(P.bump) },
+        { t: 'VIP на 7 дней', v: rub(P.vip7) }, { t: 'Место в «Горящих», 3 дня', v: rub(P.hot3) }, { t: 'Подтверждённое обращение (лид)', v: rub(P.lead) }, { t: 'Скидка на продвижение в бесплатный старт', v: P.start_discount_pct + ' %' }]),
+        note('Цены меняются в «Цены и тарифы» (группа «Путешествия») — с историей и предупреждением компаний за 15 дней. Решение экономиста: старт 3 месяца (Игорь 18.10) щедрее, потом пакеты; через 4–6 месяцев — пересмотр по данным.', ''),
+        h('a.vd-btn', { href: DEMO ? '#' : j.prices_url, text: 'Открыть «Цены и тарифы» →' })]); }).catch(function (e) { errorBox(body, e); });
+  }
+
+  var reg0 = VD.registerScreen || VD.screen;
+  // ПРИЁМКА 19.10: права экранов — как VsDashAccess на сайте (EDITS 59.4/59.9): чужой экран по прямой ссылке не открывается и в демо
+  var SR = { travel_home: ['owner', 'admin'], travel_partners: ['owner', 'admin'], travel_show: ['owner', 'admin'], travel_stats: ['owner', 'admin'],
+    travel_bots: ['owner', 'admin', 'moderator'], travel_cos: ['owner', 'admin', 'moderator'], travel_mod: ['owner', 'admin', 'moderator'], fin_travel: ['owner', 'accountant', 'admin'] };
+  function reg(k, fn) { reg0(k, function (box) { if ((SR[k] || []).indexOf(ROLE) < 0) { box.appendChild(note('Этот раздел вашей роли недоступен. Если он нужен для работы — попросите Владельца.', 'bad')); return; } return fn.apply(this, arguments); }); }
+  reg('travel_home', homeScreen); reg('travel_bots', botsScreen); reg('travel_cos', cosScreen); reg('travel_mod', modScreen); reg('travel_partners', partnersScreen);
+  reg('travel_show', showScreen); reg('travel_stats', statsScreen); reg('fin_travel', finScreen);
+  window.VSTravelBots = BOTS;
+  }
+  if (window.VSDashPlugins && !Array.isArray(window.VSDashPlugins)) window.VSDashPlugins.push(plug);
+  else if (window.VSDash && window.VSDash.ui) plug(window.VSDash);
+  else (window.VSDashPlugins = window.VSDashPlugins || []).push(plug);
+})();

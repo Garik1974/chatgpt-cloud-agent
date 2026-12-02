@@ -1,0 +1,21 @@
+<?php
+/** ВикСейл — пакет 59. /admin2/ — родные экраны нового дашборда (?s=today|notify|bots|modbots|clients|adclicks|staff|audit|map|complaints|access|owner_audit). */
+declare(strict_types=1);
+require_once $_SERVER['DOCUMENT_ROOT'] . '/bootstrap.php';                                          // АДАПТЕР: загрузчик сайта (сессия, db(), currentAdmin(), csrfToken())
+require_once __DIR__ . '/_layout.php';
+if (!vsdOn()) { http_response_code(404); exit; }
+if (!function_exists('currentAdmin') || !currentAdmin()) { header('Location: /admin2/login.php?back=/admin2/'); exit; }   // новое окно входа (прежнее /admin/login.php тоже работает, правка 11)
+$NATIVE = ['refguard' => 'Промокоды', 'today' => 'Сегодня', 'notify' => 'Заявки и уведомления', 'bots' => 'Все боты', 'modbots' => 'Боты-модераторы: настройки', 'clients' => 'Клиенты (Бухгалтер)', 'adclicks' => 'Клики по рекламе',
+    'staff' => 'Сотрудники и роли', 'audit' => 'Журнал действий', 'map' => 'Карта: старое → новое', 'complaints' => 'Жалобы', 'access' => 'Вход по коду и журнал', 'owner_audit' => 'Журнал действий Владельца',
+    'vip' => 'VIP-клиенты', 'consents' => 'Согласия и документы', 'contact' => 'Связь и номер', 'messages' => 'Переписка', 'chat_archive' => 'Архив переписки',
+    'users' => 'Пользователи', 'ads' => 'Все объявления', 'adcats' => 'Категории объявлений', 'adfields' => 'Поля объявлений', 'reviews' => 'Отзывы', 'pages' => 'Страницы',
+    'pagecats' => 'Категории страниц', 'countries' => 'Страны', 'cities' => 'Города', 'metro' => 'Метро', 'security' => 'Безопасность входа', 'cabinet' => 'Мой кабинет', 'mascot_anim' => 'Помощники: живая анимация'];   /* mascot_anim — vs-dash-mascot.min.js, /api/v7/admin/mascot-anim (пакет 54, 17.10): Владелец и Бухгалтер меняют, Администратор смотрит */   /* security — vs-dash-sec.min.js, /api/v7/admin/sec (sec1710) */   /* «умные разделы» — vs-dash-kit.min.js + users/lists, данные /api/v7/admin/dash-kit (правка legacy1710) */   /* messages, chat_archive — vs-dash-chat.min.js, /api/v7/admin/chat (правка chat1710) */   /* contact — раздел «Связь и номер» (vs-dash-phone.min.js, /api/v7/admin/phone), правка phone1710 */   // раздел VIP (17.10): экран рисует vs-dash-vip.min.js, данные — /api/v7/admin/vip
+$KEY = ['bots' => 'bots_all'];                                                                     // экран → ключ пункта меню
+$s = (string)($_GET['s'] ?? 'today'); if (!isset($NATIVE[$s])) $s = 'today';
+$A = vsdAdmin();
+if (in_array($s, ['owner_audit', 'access', 'staff', 'security', 'cabinet'], true)) vsdOwnerArea($A, $s, false);           // разделы Владельца: другим — «страница не найдена» + письмо Владельцу (и в наладке)
+if ($s === 'messages' || $s === 'chat_archive') { require_once $_SERVER['DOCUMENT_ROOT'] . '/lib/dash/VsDashChat.php'; if (!vsdChOn() || !vsdChCanRead($A, $s === 'chat_archive')) { http_response_code(404); exit; } }   // переписка: owner/admin/moderator/accountant (Бухгалтер — диалоги по деньгам), архив: только owner (ОТВЕТЫ ИГОРЯ 18-10: роли security нет)
+if ($s === 'consents') { require_once $_SERVER['DOCUMENT_ROOT'] . '/lib/dash/VsDashDocs.php'; if (!vsddOn()) { http_response_code(404); exit; } }   // «Согласия и документы» (docs1710): права — в API
+vsDashLayoutStart($NATIVE[$s], $KEY[$s] ?? $s, $KEY[$s] ?? $s);
+echo '<noscript>Для работы дашборда включите JavaScript.</noscript>';
+vsDashLayoutEnd();

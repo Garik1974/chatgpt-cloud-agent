@@ -1,0 +1,66 @@
+<?php
+declare(strict_types=1);
+/**
+ * ВикСейл — пакет 55, «Деньги магазина» (19.10.2026). ИНТЕРФЕЙС БАНКА-ПАРТНЁРА (без ключей, без сетевых запросов).
+ *
+ * Схема (решение Игоря 19.10, смысл): ВикСейл в магазине — ПОСРЕДНИК (агент продавца по приёму платежей). Деньги покупателя принимает
+ * БАНК-ПАРТНЁР на номинальный счёт / в продукт «сплит-платежей» / «безопасной сделки». На расчётный счёт ИП приходит ТОЛЬКО комиссия
+ * (вознаграждение агента). Остальное банк перечисляет продавцу по реестру выплат. ИП деньги продавцов у себя не держит.
+ *
+ * Модуль конкретного банка пишется ОТДЕЛЬНОЙ задачей по официальной документации банка (после договора), реализует этот интерфейс
+ * и кладётся в lib/shopmoney/banks/<code>.php. Ключи — только из реестра подключений 25 (vsIntGet, зашифровано), меняются заявкой 60
+ * (код + карантин). В этом файле и в модулях банков НЕЛЬЗЯ: писать ключи/ответы банка/ПДн в лог; доверять сумме из браузера.
+ *
+ * Деньги — только копейки (int). Наружу (админка, журнал) — только короткие коды ошибок.
+ */
+interface VsShopBank
+{
+    public function code(): string;                       // код банка в vs_shopm_banks (латиница)
+    public function title(): string;
+    /** Схема продукта банка: nominal — номинальный счёт площадки; split — сплит-платёж (банк сам делит); safe_deal — «безопасная сделка» (холд у банка). */
+    public function scheme(): string;
+    /**
+     * Создать платёж покупателя. $o: order_id, amount_kop (СЧИТАЕТ СЕРВЕР), seller{company_id, inn, name, phone, bank_beneficiary_id},
+     * commission_kop, receipt (агентский чек — данные от бота «Кассир магазина»/кассы 70), return_url, idem_key.
+     * → ['ok' => bool, 'payment_id' => строка банка, 'confirm_url' => адрес оплаты банка (только https домена банка), 'err' => код]
+     */
+    public function createPayment(array $o): array;
+    /** Статус платежа у банка (источник правды — банк, не вебхук). → ['state' => pending|succeeded|canceled|hold, 'amount_kop' => int, 'paid_at' => UTC, 'fee_kop' => эквайринг|null, 'err' => код] */
+    public function paymentStatus(string $paymentId): array;
+    /** Подпись уведомления банка: true — подпись верна (HMAC / сертификат / IP банка — как требует банк). Тело — сырое. */
+    public function verifyWebhook(array $headers, string $rawBody): bool;
+    /** Разобрать уведомление → ['event_id' => …, 'type' => payment|refund|payout, 'object_id' => …] (сумму из уведомления НЕ брать — перепроверять paymentStatus). */
+    public function parseWebhook(string $rawBody): array;
+    /** Возврат покупателю (полный или частичный) тем же способом. $idemKey — один и тот же при повторах. → ['state' => pending|succeeded|canceled, 'refund_id' => …, 'err' => код] */
+    public function refund(string $paymentId, int $amountKop, string $idemKey, ?array $receipt = null): array;
+    /**
+     * Выплата продавцу по реестру (номинальный счёт → р/с продавца; при split — «подтвердить распределение»). Комиссия ВикСейл — отдельной
+     * строкой на р/с ИП (у некоторых банков — удержание при распределении). → ['state' => pending|succeeded|failed, 'op_id' => …, 'err' => код]
+     */
+    public function payout(array $registryRow, string $idemKey): array;
+    /** Освободить / продлить холд (safe_deal). */
+    public function holdRelease(string $paymentId, string $idemKey): array;
+    /** Операции за сутки для сверки (МСК-день → UTC-границы). → ['ops' => [[id, type, amount_kop, fee_kop, order_ref]], 'balance_kop' => остаток номинального счёта|null, 'ok' => bool, 'err' => код] */
+    public function dayOps(string $fromUtc, string $toUtc): array;
+    /** Проверка подключения без денег → [['t' => шаг, 'ok' => bool, 'warn' => bool, 'x' => пояснение без секретов], …] */
+    public function ping(): array;
+}
+
+final class VsShopBankNotReady extends RuntimeException
+{
+    public function __construct(public readonly string $codeShort) { parent::__construct($codeShort); }
+}
+
+/** Фабрика: модуль банка по коду. Пока модулей нет — «не подключено» (код наружу, без подробностей). */
+function vssmBank(string $code): VsShopBank
+{
+    if (!preg_match('/^[a-z][a-z0-9_]{1,23}$/', $code)) throw new VsShopBankNotReady('BAD_BANK');
+    $f = __DIR__ . '/banks/' . $code . '.php';                           // путь строится ТОЛЬКО из проверенного кода (белый список символов)
+    if (!is_file($f)) throw new VsShopBankNotReady('BANK_MODULE_MISSING');
+    require_once $f;
+    $cls = 'VsShopBank_' . $code;
+    if (!class_exists($cls, false)) throw new VsShopBankNotReady('BANK_MODULE_BROKEN');
+    $b = new $cls();
+    if (!$b instanceof VsShopBank) throw new VsShopBankNotReady('BANK_MODULE_BROKEN');
+    return $b;
+}

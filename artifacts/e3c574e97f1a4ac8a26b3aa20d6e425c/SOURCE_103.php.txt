@@ -1,0 +1,13 @@
+<?php
+/* ВикСейл — страница результата оплаты /account/pay/return/?order=ID (или ?topup=ID) &back=/относительный/адрес
+   Сюда эквайер возвращает человека (return_url строит api/pay.php). Страница НЕ подтверждает оплату сама —
+   только показывает статус из GET /api/v7/pay/status (подтверждает webhook, Оферта 6.9). Вставить в <main class="lk-main">.
+   Только для вошедших (иначе /login?back=…). noindex. Пункт меню не подсвечивать. */
+?>
+<link rel="stylesheet" href="/css/vs-lk-core.min.css?v=1.0">
+<link rel="stylesheet" href="/css/vs-pay.min.css?v=1.0">
+<div class="vsl" id="vslPayReturn" data-vsl-root data-vs7pay-return>
+  <noscript><p>Для проверки оплаты включите JavaScript. Статус заказа также виден в разделе «Заказы».</p></noscript>
+</div>
+<script src="/js/vs-lk-core.min.js?v=1.0" defer></script>
+<script src="/js/vs-pay.min.js?v=1.0" defer></script>

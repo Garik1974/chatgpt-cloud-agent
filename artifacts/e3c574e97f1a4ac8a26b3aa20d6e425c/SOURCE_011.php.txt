@@ -1,0 +1,25 @@
+<?php
+/**
+ * ВикСейл — пакет 50. Cron «Окончание срока ВикКойнов» (ТЗ v7 3.1.9, задача bonus_expire). Ежедневно 00:10 МСК (21:10 UTC):
+ *   10 21 * * * php /путь/cron/bonus-expire.php >> /путь/logs/bonus-expire.log 2>&1
+ * Если на сайте уже есть cron bonus_expire из ТЗ — НЕ запускать оба: оставить этот (он делает то же сторно + пачки + блокировку),
+ * старую строку crontab закомментировать (копия crontab — в отчёт). Повторный запуск безопасен: обработанные лоты пропускаются.
+ */
+declare(strict_types=1);
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }                                        // только из расписания сервера
+$root = getenv('VS_SITE_ROOT') ?: dirname(__DIR__);                                              // АДАПТЕР: корень сайта
+if (!is_file($root . '/bootstrap.php')) { fwrite(STDERR, "bootstrap.php не найден — задайте VS_SITE_ROOT\n"); exit(1); }
+require_once $root . '/bootstrap.php';                                                           // АДАПТЕР: файл, который даёт db(), tariff(), feature(), ТЗ v7
+require_once __DIR__ . '/../lib/coin-expiry-lib.php';                                         // АДАПТЕР: путь к lib пакета
+if (is_file($root . '/lib/bots/VsBotReport.php')) require_once $root . '/lib/bots/VsBotReport.php';   // 19-10: отчёт главному боту (62\ПРАВИЛА ОТЧЁТОВ БОТОВ)
+$vsbCode = 'bonus_expire';                                                                                   // код в реестре ботов 56
+if (function_exists('vsBotStart') && !vsBotStart($vsbCode)) exit(0);                                        // отключён после 3 сбоев или человеком — ждёт «Включить»
+try {
+    $r = vsceExpireRun(50);
+    if (function_exists('vsBotReport')) vsBotReport($vsbCode, 'ok', (int)$r['lots'], 0, null, 'партий ВикКойнов списано по сроку: ' . (int)$r['lots'] . ', профилей: ' . (int)$r['users']);   // 19-10: отчёт
+    echo gmdate('Y-m-d H:i:s') . ' UTC bonus-expire: lots=' . $r['lots'] . ' coins=' . $r['coins'] . ' users=' . $r['users'] . (isset($r['skipped']) ? ' skipped=' . $r['skipped'] : '') . "\n";
+} catch (Throwable $e) {
+    error_log('bonus-expire: ' . get_class($e) . ' ' . $e->getMessage());                        // подробности — только в журнал сервера
+    if (function_exists('vsBotReport')) vsBotReport($vsbCode, 'fail', 0, 1, null, get_class($e));   // 19-10: отчёт о сбое
+    exit(1);
+}

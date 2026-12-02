@@ -1,0 +1,11 @@
+<?php
+/** Пакет 74 → адаптеры «Деньги»: каждая строка реестра 25 с kind = payment. Модуль 25/60 не переписан — обёртка VsConnInt25. */
+declare(strict_types=1);
+if (!function_exists('vsIntegrations') && !vsConnLib('lib/Integrations.php')) return [];
+$out = [];
+foreach (vsIntegrations('payment') as $r) {
+    $out[] = new VsConnInt25(['id' => 'pay.' . $r['code'], 'code25' => $r['code'], 'group' => 'money', 'type' => 'Банк / способ оплаты', 'title' => $r['title'],
+        'pack' => '25/60', 'screen' => 'paysys', 'url' => '/admin/paysys.php',
+        'doc' => 'Ключи, включение и «боевой» режим — только в «Финансы → Платёжные системы» (код Владельца, карантин). Здесь — состояние и «Проверить».']);
+}
+return $out;

@@ -1,0 +1,290 @@
+<?php
+/**
+ * ВикСейл — «Касса ВикСейл» API v1.0 (16.10.2026). Маршруты (роутер сайта → этот файл, последний сегмент = действие):
+ *   GET  /api/v7/pay/catalog?product_type=&listing_id=   варианты для шага «выбор» (цены — из конфига ТЗ, справочно)
+ *   POST /api/v7/pay/quote                               расчёт: цена, потолок ВикКойнов, к оплате (ТОЛЬКО сервер)
+ *   POST /api/v7/pay/create   + заголовок Idempotency-Key  заказ ТЗ + платёж эквайера / списание Кошелька
+ *   GET  /api/v7/pay/status?order=ID | ?topup=ID          результат для страницы /account/pay/return/
+ *   POST /api/v7/pay/test-complete + Idempotency-Key     v2.0: ТОЛЬКО тестовый режим (vspTestMode): исход тестового банка {order_id|topup_id, outcome: success|declined|cancel}
+ * v2.0: create принимает receipt_email (обязателен при оплате деньгами) и start_consent (версия текста галочки «начать сразу»);
+ *       в тестовом режиме вместо банка отвечает next:'test' (платёж «testbank:<id>», денег нет).
+ * Вход: {product_type, product_code?, listing_id?, items?, amount?, use_bonus, bonus_want?, provider?, method?, autoprolong?, agree?,
+ *        expect_to_pay?, return_to?}. Цены с клиента не принимаются.
+ * Ошибки (ТЗ v7 §4): 401 AUTH, 403 CSRF/NOT_OWNER, 402 INSUFFICIENT_FUNDS, 409 PRICE_CHANGED{details.quote} / METHOD_UNAVAILABLE /
+ *        DUPLICATE / NOT_SOLD_IN_LAUNCH / SITE_LINK_NOT_APPROVED / SITE_LINK_NO_AD_CONSENT / SITE_LINK_FROZEN / ERID_BY_US_OFF, 422 BAD_PRODUCT / BAD_AMOUNT / AGREE_REQUIRED / EMAIL_REQUIRED / IDEM_REQUIRED, 429, 503 NOT_AVAILABLE.
+ */
+declare(strict_types=1);
+require_once __DIR__ . '/pay-lib.php';
+
+$act = vslAct();
+$uid = vslUid();
+
+/* Ошибки доменных функций ТЗ (DomainException('КОД')) → ответ кассы */
+function vspDomain(Throwable $e): void {
+    if ($e instanceof VslFail) throw $e;
+    if ($e instanceof DomainException) {
+        $c = preg_match('/^[A-Z0-9_]{2,40}$/', $e->getMessage()) ? $e->getMessage() : 'BAD_INPUT';
+        $http = ['INSUFFICIENT_FUNDS' => 402, 'NOT_OWNER' => 403, 'WALLET_FROZEN' => 409, 'LISTING_NOT_PUBLISHED' => 409, 'NOT_SOLD_IN_LAUNCH' => 409,
+                 'LOWER_PLAN_WHILE_ACTIVE' => 409, 'NOT_BUSINESS' => 403, 'DUPLICATE' => 409, 'SITE_LINK_NOT_APPROVED' => 409,
+                 'SITE_LINK_NO_AD_CONSENT' => 409, 'SITE_LINK_FROZEN' => 409, 'ERID_BY_US_OFF' => 409, 'PAID_OFF' => 409, 'BIZ_FREE_START' => 409,
+        'GOODS_PAY_OFF' => 409, 'DELIVERY_PAY_OFF' => 409, 'NOT_AVAILABLE' => 409][$c] ?? 422;
+        throw new VslFail($http, $c);
+    }
+    throw $e;
+}
+
+/* ---------------- GET catalog ---------------- */
+if ($act === 'catalog') {
+    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') vslErr(405, 'METHOD');
+    $t = vslGet('product_type', VSP_TYPES, '');
+    if ($t === '') vslErr(422, 'BAD_PRODUCT');
+    $o = [];
+    $rub = fn($v) => vspKop2Rub(rub2kop($v));
+    switch ($t) {
+        case 'promo': case 'promo_package':
+            foreach ((array)vspTariff('promo_packages', []) as $k => $p) $o[] = ['code' => $k, 'product_type' => 'promo_package', 'title' => 'Пакет «' . $p['title'] . '»', 'sub' => (int)$p['days'] . ' дней', 'price' => $rub($p['price'])];
+            foreach ((array)vspTariff('promo', []) as $k => $p) {
+                if (!is_array($p) || $k === 'badges') continue;                                   // значки — только вместе с XL (окно продвижения)
+                if (isset($p['prices'])) foreach ($p['prices'] as $d => $pr) $o[] = ['code' => "$k:$d", 'product_type' => 'promo', 'title' => $p['title'], 'sub' => $d . ' ' . vspDays((int)$d), 'price' => $rub($pr)];
+                elseif (isset($p['price'])) $o[] = ['code' => $k, 'product_type' => 'promo', 'title' => $p['title'], 'sub' => 'разово', 'price' => $rub($p['price'])];
+            }
+            /* v1.1: скидка на продвижение для этого объявления — справочно в списке (зачёркнута обычная цена из прайса); точная сумма — в quote */
+            $lidC = isset($_GET['listing_id']) ? vslId($_GET['listing_id']) : 0; $noteC = 'Скидка по подписке и ВикКойны учтутся на следующем шаге.';
+            if ($lidC && function_exists('vsPdBest') && vsPdOn()) {
+                foreach ($o as &$op) {
+                    $it = $op['product_type'] === 'promo_package' ? ['package' => $op['code']] : ['code' => explode(':', $op['code'])[0]];
+                    $b = vsPdBest($uid, $lidC, $it); if (!$b) continue;
+                    $listK = rub2kop((float)$op['price']); $finK = $listK - intdiv($listK * $b['pct'] + 50, 100);
+                    $op['old_price'] = $op['price']; $op['price'] = vspKop2Rub($finK);
+                    $noteC = 'Скидка ' . $b['pct'] . ' % ' . vsPdUntilText($b['until']) . ' — зачёркнута обычная цена из прайса. Скидки не складываются; итог посчитаем на следующем шаге.';
+                }
+                unset($op);
+            }
+            vslOk(['product_type' => $t, 'kind' => 'options', 'title' => 'Продвижение объявления', 'options' => $o, 'note' => $noteC]);
+        case 'vip':
+            $now = new DateTimeImmutable('now', new DateTimeZone('UTC'));
+            foreach ((array)vspTariff('vip.plans', []) as $k => $p) { $pr = vipPrice($k, $now); $o[] = ['code' => 'vip.' . $k, 'title' => $p['title'], 'sub' => (int)$p['days'] . ' ' . vspDays((int)$p['days']), 'price' => vspKop2Rub((int)$pr['list_kop']), 'old_price' => $pr['rule'] === 'launch' ? $rub($p['price']) : null]; }
+            vslOk(['product_type' => 'vip', 'kind' => 'options', 'title' => 'VIP-статус', 'options' => $o, 'note' => 'VIP не гарантирует продаж и звонков. Подробно — в Правилах VIP.']);
+        case 'subscription':
+            foreach ((array)vspTariff('subscriptions.tiers', []) as $k => $p) if ((int)$p['price'] > 0) $o[] = ['code' => 'sub.' . $k, 'title' => 'Подписка «' . $p['title'] . '»', 'sub' => '30 дней', 'price' => $rub($p['price'])];
+            vslOk(['product_type' => 'subscription', 'kind' => 'options', 'title' => 'Бизнес-подписка', 'options' => $o, 'note' => 'Акция 745 ₽ и доплата при повышении учтутся на следующем шаге.']);
+        case 'placement_pack':
+            foreach ((array)vspTariff('placement_packs.prices', []) as $g => $sizes) foreach ($sizes as $s => $pr) $o[] = ['code' => "$g:$s", 'title' => (string)vspTariff("price_groups.$g.title", $g) . ': ' . $s . ' размещений', 'sub' => '30 дней', 'price' => $rub($pr)];
+            vslOk(['product_type' => 'placement_pack', 'kind' => 'options', 'title' => 'Пакет размещений', 'options' => $o]);
+        case 'topup':
+            $tiers = (array)vspTariff('wallet.topup_bonus_tiers', []); $min = (int)vspTariff('wallet.min_topup', 100);
+            $chips = array_values(array_unique(array_filter(array_merge([$min * 5], array_map(fn($x) => (int)$x['from'], $tiers)), fn($v) => $v >= $min))); sort($chips);
+            vslOk(['product_type' => 'topup', 'kind' => 'amount', 'title' => 'Пополнить Кошелёк', 'amount' => ['min' => $min, 'max' => (int)vspTariff('pay.topup_max_rub', 100000), 'chips' => $chips],
+                   'note' => $tiers ? 'За пополнение одним платежом начисляются ВикКойны: ' . implode(', ', array_map(fn($x) => 'от ' . $x['from'] . ' ₽ — +' . $x['pct'] . '%', $tiers)) . '.' : '']);
+        case 'supporter':
+            vslOk(['product_type' => 'supporter', 'kind' => 'amount', 'title' => 'Поддержать ВикСейл (ВикДруг)', 'amount' => ['min' => VSP_SUPPORTER_MIN, 'max' => VSP_SUPPORTER_MAX, 'chips' => [99, 299, 999], 'default' => 299],
+                   'note' => 'Сумму выбираете вы. Значок «ВикДруг» в профиле на 12 месяцев.']);
+        default:                                                                                   // placement_single — без выбора
+            vslOk(['product_type' => $t, 'kind' => 'options', 'options' => []]);
+    }
+}
+
+/* ---------------- POST quote ---------------- */
+if ($act === 'quote') {
+    $in = vslInput(['POST']);
+    vslRate('pay_quote', $uid, 60, 60);                                                            // ТЗ §9: quote 60/мин
+    try { $q = vspQuote($uid, $in); } catch (Throwable $e) { vspDomain($e); }
+    vslOk(['quote' => vspQuoteOut($q)]);
+}
+
+/* ---------------- POST create ---------------- */
+if ($act === 'create') {
+    $in = vslInput(['POST']);
+    $key = (string)($_SERVER['HTTP_IDEMPOTENCY_KEY'] ?? '');
+    if (!preg_match('/^[A-Za-z0-9-]{16,64}$/', $key)) vslErr(422, 'IDEM_REQUIRED');
+    $idem = 'pay:' . $uid . ':' . $key;                                                            // ≤ 100 (idem_key VARCHAR(100))
+    $provider = (string)($in['provider'] ?? ''); $method = (string)($in['method'] ?? '');
+    $isWallet = $provider === 'wallet';
+    $mail = vspCleanEmail($in['receipt_email'] ?? '');                                             // v2.0: почта для чека 54-ФЗ (своя для этой оплаты)
+    if (($in['receipt_email'] ?? '') !== '' && $mail === '') vslErr(422, 'BAD_EMAIL');
+    if (!$isWallet) {
+        if (!preg_match('/^[a-z0-9_]{2,32}$/', $provider) || !in_array($method, VSP_METHODS, true)) vslErr(422, 'BAD_INPUT');
+        $provRow = vspCheckProvider($provider, $method, $uid);                                     // выключен / заморожен / метод не разрешён / тест не тестировщику → 409
+    }
+    $back = vspBack($in['return_to'] ?? '');
+    vslRate('pay_create', $uid, 10, 60);                                                           // ТЗ §9: 10/мин; аудит g3 — до поиска повтора (повтор тоже зовёт эквайера)
+
+    /* Повтор того же нажатия: тот же заказ, без второго списания */
+    if ($dup = vspFindByIdem($uid, $idem)) {
+        if (in_array($dup['status'], ['awaiting_payment', 'pending'], true) && !$isWallet) {
+            if (vspTestMode()) vslOk(vspStartTest($uid, $dup));                                    // v2.0: повтор в тестовом режиме — тот же тестовый платёж
+            $money = vspMoneyKop($uid, $dup);
+            vslOk(vspStartPayment($uid, $dup, $money, $dup['kind'] === 'topup' ? 'Пополнение Кошелька ВикСейл' : 'Услуга ВикСейл', $provider, $method, $back));   // эквайер вернёт тот же платёж по ключу
+        }
+        vslOk([($dup['kind'] === 'topup' ? 'topup_id' : 'order_id') => $dup['id'], 'status' => $dup['status'], 'next' => 'done']);
+    }
+
+    try { $q = vspQuote($uid, $in); } catch (Throwable $e) { vspDomain($e); }
+    if ($isWallet && !$q['wallet_allowed']) vslErr(409, 'METHOD_UNAVAILABLE');
+    if (!empty($q['consent']['required']) && empty($in['agree'])) vslErr(422, 'AGREE_REQUIRED');
+    /* v2.0: галочка «начать сразу» — обязательна, и версия текста должна совпасть с действующей (человек видел ЭТОТ текст) */
+    if (!empty($q['start_consent']) && (string)($in['start_consent'] ?? '') !== $q['start_consent']['version']) vslErr(422, 'START_CONSENT_REQUIRED', '', ['quote' => vspQuoteOut($q)]);
+    /* Защита от подмены и «устаревшей» цены: сумма, которую видел человек, должна совпасть с пересчётом сервера */
+    $seen = is_string($in['expect_to_pay'] ?? null) && preg_match('/^\d{1,9}(\.\d{1,2})?$/', $in['expect_to_pay']) ? (int)round((float)$in['expect_to_pay'] * 100) : -1;
+    if ($seen !== $q['to_pay']) vslErr(409, 'PRICE_CHANGED', '', ['quote' => vspQuoteOut($q)]);
+    /* v1.1: чек 54-ФЗ банк требует при ЛЮБОЙ оплате деньгами (не только пополнение/ВикДруг) — без почты/телефона платёж не создастся. */
+    if (!$isWallet && (int)$q['to_pay'] > 0 && $mail === '' && !vspHasReceiptContact($uid)) vslErr(422, 'EMAIL_REQUIRED');
+    if (!$isWallet) vspCheckLimits($provRow, (int)$q['to_pay']);                                   // v1.1: лимиты суммы провайдера → 409 AMOUNT_LIMIT
+    if (!$isWallet) vspCheckRoute((string)$q['product_type'], $provider, (int)$q['to_pay'], $uid); // v1.3: «Куда идут деньги» — провайдер из маршрута типа заказа
+
+    try { $p = vspPlace($uid, $q, $in + ['method' => $method], $isWallet ? 'wallet' : 'yookassa', $idem); }
+    catch (Throwable $e) {
+        if (vspIsDup($e) && ($dup = vspFindByIdem($uid, $idem))) vslOk([($dup['kind'] === 'topup' ? 'topup_id' : 'order_id') => $dup['id'], 'status' => $dup['status'], 'next' => 'done']);
+        vspDomain($e);
+    }
+    vslAudit($uid, 'pay_create', ['kind' => $p['kind'], 'id' => $p['id'], 'type' => $q['product_type'], 'provider' => $provider, 'method' => $method, 'to_pay' => $q['to_pay']]);
+    if (!empty($q['start_consent'])) vslAudit($uid, 'pay_start_consent', ['kind' => $p['kind'], 'id' => $p['id'], 'ver' => $q['start_consent']['version']]);   // журнал: факт, время и IP (vs_lk_audit), версия текста
+    if ($mail !== '') {                                                                             // почта чека — у заказа/пополнения (колонка из sql/pay26_v2_upgrade.sql)
+        try { db()->prepare($p['kind'] === 'topup' ? 'UPDATE vs_wallet_topups SET receipt_email = ? WHERE id = ? AND user_id = ?' : 'UPDATE vs_orders SET receipt_email = ? WHERE id = ? AND user_id = ?')->execute([$mail, $p['id'], $uid]); }
+        catch (Throwable $e) { error_log('vs7pay receipt_email: ' . get_class($e)); }
+    }
+
+    if ($isWallet || in_array($p['status'], ['active', 'paid', 'scheduled'], true)) {             // Кошелёк: ТЗ уже списал, провёл чек «зачёт аванса» и вызвал activate()
+        vspCoinsGiftHook($p['id']);
+        if ($p['kind'] === 'order' && function_exists('vsPdOrderPaid')) vsPdOrderPaid((int)$p['id']);   // v1.1: Кошелёк — скидка израсходована
+        if ($p['kind'] === 'order') vspVipUsageLog((int)$p['id']);                                      // пакет 34: использование скидки VIP — в журнал админки VIP
+        vslOk(['order_id' => $p['id'], 'status' => $p['status'], 'next' => 'done']);
+    }
+    $money = vspMoneyKop($uid, $p);
+    if ($money !== $q['to_pay']) { vspCancelUnpaid($p); vslErr(409, 'PRICE_CHANGED', '', ['quote' => vspQuoteOut(vspQuote($uid, $in))]); }   // бонусы успели потратить в другой вкладке
+    if (vspTestMode()) vslOk(vspStartTest($uid, $p));                                              // v2.0: сайт без боевых ключей — тестовый банк, денег нет
+    vslOk(vspStartPayment($uid, $p, $money, $q['title'], $provider, $method, $back));
+}
+
+/* ---------------- POST test-complete (v2.0, только тестовый режим) ----------------
+   Исход выбирает тестировщик; сумма — из заказа в БД; проведение — vspProcessResolved (тот же код, что у уведомления банка):
+   success → услуга включилась, ВикКойны списаны, чек «Кассиру» 70; declined/cancel → заказ отменён, ВикКойны вернулись в лоты.
+   Повтор (двойной клик, F5) — ничего второй раз не проводит (vs_yk_events UNIQUE). Чужой заказ — 404. Боевые ключи есть — 409 TEST_OFF. */
+if ($act === 'test-complete') {
+    $in = vslInput(['POST']);
+    if (!vspTestMode()) vslErr(409, 'TEST_OFF');
+    vslRate('pay_test', $uid, 30, 60);
+    $outc = (string)($in['outcome'] ?? '');
+    if (!in_array($outc, ['success', 'declined', 'cancel'], true)) vslErr(422, 'BAD_INPUT');
+    $isTopup = isset($in['topup_id']); $id = vslId($isTopup ? $in['topup_id'] : ($in['order_id'] ?? 0));
+    $st = db()->prepare($isTopup ? 'SELECT id, amount_kop AS kop, yk_payment_id, status FROM vs_wallet_topups WHERE id = ? AND user_id = ?'
+                                 : 'SELECT id, paid_money_kop AS kop, yk_payment_id, status FROM vs_orders WHERE id = ? AND user_id = ?');
+    $st->execute([$id, $uid]); $r = $st->fetch(PDO::FETCH_ASSOC);
+    if (!$r) vslErr(404, 'NOT_FOUND');
+    $pid = (string)$r['yk_payment_id'];
+    if (!str_starts_with($pid, 'testbank:')) vslErr(409, 'NOT_AVAILABLE');                          // только платежи, созданные тестовым банком
+    $res = vspProcessResolved('testbank', $pid, $outc === 'success' ? 'succeeded' : 'canceled', (int)$r['kop'], (int)$r['id'], false, true, null, substr($pid, 9));
+    if ($outc !== 'success') vspTestFail($isTopup ? 'topup' : 'order', (int)$r['id'], $outc === 'cancel' ? 'canceled' : 'declined');
+    vslAudit($uid, 'pay_test', ['kind' => $isTopup ? 'topup' : 'order', 'id' => (int)$r['id'], 'outcome' => $outc, 'result' => $res]);
+    vslOk(['ok' => true, 'result' => $res]);
+}
+
+/* ---------------- GET status ---------------- */
+if ($act === 'status') {
+    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') vslErr(405, 'METHOD');
+    $isTopup = isset($_GET['topup']);
+    $id = vslId($isTopup ? ($_GET['topup'] ?? '') : ($_GET['order'] ?? ''));
+    $pdo = db();
+    if ($isTopup) {
+        $st = $pdo->prepare('SELECT id, amount_kop, method, yk_payment_id, bonus_lot_id, status, succeeded_at, created_at FROM vs_wallet_topups WHERE id = ? AND user_id = ?');
+    } else {
+        $st = $pdo->prepare('SELECT id, listing_id, product_type, product_code, days, status, starts_at, ends_at, scheduled_at, paid_money_kop, paid_bonus_kop,
+                                    pay_method, yk_payment_id, created_at, updated_at FROM vs_orders WHERE id = ? AND user_id = ?');
+    }
+    $st->execute([$id, $uid]); $r = $st->fetch(PDO::FETCH_ASSOC);
+    if (!$r) vslErr(404, 'NOT_FOUND');                                                             // чужой заказ = «не найден» (IDOR)
+
+    /* Сверка с эквайером, если уведомление задерживается (не чаще раза в 20 с на заказ). Проведение — тем же vspProcess(). */
+    $waiting = $isTopup ? $r['status'] === 'pending' : $r['status'] === 'awaiting_payment';
+    if ($waiting && vslOn('pay_reconcile_on_status') && $r['yk_payment_id'] && !str_starts_with((string)$r['yk_payment_id'], 'new:')
+        && (time() - strtotime($r['created_at'] . ' UTC')) > 15 && vspSoftRate('pay_rec:' . ($isTopup ? 't' : 'o') . $id, 20)) {
+        [$code, $pid] = str_contains((string)$r['yk_payment_id'], ':') ? explode(':', (string)$r['yk_payment_id'], 2) : ['yookassa', (string)$r['yk_payment_id']];
+        try { if (isset(VS_INT_CATALOG[$code])) { vspProcess($code, vsIntegrationProvider($code), $pid); $st->execute([$id, $uid]); $r = $st->fetch(PDO::FETCH_ASSOC); } }
+        catch (Throwable $e) { error_log('vs7pay reconcile: ' . get_class($e)); }
+    }
+
+    $out = ['kind' => $isTopup ? 'topup' : 'order', 'id' => (int)$r['id'], 'coins' => [], 'receipt' => null, 'retry' => null];
+    if ($isTopup) {
+        $out['state'] = ['succeeded' => 'success', 'pending' => 'pending', 'canceled' => 'failed'][$r['status']] ?? 'pending';
+        $out['title'] = 'Пополнение Кошелька'; $out['paid_money'] = vspKop2Rub((int)$r['amount_kop']);
+        $out['pay_method_title'] = ['sbp' => 'СБП', 'bank_card' => 'карта', 'sberbank' => 'SberPay', 'tinkoff_bank' => 'T-Pay', 'yoo_money' => 'ЮMoney'][$r['method']] ?? null;
+        $out['starts_at'] = vslMsk($r['succeeded_at']);
+        if ($r['bonus_lot_id']) $out['coins'] = vspCoins('SELECT amount_kop, status, expires_at FROM vs_bonus_ledger WHERE id = ? AND user_id = ?', [(int)$r['bonus_lot_id'], $uid], 'за пополнение');
+        $rc = $pdo->prepare('SELECT id FROM vs_receipts WHERE topup_id = ? AND user_id = ? ORDER BY id DESC LIMIT 1'); $rc->execute([$id, $uid]);
+        if ($out['state'] === 'failed') $out['retry'] = ['product_type' => 'topup', 'amount' => intdiv((int)$r['amount_kop'], 100)];
+    } else {
+        $map = ['paid' => 'success', 'active' => 'success', 'done' => 'success', 'scheduled' => 'scheduled', 'awaiting_payment' => 'pending', 'draft' => 'pending',
+                'cancelled' => 'failed', 'failed' => 'failed', 'refunded' => 'failed', 'partially_refunded' => 'success'];
+        $out['state'] = $map[$r['status']] ?? 'pending';
+        $out['title'] = vspOrderTitle((string)$r['product_type'], (string)$r['product_code']);
+        $out['term'] = $r['days'] ? (int)$r['days'] . ' ' . vspDays((int)$r['days']) : null;
+        $out['starts_at'] = vslMsk($r['starts_at'] ?: $r['scheduled_at']); $out['ends_at'] = vslMsk($r['ends_at']);
+        $out['paid_money'] = vspKop2Rub((int)$r['paid_money_kop']); $out['paid_bonus'] = intdiv((int)$r['paid_bonus_kop'], 100);
+        $out['pay_method_title'] = $r['pay_method'] === 'wallet' ? 'Кошелёк' : null;
+        if ($r['status'] === 'refunded') $out['message'] = 'Оплата возвращена. Подробности — в «Заказах» и «Чеках».';
+        if (vslOn('pay_coins_gift')) $out['coins'] = vspCoins("SELECT amount_kop, status, expires_at FROM vs_bonus_ledger WHERE idem_key = ? AND user_id = ?", ['pay_gift:' . $id, $uid], 'подарок за оплату');
+        $rc = $pdo->prepare('SELECT id FROM vs_receipts WHERE order_id = ? AND user_id = ? ORDER BY id DESC LIMIT 1'); $rc->execute([$id, $uid]);
+        if ($out['state'] === 'failed' && $r['status'] !== 'refunded') $out['retry'] = ['product_type' => $r['product_type'], 'product_code' => $r['product_code'], 'listing_id' => $r['listing_id'] ? (int)$r['listing_id'] : null];
+    }
+    $rid = $rc->fetchColumn();
+    if ($rid) $out['receipt'] = ['id' => (int)$rid, 'url' => '/account/receipts/?id=' . (int)$rid];
+    /* v2.0: тест, куда ушёл чек (маской), причина отказа тестового банка, способ оплаты и строка «проведено через учёт» */
+    $pidS = (string)($r['yk_payment_id'] ?? ''); $out['test'] = str_starts_with($pidS, 'testbank:');
+    try { $em = db()->prepare($isTopup ? 'SELECT receipt_email FROM vs_wallet_topups WHERE id = ?' : 'SELECT receipt_email FROM vs_orders WHERE id = ?'); $em->execute([$id]);
+          $mailTo = (string)($em->fetchColumn() ?: '') ?: vspProfileEmail($uid); $out['receipt_to'] = $mailTo !== '' ? vspMaskEmail($mailTo) : null; } catch (Throwable $e) { $out['receipt_to'] = null; }
+    if ($out['state'] === 'failed') $out['fail_reason'] = vspTestFail($isTopup ? 'topup' : 'order', $id, null);
+    if (!$isTopup && $out['pay_method_title'] === null && $pidS !== '' && !str_starts_with($pidS, 'new:')) {
+        $pc = vspPidCode($pidS); $out['pay_method_title'] = $pc === 'testbank' ? 'тестовый банк' : (string)(VS_INT_CATALOG[$pc]['title'] ?? 'банк');
+    }
+    if ($out['state'] === 'success') $out['ledger'] = 'Проведено через единый учёт: ' . str_replace('.', ',', (string)$out['paid_money']) . ' ₽' .
+        (!empty($out['paid_bonus']) ? ' и ' . (int)$out['paid_bonus'] . ' ВикКойнов (видно в «ВикКойнах»)' : '') . '. Оплата видна в «Кошельке» и «Чеках».';
+    $out['vikcoin_balance'] = intdiv(bonusBalanceKop($uid), 100);
+    vslOk($out);
+}
+vslErr(404, 'NOT_FOUND');
+
+/* ---------------- помощники только для этого файла ---------------- */
+/** v2.0: «платёж» тестового банка — без запроса к банку; id = testbank:<kind><id> пишется у заказа так же, как id настоящего платежа. */
+function vspStartTest(int $uid, array $p): array {
+    $full = 'testbank:' . ($p['kind'] === 'topup' ? 't' : 'o') . (int)$p['id'];
+    if ($p['kind'] === 'topup') db()->prepare("UPDATE vs_wallet_topups SET yk_payment_id = ? WHERE id = ? AND user_id = ? AND status = 'pending' AND (yk_payment_id = ? OR yk_payment_id LIKE 'new:%')")->execute([$full, $p['id'], $uid, $full]);
+    else db()->prepare("UPDATE vs_orders SET yk_payment_id = ? WHERE id = ? AND user_id = ? AND status = 'awaiting_payment' AND (yk_payment_id IS NULL OR yk_payment_id = ?)")->execute([$full, $p['id'], $uid, $full]);
+    return [($p['kind'] === 'topup' ? 'topup_id' : 'order_id') => (int)$p['id'], 'status' => 'awaiting_payment', 'next' => 'test', 'test' => true];
+}
+/** Причина отказа тестового банка (declined|canceled) — для страницы результата. Хранится в vs_rate_hits ядра (ключ без ПДн, 24 ч), новых таблиц нет. */
+function vspTestFail(string $kind, int $id, ?string $set): ?string {
+    $k = 'pay_test_fail:' . $kind . ':' . $id;
+    try {
+        if ($set !== null) { db()->prepare('INSERT INTO vs_rate_hits (k, at) VALUES (?, UTC_TIMESTAMP())')->execute([$k . ':' . $set]); return $set; }
+        $st = db()->prepare("SELECT k FROM vs_rate_hits WHERE k IN (?, ?) AND at > UTC_TIMESTAMP() - INTERVAL 1 DAY ORDER BY at DESC LIMIT 1");
+        $st->execute([$k . ':declined', $k . ':canceled']); $v = (string)($st->fetchColumn() ?: '');
+        return $v === '' ? null : substr($v, strrpos($v, ':') + 1);
+    } catch (Throwable $e) { return null; }
+}
+function vspCoins(string $sql, array $args, string $reason): array {
+    $st = db()->prepare($sql); $st->execute($args); $out = [];
+    foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $l) {
+        $out[] = ['amount' => intdiv((int)$l['amount_kop'], 100), 'state' => $l['status'] === 'active' || $l['status'] === 'spent' ? 'active' : 'review',
+                  'expires_at' => vslMsk($l['expires_at']), 'reason' => $reason];
+    }
+    return $out;
+}
+function vspOrderTitle(string $type, string $code): string {
+    if ($type === 'promo_package') return 'Пакет «' . vspTariff("promo_packages.$code.title", $code) . '»';
+    if ($type === 'promo') return (string)vspTariff('promo.' . explode(':', $code)[0] . '.title', 'Продвижение');
+    if ($type === 'vip') return (string)vspTariff('vip.plans.' . substr($code, 4) . '.title', 'VIP');
+    if ($type === 'subscription') return 'Подписка «' . vspTariff('subscriptions.tiers.' . substr($code, 4) . '.title', '') . '»';
+    return ['placement_single' => 'Разовое размещение', 'placement_pack' => 'Пакет размещений', 'supporter' => 'ВикДруг', 'seller_offer' => 'Спецпредложение', 'site_link' => 'Ссылка на сайт'][$type] ?? 'Услуга ВикСейл';
+}
+function vspHasReceiptContact(int $uid): bool {                                                    // АДАПТЕР: почта/телефон для чека 54-ФЗ из профиля
+    $st = db()->prepare('SELECT email, phone FROM users WHERE id = ?'); $st->execute([$uid]); $u = $st->fetch(PDO::FETCH_ASSOC);
+    return $u && (filter_var((string)$u['email'], FILTER_VALIDATE_EMAIL) || (string)$u['phone'] !== '');
+}
+/** Мягкий предел без ошибки: true — можно выполнить (хранилище vs_rate_hits из ядра). */
+function vspSoftRate(string $key, int $sec): bool {
+    $pdo = db();
+    $st = $pdo->prepare('SELECT COUNT(*) FROM vs_rate_hits WHERE k = ? AND at > (UTC_TIMESTAMP() - INTERVAL ? SECOND)'); $st->execute([$key, $sec]);
+    if ((int)$st->fetchColumn() > 0) return false;
+    $pdo->prepare('INSERT INTO vs_rate_hits (k, at) VALUES (?, UTC_TIMESTAMP())')->execute([$key]);
+    return true;
+}

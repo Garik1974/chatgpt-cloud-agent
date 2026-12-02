@@ -1,0 +1,204 @@
+<?php
+/**
+ * ВикСейл — пакет 55, «Деньги магазина». API /api/v7/admin/shop-money?action=…  (дашборд 59: «Финансы → Деньги магазина» и «Интернет-магазин → Боты магазина»)
+ *  Без кода «Финансов» (сумм нет): GET strip / POST strip_save{on,mode,count,chosen} — «Лента товаров на главной» (Владелец, Администратор);
+ *       GET bots_cards — карточки ботов магазина: работает/нет, сделано за день, что ждёт решения (числом, без рублей).
+ *  «Финансы» (код категории, Владелец и Бухгалтер; Администратор — только в наладке и только чтение):
+ *  GET  summary | banks | rates | orders(&status&q&page) | payouts(&status&page) | payout_view(&id) | refunds(&status&page) | recon(&period) | report(&from&to)
+ *       bots | settings | export_kudir(&from&to) | export_payouts(&id) | export_ledger(&from&to)
+ *  POST (JSON + X-CSRF-Token): bank_switch{code,on} | bank_mode{code,mode} | bank_save{code,…} | keys_request{code} | rate_plan{grp,start_bp,base_bp,min_start_kop,min_base_kop,effective_at,reason}
+ *       payout_approve{id} | payout_cancel{id,reason} | refund_retry{id} | recon_run | settings_save{…} | bot_switch{k,on} | bot_run{k}
+ *  Подтверждение кодом из письма (vsdConfirm): включение банка, режим «работает», ставки, утверждение выплат, настройки старта.
+ *  Только Владелец: банки (вкл/режим/ключи), главный выключатель «Администратора магазина». Ключей в ответах нет (только «задан/не задан»).
+ *  Все суммы считает сервер. Ошибки наружу — коды; тексты исключений — только в error_log.
+ */
+declare(strict_types=1);
+ini_set('display_errors', '0');
+require_once __DIR__ . '/_lk_common.php';                                                             // АДАПТЕР: путь к ядру API
+require_once $_SERVER['DOCUMENT_ROOT'] . '/lib/dash/VsDashAccess.php';                                // + VsDash.php, config59.php
+foreach (['/lib/Integrations.php', '/lib/alerts/VsAlerts.php', '/lib/receipts/VsReceipts.php'] as $f) if (is_file($_SERVER['DOCUMENT_ROOT'] . $f)) require_once $_SERVER['DOCUMENT_ROOT'] . $f;
+require_once $_SERVER['DOCUMENT_ROOT'] . '/lib/shopmoney/VsShopBots.php';
+header('X-Robots-Tag: noindex, nofollow'); header('Cache-Control: no-store'); header('X-Frame-Options: SAMEORIGIN'); header('Referrer-Policy: same-origin');
+if (!vsdOn() || !vssmOn()) vslErr(404, 'NOT_AVAILABLE');
+if (session_status() !== PHP_SESSION_ACTIVE) session_start();
+$A = vsdAdmin();
+vsdGate($A, 'login');
+$action = vslGet('action', ['bots_cards', 'strip', 'strip_save', 'summary', 'banks', 'rates', 'orders', 'payouts', 'payout_view', 'refunds', 'recon', 'report', 'bots', 'settings', 'export_kudir', 'export_payouts', 'export_ledger',
+    'bank_switch', 'bank_mode', 'bank_save', 'keys_request', 'rate_plan', 'payout_approve', 'payout_cancel', 'refund_retry', 'recon_run', 'settings_save', 'bot_switch', 'bot_run'], '');
+if ($action === '') vslErr(404, 'NOT_FOUND');
+$GET = ['bots_cards', 'strip', 'summary', 'banks', 'rates', 'orders', 'payouts', 'payout_view', 'refunds', 'recon', 'report', 'bots', 'settings', 'export_kudir', 'export_payouts', 'export_ledger'];
+$isGet = in_array($action, $GET, true);
+if ($isGet !== (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET')) vslErr(405, 'METHOD');
+vslRate('sm55_' . ($isGet ? 'r' : 'w'), (int)$A['id'], $isGet ? 600 : 120, 600);
+
+/* ---- карточки ботов в разделе «Магазин»: без денег, без кода «Финансов» ---- */
+if ($action === 'bots_cards') {
+    if (!in_array($A['role'], ['owner', 'admin', 'accountant', 'moderator'], true)) vslErr(404, 'NOT_FOUND');
+    $beats = json_decode((string)vssmMeta('beats', '{}'), true) ?: []; $on = json_decode((string)vssmMeta('bots', '{}'), true) ?: [];
+    $wait = ['shop_payouts' => (int)vssmVal("SELECT COUNT(*) FROM vs_shopm_payouts WHERE status = 'draft'"), 'shop_refunds' => (int)vssmVal("SELECT COUNT(*) FROM vs_shopm_refunds WHERE status = 'need_human'"),
+        'shop_recon' => (int)vssmVal("SELECT COUNT(*) FROM vs_shopm_recon WHERE status = 'diff' AND day >= CURDATE() - INTERVAL 7 DAY"),
+        'shop_cashier' => (int)vssmVal("SELECT COUNT(*) FROM vs_shopm_orders WHERE receipt_id IS NULL AND status NOT IN ('wait_pay','canceled')"), 'shop_admin' => 0];
+    $out = [];
+    foreach (VSSM_BOTS as $b) {
+        $day = (int)vssmVal('SELECT COALESCE(SUM(n),0) FROM vs_shopm_botlog WHERE bot = ? AND at > UTC_TIMESTAMP() - INTERVAL 1 DAY', [$b]);
+        $last = vssmOne('SELECT at, lvl, text FROM vs_shopm_botlog WHERE bot = ? ORDER BY id DESC LIMIT 1', [$b]);
+        $bt = $beats[$b] ?? null;
+        $out[] = ['k' => $b, 't' => vssmBotTitle($b), 'on' => !empty($on[$b]), 'lamp' => empty($on[$b]) ? 'off' : (!$bt ? 'wait' : ($bt['ok'] ? 'on' : 'bad')),
+            'last_at' => $bt['at'] ?? null, 'day_n' => $day, 'wait_n' => $wait[$b] ?? 0, 'last_t' => $last ? preg_replace('/\d[\d\s]*(,\d+)?\s?₽/u', '…', (string)$last['text']) : ''];   // рублей здесь нет
+    }
+    vslOk(['bots' => $out]);
+}
+
+/* ---- «Интернет-магазин → Лента товаров на главной» (утверждено 19.10): без денег, без кода «Финансов» ---- */
+if ($action === 'strip' || $action === 'strip_save') {
+    if (!in_array($A['role'], ['owner', 'admin', 'moderator', 'support'], true)) vslErr(404, 'NOT_FOUND');
+    if ($action === 'strip_save') {
+        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') vslErr(405, 'METHOD');
+        if (!in_array($A['role'], ['owner', 'admin'], true)) vslErr(403, 'FORBIDDEN', 'Меняют Владелец и Администратор');
+        $in = vslInput(['POST']);
+        $mode = vslText($in['mode'] ?? '', 10); if (!in_array($mode, ['new', 'popular', 'sections'], true)) vslErr(422, 'BAD_MODE');
+        $cnt = (int)($in['count'] ?? 0); if ($cnt < 4 || $cnt > 8) vslErr(422, 'BAD_COUNT', 'От 4 до 8');
+        $codes = array_column(vssmRows('SELECT code FROM vs_shop_sections WHERE level = 1'), 'code');      // АДАПТЕР: разделы витрины 55 (уровень 1)
+        $ch = array_values(array_intersect(array_map('strval', is_array($in['chosen'] ?? null) ? $in['chosen'] : []), $codes));   // только существующие коды
+        if ($mode === 'sections' && !$ch) vslErr(422, 'NO_SECTIONS', 'Отметьте хотя бы один раздел');
+        vssmMetaSet('home_strip', json_encode(['on' => !empty($in['on']), 'mode' => $mode, 'count' => $cnt, 'chosen' => array_slice($ch, 0, 30)], JSON_UNESCAPED_UNICODE), (int)$A['id']);
+        vsdOA($A, 'shop_strip', 'change', 'Лента товаров на главной: ' . (!empty($in['on']) ? 'вкл' : 'выкл') . ', ' . $mode . ', ' . $cnt, null, null, false);
+        if (function_exists('vsCacheDel')) vsCacheDel('home_shop_strip');                                // АДАПТЕР: кэш полосы главной (пакет 44)
+        vslOk(['ok' => true]);
+    }
+    $c = vssmStripCfg();
+    vslOk($c + ['sections' => array_map(fn($r) => ['code' => $r['code'], 't' => $r['title']], vssmRows('SELECT code, title FROM vs_shop_sections WHERE level = 1 ORDER BY sort, title')), 'preview_n' => 0]);
+}
+
+/* ---- дальше — только «Финансы» ---- */
+vsdFinanceEnter($A, 'shop_money', true);                                                               // чужим — 404 + письмо Владельцу; код «Финансов»; журнал
+$OWNER = $A['role'] === 'owner';
+if (!$isGet && !in_array($A['role'], ['owner', 'accountant'], true)) vslErr(403, 'FORBIDDEN', 'Раздел Владельца и Бухгалтера: в наладке — только просмотр');
+if (!$isGet && function_exists('vsdViewAs') && vsdViewAs($A)) vslErr(403, 'VIEW_ONLY', 'Режим просмотра глазами роли: действия отключены');
+$in = $isGet ? [] : vslInput(['POST']);                                                               // CSRF — vslInput
+$day = fn(string $v) => preg_match('/^\d{4}-\d\d-\d\d$/', $v) && strtotime($v . ' UTC') ? $v : '';
+$period = function () use ($day) { $f = $day((string)($_GET['from'] ?? '')); $t = $day((string)($_GET['to'] ?? ''));
+    if ($f === '' || $t === '' || $f > $t || strtotime($t) - strtotime($f) > 400 * 86400) vslErr(422, 'BAD_PERIOD', 'Проверьте даты (не больше года)'); return [$f, $t]; };
+$bankCode = function ($v) { $c = (string)$v; if (!preg_match('/^[a-z][a-z0-9_]{1,23}$/', $c) || !vssmOne('SELECT code FROM vs_shopm_banks WHERE code = ?', [$c])) vslErr(404, 'NO_BANK'); return $c; };
+$bp = fn($v) => max(0, min(3000, (int)$v));                                                              // ставка 0…30 %
+$kop = fn($v) => max(0, min(10000000, (int)$v));
+$money = fn(int $k) => number_format($k / 100, 2, ',', '');
+$log = fn(string $what, bool $money = true) => vsdOA($A, 'shop_money', 'change', $what, null, null, $money);
+// АУДИТ-3 19-10 — исправлено: vsdConfirm(...) ниже — с действием и объектом ('shop_money:payout_approve:<id>' и т. п.); было общее 'shop_money' — код от одного действия подходил к другому
+
+try {
+    switch ($action) {
+        case 'summary': {
+            $c = fn(string $st) => (int)vssmVal('SELECT COUNT(*) FROM vs_shopm_orders WHERE status = ?', [$st]);
+            $k = fn(string $st) => (int)vssmVal('SELECT COALESCE(SUM(paid_kop - commission_kop - refunded_kop + comm_back_kop),0) FROM vs_shopm_orders WHERE status = ?', [$st]);
+            $m = gmdate('Y-m-01'); $econ = vssmEcon($m, gmdate('Y-m-d'));
+            vslOk(['stage_on' => vssmPayOn(), 'bank' => vssmBankPick() ? true : false, 'banks_on' => (int)vssmVal("SELECT COUNT(*) FROM vs_shopm_banks WHERE enabled = 1"),
+                'hold' => ['n' => $c('hold') + $c('paid') + $c('dispute'), 'kop' => $k('hold') + $k('paid') + $k('dispute')], 'ready' => ['n' => $c('ready'), 'kop' => $k('ready')],
+                'draft' => (int)vssmVal("SELECT COUNT(*) FROM vs_shopm_payouts WHERE status = 'draft'"), 'refunds_open' => (int)vssmVal("SELECT COUNT(*) FROM vs_shopm_refunds WHERE status <> 'done'"),
+                'recon' => vssmOne('SELECT day, status, diff_cnt FROM vs_shopm_recon ORDER BY day DESC LIMIT 1'), 'month' => $econ, 'start' => vssmIsStart(), 'payout_cfg' => vssmPayoutCfg()]);
+        }
+        case 'banks': vslOk(['banks' => array_map(fn($b) => ['code' => $b['code'], 'title' => $b['title'], 'scheme' => $b['scheme'], 'enabled' => (bool)$b['enabled'], 'mode' => $b['mode'], 'priority' => (int)$b['priority'],
+            'keys_set' => (bool)$b['keys_set'], 'contract_no' => $b['contract_no'], 'fee_card_bp' => (int)$b['fee_card_bp'], 'fee_sbp_bp' => (int)$b['fee_sbp_bp'], 'fee_payout_kop' => (int)$b['fee_payout_kop'], 'note' => $b['note'],
+            'module' => is_file($_SERVER['DOCUMENT_ROOT'] . '/lib/shopmoney/banks/' . $b['code'] . '.php')], vssmRows('SELECT * FROM vs_shopm_banks ORDER BY priority, code'))]);
+        case 'rates': vslOk(['start' => vssmIsStart(), 'start_from' => vssmMeta('start_from'), 'rates' => vssmRows('SELECT grp, title, start_bp, base_bp, min_start_kop, min_base_kop, sections FROM vs_shopm_rates ORDER BY grp'),
+            'planned' => vssmRows('SELECT grp, start_bp, base_bp, min_start_kop, min_base_kop, effective_at, reason FROM vs_shopm_rates_hist WHERE effective_at > UTC_TIMESTAMP() ORDER BY effective_at')]);
+        case 'orders': {
+            $st = vslGet('status', ['all', 'wait_pay', 'paid', 'hold', 'ready', 'in_payout', 'paid_out', 'refunded', 'dispute', 'canceled'], 'all'); $pg = max(1, min(10000, (int)($_GET['page'] ?? 1)));
+            $q = min(PHP_INT_MAX, (int)substr(preg_replace('/\D/', '', (string)($_GET['q'] ?? '')), 0, 18));   // поиск только по номеру заказа (цифры)
+            $w = 'WHERE 1'; $p = [];
+            if ($st !== 'all') { $w .= ' AND status = ?'; $p[] = $st; }
+            if ($q) { $w .= ' AND order_id = ?'; $p[] = $q; }
+            $tot = (int)vssmVal("SELECT COUNT(*) FROM vs_shopm_orders $w", $p);
+            vslOk(['total' => $tot, 'page' => $pg, 'pages' => max(1, (int)ceil($tot / 50)),
+                'items' => vssmRows("SELECT order_id, seller_id, bank_code, paid_kop, goods_kop, delivery_kop, rate_bp, commission_kop, acq_kop, refunded_kop, comm_back_kop, status, hold_reason, release_at, payout_id, receipt_id, updated_at FROM vs_shopm_orders $w ORDER BY order_id DESC LIMIT 50 OFFSET " . (($pg - 1) * 50), $p)]);
+        }
+        case 'payouts': {
+            $st = vslGet('status', ['all', 'draft', 'approved', 'sent', 'done', 'failed', 'canceled'], 'all'); $pg = max(1, min(10000, (int)($_GET['page'] ?? 1)));
+            $w = $st === 'all' ? '' : 'WHERE status = ?'; $p = $st === 'all' ? [] : [$st];
+            vslOk(['items' => vssmRows("SELECT id, seller_id, bank_code, amount_kop, orders_cnt, status, registry_no, approved_at, sent_at, done_at, err, created_at FROM vs_shopm_payouts $w ORDER BY id DESC LIMIT 50 OFFSET " . (($pg - 1) * 50), $p)]);
+        }
+        case 'payout_view': { $id = vslId($_GET['id'] ?? ''); vsdOA($A, 'shop_money', 'view', 'Выплата № ' . $id, null, null, true);
+            vslOk(['payout' => vssmOne('SELECT * FROM vs_shopm_payouts WHERE id = ?', [$id]), 'orders' => vssmRows('SELECT order_id, paid_kop, commission_kop, refunded_kop, comm_back_kop FROM vs_shopm_orders WHERE payout_id = ?', [$id])]); }
+        case 'refunds': { $st = vslGet('status', ['all', 'new', 'sent', 'done', 'failed', 'need_human'], 'all'); $w = $st === 'all' ? '' : 'WHERE status = ?';
+            vslOk(['items' => vssmRows("SELECT id, order_id, amount_kop, fault, comm_back_kop, status, deadline_at, err, created_at FROM vs_shopm_refunds $w ORDER BY id DESC LIMIT 100", $st === 'all' ? [] : [$st])]); }
+        case 'recon': vslOk(['days' => vssmRows('SELECT day, bank_code, ours_kop, bank_kop, receipts_kop, ops_cnt, diff_cnt, status, details, checked_at FROM vs_shopm_recon WHERE day >= CURDATE() - INTERVAL ? DAY ORDER BY day DESC, bank_code', [(int)vslGet('period', ['7', '30', '90'], '30')])]);
+        case 'report': { [$f, $t] = $period(); vslOk(['econ' => vssmEcon($f, $t), 'kudir' => vssmKudir($f, $t)]); }
+        case 'bots': vslOk(['on' => json_decode((string)vssmMeta('bots', '{}'), true), 'beats' => json_decode((string)vssmMeta('beats', '{}'), true), 'log' => vssmRows('SELECT at, bot, lvl, text FROM vs_shopm_botlog ORDER BY id DESC LIMIT 60')]);
+        case 'settings': vslOk(['start_from' => vssmMeta('start_from'), 'start_months' => (int)vssmMeta('start_months', '2'), 'auto_receive_days' => (int)vssmMeta('auto_receive_days', '3'),
+            'new_seller_orders' => (int)vssmMeta('new_seller_orders', '10'), 'refund_keep_payment_bp' => (int)vssmMeta('refund_keep_payment_bp', '150'), 'payout_cfg' => vssmPayoutCfg()]);
+        case 'export_kudir': { vslRate('sm55_csv', (int)$A['id'], 20, 600); [$f, $t] = $period(); vsdOA($A, 'shop_money', 'export', 'КУДиР магазина ' . $f . '—' . $t, null, null, true); $i = 0;
+            vssmCsv('КУДиР_магазин_' . $f . '_' . $t, ['№', 'Дата (МСК)', 'Документ', 'Содержание операции', 'Доходы, ₽', 'Заказов'],
+                array_map(function ($r) use (&$i, $money) { return [++$i, $r['day'], 'Отчёт агента / выписка банка', 'Агентское вознаграждение ВикСейл по заказам магазина (комиссия минус возвращённая комиссия)', $money((int)$r['comm_kop'] + (int)$r['back_kop']), $r['orders']]; }, vssmKudir($f, $t))); }
+        case 'export_payouts': { vslRate('sm55_csv', (int)$A['id'], 20, 600); $id = vslId($_GET['id'] ?? ''); vsdOA($A, 'shop_money', 'export', 'Реестр выплаты № ' . $id, null, null, true);
+            vssmCsv('Реестр_выплаты_' . $id, ['Заказ', 'Оплачено, ₽', 'Комиссия ВикСейл, ₽', 'Возвращено покупателю, ₽', 'Возвращено комиссии, ₽', 'К выплате, ₽'],
+                array_map(fn($o) => [$o['order_id'], $money((int)$o['paid_kop']), $money((int)$o['commission_kop']), $money((int)$o['refunded_kop']), $money((int)$o['comm_back_kop']),
+                    $money((int)$o['paid_kop'] - (int)$o['commission_kop'] - (int)$o['refunded_kop'] + (int)$o['comm_back_kop'])], vssmRows('SELECT * FROM vs_shopm_orders WHERE payout_id = ?', [$id]))); }
+        case 'export_ledger': { vslRate('sm55_csv', (int)$A['id'], 20, 600); [$f, $t] = $period(); vsdOA($A, 'shop_money', 'export', 'Журнал денег магазина ' . $f . '—' . $t, null, null, true);
+            vssmCsv('Журнал_денег_магазина_' . $f . '_' . $t, ['№', 'Когда (UTC)', 'Заказ', 'Продавец', 'Банк', 'Операция', 'Сумма, ₽', 'Операция банка', 'Примечание'],
+                array_map(fn($r) => [$r['id'], $r['at'], $r['order_id'], $r['seller_id'], $r['bank_code'], $r['kind'], $money((int)$r['amount_kop']), $r['bank_op_id'], $r['note']],
+                    vssmRows('SELECT * FROM vs_shopm_ledger WHERE at BETWEEN ? AND ? ORDER BY id LIMIT 100000', [$f . ' 00:00:00', $t . ' 23:59:59']))); }
+
+        case 'bank_switch': { if (!$OWNER) vslErr(403, 'OWNER_ONLY', 'Банки включает только Владелец'); $c = $bankCode($in['code'] ?? ''); $on = !empty($in['on']);
+            if ($on) { vsdConfirm($A, 'shop_money:bank_on:' . $c); $b = vssmOne('SELECT keys_set FROM vs_shopm_banks WHERE code = ?', [$c]);
+                if (!$b['keys_set']) vslErr(409, 'NO_KEYS', 'Сначала ключи банка (вставляет Владелец через «Платёжные системы»)');
+                if (!is_file($_SERVER['DOCUMENT_ROOT'] . '/lib/shopmoney/banks/' . $c . '.php')) vslErr(409, 'NO_MODULE', 'Модуль банка ещё не написан — после договора с банком'); }
+            vssmDb()->prepare('UPDATE vs_shopm_banks SET enabled = ?, updated_by = ?, updated_at = UTC_TIMESTAMP() WHERE code = ?')->execute([$on ? 1 : 0, (int)$A['id'], $c]);
+            $log('Банк магазина ' . $c . ': ' . ($on ? 'включён' : 'выключен')); vssmAlert('sm.bank_changed', $c . ':' . time(), ['service' => $c, 'what' => $on ? 'включён' : 'выключен']); vslOk(['ok' => true]); }
+        case 'bank_mode': { if (!$OWNER) vslErr(403, 'OWNER_ONLY'); $c = $bankCode($in['code'] ?? ''); $m = vslText($in['mode'] ?? '', 4); if (!in_array($m, ['off', 'test', 'live'], true)) vslErr(422, 'BAD_MODE');
+            if ($m === 'live') vsdConfirm($A, 'shop_money:bank_live:' . $c);
+            vssmDb()->prepare('UPDATE vs_shopm_banks SET mode = ?, updated_by = ?, updated_at = UTC_TIMESTAMP() WHERE code = ?')->execute([$m, (int)$A['id'], $c]); $log('Банк магазина ' . $c . ': режим ' . $m); vslOk(['ok' => true]); }
+        case 'bank_save': { $c = $bankCode($in['code'] ?? '');
+            vssmDb()->prepare('UPDATE vs_shopm_banks SET title = ?, contract_no = ?, priority = ?, fee_card_bp = ?, fee_sbp_bp = ?, fee_payout_kop = ?, note = ?, updated_by = ?, updated_at = UTC_TIMESTAMP() WHERE code = ?')
+                ->execute([vslText($in['title'] ?? '', 80, true), vslText($in['contract_no'] ?? '', 40), max(1, min(99, (int)($in['priority'] ?? 10))), $bp($in['fee_card_bp'] ?? 0), $bp($in['fee_sbp_bp'] ?? 0), $kop($in['fee_payout_kop'] ?? 0), vslText($in['note'] ?? '', 300), (int)$A['id'], $c]);
+            $log('Банк магазина ' . $c . ': карточка'); vslOk(['ok' => true]); }
+        case 'keys_request': { if (!$OWNER) vslErr(403, 'OWNER_ONLY', 'Ключи вставляет только Владелец'); $c = $bankCode($in['code'] ?? '');
+            // Ключи НЕ принимаем здесь: заявка 60 (шифрование, код, карантин). Возвращаем адрес формы 60 для этого подключения.
+            $log('Ключи банка магазина ' . $c . ': открыта заявка в «Платёжные системы»'); vslOk(['ok' => true, 'go' => '/admin/paysys.php?tab=providers&provider=shopbank_' . $c]); }
+        case 'rate_plan': { $g = vslText($in['grp'] ?? '', 24); if (!vssmOne('SELECT grp FROM vs_shopm_rates WHERE grp = ?', [$g])) vslErr(404, 'NO_GROUP');
+            $eff = vslText($in['effective_at'] ?? '', 10); if (!$day($eff)) vslErr(422, 'BAD_DATE');
+            $started = (string)vssmMeta('start_from', '') !== '';
+            if ($started && strtotime($eff . ' UTC') < time() + 45 * 86400) vslErr(422, 'NOTICE_45', 'Новая ставка — не раньше чем через 45 дней (оферта п. 13.2, 289-ФЗ ст. 12)');
+            $sb = $bp($in['start_bp'] ?? 0); $bb = $bp($in['base_bp'] ?? 0); if ($sb < 100 || $bb < 100) vslErr(422, 'TOO_LOW', 'Ставка ниже 1 % — площадка в убытке (эквайринг внутри ставки)');
+            vsdConfirm($A, 'shop_money:rate_plan:' . $g . ':' . $sb . ':' . $bb . ':' . $eff);
+            vssmDb()->prepare('INSERT INTO vs_shopm_rates_hist (grp, start_bp, base_bp, min_start_kop, min_base_kop, effective_at, reason, by_admin) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+                ->execute([$g, $sb, $bb, $kop($in['min_start_kop'] ?? 3000), $kop($in['min_base_kop'] ?? 4900), $eff . ' 00:00:00', vslText($in['reason'] ?? '', 300, true), (int)$A['id']]);
+            if (!$started) vssmDb()->prepare('UPDATE vs_shopm_rates SET start_bp = ?, base_bp = ?, min_start_kop = ?, min_base_kop = ?, updated_by = ? WHERE grp = ?')->execute([$sb, $bb, $kop($in['min_start_kop'] ?? 3000), $kop($in['min_base_kop'] ?? 4900), (int)$A['id'], $g]);
+            $log('Ставка магазина ' . $g . ': ' . $sb . '/' . $bb . ' bp с ' . $eff); vslOk(['ok' => true, 'msg' => $started ? 'Новая ставка запланирована — продавцы получат уведомление за 45 дней' : 'Ставка сохранена (оплата через ВикСейл ещё не началась)']); }
+        case 'payout_approve': { $id = vslId($in['id'] ?? ''); vsdConfirm($A, 'shop_money:payout_approve:' . $id);
+            $st = vssmDb()->prepare("UPDATE vs_shopm_payouts SET status = 'approved', approved_by = ?, approved_at = UTC_TIMESTAMP() WHERE id = ? AND status = 'draft' AND amount_kop > 0");
+            $st->execute([(int)$A['id'], $id]); if (!$st->rowCount()) vslErr(409, 'NOT_DRAFT', 'Эта выплата уже утверждена или отменена');
+            $log('Выплата продавцу № ' . $id . ' утверждена'); vslOk(['ok' => true, 'msg' => 'Утверждено — бот «Выплаты» отправит в банк в ближайший проход']); }
+        case 'payout_cancel': { $id = vslId($in['id'] ?? ''); $pdo = vssmDb(); $pdo->beginTransaction();
+            // АУДИТ-3 19-10 — исправлено: утверждённую можно отменить, только пока бот не начал отправку в банк (sent_at IS NULL); иначе — 409, без возврата заказов в «можно выплатить»
+            $st = $pdo->prepare("UPDATE vs_shopm_payouts SET status = 'canceled', err = 'MANUAL' WHERE id = ? AND (status = 'draft' OR (status = 'approved' AND sent_at IS NULL))"); $st->execute([$id]);
+            if (!$st->rowCount()) { $pdo->rollBack(); vslErr(409, 'SENDING', 'Выплата уже отправляется в банк или отменена — дождитесь итога'); }
+            if ($st->rowCount()) $pdo->prepare("UPDATE vs_shopm_orders SET status = 'ready', payout_id = NULL WHERE payout_id = ? AND status = 'in_payout'")->execute([$id]);
+            $pdo->commit(); $log('Выплата № ' . $id . ' отменена: ' . vslText($in['reason'] ?? '', 200, true)); vslOk(['ok' => true]); }
+        case 'refund_retry': { $id = vslId($in['id'] ?? ''); vssmDb()->prepare("UPDATE vs_shopm_refunds SET status = 'new', err = '' WHERE id = ? AND status IN ('failed','need_human')")->execute([$id]);
+            $log('Возврат № ' . $id . ': повтор'); vslOk(['ok' => true, 'msg' => 'Возврат поставлен в очередь — бот «Возвраты и споры» отправит его в банк']); }
+        case 'recon_run': { vslRate('sm55_recon', (int)$A['id'], 6, 600); $r = vssmBotRun('shop_recon', true); $log('Сверка магазина вручную', false); vslOk(['ok' => true, 'msg' => !empty($r['busy']) ? 'Сверка уже идёт' : 'Сверка за ' . ($r['day'] ?? '') . ': расхождений ' . (int)($r['n'] ?? 0)]); }
+        case 'settings_save': { vsdConfirm($A, 'shop_money:settings');
+            $sf = vslText($in['start_from'] ?? '', 10); if ($sf !== '' && !$day($sf)) vslErr(422, 'BAD_DATE');
+            vssmMetaSet('start_from', $sf === '' ? null : $sf, (int)$A['id']);
+            vssmMetaSet('start_months', (string)max(0, min(12, (int)($in['start_months'] ?? 2))), (int)$A['id']);
+            vssmMetaSet('auto_receive_days', (string)max(1, min(14, (int)($in['auto_receive_days'] ?? 3))), (int)$A['id']);
+            vssmMetaSet('new_seller_orders', (string)max(0, min(100, (int)($in['new_seller_orders'] ?? 10))), (int)$A['id']);
+            vssmMetaSet('refund_keep_payment_bp', (string)max(0, min(500, (int)($in['refund_keep_payment_bp'] ?? 150))), (int)$A['id']);
+            $log('Настройки денег магазина'); vslOk(['ok' => true]); }
+        case 'bot_switch': { $k = vslText($in['k'] ?? '', 24); if (!in_array($k, VSSM_BOTS, true)) vslErr(422, 'BAD_BOT');
+            if ($k === 'shop_admin' && !$OWNER) vslErr(403, 'OWNER_ONLY', 'Главного бота магазина выключает только Владелец');
+            $all = json_decode((string)vssmMeta('bots', '{}'), true) ?: []; $all[$k] = !empty($in['on']) ? 1 : 0;
+            vssmMetaSet('bots', json_encode($all), (int)$A['id']); $log('Бот ' . vssmBotTitle($k) . ': ' . ($all[$k] ? 'включён' : 'выключен'), false);
+            if (!$all[$k]) vssmAlert('sm.bot_off', $k . ':' . time(), ['service' => vssmBotTitle($k)]);
+            vslOk(['ok' => true]); }
+        case 'bot_run': { vslRate('sm55_run', (int)$A['id'], 10, 600); $k = vslText($in['k'] ?? '', 24); if (!in_array($k, VSSM_BOTS, true)) vslErr(422, 'BAD_BOT');
+            $r = vssmBotRun($k, true); $log('Бот ' . vssmBotTitle($k) . ': запуск вручную', false);
+            vslOk(['ok' => true, 'msg' => !empty($r['busy']) ? 'Бот уже работает — попробуйте через минуту' : (!empty($r['off']) ? 'Бот выключен' : 'Готово, сделано: ' . (int)($r['n'] ?? 0))]); }
+    }
+} catch (VsShopBankNotReady $e) {
+    vslErr(409, 'NOT_READY', 'Банк не готов: ' . $e->codeShort);
+} catch (PDOException $e) {
+    error_log('sm55 api: ' . get_class($e) . ' ' . $e->getCode());
+    vslErr(503, 'UNAVAILABLE', 'Раздел временно недоступен');
+}
+vslErr(404, 'NOT_FOUND');

@@ -1,0 +1,64 @@
+<?php
+/**
+ * ВикСейл — пакет 59, раздел «VIP-клиенты». API: /api/v7/admin/vip?action=…  (маршрут — patch/EDITS, правка 17)
+ *  GET  list | client(&id) | settings | events | calendar(&month=ГГГГ-ММ) | gifts | bot | journal(&page) | mgr_map (Владелец/Бухгалтер)
+ *  POST (JSON + X-CSRF-Token): gift | greet | extend | level | manager | message | note | remind | tags | event_done | event_snooze
+ *       | bot_watch | bot_run | settings_save | export_log
+ * Доступ: вход в админку + роль (vs_admin_roles) + 2FA (vsdAdmin) + код входа, если наладка выключена (vsdGate). Смотреть: Владелец, Администратор,
+ *   Бухгалтер, Модератор. Дарить/поздравлять/менять: Владелец всегда, остальные — по настройке Владельца (по умолчанию Администратор). Настройки — Владелец.
+ * Денежных сумм в ответах нет (только штуки ВикКойнов). Ответы — только данные (страница выводит через textContent). Ошибки — {error:{code,message}}.
+ */
+declare(strict_types=1);
+ini_set('display_errors', '0');
+require_once __DIR__ . '/_lk_common.php';                                                             // ядро API (АДАПТЕР: путь)
+require_once $_SERVER['DOCUMENT_ROOT'] . '/lib/dash/VsDashVip.php';
+header('X-Robots-Tag: noindex, nofollow'); header('Cache-Control: no-store'); header('X-Frame-Options: SAMEORIGIN'); header('Referrer-Policy: same-origin');
+if (!vsdOn() || !filter_var(vsdFlag('vip', true), FILTER_VALIDATE_BOOLEAN)) vslErr(404, 'NOT_AVAILABLE', 'Раздел выключен');
+if (session_status() !== PHP_SESSION_ACTIVE) session_start();
+$A = vsdAdmin();
+vsdGate($A, 'login');
+vsdvSee($A);
+$GET  = ['list', 'client', 'settings', 'events', 'calendar', 'gifts', 'bot', 'journal', 'mgr_map'];
+$POST = ['gift', 'greet', 'extend', 'level', 'manager', 'message', 'note', 'remind', 'tags', 'event_done', 'event_snooze', 'bot_watch', 'bot_run', 'settings_save', 'export_log'];
+$action = vslGet('action', array_merge($GET, $POST), '');
+if ($action === '') vslErr(404, 'NOT_FOUND');
+$isGet = in_array($action, $GET, true);
+if ($isGet !== (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET')) vslErr(405, 'METHOD');
+vslRate('vip_' . ($isGet ? 'r' : 'w'), $A['id'], $isGet ? 600 : 120, 600);
+$in = $isGet ? [] : vslInput(['POST']);                                                              // CSRF проверяет vslInput
+$id = fn() => vslId($in['id'] ?? ($_GET['id'] ?? ''));
+$txt = fn(string $k, int $max, bool $ml = false) => vslText($in[$k] ?? '', $max, $ml);
+
+switch ($action) {
+    case 'list': vsdOA($A, 'vip', 'view', 'Список VIP-клиентов');
+        vslOk(vsdvList() + ['me' => vsdvMe($A), 'staff' => array_map(fn($r) => ['id' => (int)$r['id'], 'name' => vsdvMgr((int)$r['id']), 'role_t' => VSDASH_ROLE_T[vsdRoleNorm((string)$r['role'])] ?? ''],
+            vsdRows('SELECT a.id, r.role FROM ' . VSDASH_ADMIN_TBL . " a JOIN vs_admin_roles r ON r.admin_id = a.id WHERE r.role IN ('owner','admin','accountant','support') ORDER BY a.id"))]);
+    case 'client': $cid = vslId($_GET['id'] ?? ''); vsdOA($A, 'vip', 'view', 'Карточка VIP #' . $cid); vslOk(vsdvClient($cid));
+    case 'settings': $c = vsdvConf(); $c['used_site_month'] = vsdvGiftedMonth(); unset($c['watch']); vslOk($c);
+    case 'events': vslOk(['items' => vsdvEvents($A)]);
+    case 'calendar': vslOk(['items' => vsdvCalendar($A, vslText($_GET['month'] ?? '', 7))]);
+    case 'gifts': vslOk(['usage' => ['coins_month' => vsdvGiftedMonth(), 'gifts_month' => (int)vsdOne('SELECT COUNT(*) FROM vs_dash_vip_gifts WHERE state = \'done\' AND created_at >= :m', ['m' => vsdvMonthStartUtc()])],
+        'items' => vsdvGifts(), 'greets' => vsdvGreets()]);
+    case 'bot': vslOk(vsdvBotInfo());
+    case 'journal': vslOk(['items' => vsdvJournal(max(1, (int)($_GET['page'] ?? 1)))]);
+    case 'mgr_map': vslOk(['items' => vsdvMgrMap($A)]);                                        // «номер → сотрудник»: только Владелец и Бухгалтер
+
+    case 'gift': vslRate('vip_gift', $A['id'], 30, 3600);
+        vslOk(vsdvGift($A, $id(), $txt('kind', 8), (int)($in['qty'] ?? 0), $txt('reason', 60), $txt('text', 300, true), !empty($in['greet'])));
+    case 'greet': vslRate('vip_greet', $A['id'], 60, 3600);
+        vslOk(vsdvGreet($A, $id(), $txt('template', 12), $txt('text', 600, true), array_map('strval', array_slice((array)($in['channels'] ?? []), 0, 4))));
+    case 'extend': vslOk(['ok' => true, 'until' => vsdvExtend($A, $id(), (int)($in['days'] ?? 0), $txt('reason', 200))]);
+    case 'level': vsdvLevel($A, $id(), $txt('level', 10), $txt('reason', 200)); vslOk(['ok' => true]);
+    case 'manager': vsdvManager($A, $id(), (int)($in['admin_id'] ?? 0)); vslOk(['ok' => true]);
+    case 'message': vslRate('vip_msg', $A['id'], 60, 3600); vsdvMessage($A, $id(), $txt('text', 1000, true)); vslOk(['ok' => true]);
+    case 'note': vsdvNote($A, $id(), $txt('text', 500, true)); vslOk(['ok' => true]);
+    case 'remind': vsdvRemind($A, $id(), $txt('at', 10), $txt('text', 200)); vslOk(['ok' => true]);
+    case 'tags': vsdvTags($A, $id(), array_slice((array)($in['tags'] ?? []), 0, 20), array_slice((array)($in['prefs'] ?? []), 0, 20)); vslOk(['ok' => true]);
+    case 'event_done': vsdvEventSet($A, $id(), true, $txt('result', 60)); vslOk(['ok' => true]);
+    case 'event_snooze': vsdvEventSet($A, $id(), false, '', (int)($in['days'] ?? 1)); vslOk(['ok' => true]);
+    case 'bot_watch': vsdvNeedGift($A); vsdvWatchSave($A, $txt('key', 16), !empty($in['on'])); vslOk(['ok' => true]);
+    case 'bot_run': vsdvNeedGift($A); vslRate('vip_bot', $A['id'], 6, 600); vslOk(['ok' => true] + vsdvBotRun($A));
+    case 'settings_save': vslRate('vip_set', $A['id'], 20, 3600); vsdvConfSave($A, $in); vslOk(['ok' => true]);
+    case 'export_log': vsdvLog($A, null, 'export', max(0, (int)($in['n'] ?? 0)) . ' строк, без телефонов и почт'); vslOk(['ok' => true]);
+}
+vslErr(404, 'NOT_FOUND');

@@ -1,0 +1,22 @@
+<?php
+/** Пакет 74 → адаптеры «Касса»: чеки доски (поставщик в «Чеки и касса») и облачная касса магазина. Проверка — ping() поставщика пакета 70 (шаги без секретов). */
+declare(strict_types=1);
+if (!function_exists('vsrcProvider')) { vsConnLib('lib/receipts/VsReceipts.php'); vsConnLib('lib/receipts/ReceiptProvider.php'); }
+if (!function_exists('vsrcProvider') || !function_exists('vsrcMeta')) return [];
+$mk = static function (string $id, string $title, string $type, callable $prov, string $modeKey, string $provKey): VsConnWrap {
+    return new VsConnWrap(['id' => $id, 'group' => 'fiscal', 'type' => $type, 'title' => $title, 'pack' => '70', 'screen' => 'fin_receipts', 'url' => '/admin2/?s=fin_receipts',
+        'doc' => 'Поставщик, режим и ключи кассы — «Финансы → Касса и чеки» (Владелец, код из письма). Без чеков принимать оплаты нельзя (54-ФЗ).'],
+        static function () use ($modeKey, $provKey) {
+            $m = vsrcMeta($modeKey, 'off'); $pv = vsrcMeta($provKey, '');
+            return ['on' => $m !== 'off', 'mode' => $m === 'live' ? 'live' : ($m === 'test' ? 'test' : ''), 'keys' => 'na', 'ready' => !in_array($pv, ['direct', 'orange'], true),
+                    'note' => $m === 'off' ? 'Касса не подключена' : ''];
+        },
+        static function () use ($prov) {
+            try { return vsConnSteps((array)$prov()->ping(), 'Касса отвечает'); }
+            catch (Throwable $e) { return ['ok' => false, 'code' => 'NOT_READY', 'message' => 'Касса не настроена (' . (preg_match('/^[A-Z_]{2,32}$/', $e->getMessage()) ? $e->getMessage() : 'ошибка модуля') . ')']; }
+        });
+};
+return [
+    $mk('fiscal.board', 'Чеки доски объявлений (через ЮKassa)', 'Онлайн-касса, чеки 54-ФЗ', static fn() => vsrcProvider(), 'mode', 'provider'),
+    $mk('fiscal.shop', 'Облачная касса магазина (АТОЛ Онлайн; запасная — Orange Data)', 'Облачная касса, агентские чеки', static fn() => vsrcShopProvider(), 'shop_mode', 'shop_provider'),
+];

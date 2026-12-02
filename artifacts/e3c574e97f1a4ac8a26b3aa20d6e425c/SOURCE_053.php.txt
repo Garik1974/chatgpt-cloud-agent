@@ -1,0 +1,11 @@
+<?php
+/** Пакет 74 → адаптеры «Доставка»: строки реестра 25 с kind = delivery (вкл. новые службы 61). Обёртка VsConnInt25, модуль 61 не переписан. */
+declare(strict_types=1);
+if (!function_exists('vsIntegrations') && !vsConnLib('lib/Integrations.php')) return [];
+$out = [];
+foreach (vsIntegrations('delivery') as $r) {
+    $out[] = new VsConnInt25(['id' => 'dlv.' . $r['code'], 'code25' => $r['code'], 'group' => 'delivery', 'type' => 'Служба доставки', 'title' => $r['title'],
+        'pack' => '25/61', 'screen' => 'delivery', 'url' => '/admin/dlvsys.php',
+        'doc' => 'Ключи и договор — «Финансы → Службы доставки» (заявка → код Владельца → карантин). Доставка товаров — только после смены правил.']);
+}
+return $out;

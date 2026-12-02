@@ -1,0 +1,31 @@
+<?php
+declare(strict_types=1);
+/**
+ * ВикСейл Admin — «ВикКойны → Сроки действия» (/admin/coin-expiry.php), пакет 50 v1.0 (16.10.2026).
+ * Оболочка: всё рисует /admin/assets/vs-adm-coin-expiry.min.js. Сроки читаются и меняются через API пакета 46 (одна история), отчёт — /api/v7/admin/coin-expiry.
+ * Доступ — как у пакета 46: вход + 2FA + роль из vs_admin_roles (Владелец, Бухгалтер, Администратор). АДАПТЕРЫ — как в пакетах 31/46.
+ */
+require_once __DIR__ . '/../bootstrap.php';                                                   // АДАПТЕР: загрузчик сайта
+header('X-Frame-Options: DENY'); header("Content-Security-Policy: frame-ancestors 'none'"); header('Referrer-Policy: same-origin');
+header('Cache-Control: no-store, max-age=0'); header('X-Content-Type-Options: nosniff'); header('X-Robots-Tag: noindex, nofollow');
+if (!function_exists('h')) { function h($v): string { return htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); } }
+if (session_status() !== PHP_SESSION_ACTIVE) session_start();
+$adm = function_exists('currentAdmin') ? currentAdmin() : null;
+if (!is_array($adm) || empty($adm['id'])) { header('Location: /admin/'); exit; }
+if (empty($adm['twofa_ok'])) { header('Location: /admin/2fa.php?back=' . rawurlencode('/admin/coin-expiry.php')); exit; }
+$st = db()->prepare('SELECT role FROM vs_admin_roles WHERE admin_id = ?'); $st->execute([(int)$adm['id']]);
+$role = (string)($st->fetchColumn() ?: '');
+if (!in_array($role, ['owner', 'accountant', 'admin'], true)) { http_response_code(403); exit('Нет доступа к разделу «ВикКойны». Роль назначает Владелец.'); }
+$csrf = function_exists('csrfToken') ? csrfToken() : '';
+$layout = function_exists('adminLayoutStart');
+if ($layout) adminLayoutStart('Сроки действия ВикКойнов', 'coin-expiry');
+else { ?><!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Сроки действия ВикКойнов — админка ВикСейл</title><?php } ?>
+<meta name="csrf-token" content="<?= h($csrf) ?>">
+<link rel="stylesheet" href="/assets/css/vs-lk-core.min.css?v=1.0"><link rel="stylesheet" href="/admin/assets/vs-adm-coin-expiry.min.css?v=1.0">
+<?php if (!$layout) { ?></head><body><?php } ?>
+<div class="vsl vsce-adm" id="vsCe" data-vsl-root data-api="/api/v7/admin/coin-expiry" data-prices-api="/api/v7/admin/prices" data-help="/admin/help/coin-expiry/">
+  <noscript><p>Для работы раздела включите JavaScript.</p></noscript>
+</div>
+<script src="/assets/js/vs-lk-core.min.js?v=1.0" defer></script>
+<script src="/admin/assets/vs-adm-coin-expiry.min.js?v=1.0" defer></script>
+<?php if ($layout) adminLayoutEnd(); else { ?></body></html><?php } ?>

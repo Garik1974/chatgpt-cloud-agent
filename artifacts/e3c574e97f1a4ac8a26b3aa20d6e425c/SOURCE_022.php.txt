@@ -1,0 +1,80 @@
+<?php
+/**
+ * ВикСейл — пакет 46: ЧТЕНИЕ ЦЕН ДЛЯ tariff() ТЗ v7 (16.10.2026). Не второй механизм — это то же правило ТЗ v7 1.3
+ * («сначала vs_settings tariff.<путь>, потом конфиг»), только доведённое до вложенных массивов:
+ *   tariff('photo_packs.packs') вернёт массив С УЧЁТОМ правки 'tariff.photo_packs.packs.5.price' из админки,
+ *   tariff('accountant.fees') — с учётом и целой записи (пакет 31), и точечной правки поля.
+ * Подключение (PROTOCOL 46, этап 4.1): bootstrap.php ПОСЛЕ db(): require_once …/lib/prices-tariff.php;
+ *   если в ТЗ tariff() читает vs_settings только по точному ключу — его тело заменить на  return vsPrcTariffGet($path, $default);
+ *   tariffCacheReset() (если есть) — дописать вызов vsPrcTariffReset().
+ * Кэш: на один запрос (static). Между запросами кэша нет — новая цена действует со следующего запроса. Если сайт держит тарифы в APCu,
+ * ключ задать в VSPRC_APCU_KEY — сброс тоже здесь.
+ * Ничего не пишет. Без зависимостей, кроме db() (PDO сайта).
+ */
+declare(strict_types=1);
+
+if (!defined('VSPRC_CFG_FILE')) define('VSPRC_CFG_FILE', ($_SERVER['DOCUMENT_ROOT'] ?? dirname(__DIR__)) . '/config/tariffs_v7.php');   // АДАПТЕР: путь к конфигу ТЗ
+if (!defined('VSPRC_APCU_KEY')) define('VSPRC_APCU_KEY', '');                                                                              // АДАПТЕР: ключ APCu, если сайт кэширует тарифы
+
+if (!function_exists('vsPrcOverlay')) {
+    /**
+     * Наложить строки vs_settings на массив конфига. $rows — список ['k' => ключ, 'v' => JSON, 't' => updated_at] (или старый вид k => JSON).
+     * Порядок — ПО ВРЕМЕНИ ИЗМЕНЕНИЯ (последняя правка побеждает), при равном времени — короткий ключ раньше длинного.
+     * Так целая запись (пакет 31 «комиссии», пакет 02 «скидки») и точечная правка поля из редактора 46 не затирают друг друга «навсегда».
+     */
+    function vsPrcOverlay(array $cfg, array $rows): array {
+        $list = [];
+        foreach ($rows as $key => $r) $list[] = is_array($r) ? ['k' => (string)($r['k'] ?? ''), 'v' => (string)($r['v'] ?? ''), 't' => (string)($r['t'] ?? '')] : ['k' => (string)$key, 'v' => (string)$r, 't' => ''];
+        usort($list, fn($a, $b) => strcmp($a['t'], $b['t']) ?: (substr_count($a['k'], '.') <=> substr_count($b['k'], '.')) ?: strcmp($a['k'], $b['k']));
+        foreach ($list as $row) {
+            $k = $row['k'];
+            if (strncmp($k, 'tariff.', 7) !== 0) continue;
+            $path = substr($k, 7);
+            if ($path === '' || !preg_match('/^[A-Za-z0-9_\-]+(\.[A-Za-z0-9_\-]+)*$/', $path)) continue;
+            $v = json_decode($row['v'], true);
+            if ($v === null && strtolower(trim($row['v'])) !== 'null') continue;                // битый JSON — не трогаем конфиг
+            $ref = &$cfg;
+            foreach (explode('.', $path) as $seg) {
+                if (!is_array($ref)) $ref = [];
+                if (!array_key_exists($seg, $ref)) $ref[$seg] = [];
+                $ref = &$ref[$seg];
+            }
+            $ref = $v;
+            unset($ref);
+        }
+        return $cfg;
+    }
+    /** Значение по пути 'a.b.c' или $default. */
+    function vsPrcPath(array $all, string $path, $default = null) {
+        if ($path === '') return $all;
+        $cur = $all;
+        foreach (explode('.', $path) as $seg) {
+            if (!is_array($cur) || !array_key_exists($seg, $cur)) return $default;
+            $cur = $cur[$seg];
+        }
+        return $cur;
+    }
+    /** Всё дерево тарифов с правками админки (на один запрос). */
+    function vsPrcTariffAll(bool $reset = false): array {
+        static $all = null;
+        if ($reset) { $all = null; return []; }
+        if ($all !== null) return $all;
+        if (VSPRC_APCU_KEY !== '' && function_exists('apcu_fetch')) { $c = apcu_fetch(VSPRC_APCU_KEY, $ok); if ($ok && is_array($c)) return $all = $c; }
+        $cfg = is_file(VSPRC_CFG_FILE) ? (require VSPRC_CFG_FILE) : [];
+        if (!is_array($cfg)) $cfg = [];
+        $rows = [];
+        try {
+            $st = db()->query("SELECT k, v, updated_at FROM vs_settings WHERE k LIKE 'tariff.%'");       // АДАПТЕР: колонка updated_at (ТЗ v7 2.2)
+            foreach ($st->fetchAll(PDO::FETCH_NUM) as $r) $rows[] = ['k' => (string)$r[0], 'v' => (string)$r[1], 't' => (string)$r[2]];
+        } catch (Throwable $e) { error_log('vsprc tariff read: ' . get_class($e)); }
+        $all = vsPrcOverlay($cfg, $rows);
+        if (VSPRC_APCU_KEY !== '' && function_exists('apcu_store')) apcu_store(VSPRC_APCU_KEY, $all, 30);
+        return $all;
+    }
+    function vsPrcTariffGet(string $path, $default = null) { return vsPrcPath(vsPrcTariffAll(), $path, $default); }
+    /** Сброс кэша цен — сразу после изменения (редактор 46 вызывает сам). */
+    function vsPrcTariffReset(): void {
+        vsPrcTariffAll(true);
+        if (VSPRC_APCU_KEY !== '' && function_exists('apcu_delete')) apcu_delete(VSPRC_APCU_KEY);
+    }
+}

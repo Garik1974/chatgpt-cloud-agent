@@ -1,0 +1,499 @@
+<?php
+/**
+ * ВикСейл — пакет 59. «Умные разделы» нового дашборда (vs-dash-kit.js): Пользователи, Все объявления, Категории и Поля объявлений, Отзывы,
+ * Страницы и их категории, Страны, Города, Метро. 17.10.2026.
+ * Один движок: список (фильтры, плитки, порядок, страницы), карточка (запись + история + заметки + связи + робот 56), действия, правка, виды, выгрузка.
+ * БЕЗОПАСНОСТЬ: SQL собирается ТОЛЬКО из констант карты VSDASH_KIT (белый список таблиц/колонок/условий), значения — только через параметры PDO.
+ * Роли проверяются на сервере для чтения, каждого действия и правки. Личные данные — маской. Денежных сумм нет (они только в «Финансах»).
+ * АДАПТЕР (этап 0 протокола): названия таблиц и колонок старой админки сверить и поправить ТОЛЬКО в карте ниже.
+ */
+declare(strict_types=1);
+if (!function_exists('vskList')) {
+
+define('VSK_PER', 20);
+define('VSK_EXPORT_MAX', 5000);
+
+/** Карта разделов. 'cols' — что отдаём наружу: ключ => SQL-выражение (константа). 'f' — фильтры: параметр => [выражение, тип]. */
+define('VSDASH_KIT', [
+  'users' => [
+    't' => 'users u', 'id' => 'u.id', 'read' => ['admin', 'moderator', 'support', 'accountant'],
+    'cols' => ['id' => 'u.id', 'name' => 'u.name', 'kind' => "IF(u.is_business = 1, 'business', 'private')", 'city' => 'u.city_name', 'status' => 'u.status', 'verified' => 'u.verified',
+               'email' => 'u.email', 'phone' => 'u.phone', 'reg' => 'u.created_at', 'last_seen' => 'u.last_login_at', 'block_till' => 'u.blocked_until', 'block_reason' => 'u.block_reason', 'limit' => 'u.post_limit',
+               'ads_active' => "(SELECT COUNT(*) FROM ads a WHERE a.user_id = u.id AND a.status = 'active')", 'ads_moder' => "(SELECT COUNT(*) FROM ads a WHERE a.user_id = u.id AND a.status = 'moderation')",
+               'ads_rejected' => "(SELECT COUNT(*) FROM ads a WHERE a.user_id = u.id AND a.status = 'rejected')", 'complaints' => "(SELECT COUNT(*) FROM vs_complaints c WHERE c.target_user_id = u.id AND c.status <> 'closed')",
+               'reviews_n' => "(SELECT COUNT(*) FROM reviews r WHERE r.seller_id = u.id AND r.status = 'published')", 'rate' => "(SELECT ROUND(AVG(r.rating)) FROM reviews r WHERE r.seller_id = u.id AND r.status = 'published')"],
+    'mask' => ['email' => 'email', 'phone' => 'phone'], 'search' => ['u.name', 'u.email', 'u.phone', 'CAST(u.id AS CHAR)'], 'period' => 'u.created_at',
+    'f' => ['status' => ['u.status', ['active', 'check', 'limited', 'blocked', 'deleted']], 'kind' => ["IF(u.is_business = 1, 'business', 'private')", ['private', 'business']], 'verified' => ['u.verified', ['0', '1']], 'city' => ['u.city_name', 'text']],
+    'flags' => ['online' => 'u.last_seen_at > UTC_TIMESTAMP() - INTERVAL 5 MINUTE', 'complaints' => "EXISTS (SELECT 1 FROM vs_complaints c WHERE c.target_user_id = u.id AND c.status <> 'closed')",
+                'multi' => 'EXISTS (SELECT 1 FROM vs_dash_kit_flags fl WHERE fl.screen = \'users\' AND fl.obj_id = u.id AND fl.flag = \'multi\')', 'many' => 'EXISTS (SELECT 1 FROM vs_dash_ad_src s WHERE s.user_id = u.id AND s.created_at > UTC_TIMESTAMP() - INTERVAL 1 DAY GROUP BY s.user_id HAVING COUNT(*) >= 5)',
+                // 17.10 — карточка «Люди»: ограничения, предупреждения, тревоги, запросы по ПДн, теги (таблицы dash59_kit_install.sql, раздел «пользователи»)
+                'restricted' => "(u.status = 'limited' OR EXISTS (SELECT 1 FROM vs_dash_user_restrict ur WHERE ur.user_id = u.id AND ur.lifted_at IS NULL AND (ur.till IS NULL OR ur.till > UTC_TIMESTAMP())))",
+                'warned' => 'EXISTS (SELECT 1 FROM vs_dash_user_warn uw WHERE uw.user_id = u.id AND uw.created_at > UTC_TIMESTAMP() - INTERVAL 30 DAY)',
+                'alarm' => "EXISTS (SELECT 1 FROM vs_dash_kit_flags fl WHERE fl.screen = 'users' AND fl.obj_id = u.id AND fl.flag = 'alarm' AND fl.sev <> 'ok')",
+                'pd' => "EXISTS (SELECT 1 FROM vs_dash_pd_requests pr WHERE pr.user_id = u.id AND pr.status IN ('new','in_work','extended'))", 'tagged' => 'EXISTS (SELECT 1 FROM vs_dash_user_tags ut WHERE ut.user_id = u.id)'],
+    'counts' => ['all' => '1=1', 'today' => 'u.created_at >= :d0', 'online' => 'u.last_seen_at > UTC_TIMESTAMP() - INTERVAL 5 MINUTE', 'business' => 'u.is_business = 1', 'check' => "u.status = 'check'",
+                 'complaints' => "EXISTS (SELECT 1 FROM vs_complaints c WHERE c.target_user_id = u.id AND c.status <> 'closed')", 'multi' => "EXISTS (SELECT 1 FROM vs_dash_kit_flags fl WHERE fl.screen = 'users' AND fl.obj_id = u.id AND fl.flag = 'multi')", 'blocked' => "u.status = 'blocked'",
+                 'restricted' => "(u.status = 'limited' OR EXISTS (SELECT 1 FROM vs_dash_user_restrict ur WHERE ur.user_id = u.id AND ur.lifted_at IS NULL AND (ur.till IS NULL OR ur.till > UTC_TIMESTAMP())))",
+                 'alarm' => "EXISTS (SELECT 1 FROM vs_dash_kit_flags fl WHERE fl.screen = 'users' AND fl.obj_id = u.id AND fl.flag = 'alarm' AND fl.sev <> 'ok')", 'pd' => "EXISTS (SELECT 1 FROM vs_dash_pd_requests pr WHERE pr.user_id = u.id AND pr.status IN ('new','in_work','extended'))"],
+    'sort' => ['new' => 'u.created_at DESC', 'seen' => 'u.last_login_at DESC', 'ads' => 'ads_active DESC', 'complaints' => 'complaints DESC', 'rate' => 'rate DESC'],
+    'acts' => [
+      'block'    => ['roles' => ['admin', 'moderator'], 'sql' => "UPDATE users SET status = 'blocked', blocked_until = :till, block_reason = :reason WHERE id = :id AND status NOT IN ('blocked','deleted')", 'reason' => true, 'value' => ['1', '7', '30', '0'], 'notify' => 'Ваш аккаунт заблокирован'],
+      'unblock'  => ['roles' => ['admin', 'moderator'], 'sql' => "UPDATE users SET status = 'active', blocked_until = NULL, block_reason = NULL, post_limit = NULL WHERE id = :id AND status IN ('blocked','limited')", 'notify' => 'Доступ к аккаунту восстановлен'],
+      'limit'    => ['roles' => ['admin', 'moderator'], 'sql' => "UPDATE users SET status = 'limited', post_limit = :val WHERE id = :id AND status IN ('active','check')", 'value' => ['0', '1', '3', '5'], 'notify' => 'Подача объявлений ограничена'],
+      'verify'   => ['roles' => ['admin', 'moderator', 'support'], 'sql' => "UPDATE users SET status = 'check' WHERE id = :id AND verified = 0 AND status = 'active'", 'notify' => 'Подтвердите, пожалуйста, личность через ВикСейл ID'],
+      'logout'   => ['roles' => ['admin', 'support'], 'sql' => 'DELETE FROM user_sessions WHERE user_id = :id'],                                  // АДАПТЕР: таблица сеансов сайта
+      'notify'   => ['roles' => ['admin', 'moderator', 'support'], 'sql' => '', 'text' => true],
+      'hide_ads' => ['roles' => ['admin', 'moderator'], 'sql' => "UPDATE ads SET status = 'hidden' WHERE user_id = :id AND status = 'active'", 'reason' => true, 'notify' => 'Ваши объявления скрыты'],
+    ],
+  ],
+  'ads' => [
+    't' => 'ads a LEFT JOIN users u ON u.id = a.user_id LEFT JOIN ad_categories c ON c.id = a.category_id', 'id' => 'a.id', 'read' => ['admin', 'moderator', 'support'],
+    'cols' => ['id' => 'a.id', 'title' => 'a.title', 'category' => 'c.name', 'uid' => 'a.user_id', 'author' => 'u.name', 'city' => 'a.city_name', 'status' => 'a.status', 'ai' => 'a.ai_status', 'created' => 'a.created_at', 'updated' => 'a.updated_at',
+               'photos' => 'a.photos_count', 'views' => 'a.views', 'favs' => 'a.favorites', 'descr' => 'a.description', 'reject_reason' => 'a.reject_reason',
+               'complaints' => "(SELECT COUNT(*) FROM vs_complaints x WHERE x.target_ad_id = a.id AND x.status <> 'closed')"],
+    'search' => ['a.title', 'CAST(a.id AS CHAR)', 'u.name'], 'period' => 'a.created_at',
+    'f' => ['status' => ['a.status', ['moderation', 'active', 'rejected', 'expired', 'hidden']], 'category' => ['c.name', 'text'], 'ai' => ['a.ai_status', ['pass', 'fail', 'wait']], 'uid' => ['a.user_id', 'int']],
+    'flags' => ['complaints' => "EXISTS (SELECT 1 FROM vs_complaints x WHERE x.target_ad_id = a.id AND x.status <> 'closed')", 'old' => "a.status = 'moderation' AND a.created_at < UTC_TIMESTAMP() - INTERVAL 1 HOUR",
+                'sus' => 'EXISTS (SELECT 1 FROM vs_dash_ad_src s WHERE s.ad_id = a.id AND (SELECT COUNT(*) FROM vs_dash_ad_src s2 WHERE s2.net_h = s.net_h AND s2.created_at > s.created_at - INTERVAL 1 DAY) >= 5)'],
+    'counts' => ['moderation' => "a.status = 'moderation'", 'active' => "a.status = 'active'", 'rejected' => "a.status = 'rejected'", 'expired' => "a.status = 'expired'", 'today' => 'a.created_at >= :d0',
+                 'complaints' => "EXISTS (SELECT 1 FROM vs_complaints x WHERE x.target_ad_id = a.id AND x.status <> 'closed')", 'ai_fail' => "a.ai_status = 'fail'"],
+    'sort' => ['new' => 'a.created_at DESC', 'old' => 'a.created_at ASC', 'views' => 'a.views DESC', 'complaints' => 'complaints DESC'],
+    'acts' => [
+      'approve' => ['roles' => ['admin', 'moderator'], 'sql' => "UPDATE ads SET status = 'active', reject_reason = NULL WHERE id = :id AND status IN ('moderation','rejected')", 'notify' => 'Объявление опубликовано', 'owner' => 'user_id'],
+      'reject'  => ['roles' => ['admin', 'moderator'], 'sql' => "UPDATE ads SET status = 'rejected', reject_reason = :reason WHERE id = :id AND status IN ('moderation','active')", 'reason' => true, 'notify' => 'Объявление отклонено', 'owner' => 'user_id'],
+      'expire'  => ['roles' => ['admin', 'moderator'], 'sql' => "UPDATE ads SET status = 'hidden' WHERE id = :id AND status = 'active'", 'notify' => 'Объявление снято с публикации', 'owner' => 'user_id'],
+      'remoder' => ['roles' => ['admin', 'moderator'], 'sql' => "UPDATE ads SET status = 'moderation' WHERE id = :id AND status IN ('rejected','expired','hidden')"],
+      'notify'  => ['roles' => ['admin', 'moderator', 'support'], 'sql' => '', 'text' => true, 'owner' => 'user_id'],
+    ],
+  ],
+  'reviews' => [
+    't' => 'reviews r LEFT JOIN users b ON b.id = r.author_id LEFT JOIN users s ON s.id = r.seller_id LEFT JOIN ads a ON a.id = r.ad_id', 'id' => 'r.id', 'read' => ['admin', 'moderator', 'support'],
+    'cols' => ['id' => 'r.id', 'text' => 'r.text', 'rate' => 'r.rating', 'buyer' => 'b.name', 'buyer_id' => 'r.author_id', 'seller' => 's.name', 'seller_id' => 'r.seller_id', 'ad' => "CONCAT('№ ', a.id, ' · ', a.title)", 'ad_id' => 'r.ad_id',
+               'status' => 'r.status', 'date' => 'r.created_at', 'ai' => 'r.ai_status', 'deal' => 'r.deal_confirmed', 'complaints' => "(SELECT COUNT(*) FROM vs_complaints x WHERE x.target_review_id = r.id AND x.status <> 'closed')"],
+    'search' => ['r.text', 'b.name', 's.name'], 'period' => 'r.created_at',
+    'f' => ['status' => ['r.status', ['moderation', 'published', 'failed_ai', 'rejected', 'hidden']], 'rate' => ['r.rating', ['1', '2', '3', '4', '5']]],
+    'flags' => ['complaints' => "EXISTS (SELECT 1 FROM vs_complaints x WHERE x.target_review_id = r.id AND x.status <> 'closed')"],
+    'counts' => ['all' => '1=1', 'moderation' => "r.status = 'moderation'", 'published' => "r.status = 'published'", 'failed_ai' => "r.status = 'failed_ai'", 'rejected' => "r.status = 'rejected'", 'hidden' => "r.status = 'hidden'",
+                 'complaints' => "EXISTS (SELECT 1 FROM vs_complaints x WHERE x.target_review_id = r.id AND x.status <> 'closed')"],
+    'sort' => ['new' => 'r.created_at DESC', 'low' => 'r.rating ASC', 'high' => 'r.rating DESC'],
+    'acts' => [
+      'publish' => ['roles' => ['admin', 'moderator'], 'sql' => "UPDATE reviews SET status = 'published' WHERE id = :id AND status <> 'published'"],
+      'hide'    => ['roles' => ['admin', 'moderator'], 'sql' => "UPDATE reviews SET status = 'hidden', hide_reason = :reason WHERE id = :id AND status = 'published'", 'reason' => true],
+      'reject'  => ['roles' => ['admin', 'moderator'], 'sql' => "UPDATE reviews SET status = 'rejected', hide_reason = :reason WHERE id = :id AND status IN ('moderation','failed_ai')", 'reason' => true, 'notify' => 'Отзыв не опубликован', 'owner' => 'author_id'],
+    ],
+  ],
+  'adcats' => [
+    't' => 'ad_categories c LEFT JOIN ad_categories p ON p.id = c.parent_id', 'id' => 'c.id', 'read' => ['admin', 'moderator', 'editor'], 'write' => ['admin'], 'table' => 'ad_categories',
+    'cols' => ['id' => 'c.id', 'name' => 'c.name', 'slug' => 'c.slug', 'parent' => 'p.name', 'status' => 'c.status', 'sort' => 'c.sort', 'updated' => 'c.updated_at',
+               'ads' => '(SELECT COUNT(*) FROM ads a WHERE a.category_id = c.id)', 'subs' => '(SELECT COUNT(*) FROM ad_categories k WHERE k.parent_id = c.id)', 'fields' => '(SELECT COUNT(*) FROM ad_field_categories fc WHERE fc.category_id = c.id)'],
+    'search' => ['c.name', 'c.slug'], 'f' => ['status' => ['c.status', ['active', 'hidden']], 'parent' => ['IFNULL(c.parent_id, 0)', ['0']]],
+    'flags' => ['empty' => 'NOT EXISTS (SELECT 1 FROM ads a WHERE a.category_id = c.id)'],
+    'counts' => ['all' => '1=1', 'root' => 'c.parent_id IS NULL', 'hidden' => "c.status = 'hidden'", 'empty' => 'NOT EXISTS (SELECT 1 FROM ads a WHERE a.category_id = c.id)'],
+    'sort' => ['tree' => 'IFNULL(p.sort, c.sort), c.parent_id IS NOT NULL, c.sort', 'name' => 'c.name', 'ads' => 'ads DESC'],
+    'form' => ['name' => ['name', 'text:120', true], 'slug' => ['slug', 'slug', true], 'parent' => ['parent_id', 'catref'], 'sort' => ['sort', 'int']],   // 18.10: родитель — id из подсказчика категорий (белый список дерева); название — только запасной путь
+    'acts' => ['show' => ['roles' => ['admin'], 'sql' => "UPDATE ad_categories SET status = 'active' WHERE id = :id"], 'hide' => ['roles' => ['admin'], 'sql' => "UPDATE ad_categories SET status = 'hidden' WHERE id = :id"],
+               'del' => ['roles' => ['admin'], 'sql' => 'DELETE FROM ad_categories WHERE id = :id AND NOT EXISTS (SELECT 1 FROM ads a WHERE a.category_id = :id2) AND NOT EXISTS (SELECT 1 FROM (SELECT id FROM ad_categories WHERE parent_id = :id3) k)']],
+  ],
+  'adfields' => [
+    't' => 'ad_fields f', 'id' => 'f.id', 'read' => ['admin', 'moderator', 'editor'], 'write' => ['admin'], 'table' => 'ad_fields',
+    'cols' => ['id' => 'f.id', 'name' => 'f.name', 'slug' => 'f.slug', 'type' => 'f.type', 'req' => 'f.required', 'width' => 'f.width', 'status' => 'f.status',
+               'cats' => '(SELECT COUNT(*) FROM ad_field_categories fc WHERE fc.field_id = f.id)', 'filled' => '(SELECT COUNT(*) FROM ad_field_values v WHERE v.field_id = f.id)'],
+    'search' => ['f.name', 'f.slug'], 'f' => ['type' => ['f.type', ['select', 'number', 'text', 'checkbox', 'textarea', 'geo']], 'req' => ['f.required', ['0', '1']], 'status' => ['f.status', ['active', 'hidden']]],
+    'counts' => ['all' => '1=1', 'req' => 'f.required = 1', 'select' => "f.type = 'select'", 'hidden' => "f.status = 'hidden'"],
+    'form' => ['name' => ['name', 'text:120', true], 'slug' => ['slug', 'key', true], 'type' => ['type', 'enum:select,number,text,checkbox,textarea,geo'], 'req' => ['required', 'enum:0,1'], 'width' => ['width', 'enum:100,50,33']],
+    'acts' => ['show' => ['roles' => ['admin'], 'sql' => "UPDATE ad_fields SET status = 'active' WHERE id = :id"], 'hide' => ['roles' => ['admin'], 'sql' => "UPDATE ad_fields SET status = 'hidden' WHERE id = :id"],
+               'del' => ['roles' => ['admin'], 'sql' => 'DELETE FROM ad_fields WHERE id = :id AND NOT EXISTS (SELECT 1 FROM ad_field_values v WHERE v.field_id = :id2)']],
+  ],
+  'pages' => [
+    't' => 'pages p', 'id' => 'p.id', 'read' => ['admin', 'editor', 'support'], 'write' => ['admin', 'editor'], 'table' => 'pages',
+    'cols' => ['id' => 'p.id', 'title' => 'p.title', 'slug' => 'p.slug', 'cat' => 'p.category_slug', 'status' => 'p.status', 'updated' => 'p.updated_at', 'editor' => 'p.updated_by_name', 'descr' => 'p.meta_description', 'version' => 'p.version'],
+    'search' => ['p.title', 'p.slug'], 'f' => ['cat' => ['p.category_slug', ['legal', 'rules', 'business', 'company', 'help', 'news', 'security']], 'status' => ['p.status', ['published', 'hidden', 'draft']]],
+    'flags' => ['stale' => 'p.updated_at < UTC_TIMESTAMP() - INTERVAL 180 DAY'],
+    'counts' => ['all' => '1=1', 'published' => "p.status = 'published'", 'hidden' => "p.status <> 'published'", 'legal' => "p.category_slug = 'legal'", 'stale' => 'p.updated_at < UTC_TIMESTAMP() - INTERVAL 180 DAY'],
+    'sort' => ['upd' => 'p.updated_at DESC', 'title' => 'p.title'],
+    'form' => ['title' => ['title', 'text:160', true], 'slug' => ['slug', 'slug', true], 'cat' => ['category_slug', 'enum:legal,rules,business,company,help,news,security'], 'descr' => ['meta_description', 'text:300']],
+    'acts' => ['show' => ['roles' => ['admin', 'editor'], 'sql' => "UPDATE pages SET status = 'published' WHERE id = :id"], 'publish' => ['roles' => ['admin', 'editor'], 'sql' => "UPDATE pages SET status = 'published' WHERE id = :id AND status = 'draft'"],
+               'hide' => ['roles' => ['admin', 'editor'], 'sql' => "UPDATE pages SET status = 'hidden' WHERE id = :id AND category_slug <> 'legal'"],
+               'del' => ['roles' => ['admin'], 'sql' => "DELETE FROM pages WHERE id = :id AND status <> 'published' AND category_slug <> 'legal'"]],
+  ],
+  'pagecats' => [
+    't' => 'page_categories k', 'id' => 'k.id', 'read' => ['admin', 'editor'], 'write' => ['admin', 'editor'], 'table' => 'page_categories',
+    'cols' => ['id' => 'k.id', 'name' => 'k.name', 'slug' => 'k.slug', 'sort' => 'k.sort', 'status' => 'k.status', 'pages' => '(SELECT COUNT(*) FROM pages p WHERE p.category_slug = k.slug)'],
+    'search' => ['k.name', 'k.slug'], 'f' => [], 'flags' => ['empty' => 'NOT EXISTS (SELECT 1 FROM pages p WHERE p.category_slug = k.slug)'],
+    'counts' => ['all' => '1=1', 'empty' => 'NOT EXISTS (SELECT 1 FROM pages p WHERE p.category_slug = k.slug)'], 'sort' => ['sort' => 'k.sort'],
+    'form' => ['name' => ['name', 'text:120', true], 'slug' => ['slug', 'slug', true], 'sort' => ['sort', 'int']],
+    'acts' => ['show' => ['roles' => ['admin', 'editor'], 'sql' => "UPDATE page_categories SET status = 'active' WHERE id = :id"], 'hide' => ['roles' => ['admin', 'editor'], 'sql' => "UPDATE page_categories SET status = 'hidden' WHERE id = :id"],
+               'del' => ['roles' => ['admin'], 'sql' => 'DELETE FROM page_categories WHERE id = :id AND NOT EXISTS (SELECT 1 FROM pages p WHERE p.category_slug = (SELECT slug FROM (SELECT slug FROM page_categories WHERE id = :id2) z))']],
+  ],
+  'countries' => [
+    't' => 'geo_countries g', 'id' => 'g.id', 'read' => ['admin'], 'write' => ['admin'], 'table' => 'geo_countries',
+    'cols' => ['id' => 'g.id', 'name' => 'g.name', 'slug' => 'g.slug', 'iso2' => 'g.iso2', 'iso3' => 'g.iso3', 'phone' => 'g.phone_code', 'status' => 'g.status', 'cities' => '(SELECT COUNT(*) FROM geo_cities c WHERE c.country_id = g.id)'],
+    'search' => ['g.name', 'g.iso2', 'g.slug'], 'f' => [], 'counts' => ['all' => '1=1', 'active' => "g.status = 'active'"], 'sort' => ['name' => 'g.sort, g.name'],
+    'form' => ['name' => ['name', 'text:120', true], 'slug' => ['slug', 'slug', true], 'iso2' => ['iso2', 're:/^[A-Z]{2}$/', true], 'iso3' => ['iso3', 're:/^[A-Z]{3}$/'], 'phone' => ['phone_code', 're:/^\+\d{1,4}$/', true]],
+    'acts' => ['show' => ['roles' => ['admin'], 'sql' => "UPDATE geo_countries SET status = 'active' WHERE id = :id"], 'hide' => ['roles' => ['admin'], 'sql' => "UPDATE geo_countries SET status = 'hidden' WHERE id = :id"],
+               'del' => ['roles' => ['admin'], 'sql' => 'DELETE FROM geo_countries WHERE id = :id AND NOT EXISTS (SELECT 1 FROM geo_cities c WHERE c.country_id = :id2)']],
+  ],
+  'cities' => [
+    't' => 'geo_cities c LEFT JOIN geo_countries g ON g.id = c.country_id', 'id' => 'c.id', 'read' => ['admin'], 'write' => ['admin'], 'table' => 'geo_cities',
+    'cols' => ['id' => 'c.id', 'name' => 'c.name', 'region' => 'c.region', 'country' => 'g.name', 'slug' => 'c.slug', 'coords' => "CONCAT(c.lat, ', ', c.lng)", 'tz' => 'c.timezone', 'status' => 'c.status',
+               'ads' => '(SELECT COUNT(*) FROM ads a WHERE a.city_id = c.id)', 'metro' => '(SELECT COUNT(*) FROM geo_metro m WHERE m.city_id = c.id)', 'users' => '(SELECT COUNT(*) FROM users u WHERE u.city_id = c.id)'],
+    'search' => ['c.name', 'c.slug', 'c.region'], 'f' => ['tz' => ['c.timezone', 'text'], 'status' => ['c.status', ['active', 'hidden']], 'country' => ['g.name', 'text']],
+    'flags' => ['metro' => 'EXISTS (SELECT 1 FROM geo_metro m WHERE m.city_id = c.id)', 'empty' => 'NOT EXISTS (SELECT 1 FROM ads a WHERE a.city_id = c.id)'],
+    'counts' => ['all' => '1=1', 'metro' => 'EXISTS (SELECT 1 FROM geo_metro m WHERE m.city_id = c.id)', 'empty' => 'NOT EXISTS (SELECT 1 FROM ads a WHERE a.city_id = c.id)', 'hidden' => "c.status = 'hidden'"],
+    'sort' => ['name' => 'c.name', 'ads' => 'ads DESC'],
+    'form' => ['name' => ['name', 'text:120', true], 'region' => ['region', 'text:120'], 'slug' => ['slug', 'slug', true], 'coords' => ['', 'coords'], 'tz' => ['timezone', 'tz']],
+    'acts' => ['show' => ['roles' => ['admin'], 'sql' => "UPDATE geo_cities SET status = 'active' WHERE id = :id"], 'hide' => ['roles' => ['admin'], 'sql' => "UPDATE geo_cities SET status = 'hidden' WHERE id = :id"],
+               'del' => ['roles' => ['admin'], 'sql' => 'DELETE FROM geo_cities WHERE id = :id AND NOT EXISTS (SELECT 1 FROM ads a WHERE a.city_id = :id2) AND NOT EXISTS (SELECT 1 FROM geo_metro m WHERE m.city_id = :id3)']],
+  ],
+  'metro' => [
+    't' => 'geo_metro m LEFT JOIN geo_cities c ON c.id = m.city_id', 'id' => 'm.id', 'read' => ['admin'], 'write' => ['admin'], 'table' => 'geo_metro',
+    'cols' => ['id' => 'm.id', 'name' => 'm.name', 'city' => 'c.name', 'line' => 'm.line_name', 'slug' => 'm.slug', 'coords' => "CONCAT(m.lat, ', ', m.lng)", 'status' => 'm.status', 'ads' => '(SELECT COUNT(*) FROM ads a WHERE a.metro_id = m.id)'],
+    'search' => ['m.name', 'm.slug', 'c.name'], 'f' => ['city' => ['c.name', 'text']],
+    'flags' => ['other' => "c.name NOT IN ('Москва', 'Санкт-Петербург')"],
+    'counts' => ['all' => '1=1', 'msk' => "c.name = 'Москва'", 'spb' => "c.name = 'Санкт-Петербург'", 'other' => "c.name NOT IN ('Москва', 'Санкт-Петербург')"], 'sort' => ['name' => 'm.name'],
+    'form' => ['name' => ['name', 'text:120', true], 'city' => ['city_id', 'ref:geo_cities:name'], 'line' => ['line_name', 'text:80'], 'slug' => ['slug', 'slug', true], 'coords' => ['', 'coords']],
+    'acts' => ['show' => ['roles' => ['admin'], 'sql' => "UPDATE geo_metro SET status = 'active' WHERE id = :id"], 'hide' => ['roles' => ['admin'], 'sql' => "UPDATE geo_metro SET status = 'hidden' WHERE id = :id"],
+               'del' => ['roles' => ['admin'], 'sql' => 'DELETE FROM geo_metro WHERE id = :id AND NOT EXISTS (SELECT 1 FROM ads a WHERE a.metro_id = :id2)']],
+  ],
+]);
+define('VSK_TZ', ['Europe/Kaliningrad', 'Europe/Moscow', 'Europe/Samara', 'Asia/Yekaterinburg', 'Asia/Omsk', 'Asia/Novosibirsk', 'Asia/Krasnoyarsk', 'Asia/Irkutsk', 'Asia/Yakutsk', 'Asia/Vladivostok', 'Asia/Magadan', 'Asia/Kamchatka']);
+define('VSK_REASONS', ['spam' => 'Спам и массовые объявления', 'fraud' => 'Мошенничество или попытка обмана', 'rude' => 'Оскорбления и угрозы', 'fake' => 'Чужие данные или подделка', 'multi' => 'Второй аккаунт в обход блокировки',
+  'forbidden' => 'Запрещённые товары и услуги', 'request' => 'По просьбе самого пользователя', 'photo' => 'Фото не соответствует или чужое', 'text' => 'Текст нарушает правила', 'dup' => 'Повтор объявления', 'category' => 'Не та категория',
+  'contacts' => 'Контакты в тексте или на фото', 'personal' => 'Личные данные', 'complaint' => 'Обоснованная жалоба', 'court' => 'Требование суда или органов', 'ads' => 'Реклама и ссылки', 'other' => 'Другое']);
+
+function vskDef(string $screen): array { if (!preg_match('/^[a-z]{2,16}$/', $screen) || !isset(VSDASH_KIT[$screen])) vslErr(404, 'NOT_FOUND', 'Раздел не найден'); return VSDASH_KIT[$screen]; }
+function vskCan(array $A, array $roles): bool { return $A['role'] === 'owner' || in_array($A['role'], $roles, true); }
+function vskNeed(array $A, array $roles): void { if (!vskCan($A, $roles)) vslErr(403, 'FORBIDDEN', 'Недостаточно прав для этого действия'); }
+function vskMask(string $kind, ?string $v): string {
+    $v = (string)$v; if ($v === '') return '';
+    if ($kind === 'email') { $p = explode('@', $v, 2); return mb_substr($p[0], 0, 2) . '***@' . ($p[1] ?? ''); }
+    $d = preg_replace('/\D+/', '', $v); return '+7 9** ***-' . substr($d, -4, 2) . '-' . substr($d, -2);
+}
+/** WHERE из белого списка + параметры. */
+function vskWhere(array $d, array $f, array &$p): string {
+    $w = ['1=1'];
+    $q = vslText($f['q'] ?? '', 100);
+    if ($q !== '' && !empty($d['search'])) { $like = '%' . str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $q) . '%'; $or = [];
+        foreach ($d['search'] as $i => $c) { $or[] = "$c LIKE :q$i ESCAPE '!'"; $p["q$i"] = $like; } $w[] = '(' . implode(' OR ', $or) . ')'; }
+    foreach (($d['f'] ?? []) as $k => [$expr, $type]) {
+        $v = vslText($f[$k] ?? '', 120); if ($v === '') continue;
+        if (is_array($type)) { if (!in_array($v, $type, true)) continue; }
+        elseif ($type === 'int') { if (!ctype_digit($v)) continue; }
+        $w[] = "$expr = :f_$k"; $p["f_$k"] = $v;
+    }
+    $per = (string)($f['period'] ?? '');
+    if (!empty($d['period']) && in_array($per, ['today', '7', '30'], true)) { $w[] = $d['period'] . ' >= :since'; $p['since'] = $per === 'today' ? vsdDay(0)['d0'] : gmdate('Y-m-d H:i:s', time() - (int)$per * 86400); }
+    $fl = (string)($f['flag'] ?? ''); if ($fl !== '' && isset($d['flags'][$fl])) $w[] = '(' . $d['flags'][$fl] . ')';
+    return implode(' AND ', $w);
+}
+function vskSelect(array $d): string { $c = []; foreach ($d['cols'] as $k => $expr) $c[] = "$expr AS `$k`"; return implode(', ', $c); }
+function vskOut(array $d, array $r): array {
+    foreach (($d['mask'] ?? []) as $k => $kind) if (isset($r[$k])) $r[$k] = vskMask($kind, $r[$k]);
+    foreach (['reg', 'last_seen', 'created', 'updated', 'date', 'block_till'] as $k) if (!empty($r[$k])) $r[$k] = vsdMsk((string)$r[$k], 'Y-m-d H:i');
+    foreach (['verified', 'req', 'deal'] as $k) if (array_key_exists($k, $r)) $r[$k] = (bool)$r[$k];
+    if (isset($r['id']) && isset($d['cols']['kind'])) $r['vsid'] = function_exists('vsdVsId') ? vsdVsId((int)$r['id']) : '#' . (1000000000 + (int)$r['id']);
+    return $r;
+}
+function vskList(array $A, string $screen, array $f, bool $export = false): array {
+    $d = vskDef($screen); vskNeed($A, $d['read']);
+    $p = []; $where = vskWhere($d, $f, $p);
+    $order = $d['sort'][(string)($f['sort'] ?? '')] ?? (reset($d['sort']) ?: $d['id'] . ' DESC');
+    $base = 'FROM ' . $d['t'] . ' WHERE ' . $where;
+    if ($export) {
+        vsdLog($A, 'kit_export', $screen); if (function_exists('vsdOA')) vsdOA($A, $screen, 'export', 'Выгрузка по фильтрам');
+        return ['items' => array_map(fn($r) => vskOut($d, $r), vsdRows('SELECT ' . vskSelect($d) . " $base ORDER BY $order LIMIT " . VSK_EXPORT_MAX, $p))];
+    }
+    $page = max(1, min(100000, (int)($f['page'] ?? 1))); $total = (int)vsdOne("SELECT COUNT(*) $base", $p);
+    $rows = vsdRows('SELECT ' . vskSelect($d) . " $base ORDER BY $order LIMIT " . VSK_PER . ' OFFSET ' . (($page - 1) * VSK_PER), $p);
+    $counts = vsdCache('kit_cnt_' . $screen, 30, function () use ($d) {                       // сводка — раз в 30 с, не на каждый клик
+        $sel = []; foreach ($d['counts'] as $k => $c) $sel[] = "SUM(CASE WHEN $c THEN 1 ELSE 0 END) AS `$k`";
+        $pp = str_contains(implode(' ', $d['counts']), ':d0') ? ['d0' => vsdDay(0)['d0']] : [];
+        $r = vsdRows('SELECT ' . implode(', ', $sel) . ' FROM ' . $d['t'], $pp)[0] ?? [];
+        return array_map('intval', $r);
+    });
+    return ['total' => $total, 'pages' => (int)ceil($total / VSK_PER), 'counts' => $counts, 'items' => array_map(fn($r) => vskOut($d, $r), $rows)];
+}
+function vskRow(array $d, int $id): ?array { $r = vsdRows('SELECT ' . vskSelect($d) . ' FROM ' . $d['t'] . ' WHERE ' . $d['id'] . ' = :id LIMIT 1', ['id' => $id]); return $r ? $r[0] : null; }
+function vskCard(array $A, string $screen, int $id): array {
+    $d = vskDef($screen); vskNeed($A, $d['read']);
+    $r = vskRow($d, $id); if (!$r) vslErr(404, 'NOT_FOUND', 'Запись не найдена — возможно, её уже удалили');
+    if (function_exists('vsdOA')) vsdOA($A, $screen, 'view', 'Карточка №' . $id);
+    $out = ['item' => vskOut($d, $r),
+      'history' => array_map(fn($h) => ['at' => vsdMsk($h['created_at'], 'Y-m-d H:i'), 'who' => vsdShortName((string)$h['who']) . ' (' . (VSDASH_ROLE_T[$h['role']] ?? 'сотрудник') . ')', 'what' => $h['what'], 'before' => $h['before_v'], 'after' => $h['after_v']],
+          vsdRows('SELECT h.created_at, h.what, h.before_v, h.after_v, h.role, a.name who FROM vs_dash_kit_hist h LEFT JOIN ' . VSDASH_ADMIN_TBL . ' a ON a.id = h.admin_id WHERE h.screen = :s AND h.obj_id = :id ORDER BY h.id DESC LIMIT 100', ['s' => $screen, 'id' => $id])),
+      'notes' => array_map(fn($n) => ['at' => vsdMsk($n['created_at'], 'Y-m-d H:i'), 'who' => vsdShortName((string)$n['who']), 'text' => $n['text']],
+          vsdRows('SELECT n.created_at, n.text, a.name who FROM vs_dash_kit_notes n LEFT JOIN ' . VSDASH_ADMIN_TBL . ' a ON a.id = n.admin_id WHERE n.screen = :s AND n.obj_id = :id ORDER BY n.id DESC LIMIT 50', ['s' => $screen, 'id' => $id]))];
+    if ($screen === 'users') {
+        $out['devices'] = array_map(fn($x) => ['dev' => (string)$x['device'], 'city' => (string)$x['city'], 'at' => vsdMsk($x['at'], 'Y-m-d H:i')],
+            vsdRows('SELECT device, city, MAX(created_at) at FROM user_logins WHERE user_id = :id AND created_at > UTC_TIMESTAMP() - INTERVAL 30 DAY GROUP BY device, city ORDER BY at DESC LIMIT 10', ['id' => $id]));   // АДАПТЕР: журнал входов сайта (без IP)
+        $st = ['active' => ['on', 'опубликовано'], 'moderation' => ['wait', 'на модерации'], 'rejected' => ['bad', 'отклонено']];
+        $out['ads'] = array_map(fn($a) => ['id' => (int)$a['id'], 'title' => (string)$a['title'], 'st' => ($st[$a['status']] ?? ['off', 'снято'])[0], 'st_t' => ($st[$a['status']] ?? ['off', 'снято'])[1]],
+            vsdRows('SELECT id, title, status FROM ads WHERE user_id = :id ORDER BY created_at DESC LIMIT 4', ['id' => $id]));
+        $out = array_merge($out, vskUserMore($A, $id));                                            // 17.10: входы, подтверждения, ограничения, жалобы, ВикКойны, 152-ФЗ…
+    }
+    $bot = ['users' => 'account_guard', 'ads' => 'ai_moderator', 'reviews' => 'automod'][$screen] ?? null;
+    if ($bot && function_exists('vsdBotRow') && ($b = vsdBotRow($bot))) {                       // реестр 56: состояние + находки по записи
+        $hits = vsdRows('SELECT text, sev FROM vs_dash_kit_flags WHERE screen = :s AND obj_id = :id AND flag = \'bot\' ORDER BY id DESC LIMIT 5', ['s' => $screen, 'id' => $id]);
+        $out['bot'] = ['t' => (string)($b['title'] ?? 'Робот'), 'state' => ($b['status'] ?? '') === 'error' ? 'broken' : (empty($b['enabled']) ? 'off' : 'on'), 'items' => array_map(fn($x) => ['t' => (string)$x['text'], 'sev' => in_array($x['sev'], ['bad', 'wait'], true) ? $x['sev'] : 'ok'], $hits)];
+    }
+    return $out;
+}
+function vskHist(array $A, string $screen, int $id, string $what, ?string $before, ?string $after): void {
+    vsdDb()->prepare('INSERT INTO vs_dash_kit_hist (screen, obj_id, admin_id, role, what, before_v, after_v, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP())')
+        ->execute([$screen, $id, $A['id'], $A['role'], mb_substr($what, 0, 300), $before === null ? null : mb_substr($before, 0, 300), $after === null ? null : mb_substr($after, 0, 300)]);
+}
+function vskAct(array $A, string $screen, string $act, array $in): array {
+    $d = vskDef($screen); vskNeed($A, $d['read']);
+    if (!preg_match('/^[a-z_]{2,16}$/', $act) || !isset($d['acts'][$act])) vslErr(422, 'BAD_ACT', 'Такого действия нет');
+    $a = $d['acts'][$act]; vskNeed($A, $a['roles']);
+    $ids = vslIds($in['ids'] ?? [], 500); if (!$ids) vslErr(422, 'NO_IDS', 'Не выбрано ни одной записи');
+    if ($screen === 'users' && in_array($act, ['block', 'limit', 'hide_ads'], true)) {                 // АУДИТ 19-10 — исправлено: массовые санкции к людям
+        if (count($ids) > 50) vslErr(422, 'TOO_MANY', 'За один раз — не больше 50 пользователей');
+        vslRate('kit_mass_' . $act, $A['id'], 20, 3600);                                             // отдельный предел на санкции
+        if (count($ids) >= 10) vsdConfirm($A, 'Массово «' . $act . '»: ' . count($ids) . ' польз. (' . implode(',', array_slice($ids, 0, 50)) . ')', true);   // от 10 — код из письма ВСЕГДА, даже в наладке
+    }
+    $reason = ''; if (!empty($a['reason'])) { $rk = vslText($in['reason'] ?? '', 16); if (!isset(VSK_REASONS[$rk])) vslErr(422, 'NO_REASON', 'Выберите причину'); $reason = VSK_REASONS[$rk]; }
+    $val = vslText($in['value'] ?? '', 200); $comment = vslText($in['comment'] ?? '', 500, true);
+    if (isset($a['value']) && is_array($a['value']) && !in_array($val, $a['value'], true)) vslErr(422, 'BAD_VALUE', 'Проверьте значение');
+    if (!empty($a['text']) && $val === '') vslErr(422, 'NO_TEXT', 'Напишите текст уведомления');
+    $db = vsdDb(); $done = 0; $stCol = $d['cols']['status'] ?? null;
+    $db->beginTransaction();
+    try {
+        foreach ($ids as $id) {
+            $before = $stCol ? (string)vsdOne('SELECT ' . $stCol . ' FROM ' . $d['t'] . ' WHERE ' . $d['id'] . ' = :id', ['id' => $id]) : null;
+            $n = 1;
+            if ($a['sql'] !== '') {
+                $p = ['id' => $id]; foreach (['id2', 'id3'] as $x) if (str_contains($a['sql'], ':' . $x)) $p[$x] = $id;
+                if (str_contains($a['sql'], ':reason')) $p['reason'] = $reason;
+                if (str_contains($a['sql'], ':val')) $p['val'] = (int)$val;
+                if (str_contains($a['sql'], ':till')) $p['till'] = $val === '0' ? null : gmdate('Y-m-d H:i:s', time() + (int)$val * 86400);
+                $st = $db->prepare($a['sql']); $st->execute($p); $n = $st->rowCount();
+            }
+            if ($n < 1) continue;                                                                  // условие в WHERE не выполнено (уже изменено / нельзя удалить)
+            $after = ($stCol && $act !== 'del') ? (string)vsdOne('SELECT ' . $stCol . ' FROM ' . $d['t'] . ' WHERE ' . $d['id'] . ' = :id', ['id' => $id]) : null;
+            $what = ['block' => 'Заблокирован', 'unblock' => 'Доступ возвращён', 'limit' => 'Ограничена подача', 'verify' => 'Попросили подтвердить личность', 'logout' => 'Завершены все входы', 'notify' => 'Отправлено уведомление',
+                     'hide_ads' => 'Скрыты все объявления', 'approve' => 'Одобрено', 'reject' => 'Отклонено', 'expire' => 'Снято с публикации', 'remoder' => 'Возвращено на модерацию', 'publish' => 'Опубликовано',
+                     'show' => 'Показано на сайте', 'hide' => 'Скрыто', 'del' => 'Удалено'][$act] ?? $act;
+            if ($reason !== '') $what .= ': ' . $reason; if ($act === 'notify') $what .= ': «' . mb_substr($val, 0, 120) . '»'; if ($comment !== '') $what .= ' — ' . $comment;
+            vskHist($A, $screen, $id, $what, $before, $after);
+            if (!empty($a['notify']) || $act === 'notify') {                                        // уведомление пользователю — общий центр сайта (АДАПТЕР)
+                $uid = $screen === 'users' ? $id : (int)vsdOne('SELECT ' . ($a['owner'] ?? 'user_id') . ' FROM ' . ($d['table'] ?? explode(' ', $d['t'])[0]) . ' WHERE id = :id', ['id' => $id]);
+                if ($uid && function_exists('vsUserNotify')) vsUserNotify($uid, $act === 'notify' ? 'Сообщение от ВикСейл' : $a['notify'], $act === 'notify' ? $val : $reason);
+            }
+            $done++;
+        }
+        $db->commit();
+    } catch (Throwable $e) { $db->rollBack(); error_log('dash59 kit act: ' . get_class($e)); vslErr(500, 'FAILED', 'Не получилось. Попробуйте ещё раз'); }
+    vsdLog($A, 'kit_' . $act, $screen, ['ids' => array_slice($ids, 0, 50), 'done' => $done]);
+    if (function_exists('vsdOA')) vsdOA($A, $screen, 'change', $act . ' ×' . $done);
+    if (!$done) vslErr(409, 'NOTHING', 'Ничего не изменилось: записи уже в нужном состоянии или удалять их нельзя');
+    return ['done' => $done];
+}
+function vskVal(string $rule, string $v, bool $req) {
+    if ($v === '') { if ($req) vslErr(422, 'REQUIRED', 'Заполните обязательные поля'); return null; }
+    if (str_starts_with($rule, 'text:')) return mb_substr($v, 0, (int)substr($rule, 5));
+    if ($rule === 'slug') { if (!preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $v) || strlen($v) > 80) vslErr(422, 'BAD_SLUG', 'Адрес в ссылке: латиница, цифры и дефис'); return $v; }
+    if ($rule === 'key') { if (!preg_match('/^[a-z0-9_]{1,60}$/', $v)) vslErr(422, 'BAD_KEY', 'Адрес поля: латиница, цифры и «_»'); return $v; }
+    if ($rule === 'int') { if (!ctype_digit($v) || strlen($v) > 6) vslErr(422, 'BAD_INT', 'Нужно число'); return (int)$v; }
+    if ($rule === 'tz') { if (!in_array($v, VSK_TZ, true)) vslErr(422, 'BAD_TZ', 'Выберите часовой пояс из списка'); return $v; }
+    if (str_starts_with($rule, 'enum:')) { if (!in_array($v, explode(',', substr($rule, 5)), true)) vslErr(422, 'BAD_ENUM', 'Выберите значение из списка'); return $v; }
+    if (str_starts_with($rule, 're:')) { if (!preg_match(substr($rule, 3), $v)) vslErr(422, 'BAD_FORMAT', 'Проверьте формат'); return $v; }
+    if ($rule === 'catref') {   // 18.10: «Входит в» — id категории (подсказчик ядра, data-vs-catpick-val="id"); есть дубли названий («Другое», «Аксессуары») — поэтому id
+        if (ctype_digit($v) && strlen($v) <= 9) {
+            $ok = function_exists('vscatValid') ? vscatValid((int)$v, 'any') : vsdOne('SELECT id FROM ad_categories WHERE id = :v LIMIT 1', ['v' => (int)$v]) !== null;   // белый список дерева
+            if (!$ok) vslErr(422, 'BAD_REF', 'Такой категории нет'); return (int)$v;
+        }
+        $rule = 'ref:ad_categories:name';   // запасной путь: старые формы прислали название
+    }
+    if (str_starts_with($rule, 'ref:')) { [, $t, $c] = explode(':', $rule); $id = vsdOne("SELECT id FROM $t WHERE $c = :v LIMIT 1", ['v' => $v]); if ($id === null) vslErr(422, 'BAD_REF', 'Не найдено: ' . $v); return (int)$id; }
+    return null;
+}
+function vskSave(array $A, string $screen, int $id, array $data): int {
+    $d = vskDef($screen); if (empty($d['form'])) vslErr(409, 'READ_ONLY', 'Этот раздел не редактируется'); vskNeed($A, $d['write'] ?? ['admin']);
+    $T = $d['table']; $set = []; $p = []; $before = $id ? vskRow($d, $id) : null; if ($id && !$before) vslErr(404, 'NOT_FOUND', 'Запись не найдена');
+    foreach ($d['form'] as $k => [$col, $rule]) {
+        $req = !empty($d['form'][$k][2]); $v = vslText($data[$k] ?? '', 2000);
+        if ($rule === 'coords') { if ($v === '') continue; if (!preg_match('/^(-?\d{1,2}\.\d{2,6}),\s?(-?\d{1,3}\.\d{2,6})$/', $v, $m)) vslErr(422, 'BAD_COORDS', 'Координаты: широта и долгота через запятую');
+            $set[] = 'lat = :lat'; $set[] = 'lng = :lng'; $p['lat'] = $m[1]; $p['lng'] = $m[2]; continue; }
+        $set[] = "$col = :c_$k"; $p["c_$k"] = vskVal($rule, $v, $req);
+    }
+    if (isset($d['form']['slug'])) { $dup = vsdOne("SELECT id FROM $T WHERE slug = :s AND id <> :me LIMIT 1", ['s' => $p['c_slug'], 'me' => $id]); if ($dup !== null) vslErr(409, 'DUP_SLUG', 'Такой адрес уже занят'); }
+    $db = vsdDb();
+    if ($id) { $p['id'] = $id; $db->prepare("UPDATE $T SET " . implode(', ', $set) . ' WHERE id = :id')->execute($p); }
+    else { $db->prepare("INSERT INTO $T SET " . implode(', ', $set) . ", status = 'hidden'")->execute($p); $id = (int)$db->lastInsertId(); }   // новое — скрытым до проверки
+    $after = vskRow($d, $id) ?? [];
+    foreach ($d['form'] as $k => $_) { $b = (string)($before[$k] ?? ''); $a = (string)($after[$k] ?? ''); if ($before === null || $b !== $a) vskHist($A, $screen, $id, $before ? 'Изменено поле «' . $k . '»' : 'Создано (скрыто до проверки)', $before ? $b : null, $a); }
+    vsdLog($A, $before ? 'kit_save' : 'kit_add', "$screen #$id"); if (function_exists('vsdOA')) vsdOA($A, $screen, 'change', "#$id", $before, $after);
+    return $id;
+}
+function vskNote(array $A, string $screen, int $id, string $text): array {
+    $d = vskDef($screen); vskNeed($A, $d['read']); $text = vslText($text, 1000, true); if ($text === '') vslErr(422, 'EMPTY', 'Напишите заметку');
+    if (!vskRow($d, $id)) vslErr(404, 'NOT_FOUND', 'Запись не найдена');
+    vsdDb()->prepare('INSERT INTO vs_dash_kit_notes (screen, obj_id, admin_id, text, created_at) VALUES (?, ?, ?, ?, UTC_TIMESTAMP())')->execute([$screen, $id, $A['id'], $text]);
+    vsdLog($A, 'kit_note', "$screen #$id");
+    return ['note' => ['at' => vsdMsk(gmdate('Y-m-d H:i:s'), 'Y-m-d H:i'), 'who' => vsdShortName($A['name']), 'text' => $text]];
+}
+function vskViews(array $A, string $screen): array {
+    vskDef($screen);
+    return ['items' => array_map(fn($v) => ['id' => (int)$v['id'], 'name' => (string)$v['name'], 'f' => json_decode((string)$v['f_json'], true) ?: []],
+        vsdRows('SELECT id, name, f_json FROM vs_dash_kit_views WHERE admin_id = :a AND screen = :s ORDER BY id LIMIT 20', ['a' => $A['id'], 's' => $screen]))];
+}
+function vskViewSave(array $A, string $screen, string $name, array $f): void {
+    $d = vskDef($screen); $name = vslText($name, 40); if ($name === '') vslErr(422, 'EMPTY', 'Введите название');
+    $keep = []; foreach (array_merge(['q', 'period', 'flag'], array_keys($d['f'] ?? [])) as $k) { $v = vslText($f[$k] ?? '', 120); if ($v !== '') $keep[$k] = $v; }
+    if ((int)vsdOne('SELECT COUNT(*) FROM vs_dash_kit_views WHERE admin_id = :a AND screen = :s', ['a' => $A['id'], 's' => $screen]) >= 20) vslErr(409, 'LIMIT', 'Не больше 20 видов на раздел');
+    vsdDb()->prepare('INSERT INTO vs_dash_kit_views (admin_id, screen, name, f_json, created_at) VALUES (?, ?, ?, ?, UTC_TIMESTAMP())')->execute([$A['id'], $screen, $name, json_encode($keep, JSON_UNESCAPED_UNICODE)]);
+}
+function vskViewDel(array $A, int $id): void { vsdDb()->prepare('DELETE FROM vs_dash_kit_views WHERE id = ? AND admin_id = ?')->execute([$id, $A['id']]); }   // только свой вид
+
+/* ======================= 17.10 — расширенная карточка «Пользователи» (проверка раздела «Люди») =======================
+ * Права (Владелец — всё): те же списки, что в vs-dash-users.js (RIGHTS) и demo-mock-kit.js (UOP_R). Каждая операция — vskHist + vsdLog;
+ * слияние, обезличивание и просмотр кабинета — ещё и журнал Владельца (vsdOA). Обезличивание и слияние — ВСЕГДА с кодом подтверждения (vsdConfirm(..., true)).
+ * АДАПТЕР (этап 0): таблицы сайта user_logins, user_sessions, vs_complaints, vs_bonus_ledger, колонки подтверждений — сверить и поправить ТОЛЬКО здесь. */
+define('VSK_U_RIGHTS', ['warn' => ['admin', 'moderator'], 'restrict' => ['admin', 'moderator'], 'unrestrict' => ['admin', 'moderator'], 'tag' => ['admin', 'moderator', 'support'],
+  'session_end' => ['admin', 'support'], 'confirm_ask' => ['admin', 'support'], 'alarm_ack' => ['admin'],
+  'pd_delete' => ['admin'], 'merge' => ['admin'], 'viewas_demo' => ['admin', 'moderator', 'support'],   /* 19.10: «Посмотреть глазами роли» — только демо-профиль; просмотр реального кабинета убран */ 'export_log' => ['admin', 'moderator', 'support']]);
+define('VSK_U_RT', ['post' => 'Подавать объявления', 'chat' => 'Писать сообщения', 'reviews' => 'Оставлять отзывы', 'promo' => 'Пользоваться промокодами', 'coins' => 'Получать и тратить ВикКойны', 'calls' => 'Звонить через подменный номер']);
+define('VSK_U_TERMS', ['1', '3', '7', '30', '90', '0']);
+/** сеть — маской: IPv4 → «95.25.*.*», IPv6 → две первые группы. Полный адрес наружу не уходит никогда. */
+function vskNetMask(?string $ip): string {
+    $ip = (string)$ip; if ($ip === '') return '';
+    if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) { $p = explode('.', $ip); return $p[0] . '.' . $p[1] . '.*.*'; }
+    if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6)) { $p = explode(':', $ip); return ($p[0] ?? '') . ':' . ($p[1] ?? '') . ':…'; }
+    return '';
+}
+/** запрос, которого может не быть на сайте (таблица другого пакета) — без падения карточки */
+function vskTry(callable $fn, $def) { try { return $fn(); } catch (Throwable $e) { error_log('dash59 users more: ' . get_class($e)); return $def; } }
+function vskUserMore(array $A, int $id): array {
+    $netOk = in_array($A['role'], ['owner', 'admin'], true); $o = ['net_hidden' => !$netOk];
+    $o['devices'] = vskTry(fn() => array_map(fn($s) => ['sid' => (string)$s['id'], 'dev' => (string)$s['device'], 'city' => (string)$s['city'], 'at' => vsdMsk($s['last_seen'], 'Y-m-d H:i'), 'active' => true],
+        vsdRows('SELECT id, device, city, last_seen FROM user_sessions WHERE user_id = :id ORDER BY last_seen DESC LIMIT 10', ['id' => $id])), []);            // АДАПТЕР: таблица сеансов
+    $o['logins'] = vskTry(fn() => array_map(fn($x) => ['at' => vsdMsk($x['created_at'], 'Y-m-d H:i'), 'how' => (string)$x['method'], 'dev' => (string)$x['device'], 'city' => (string)$x['city'],
+        'net' => $netOk ? vskNetMask($x['ip']) : null, 'ok' => (bool)$x['success'], 'why' => $x['success'] ? '' : 'не вошёл'],
+        vsdRows('SELECT created_at, method, device, city, ip, success FROM user_logins WHERE user_id = :id AND created_at > UTC_TIMESTAMP() - INTERVAL 30 DAY ORDER BY id DESC LIMIT 30', ['id' => $id])), []);   // АДАПТЕР: журнал входов
+    $c = vskTry(fn() => vsdRows('SELECT phone_verified_at pv, email_verified_at ev, verified, vsid_verified_at iv FROM users WHERE id = :id', ['id' => $id])[0] ?? [], []);   // АДАПТЕР: колонки подтверждений
+    $o['confirm'] = ['phone' => !empty($c['pv']), 'phone_at' => !empty($c['pv']) ? vsdMsk($c['pv'], 'Y-m-d') : '', 'email' => !empty($c['ev']), 'email_at' => !empty($c['ev']) ? vsdMsk($c['ev'], 'Y-m-d') : '',
+        'id' => !empty($c['verified']), 'id_at' => !empty($c['iv']) ? vsdMsk($c['iv'], 'Y-m-d') : '', 'badges' => function_exists('vsOwnerBadges') ? array_values((array)vsOwnerBadges($id)) : []];   // пакет 64: [{t, n, till}]
+    $o['restr'] = vskTry(fn() => array_map(fn($x) => ['id' => (int)$x['id'], 'what' => (string)$x['what'], 't' => VSK_U_RT[$x['what']] ?? 'другое', 'till' => $x['till'] ? vsdMsk($x['till'], 'Y-m-d H:i') : '', 'reason' => (string)$x['reason'], 'who' => vsdShortName((string)$x['who'])],
+        vsdRows('SELECT r.id, r.what, r.till, r.reason, a.name who FROM vs_dash_user_restrict r LEFT JOIN ' . VSDASH_ADMIN_TBL . ' a ON a.id = r.admin_id WHERE r.user_id = :id AND r.lifted_at IS NULL AND (r.till IS NULL OR r.till > UTC_TIMESTAMP()) ORDER BY r.id DESC LIMIT 20', ['id' => $id])), []);
+    $o['warns'] = vskTry(fn() => array_map(fn($x) => ['at' => vsdMsk($x['created_at'], 'Y-m-d H:i'), 'reason' => (string)$x['reason'], 'text' => (string)$x['text'], 'who' => vsdShortName((string)$x['who'])],
+        vsdRows('SELECT w.created_at, w.reason, w.text, a.name who FROM vs_dash_user_warn w LEFT JOIN ' . VSDASH_ADMIN_TBL . ' a ON a.id = w.admin_id WHERE w.user_id = :id ORDER BY w.id DESC LIMIT 30', ['id' => $id])), []);
+    $cst = ['open' => ['wait', 'на рассмотрении'], 'accepted' => ['bad', 'подтверждена'], 'rejected' => ['off', 'отклонена'], 'closed' => ['off', 'закрыта']];   // АДАПТЕР: статусы жалоб
+    $cm = fn($x, $who) => ['id' => (int)$x['id'], 'at' => vsdMsk($x['created_at'], 'Y-m-d H:i'), 'reason' => (string)$x['reason'], $who => vsdShortName((string)$x['nm']), 'st' => ($cst[$x['status']] ?? ['off', 'другое'])[1], 'tone' => ($cst[$x['status']] ?? ['off'])[0]];
+    $on = vskTry(fn() => array_map(fn($x) => $cm($x, 'from'), vsdRows('SELECT c.id, c.created_at, c.reason, c.status, u.name nm FROM vs_complaints c LEFT JOIN users u ON u.id = c.author_id WHERE c.target_user_id = :id ORDER BY c.id DESC LIMIT 30', ['id' => $id])), []);
+    $by = vskTry(fn() => array_map(fn($x) => $cm($x, 'on'), vsdRows('SELECT c.id, c.created_at, c.reason, c.status, u.name nm FROM vs_complaints c LEFT JOIN users u ON u.id = c.target_user_id WHERE c.author_id = :id ORDER BY c.id DESC LIMIT 30', ['id' => $id])), []);   // АДАПТЕР: c.author_id
+    $rej = count(array_filter($by, fn($x) => $x['st'] === 'отклонена'));
+    $o['compl'] = ['on' => $on, 'by' => $by, 'by_rej_pct' => $by ? (int)round($rej * 100 / count($by)) : 0];
+    $o['tags'] = vskTry(fn() => array_column(vsdRows('SELECT tag FROM vs_dash_user_tags WHERE user_id = :id ORDER BY id LIMIT 10', ['id' => $id]), 'tag'), []);
+    $o['alarms'] = vskTry(fn() => array_map(fn($x) => ['id' => (int)$x['id'], 'at' => vsdMsk($x['created_at'], 'Y-m-d H:i'), 'sev' => $x['sev'] === 'bad' ? 'bad' : 'wait', 't' => (string)$x['text'], 'done' => $x['sev'] === 'ok'],
+        vsdRows("SELECT id, created_at, sev, text FROM vs_dash_kit_flags WHERE screen = 'users' AND obj_id = :id AND flag = 'alarm' ORDER BY id DESC LIMIT 10", ['id' => $id])), []);   // пишут сторожа 62/56
+    $o['pdreq'] = vskTry(fn() => array_map(fn($x) => ['id' => (int)$x['id'], 'kind' => (string)$x['kind'], 'at' => vsdMsk($x['created_at'], 'Y-m-d H:i'), 'due' => (string)$x['due_on'] . ' 23:59',
+        'done' => in_array($x['status'], ['done', 'refused'], true), 'refused' => $x['status'] === 'refused', 'st' => $x['status'] === 'refused' ? 'отказано' : (string)($x['result'] ?? '')],
+        vsdRows('SELECT id, kind, created_at, due_on, status, result FROM vs_dash_pd_requests WHERE user_id = :id ORDER BY id DESC LIMIT 20', ['id' => $id])), []);   // один реестр — «Согласия и документы» (D12)
+    $o['viewas'] = ['state' => 'demo'];                                                                   // 19.10: только демо-профиль, данных пользователя нет
+    $o['dups'] = vskTry(fn() => array_map(fn($x) => ['id' => (int)$x['other_id'], 'name' => (string)$x['name'], 'vsid' => vsdVsId((int)$x['other_id']), 'why' => (string)$x['why'], 'st' => ['active' => 'активен', 'blocked' => 'заблокирован', 'deleted' => 'удалён'][$x['status']] ?? 'другое', 'tone' => $x['status'] === 'blocked' ? 'bad' : 'on'],
+        vsdRows('SELECT d.other_id, d.why, u.name, u.status FROM vs_dash_user_dups d JOIN users u ON u.id = d.other_id WHERE d.user_id = :id AND d.closed_at IS NULL LIMIT 10', ['id' => $id])), []);
+    if (vskCan($A, ['admin', 'accountant', 'support'])) {                                             // ВикКойны — ТОЛЬКО через единый калькулятор ТЗ v7, только чтение
+        $s = function_exists('bonusSummary') ? (array)bonusSummary($id) : ['balance' => function_exists('bonusBalanceKop') ? intdiv((int)bonusBalanceKop($id), 100) : 0];
+        $o['coins'] = ['balance' => (int)($s['balance'] ?? 0), 'on_review' => (int)($s['on_review'] ?? 0), 'expiring' => $s['expiring'] ?? null,
+          'ops' => vskTry(fn() => array_map(fn($x) => ['at' => vsdMsk($x['created_at'], 'Y-m-d H:i'), 'n' => intdiv((int)$x['amount_kop'], 100), 'why' => (string)$x['reason']],
+              vsdRows('SELECT created_at, amount_kop, reason FROM vs_bonus_ledger WHERE user_id = :id ORDER BY id DESC LIMIT 20', ['id' => $id])), [])];   // АДАПТЕР: колонки учёта v7 (только SELECT)
+    }
+    $cnt = fn(string $sql) => vskTry(fn() => (int)vsdOne($sql, ['id' => $id]), 0);                    // каждый счётчик — отдельно: нет таблицы пакета → 0
+    $o['objects'] = ['reviews_by' => $cnt("SELECT COUNT(*) FROM reviews WHERE author_id = :id"), 'orders' => $cnt('SELECT COUNT(*) FROM vs_shop_orders WHERE buyer_id = :id'),
+        'disputes' => $cnt('SELECT COUNT(*) FROM vs_shop_disputes WHERE user_id = :id'), 'tickets' => $cnt('SELECT COUNT(*) FROM vs_help_tickets WHERE user_id = :id'),
+        'promo' => $cnt('SELECT COUNT(*) FROM vs_promo_uses WHERE user_id = :id'), 'badges' => count($o['confirm']['badges']), 'social' => $cnt('SELECT COUNT(*) FROM vs_social_links WHERE user_id = :id'),
+        'mailings' => $cnt('SELECT COUNT(*) FROM vs_mail_subs WHERE user_id = :id AND active = 1'), 'phone' => $cnt('SELECT COUNT(*) FROM vs_phone_numbers WHERE user_id = :id')];   // АДАПТЕР: таблицы пакетов 55/38/47/40/22/42
+    return $o;
+}
+/** операции карточки пользователя: POST uop {op, id, …}. Всё — с проверкой прав, белыми списками значений и записью в историю/журнал. */
+function vskUserOp(array $A, array $in): array {
+    $d = vskDef('users'); vskNeed($A, $d['read']);
+    $op = vslText($in['op'] ?? '', 16); if (!isset(VSK_U_RIGHTS[$op])) vslErr(422, 'BAD_OP', 'Такого действия нет');
+    vskNeed($A, VSK_U_RIGHTS[$op]);
+    $id = vslId($in['id'] ?? ''); $u = vsdRows('SELECT id, name, status FROM users WHERE id = :id', ['id' => $id])[0] ?? null; if (!$u) vslErr(404, 'NOT_FOUND', 'Пользователь не найден');
+    $db = vsdDb(); $tx = fn(string $k, int $n) => vslText($in[$k] ?? '', $n, true);
+    $reason = function () use ($in) { $rk = vslText($in['reason'] ?? '', 16); if (!isset(VSK_REASONS[$rk])) vslErr(422, 'NO_REASON', 'Выберите причину'); return VSK_REASONS[$rk]; };
+    $ticket = function () use ($in) { $t = vslText($in['ticket'] ?? '', 40); if ($t === '') vslErr(422, 'NO_TICKET', 'Укажите номер обращения'); return $t; };
+    $notify = function (string $t, string $txt) use ($id) { if (function_exists('vsUserNotify')) vsUserNotify($id, $t, $txt); };
+    if ($u['status'] === 'deleted' && !in_array($op, ['export_log', 'alarm_ack'], true)) vslErr(409, 'DELETED', 'Данные пользователя обезличены — действие недоступно');
+    $out = ['ok' => true];
+    switch ($op) {
+        case 'warn': { $r = $reason(); $t = $tx('text', 300); if ($t === '') vslErr(422, 'EMPTY', 'Напишите текст пользователю');
+            $db->prepare('INSERT INTO vs_dash_user_warn (user_id, admin_id, reason, text, created_at) VALUES (?, ?, ?, ?, UTC_TIMESTAMP())')->execute([$id, $A['id'], $r, $t]);
+            vskHist($A, 'users', $id, 'Предупреждение: ' . $r, null, null); $notify('Предупреждение от ВикСейл', $r . '. ' . $t); break; }
+        case 'restrict': { $w = vslText($in['what'] ?? '', 10); if (!isset(VSK_U_RT[$w])) vslErr(422, 'BAD_VALUE', 'Выберите, что запретить');
+            $days = vslText($in['days'] ?? '', 3); if (!in_array($days, VSK_U_TERMS, true)) vslErr(422, 'BAD_VALUE', 'Выберите срок'); $r = $reason();
+            $till = $days === '0' ? null : gmdate('Y-m-d H:i:s', time() + (int)$days * 86400);
+            $db->prepare('UPDATE vs_dash_user_restrict SET lifted_at = UTC_TIMESTAMP(), lifted_by = ? WHERE user_id = ? AND what = ? AND lifted_at IS NULL')->execute([$A['id'], $id, $w]);   // одно активное на вид
+            $db->prepare('INSERT INTO vs_dash_user_restrict (user_id, what, till, reason, comment, admin_id, created_at) VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP())')->execute([$id, $w, $till, $r, $tx('comment', 500), $A['id']]);
+            vskHist($A, 'users', $id, 'Ограничение: ' . VSK_U_RT[$w] . ' — ' . $r, 'можно', $till ? 'нельзя до ' . vsdMsk($till, 'd.m.Y H:i') : 'нельзя до снятия');
+            $notify('Ограничение в аккаунте', VSK_U_RT[$w] . ' — недоступно ' . ($till ? 'до ' . vsdMsk($till, 'd.m.Y H:i') : 'до снятия') . '. Причина: ' . $r); break; }
+        case 'unrestrict': { $rid = vslId($in['rid'] ?? ''); $w = vsdOne('SELECT what FROM vs_dash_user_restrict WHERE id = :r AND user_id = :u AND lifted_at IS NULL', ['r' => $rid, 'u' => $id]);
+            if ($w === null) vslErr(409, 'NOTHING', 'Ограничение уже снято');
+            $db->prepare('UPDATE vs_dash_user_restrict SET lifted_at = UTC_TIMESTAMP(), lifted_by = ? WHERE id = ?')->execute([$A['id'], $rid]);
+            vskHist($A, 'users', $id, 'Снято ограничение: ' . (VSK_U_RT[$w] ?? $w), 'нельзя', 'можно'); $notify('Ограничение снято', (VSK_U_RT[$w] ?? '') . ' — снова доступно.'); break; }
+        case 'tag': { $t = trim(preg_replace('/[^\p{L}\p{N} \-]+/u', '', $tx('tag', 24)) ?? ''); if ($t === '') vslErr(422, 'EMPTY', 'Пустой тег');
+            if (!empty($in['on'])) { if ((int)vsdOne('SELECT COUNT(*) FROM vs_dash_user_tags WHERE user_id = :id', ['id' => $id]) >= 10) vslErr(409, 'LIMIT', 'Не больше 10 тегов');
+                $db->prepare('INSERT IGNORE INTO vs_dash_user_tags (user_id, tag, admin_id, created_at) VALUES (?, ?, ?, UTC_TIMESTAMP())')->execute([$id, $t, $A['id']]); }
+            else $db->prepare('DELETE FROM vs_dash_user_tags WHERE user_id = ? AND tag = ?')->execute([$id, $t]);
+            vskHist($A, 'users', $id, (!empty($in['on']) ? 'Добавлен тег «' : 'Убран тег «') . $t . '»', null, null); break; }
+        case 'session_end': { $sid = vslText($in['sid'] ?? '', 64); $st = $db->prepare('DELETE FROM user_sessions WHERE id = ? AND user_id = ?'); $st->execute([$sid, $id]);   // АДАПТЕР: сеансы
+            if ($st->rowCount() < 1) vslErr(409, 'NOTHING', 'Этот вход уже завершён'); vskHist($A, 'users', $id, 'Завершён вход на одном устройстве', null, null); break; }
+        case 'confirm_ask': { $w = vslText($in['what'] ?? '', 8); if (!in_array($w, ['phone', 'email'], true)) vslErr(422, 'BAD_VALUE', 'Проверьте значение');
+            $notify('Подтвердите ' . ($w === 'phone' ? 'телефон' : 'почту'), 'Откройте кабинет → «Управление профилем» и подтвердите ' . ($w === 'phone' ? 'телефон кодом из СМС.' : 'почту по ссылке из письма.'));
+            vskHist($A, 'users', $id, 'Напомнили подтвердить ' . ($w === 'phone' ? 'телефон' : 'почту'), null, null); break; }
+        case 'alarm_ack': { $aid = vslId($in['aid'] ?? ''); $c = $tx('comment', 300); if ($c === '') vslErr(422, 'EMPTY', 'Коротко напишите, что решили');
+            $st = $db->prepare("UPDATE vs_dash_kit_flags SET sev = 'ok' WHERE id = ? AND screen = 'users' AND obj_id = ? AND flag = 'alarm'"); $st->execute([$aid, $id]);
+            if ($st->rowCount() < 1) vslErr(409, 'NOTHING', 'Тревога уже разобрана'); vskHist($A, 'users', $id, 'Тревога разобрана: ' . $c, null, null); break; }
+        case 'pd_delete': { $rid = vslId($in['rid'] ?? '');                                                    // только по записанному запросу «удаление» в «Согласиях» (D12)
+            if (vsdOne("SELECT 1 FROM vs_dash_pd_requests WHERE id = :r AND user_id = :u AND kind = 'delete' AND status IN ('new','in_work','extended')", ['r' => $rid, 'u' => $id]) === null) vslErr(409, 'NO_REQ', 'Нет открытого запроса на удаление'); $t = 'запрос № ' . $rid;
+            vsdConfirm($A, 'Обезличивание данных пользователя №' . $id, true);                                                             // код — всегда
+            $db->beginTransaction();
+            try {
+                $db->prepare("UPDATE vs_dash_pd_requests SET status = 'done', result = 'Данные обезличены', closed_at = UTC_TIMESTAMP(), closed_by = ? WHERE id = ?")->execute([$A['id'], $rid]);   // АДАПТЕР: дописать строку в log_json через vsddPdSet, если есть
+                $db->prepare("UPDATE users SET status = 'deleted', name = 'Пользователь удалён', email = NULL, phone = NULL, avatar = NULL WHERE id = ?")->execute([$id]);   // АДАПТЕР: колонки профиля
+                $db->prepare("UPDATE ads SET status = 'deleted' WHERE user_id = ?")->execute([$id]);
+                $db->prepare('DELETE FROM user_sessions WHERE user_id = ?')->execute([$id]);
+                $db->prepare('DELETE FROM vs_dash_user_tags WHERE user_id = ?')->execute([$id]);
+                if (function_exists('vsUserAnonymize')) vsUserAnonymize($id);                     // АДАПТЕР: адреса, фото, привязки, подписки, избранное. НЕ трогать: учёт v7, чеки, сделки, обязательные журналы
+                vskHist($A, 'users', $id, 'Данные обезличены по заявлению ' . $t, (string)$u['status'], 'deleted');
+                $db->commit();
+            } catch (Throwable $e) { $db->rollBack(); error_log('dash59 pd_delete: ' . get_class($e)); vslErr(500, 'FAILED', 'Не получилось. Попробуйте ещё раз'); }
+            if (function_exists('vsdOA')) vsdOA($A, 'users', 'pd_delete', 'Пользователь №' . $id . ', ' . $t, null, null, true); break; }
+        case 'merge': { $t = $ticket(); $other = vslId($in['other'] ?? ''); $main = vslId($in['main'] ?? '');
+            if ($other === $id || !in_array($main, [$id, $other], true)) vslErr(422, 'BAD_VALUE', 'Проверьте аккаунты');
+            if (vsdOne('SELECT 1 FROM vs_dash_user_dups WHERE user_id = :a AND other_id = :b AND closed_at IS NULL', ['a' => $id, 'b' => $other]) === null) vslErr(409, 'NOT_DUP', 'Этот аккаунт не отмечен как возможный дубль');
+            vsdConfirm($A, 'Слияние аккаунтов №' . $id . ' и №' . $other, true);
+            $sec = $main === $id ? $other : $id;
+            $db->beginTransaction();
+            try {
+                foreach (['UPDATE ads SET user_id = :m WHERE user_id = :s', 'UPDATE reviews SET seller_id = :m WHERE seller_id = :s', 'UPDATE reviews SET author_id = :m WHERE author_id = :s'] as $q) $db->prepare($q)->execute(['m' => $main, 's' => $sec]);   // АДАПТЕР: + избранное, переписка
+                if (function_exists('bonusBalanceKop') && function_exists('bonusSpend') && function_exists('bonusCredit') && ($k = (int)bonusBalanceKop($sec)) > 0) {   // ВикКойны — только операциями учёта v7
+                    /* АУДИТ 19-10 — исправлено: сигнатуры ТЗ v7 — bonusSpend(uid, коп, ref) и bonusCredit(uid, источник, коп, дней, idem, ref); было — аргументы не по порядку (TypeError).
+                       АДАПТЕР (этап 0): если в ТЗ v7 есть перенос партий с их сроками — использовать его; иначе срок 30 дней (правило пакета 50). */
+                    bonusSpend($sec, $k, 0);
+                    bonusCredit($main, 'merge', $k, 30, 'merge:' . $sec . ':' . $main, 'merge:' . vsdVsId($sec));
+                    if (function_exists('vsdFinAct')) vsdFinAct($A, 'users', 'merge', 'Перенос ВикКойнов при слиянии: ' . vsdVsId($sec) . ' → ' . vsdVsId($main) . ', ' . intdiv($k, 100) . ' шт.'); }
+                $db->prepare("UPDATE users SET status = 'blocked', block_reason = ? WHERE id = ?")->execute(['Объединён с ' . vsdVsId($main), $sec]);
+                $db->prepare('DELETE FROM user_sessions WHERE user_id = ?')->execute([$sec]);
+                $db->prepare('UPDATE vs_dash_user_dups SET closed_at = UTC_TIMESTAMP() WHERE (user_id = ? AND other_id = ?) OR (user_id = ? AND other_id = ?)')->execute([$id, $other, $other, $id]);
+                $db->prepare('INSERT INTO vs_dash_user_merge (main_id, sec_id, ticket, admin_id, created_at) VALUES (?, ?, ?, ?, UTC_TIMESTAMP())')->execute([$main, $sec, $t, $A['id']]);
+                vskHist($A, 'users', $main, 'Объединён с ' . vsdVsId($sec) . ' по обращению ' . $t, null, null); vskHist($A, 'users', $sec, 'Закрыт: объединён с ' . vsdVsId($main), null, 'blocked');
+                $db->commit();
+            } catch (Throwable $e) { $db->rollBack(); error_log('dash59 merge: ' . get_class($e)); vslErr(500, 'FAILED', 'Не получилось. Попробуйте ещё раз'); }
+            if (function_exists('vsdOA')) vsdOA($A, 'users', 'merge', vsdVsId($sec) . ' → ' . vsdVsId($main) . ', ' . $t, null, null, true); break; }
+        case 'viewas_req': case 'viewas_open': case 'viewas_end':                                          // 19.10 (решение Игоря): реальный кабинет пользователя не открывается никому
+            vslErr(410, 'GONE', 'Просмотр реального кабинета отключён. Используйте «Посмотреть глазами роли» — демо-профиль без данных пользователя');
+        case 'viewas_demo': {                                                                             // демо-профиль того же вида (частное лицо / бизнес); НИКАКИХ данных пользователя
+            $kind = vslText($in['kind'] ?? '', 12); if (!in_array($kind, ['private', 'business', 'shop'], true)) $kind = 'private';
+            vskHist($A, 'users', $id, 'Посмотрел интерфейс глазами роли (демо-профиль: ' . ['private' => 'частное лицо', 'business' => 'бизнес', 'shop' => 'магазин'][$kind] . ')', null, null);
+            return ['kind' => $kind, 'demo' => true]; }
+        case 'export_log': { vsdLog($A, 'kit_export_card', 'users #' . $id); vskHist($A, 'users', $id, 'Выгружена вся карточка', null, null); if (function_exists('vsdOA')) vsdOA($A, 'users', 'export', 'Карточка №' . $id); break; }
+    }
+    vsdLog($A, 'kit_u_' . $op, 'users #' . $id);
+    return $out;
+}
+
+
+}

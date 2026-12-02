@@ -1,0 +1,311 @@
+<?php
+declare(strict_types=1);
+/**
+ * ВикСейл — пакет 55, «Деньги магазина» (19.10.2026). Ядро учёта денег магазина.
+ * ВикСейл в магазине — посредник (агент продавца по приёму платежей). Деньги принимает банк-партнёр; ИП получает ТОЛЬКО комиссию.
+ * Отдельный журнал vs_shopm_ledger (только добавление). НЕ учёт ВикКойнов ТЗ v7 и НЕ Кошелёк: в магазине их нет (решение 19.10).
+ * Все суммы считает СЕРВЕР из данных заказа (vs_shop_orders). Из браузера и из уведомления банка суммы не берём — перепроверяем у банка.
+ * Ошибки наружу — короткими кодами; ключи, тела ответов банка и ПДн в лог не пишем.
+ */
+require_once __DIR__ . '/ShopBankAdapter.php';
+
+const VSSM_TZ_MSK = 3 * 3600;
+const VSSM_BOTS = ['shop_cashier', 'shop_payouts', 'shop_refunds', 'shop_recon', 'shop_admin'];
+
+function vssmDb(): PDO { return db(); }                                                                 // АДАПТЕР: PDO сайта (как в 55/70)
+function vssmNow(): string { return gmdate('Y-m-d H:i:s'); }
+function vssmOn(): bool { return function_exists('vslOn') ? vslOn('shopmoney.enabled') : false; }
+function vssmPayOn(): bool { return vssmOn() && function_exists('vslOn') && vslOn('shop.pay_online'); }    // этап 3 магазина (55) — включает только Игорь
+
+function vssmRows(string $sql, array $p = []): array { $st = vssmDb()->prepare($sql); $st->execute($p); return $st->fetchAll(PDO::FETCH_ASSOC); }
+function vssmOne(string $sql, array $p = []): ?array { $r = vssmRows($sql, $p); return $r[0] ?? null; }
+function vssmVal(string $sql, array $p = []) { $st = vssmDb()->prepare($sql); $st->execute($p); $v = $st->fetchColumn(); return $v === false ? null : $v; }
+
+function vssmMeta(string $k, $def = null) { $v = vssmVal('SELECT v FROM vs_shopm_meta WHERE k = ?', [$k]); return $v === null ? $def : $v; }
+function vssmMetaSet(string $k, ?string $v, ?int $by): void {
+    vssmDb()->prepare('INSERT INTO vs_shopm_meta (k, v, updated_by, updated_at) VALUES (?, ?, ?, UTC_TIMESTAMP()) ON DUPLICATE KEY UPDATE v = VALUES(v), updated_by = VALUES(updated_by), updated_at = VALUES(updated_at)')->execute([$k, $v, $by]);
+}
+/** График выплат — ОДИН на сайт: vs_paysys_settings.payout пакета 60 (days, hold_dispute, scheme, min_rub). Второй копии не держим. */
+function vssmPayoutCfg(): array {
+    $d = ['days' => 1, 'hold_dispute' => true, 'scheme' => 'split', 'min_rub' => 100];
+    try { $v = vssmVal("SELECT v FROM vs_paysys_settings WHERE k = 'payout'"); $j = $v ? json_decode((string)$v, true) : null; if (is_array($j)) $d = array_merge($d, $j); } catch (PDOException $e) { /* 60 не стоит — значения по умолчанию */ }
+    $d['days'] = max(0, min(30, (int)$d['days'])); $d['min_rub'] = max(0, min(100000, (int)$d['min_rub']));
+    return $d;
+}
+
+/* ---------------- ставки и комиссия ---------------- */
+/** Группа ставки по разделу витрины (vs_shop_sections.code). Нет группы — 'other'. */
+function vssmGroupOf(string $section): string {
+    foreach (vssmRows('SELECT grp, sections FROM vs_shopm_rates') as $r)
+        if ($section !== '' && in_array($section, array_map('trim', explode(',', (string)$r['sections'])), true)) return (string)$r['grp'];
+    return 'other';
+}
+/** Действует ли «старт»: от start_from + start_months месяцев. */
+function vssmIsStart(?string $atUtc = null): bool {
+    $from = (string)vssmMeta('start_from', ''); if ($from === '' || !strtotime($from . ' UTC')) return true;      // не задано — старт ещё не начался → стартовые ставки
+    $m = max(0, min(12, (int)vssmMeta('start_months', '2')));
+    $end = strtotime('+' . $m . ' months', strtotime($from . ' UTC'));
+    return strtotime(($atUtc ?? vssmNow()) . ' UTC') < $end;
+}
+/** Ставка на момент оплаты с учётом истории (новая ставка — только с effective_at). → [bp, min_kop] */
+function vssmRate(string $grp, ?string $atUtc = null): array {
+    $at = $atUtc ?? vssmNow();
+    $h = vssmOne('SELECT start_bp, base_bp, min_start_kop, min_base_kop FROM vs_shopm_rates_hist WHERE grp = ? AND effective_at <= ? ORDER BY effective_at DESC, id DESC LIMIT 1', [$grp, $at]);
+    $r = $h ?: vssmOne('SELECT start_bp, base_bp, min_start_kop, min_base_kop FROM vs_shopm_rates WHERE grp = ?', [$grp])
+        ?: vssmOne("SELECT start_bp, base_bp, min_start_kop, min_base_kop FROM vs_shopm_rates WHERE grp = 'other'");
+    if (!$r) throw new RuntimeException('NO_RATES');
+    $start = vssmIsStart($at);
+    return [(int)($start ? $r['start_bp'] : $r['base_bp']), (int)($start ? $r['min_start_kop'] : $r['min_base_kop'])];
+}
+/** Комиссия: процент от товаров (без доставки), округление до копейки, не меньше минимума и не больше суммы товаров. */
+function vssmCommission(int $goodsKop, int $bp, int $minKop): int {
+    if ($goodsKop <= 0) return 0;
+    $c = intdiv($goodsKop * $bp + 5000, 10000);
+    return max(0, min($goodsKop, max($c, $minKop)));
+}
+
+/* ---------------- журнал (только добавление, ключ повтора) ---------------- */
+function vssmLedger(string $kind, int $amountKop, string $bank, string $idem, ?int $orderId = null, ?int $sellerId = null, ?string $opId = null, ?int $by = null, string $note = ''): bool {
+    $st = vssmDb()->prepare('INSERT IGNORE INTO vs_shopm_ledger (order_id, seller_id, bank_code, kind, amount_kop, bank_op_id, idem_key, by_admin, note) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
+    $st->execute([$orderId, $sellerId, $bank, $kind, $amountKop, $opId, substr($idem, 0, 80), $by, mb_substr($note, 0, 200)]);
+    return $st->rowCount() === 1;                                                                     // 0 — уже было (повтор не задвоит деньги)
+}
+
+/* ---------------- тревоги (62) и журнал ботов ---------------- */
+function vssmAlert(string $code, string $ref, array $data = []): void {
+    if (function_exists('vsAlertOnce')) { try { vsAlertOnce($code, $ref, $data); } catch (Throwable $e) { error_log('vssm alert: ' . get_class($e)); } }
+    else error_log('vssm alert (62 не стоит): ' . $code);
+}
+function vssmBotLog(string $bot, string $lvl, string $text, int $n = 0): void {
+    vssmDb()->prepare('INSERT INTO vs_shopm_botlog (bot, lvl, n, text) VALUES (?, ?, ?, ?)')->execute([$bot, in_array($lvl, ['ok', 'warn', 'bad'], true) ? $lvl : 'ok', $n, mb_substr($text, 0, 300)]);
+}
+
+/* ---------------- выбор банка ---------------- */
+function vssmBankPick(): ?array {
+    return vssmOne("SELECT * FROM vs_shopm_banks WHERE enabled = 1 AND mode IN ('test','live') AND keys_set = 1 ORDER BY priority, code LIMIT 1");
+}
+
+/* ---------------- оплата заказа ---------------- */
+/** Данные заказа из пакета 55 (АДАПТЕР: имена колонок vs_shop_orders сверить на этапе 0). Сумма — только из базы. */
+function vssmOrderSrc(int $orderId): ?array {
+    return vssmOne('SELECT o.id, o.company_id AS seller_id, o.buyer_user_id, o.goods_total_kop AS goods_kop, o.delivery_kop, o.status, o.section_code
+                    FROM vs_shop_orders o WHERE o.id = ?', [$orderId]);
+}
+/**
+ * Начать оплату (вызывает api/v7/shop.php, ветка pay=online, ТОЛЬКО при этапе 3). Покупатель ничего не передаёт, кроме номера заказа.
+ * → ['confirm_url' => адрес страницы банка]
+ */
+function vssmPayStart(int $orderId, int $buyerId): array {
+    if (!vssmPayOn()) throw new VsShopBankNotReady('STAGE_OFF');
+    $o = vssmOrderSrc($orderId);
+    if (!$o || (int)$o['buyer_user_id'] !== $buyerId) throw new VsShopBankNotReady('NOT_FOUND');      // чужой заказ = «нет такого»
+    if (!in_array($o['status'], ['confirmed', 'wait_pay'], true)) throw new VsShopBankNotReady('BAD_STATUS');
+    $bank = vssmBankPick(); if (!$bank) throw new VsShopBankNotReady('NO_BANK');
+    $grp = vssmGroupOf((string)$o['section_code']);
+    [$bp, $min] = vssmRate($grp);
+    $goods = (int)$o['goods_kop']; $dlv = (int)$o['delivery_kop'];
+    $comm = vssmCommission($goods, $bp, $min);
+    $idem = 'sm:pay:' . $orderId;
+    $pdo = vssmDb(); $pdo->beginTransaction();
+    try {
+        $ex = vssmOne('SELECT * FROM vs_shopm_orders WHERE order_id = ? FOR UPDATE', [$orderId]);
+        if ($ex && $ex['status'] !== 'wait_pay') { $pdo->rollBack(); throw new VsShopBankNotReady('ALREADY_PAID'); }
+        if (!$ex) $pdo->prepare('INSERT INTO vs_shopm_orders (order_id, seller_id, bank_code, goods_kop, delivery_kop, grp, rate_bp, commission_kop, idem_key) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+            ->execute([$orderId, (int)$o['seller_id'], $bank['code'], $goods, $dlv, $grp, $bp, $comm, $idem]);
+        $pdo->commit();
+    } catch (Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); throw $e; }
+    $seller = vssmSellerReq((int)$o['seller_id']);
+    $r = vssmBank($bank['code'])->createPayment(['order_id' => $orderId, 'amount_kop' => $goods + $dlv, 'commission_kop' => $comm, 'seller' => $seller,
+        'receipt' => vssmAgentReceiptData($orderId, $seller), 'return_url' => '/account/purchases/?order=' . $orderId, 'idem_key' => $idem]);
+    if (empty($r['ok']) || empty($r['payment_id'])) throw new VsShopBankNotReady((string)($r['err'] ?? 'BANK_ERR'));
+    vssmDb()->prepare('UPDATE vs_shopm_orders SET payment_id = ? WHERE order_id = ? AND (payment_id IS NULL OR payment_id = ?)')->execute([$r['payment_id'], $orderId, $r['payment_id']]);
+    $u = (string)($r['confirm_url'] ?? '');
+    if (!preg_match('#^https://[a-z0-9.-]+/#i', $u)) throw new VsShopBankNotReady('BAD_CONFIRM_URL');   // только https (домен банка сверяет модуль банка)
+    return ['confirm_url' => $u];
+}
+/** Реквизиты продавца для чека агента и выплаты (наименование, ИНН, телефон). АДАПТЕР: vs_biz_companies пакета 52. */
+function vssmSellerReq(int $sellerId): array {
+    $c = vssmOne('SELECT id, name, inn, phone_e164 AS phone, bank_beneficiary_id FROM vs_biz_companies WHERE id = ?', [$sellerId]);
+    if (!$c || !preg_match('/^\d{10}(\d{2})?$/', (string)$c['inn'])) throw new VsShopBankNotReady('SELLER_REQ');
+    return ['company_id' => (int)$c['id'], 'name' => (string)$c['name'], 'inn' => (string)$c['inn'], 'phone' => (string)$c['phone'], 'bank_beneficiary_id' => (string)($c['bank_beneficiary_id'] ?? '')];
+}
+/** Данные агентского чека (54-ФЗ ст. 4.7: признак агента, данные поставщика — наименование, ИНН, телефон). Сам чек выдаёт касса 70 (бот «Кассир магазина»). */
+function vssmAgentReceiptData(int $orderId, array $seller): array {
+    $items = vssmRows('SELECT title, qty, price_kop, sum_kop FROM vs_shop_order_items WHERE order_id = ?', [$orderId]);       // АДАПТЕР: имена колонок 55
+    return ['order_id' => $orderId, 'agent_type' => 'agent', 'supplier' => ['name' => $seller['name'], 'inn' => $seller['inn'], 'phone' => $seller['phone']],
+        'payment_mode' => 'full_payment', 'payment_subject' => 'commodity', 'vat' => 'seller', 'items' => $items];
+}
+
+/**
+ * Банк сообщил об оплате (вебхук). Сумму берём у банка (paymentStatus), сверяем с заказом. Идемпотентно: повтор ничего не задвоит.
+ */
+function vssmOnPayment(string $bankCode, string $paymentId): string {
+    $b = vssmBank($bankCode);
+    $s = $b->paymentStatus($paymentId);
+    $o = vssmOne('SELECT * FROM vs_shopm_orders WHERE bank_code = ? AND payment_id = ?', [$bankCode, $paymentId]);
+    if (!$o) { vssmAlert('sm.unknown_payment', $bankCode . ':' . substr(hash('sha256', $paymentId), 0, 12), ['service' => $bankCode]); return 'unknown'; }
+    $oid = (int)$o['order_id'];
+    if (($s['state'] ?? '') === 'canceled') { vssmDb()->prepare("UPDATE vs_shopm_orders SET status = 'canceled' WHERE order_id = ? AND status = 'wait_pay'")->execute([$oid]); return 'canceled'; }
+    if (!in_array($s['state'] ?? '', ['succeeded', 'hold'], true)) return 'pending';
+    $expect = (int)$o['goods_kop'] + (int)$o['delivery_kop'];
+    if ((int)($s['amount_kop'] ?? -1) !== $expect) {                                                     // сумма у банка не та — ничего не проводим, тревога
+        vssmAlert('sm.amount_mismatch', 'order:' . $oid, ['order' => $oid, 'what' => 'банк ' . (int)($s['amount_kop'] ?? 0) . ' коп., заказ ' . $expect . ' коп.']);
+        return 'mismatch';
+    }
+    $pdo = vssmDb(); $pdo->beginTransaction();
+    try {
+        $o = vssmOne('SELECT * FROM vs_shopm_orders WHERE order_id = ? FOR UPDATE', [$oid]);
+        if ($o['status'] === 'wait_pay') {
+            vssmLedger('payment', $expect, $bankCode, 'sm:p:' . $oid, $oid, (int)$o['seller_id'], $paymentId, null, 'оплата покупателя (деньги продавца, транзит)');
+            vssmLedger('commission', (int)$o['commission_kop'], $bankCode, 'sm:c:' . $oid, $oid, (int)$o['seller_id'], $paymentId, null, 'вознаграждение ВикСейл (доход ИП)');
+            $fee = isset($s['fee_kop']) ? (int)$s['fee_kop'] : null;
+            if ($fee !== null && $fee > 0) { vssmLedger('acq_fee', -$fee, $bankCode, 'sm:f:' . $oid, $oid, (int)$o['seller_id'], $paymentId, null, 'эквайринг банка (расход ВикСейл)');
+                $pdo->prepare('UPDATE vs_shopm_orders SET acq_kop = ? WHERE order_id = ?')->execute([$fee, $oid]); }
+            $pdo->prepare("UPDATE vs_shopm_orders SET status = 'paid', paid_kop = ? WHERE order_id = ?")->execute([$expect, $oid]);
+            $pdo->prepare("UPDATE vs_shop_orders SET pay_status = 'paid' WHERE id = ?")->execute([$oid]);       // АДАПТЕР: поле статуса оплаты 55
+        }
+        $pdo->commit();
+    } catch (Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); throw $e; }
+    return 'paid';
+}
+
+/** Покупатель получил (кнопка «Я получил» 55 / отметка продавца / авто через N дней после доставки). Ставит дату, когда деньги можно выплатить. */
+function vssmMarkReceived(int $orderId, ?string $atUtc = null): void {
+    $o = vssmOne('SELECT * FROM vs_shopm_orders WHERE order_id = ?', [$orderId]);
+    if (!$o || !in_array($o['status'], ['paid', 'hold'], true)) return;
+    $at = $atUtc ?? vssmNow(); $cfg = vssmPayoutCfg();
+    $newN = max(0, (int)vssmMeta('new_seller_orders', '10'));
+    $done = (int)vssmVal("SELECT COUNT(*) FROM vs_shopm_orders WHERE seller_id = ? AND status = 'paid_out'", [(int)$o['seller_id']]);
+    $isNew = $done < $newN;
+    $days = $isNew ? 7 : $cfg['days'];                                                                 // новый продавец — после 7 дней на возврат (ст. 26.1 ЗоЗПП)
+    $rel = gmdate('Y-m-d H:i:s', strtotime($at . ' UTC') + $days * 86400);
+    vssmDb()->prepare("UPDATE vs_shopm_orders SET status = 'hold', hold_reason = ?, received_at = ?, release_at = ? WHERE order_id = ? AND status IN ('paid','hold')")
+        ->execute([$isNew ? 'new_seller' : 'return_window', $at, $rel, $orderId]);
+}
+/** Спор открыт — деньги заказа держим до решения (график 60: hold_dispute). */
+function vssmDisputeHold(int $orderId, bool $on): void {
+    if ($on) vssmDb()->prepare("UPDATE vs_shopm_orders SET status = 'dispute', hold_reason = 'dispute' WHERE order_id = ? AND status IN ('paid','hold','ready')")->execute([$orderId]);
+    else vssmDb()->prepare("UPDATE vs_shopm_orders SET status = 'hold', hold_reason = 'return_window', release_at = GREATEST(COALESCE(release_at, UTC_TIMESTAMP()), UTC_TIMESTAMP()) WHERE order_id = ? AND status = 'dispute'")->execute([$orderId]);
+}
+
+/* ---------------- возвраты ---------------- */
+/**
+ * Создать возврат (из заявки 55 / решения по спору / отмены до отправки). Сумму считает сервер: не больше оплаченного минус уже возвращённое.
+ * fault: seller — брак/не то (комиссия остаётся у ВикСейл), buyer — передумал (комиссия продавцу возвращается, кроме платёжной части), none — отмена до отправки (комиссия возвращается полностью).
+ */
+function vssmRefundCreate(int $orderId, int $amountKop, string $fault, ?int $returnId, ?int $by): int {
+    if (!in_array($fault, ['seller', 'buyer', 'none'], true)) throw new InvalidArgumentException('BAD_FAULT');
+    $pdo = vssmDb(); $pdo->beginTransaction();
+    try {
+        $o = vssmOne('SELECT * FROM vs_shopm_orders WHERE order_id = ? FOR UPDATE', [$orderId]);
+        if (!$o || !in_array($o['status'], ['paid', 'hold', 'ready', 'dispute', 'paid_out', 'in_payout'], true)) { $pdo->rollBack(); throw new VsShopBankNotReady('NOT_PAID'); }
+        if ($amountKop <= 0) { $pdo->rollBack(); throw new VsShopBankNotReady('BAD_AMOUNT'); }        // АУДИТ-3 19-10 — исправлено: 0/минус не превращаются в 1 коп.
+        // АУДИТ-3 19-10 — исправлено: незавершённые возвраты (new/sent/need_human) тоже вычитаются — иначе два возврата подряд на всю сумму (refunded_kop растёт только после банка)
+        $open = (int)vssmVal("SELECT COALESCE(SUM(amount_kop), 0) FROM vs_shopm_refunds WHERE order_id = ? AND status IN ('new','sent','need_human','failed')", [$orderId]);
+        $left = (int)$o['paid_kop'] - (int)$o['refunded_kop'] - $open;
+        $amt = max(1, min($amountKop, $left));
+        if ($left <= 0) { $pdo->rollBack(); throw new VsShopBankNotReady('NOTHING_LEFT'); }
+        $share = $o['goods_kop'] > 0 ? min(1.0, $amt / max(1, (int)$o['paid_kop'])) : 0.0;
+        $back = 0;
+        if ($fault === 'none') $back = (int)round((int)$o['commission_kop'] * $share);
+        elseif ($fault === 'buyer') { $keep = (int)vssmMeta('refund_keep_payment_bp', '150'); $back = max(0, (int)round((int)$o['commission_kop'] * $share) - intdiv($amt * $keep + 5000, 10000)); }
+        $n = 1 + (int)vssmVal('SELECT COUNT(*) FROM vs_shopm_refunds WHERE order_id = ?', [$orderId]);
+        $idem = 'sm:r:' . $orderId . ':' . $n;
+        $pdo->prepare('INSERT INTO vs_shopm_refunds (order_id, return_id, amount_kop, fault, comm_back_kop, deadline_at, idem_key) VALUES (?, ?, ?, ?, ?, UTC_TIMESTAMP() + INTERVAL 10 DAY, ?)')
+            ->execute([$orderId, $returnId, $amt, $fault, $back, $idem]);
+        $id = (int)$pdo->lastInsertId();
+        if (in_array($o['status'], ['hold', 'ready'], true)) $pdo->prepare("UPDATE vs_shopm_orders SET status = 'hold', hold_reason = 'refund' WHERE order_id = ?")->execute([$orderId]);
+        else vssmRefundVsPayout($o, max(0, $amt - $back));                                            // АУДИТ-3 (О3): заказ уже в выплате — пересчёт реестра или удержание с продавца
+        $pdo->commit();
+        if ($by) vssmBotLog('shop_refunds', 'ok', 'Возврат по заказу № ' . $orderId . ' создан сотрудником', 1);
+        return $id;
+    } catch (Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); throw $e; }
+}
+
+
+/* АУДИТ-3 (О3): возврат по заказу, который уже попал в выплату продавцу.
+ *  черновик или утверждённая, но ещё не отправленная выплата → заказ выходит из реестра (холд «возврат»), реестр пересчитывается и снова ждёт утверждения;
+ *  выплата уже ушла в банк / выплачено → долг продавца (vs_shopm_meta debt:<продавец>) удерживается из СЛЕДУЮЩИХ выплат автоматически + тревога.
+ *  Вызывать ВНУТРИ транзакции возврата (строка заказа уже под FOR UPDATE). */
+function vssmRefundVsPayout(array $o, int $sellerShareKop): string {
+    $pdo = vssmDb(); $debt = false; $res = 'none';
+    if ($o['status'] === 'in_payout' && !empty($o['payout_id'])) {
+        $po = vssmOne('SELECT id, status, sent_at, registry_no FROM vs_shopm_payouts WHERE id = ? FOR UPDATE', [(int)$o['payout_id']]);
+        if ($po && ($po['status'] === 'draft' || ($po['status'] === 'approved' && $po['sent_at'] === null))) {
+            $pdo->prepare("UPDATE vs_shopm_orders SET payout_id = NULL, status = 'hold', hold_reason = 'refund' WHERE order_id = ?")->execute([(int)$o['order_id']]);
+            if ($po['status'] === 'approved') $pdo->prepare("UPDATE vs_shopm_payouts SET status = 'draft', approved_by = NULL, approved_at = NULL WHERE id = ? AND status = 'approved' AND sent_at IS NULL")->execute([(int)$po['id']]);
+            vssmPayoutRecalc((int)$po['id']);
+            $res = $po['status'] === 'approved' ? 'unapproved' : 'draft';
+            if ($res === 'unapproved') vssmAlert('sm.refund_payout', 'po:' . $po['id'] . ':' . $o['order_id'], ['order' => (string)$o['order_id'], 'what' => 'утверждённый реестр ' . $po['registry_no'] . ' снят с утверждения и пересчитан — утвердите заново']);
+        } else $debt = true;
+    } elseif ($o['status'] === 'paid_out') $debt = true;
+    if ($debt && $sellerShareKop > 0) {
+        $k = 'debt:' . (int)$o['seller_id'];
+        $cur = (int)(vssmVal('SELECT v FROM vs_shopm_meta WHERE k = ? FOR UPDATE', [$k]) ?? 0);
+        vssmMetaSet($k, (string)($cur + $sellerShareKop), null);
+        vssmAlert('sm.refund_payout', 'debt:' . $o['order_id'] . ':' . $sellerShareKop, ['order' => (string)$o['order_id'], 'what' => 'деньги продавцу уже выплачены — удержим ' . number_format($sellerShareKop / 100, 2, ',', ' ') . ' ₽ из следующих выплат']);
+        $res = 'debt';
+    }
+    return $res;
+}
+/** Пересчёт черновика выплаты: сумма заказов − уже удержанный долг продавца (debt_applied:<выплата>) − новый долг (сколько поместится). Внутри транзакции. */
+function vssmPayoutRecalc(int $pid): void {
+    $pdo = vssmDb();
+    $p = vssmOne('SELECT id, seller_id, status FROM vs_shopm_payouts WHERE id = ? FOR UPDATE', [$pid]);
+    if (!$p || $p['status'] !== 'draft') return;
+    $sum = (int)vssmVal('SELECT COALESCE(SUM(paid_kop - commission_kop - refunded_kop + comm_back_kop),0) FROM vs_shopm_orders WHERE payout_id = ?', [$pid]);
+    $cnt = (int)vssmVal('SELECT COUNT(*) FROM vs_shopm_orders WHERE payout_id = ?', [$pid]);
+    $ka = 'debt_applied:' . $pid; $kd = 'debt:' . (int)$p['seller_id'];
+    $applied = (int)(vssmVal('SELECT v FROM vs_shopm_meta WHERE k = ? FOR UPDATE', [$ka]) ?? 0);
+    $debt = (int)(vssmVal('SELECT v FROM vs_shopm_meta WHERE k = ? FOR UPDATE', [$kd]) ?? 0);
+    if ($applied > $sum) { $debt += $applied - $sum; $applied = $sum; }                                   // заказов стало меньше — лишнее удержание возвращается в долг
+    $take = max(0, min($debt, $sum - $applied)); $applied += $take; $debt -= $take;
+    vssmMetaSet($ka, (string)$applied, null); vssmMetaSet($kd, (string)$debt, null);
+    $pdo->prepare('UPDATE vs_shopm_payouts SET amount_kop = ?, orders_cnt = ? WHERE id = ? AND status = \'draft\'')->execute([$sum - $applied, $cnt, $pid]);
+    if ($take > 0) vssmBotLog('shop_payouts', 'warn', 'Реестр № ' . $pid . ': удержано ' . number_format($take / 100, 2, ',', ' ') . ' ₽ долга продавца за возвраты после выплаты', 1);
+}
+
+/* ---------------- выгрузки и отчёты ---------------- */
+/** КУДиР (УСН «доходы»): доход = только вознаграждение ВикСейл (комиссия − возвращённая комиссия), по дням. Транзит продавцов — НЕ доход. */
+function vssmKudir(string $from, string $to): array {
+    $f = gmdate('Y-m-d H:i:s', strtotime($from . ' 00:00:00 UTC') - VSSM_TZ_MSK); $t = gmdate('Y-m-d H:i:s', strtotime($to . ' 23:59:59 UTC') - VSSM_TZ_MSK);
+    return vssmRows("SELECT DATE(at + INTERVAL 3 HOUR) AS day,
+            SUM(CASE WHEN kind = 'commission' THEN amount_kop ELSE 0 END) AS comm_kop,
+            SUM(CASE WHEN kind = 'commission_back' THEN amount_kop ELSE 0 END) AS back_kop,
+            COUNT(DISTINCT order_id) AS orders
+        FROM vs_shopm_ledger WHERE at BETWEEN ? AND ? AND kind IN ('commission','commission_back') GROUP BY DATE(at + INTERVAL 3 HOUR) ORDER BY day", [$f, $t]);
+}
+/** Отчёт экономиста: оборот (транзит), комиссия, эквайринг, плата за выплаты, налог 6 % с комиссии, маржа. */
+function vssmEcon(string $from, string $to): array {
+    $f = gmdate('Y-m-d H:i:s', strtotime($from . ' 00:00:00 UTC') - VSSM_TZ_MSK); $t = gmdate('Y-m-d H:i:s', strtotime($to . ' 23:59:59 UTC') - VSSM_TZ_MSK);
+    $s = vssmOne("SELECT SUM(CASE WHEN kind='payment' THEN amount_kop ELSE 0 END) gmv, SUM(CASE WHEN kind='refund' THEN -amount_kop ELSE 0 END) refunds,
+            SUM(CASE WHEN kind='commission' THEN amount_kop ELSE 0 END) comm, SUM(CASE WHEN kind='commission_back' THEN -amount_kop ELSE 0 END) comm_back,
+            SUM(CASE WHEN kind='acq_fee' THEN -amount_kop ELSE 0 END) acq, SUM(CASE WHEN kind='payout_fee' THEN -amount_kop ELSE 0 END) pfee,
+            COUNT(DISTINCT CASE WHEN kind='payment' THEN order_id END) orders FROM vs_shopm_ledger WHERE at BETWEEN ? AND ?", [$f, $t]) ?: [];
+    $income = (int)($s['comm'] ?? 0) - (int)($s['comm_back'] ?? 0);
+    $tax = intdiv(max(0, $income) * 6 + 50, 100);                                                       // УСН 6 % — с дохода (взносы уменьшают налог — считает Бухгалтер)
+    $margin = $income - (int)($s['acq'] ?? 0) - (int)($s['pfee'] ?? 0) - $tax;
+    return ['gmv_kop' => (int)($s['gmv'] ?? 0), 'refunds_kop' => (int)($s['refunds'] ?? 0), 'orders' => (int)($s['orders'] ?? 0), 'income_kop' => $income,
+        'acq_kop' => (int)($s['acq'] ?? 0), 'payout_fee_kop' => (int)($s['pfee'] ?? 0), 'tax_kop' => $tax, 'margin_kop' => $margin,
+        'take_rate_bp' => ($s['gmv'] ?? 0) > 0 ? intdiv($income * 10000, (int)$s['gmv']) : 0, 'loss' => $margin < 0];
+}
+/** CSV: защита от формул в Excel (=,+,-,@ в начале ячейки). */
+function vssmCsv(string $name, array $head, array $rows): void {
+    $cell = function ($v) { $v = (string)$v; if ($v !== '' && strpbrk($v[0], "=+-@\t\r") !== false) $v = "'" . $v; return '"' . str_replace('"', '""', $v) . '"'; };
+    header('Content-Type: text/csv; charset=utf-8');
+    header('Content-Disposition: attachment; filename="' . preg_replace('/[^A-Za-z0-9_\-]/', '_', $name) . '.csv"; filename*=UTF-8\'\'' . rawurlencode($name) . '.csv');
+    echo "\xEF\xBB\xBF" . implode(';', array_map($cell, $head)) . "\r\n";
+    foreach ($rows as $r) echo implode(';', array_map($cell, $r)) . "\r\n";
+    exit;
+}
+
+/* ---------------- «Лента товаров на главной» (утверждено 19.10; место № 8 home_shop_strip) ---------------- */
+/** Настройка ленты: on, mode (new|popular|sections), count 4–8, chosen (коды разделов). Её читает компонент полосы главной (пакет 44) — одна точка. */
+function vssmStripCfg(): array {
+    $j = json_decode((string)vssmMeta('home_strip', ''), true);
+    $d = ['on' => true, 'mode' => 'new', 'count' => 6, 'chosen' => []];
+    if (is_array($j)) $d = array_merge($d, array_intersect_key($j, $d));
+    $d['on'] = (bool)$d['on']; $d['mode'] = in_array($d['mode'], ['new', 'popular', 'sections'], true) ? $d['mode'] : 'new';
+    $d['count'] = max(4, min(8, (int)$d['count'])); $d['chosen'] = array_values(array_filter(array_map('strval', (array)$d['chosen']), fn($c) => (bool)preg_match('/^[a-z0-9_-]{1,40}$/', $c)));
+    return $d;
+}

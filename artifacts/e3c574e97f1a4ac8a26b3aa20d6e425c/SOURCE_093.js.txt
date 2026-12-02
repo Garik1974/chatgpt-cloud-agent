@@ -1,0 +1,397 @@
+/* ВикСейл — пакет 55 «Деньги магазина» в дашборде 59 (модуль vs-dash-shopmoney.js, 19.10.2026).
+   Два экрана:
+   • 'shop_money' — «Финансы → Деньги магазина» (вход по коду «Финансов»; Владелец и Бухгалтер; Администратор — только в наладке и только смотреть):
+     банки-партнёры (несколько, под выключателями, ключи — пустые поля, вставляет только Владелец через «Платёжные системы»), ставки комиссии
+     по категориям, выплаты продавцам (график, холд, статусы, «Утвердить»), возвраты и удержания, сверка банк ↔ заказы ↔ чеки,
+     выгрузка в бухгалтерию (КУДиР: доход = только комиссия), отчёт экономиста, боты, настройки. Рубли — ТОЛЬКО здесь.
+   • 'shop_bots' — «Интернет-магазин → Боты магазина»: карточки 5 ботов (работает/нет, сделано за день, что ждёт решения) — БЕЗ сумм.
+   ВикСейл в магазине — посредник (агент продавца): деньги принимает банк-партнёр, ИП получает только комиссию. ВикКойнов и Кошелька в магазине нет.
+   Подключается ПОСЛЕ vs-dash.min.js, регистрируется через VSDashPlugins (ядро не трогает). API: /api/v7/admin/shop-money (api/v7/admin-shop-money.php).
+   Вывод — только textContent (без innerHTML и eval). */
+(function () {
+  'use strict';
+  function plug(VD) {
+  if (!VD || !VD.SCREENS || !VD.ui || VD.SCREENS.shop_money) return;
+  var U = VD.ui, h = U.h, add = U.add, clear = U.clear, fmt = U.fmt, status = U.status, tabs = U.tabs, tile = U.tile, sw = U.sw, table = U.table,
+    card = function (t, k, o) { var c = U.card(t, k, o); [].forEach.call(c.querySelectorAll('.vd-q:not([data-help])'), function (b) { if (/^(sm_|hs_)/.test(b.getAttribute('data-q') || '')) b.setAttribute('data-help', HELP); }); return c; }, btn = U.btn, field = U.field, input = U.input, select = U.select, loading = U.loading, errorBox = U.errorBox, dialog = U.dialog;
+  var D = document, root = D.querySelector('[data-vd-root]');
+  var toast = VD.toast || U.toast || function () {};
+  var ROLE = VD.role || 'owner', DEMO = !!VD.demo;
+  var API = (root && root.getAttribute('data-shopmoney-api')) || '/api/v7/admin/shop-money';
+  var HELP = (root && root.getAttribute('data-shopmoney-help')) || (DEMO ? 'help-shop-money.html' : '/admin2/help/shop-money.html');
+  var CAN = ROLE === 'owner' || ROLE === 'accountant', OWNER = ROLE === 'owner';
+
+  /* ---------- подсказки «?» (держатся, «Подробнее» → справка) ---------- */
+  var HT = {
+    sm_section: ['Деньги магазина', 'Здесь видно, как идут деньги в интернет-магазине. ВикСейл — посредник: деньги покупателя принимает банк-партнёр на специальный (номинальный) счёт, ВикСейл получает только свою комиссию, остальное банк перечисляет продавцу. Своих денег продавцов ВикСейл у себя не держит. ВикКойнов и Кошелька в магазине нет.'],
+    sm_scheme: ['Как идут деньги', '1) Покупатель платит картой или СБП на странице банка. 2) Деньги лежат на номинальном счёте у банка — они принадлежат продавцу, не ВикСейл. 3) Покупатель получил товар — начинается холд (срок на возврат). 4) Холд кончился — бот готовит реестр выплат, Бухгалтер утверждает кодом. 5) Банк перечисляет продавцу его часть, а комиссию — на счёт ИП. Доход ИП = только комиссия.'],
+    sm_banks: ['Банки-партнёры', 'Банк, который принимает оплату за товары и перечисляет деньги продавцам (номинальный счёт, сплит-платежи или «безопасная сделка»). Можно подключить несколько: работает первый включённый, следующий — запасной. Пока договора нет — все выключены.'],
+    sm_keys: ['Ключи банка', 'Поля пустые специально. Ключи вставляет только Владелец, через «Платёжные системы»: значение шифруется, приходит код на почту, 60 минут карантин, потом применяется. Здесь видно только «задан / не задан».'],
+    sm_module: ['Модуль банка', 'Программа связи с конкретным банком. Пишется по документации банка ПОСЛЕ договора. Пока модуля нет, банк включить нельзя — сайт не даст.'],
+    sm_rates: ['Ставки комиссии', 'Сколько процентов от суммы товаров берёт ВикСейл (доставка без комиссии). В ставку уже входит плата банку за приём платежа — продавец видит одну цифру «всё включено». На старте (2 месяца) — ниже, чтобы привлечь продавцов. Есть минимум за заказ — чтобы мелкий заказ не был в убытке.'],
+    sm_rate_change: ['Изменить ставку', 'Новая ставка действует только для новых заказов и не раньше чем через 45 дней — так написано в оферте для продавцов (п. 13.2) и в законе о платформенной экономике. Продавцы получат уведомление. До начала оплаты через ВикСейл ставку можно менять сразу.'],
+    sm_payouts: ['Выплаты продавцам', 'Бот «Выплаты» сам собирает заказы, у которых кончился холд, в реестр — одна строка на продавца. Деньги уходят ТОЛЬКО после «Утвердить» (Бухгалтер или Владелец, код из письма). Банк перечисляет продавцу его часть, комиссию — на счёт ИП.'],
+    sm_hold: ['Холд', 'Сколько деньги ждут после получения товара: обычно — по графику (в «Платёжные системы → Выплаты продавцам»); новым продавцам первые 10 заказов — 7 дней (срок возврата по закону). Открыт спор — деньги ждут решения.'],
+    sm_refunds: ['Возвраты', 'Деньги покупателю возвращает банк тем же способом, чек возврата делает «Кассир магазина». Срок — 10 дней со дня требования (закон о защите прав потребителей). Брак или «не тот товар» — комиссия остаётся у ВикСейл; «передумал» — комиссия продавцу возвращается, кроме платёжной части 1,5 %; отмена до отправки — комиссия возвращается полностью.'],
+    sm_recon: ['Сверка', 'Каждое утро бот сравнивает: что прошло через банк ↔ что записано в журнале заказов ↔ какие выданы чеки. Всё совпало — зелёный. Расхождение — тревога Владельцу и Бухгалтеру.'],
+    sm_kudir: ['Для бухгалтерии (КУДиР)', 'Доход ИП на УСН — только комиссия ВикСейл (минус возвращённая продавцам комиссия). Деньги продавцов — не доход ИП (транзит по агентскому договору). Дату дохода Бухгалтер сверяет с выпиской: день, когда комиссия пришла на счёт ИП.'],
+    sm_econ: ['Отчёт экономиста', 'Оборот (деньги продавцов, прошедшие через банк), комиссия (доход), расходы ВикСейл (эквайринг внутри ставки, плата банка за выплаты), налог 6 % с комиссии, маржа. Красная маржа — ставки ниже расходов: пора поднимать (с уведомлением за 45 дней).'],
+    sm_start: ['Старт', 'Дата, с которой магазин принимает оплату через ВикСейл. От неё 2 месяца действуют стартовые (низкие) ставки, потом — обычные. Пока дата не задана, оплаты через ВикСейл нет (этап 3 магазина выключен).'],
+    sm_bots: ['Боты магазина', 'Пять лёгких ботов: Кассир магазина, Выплаты, Возвраты и споры, Сверка с банком и главный над ними — Администратор магазина. Деньги без утверждения людей они не переводят. Администратор магазина подчинён Главному боту сайта.'],
+    sm_b_cashier: ['Кассир магазина', 'На каждую оплату товара — кассовый чек агента (54-ФЗ: признак агента, наименование, ИНН и телефон продавца) через кассу «Чеки и касса». На каждый возврат — чек возврата. Каждые 5 минут.'],
+    sm_b_payouts: ['Выплаты', 'Каждые 30 минут: «получено» автоматически через 3 дня после доставки, конец холда → «можно выплатить», черновик реестра. Утверждённое — отправляет в банк и проверяет итог.'],
+    sm_b_refunds: ['Возвраты и споры', 'Каждые 10 минут: отправляет возвраты в банк, следит за сроком 10 дней, держит деньги заказа, пока открыт спор, возвращает продавцу комиссию по правилу.'],
+    sm_b_recon: ['Сверка с банком', 'Каждый день в 07:40: банк ↔ журнал заказов ↔ чеки за вчера. Расхождения — тревога.'],
+    sm_b_admin: ['Администратор магазина', 'Главный над четырьмя ботами магазина. Каждые 5 минут проверяет пульс: замолчал — перезапуск; второй сбой подряд — возвращает прежние рабочие настройки (атомарная замена) и просит Главного бота откатить версию; зовёт Владельца и Бухгалтера через Бота-диспетчера тревог. Следит, чтобы деньги не «зависали» дольше 30 дней. Выключить может только Владелец.']
+  };
+  Object.keys(HT).forEach(function (k) { if (VD.HINTS && !VD.HINTS[k]) VD.HINTS[k] = HT[k]; });
+  function q(k) { var b = U.q(k); b.setAttribute('data-help', HELP); return b; }
+
+  /* ---------- помощники ---------- */
+  function rub(kop) { var n = (Number(kop) || 0) / 100; return n.toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ₽'; }
+  function pct(bp) { return ((Number(bp) || 0) / 100).toLocaleString('ru-RU', { maximumFractionDigits: 2 }) + ' %'; }
+  function rget(a, p) { return U.req(API + '?action=' + encodeURIComponent(a) + (p ? '&' + U.qs(p) : '')); }
+  function rpost(a, b) {
+    return U.req(API + '?action=' + encodeURIComponent(a), { method: 'POST', body: b || {} }).catch(function (e) {
+      if (e.code !== 'CONFIRM_REQUIRED' || !U.codeDialog) throw e;
+      return new Promise(function (ok, no) { U.codeDialog('confirm', function () { rpost(a, b).then(ok, no); }); });
+    });
+  }
+  function fail(e) { toast(e && e.message ? e.message : 'Не получилось. Попробуйте ещё раз'); }
+  function note(lvl, text, act) { return h('div.vd-note' + (lvl === 'bad' ? '.vd-note--bad' : lvl === 'ok' ? '.vd-note--ok' : '.vd-note--info'), { role: lvl === 'bad' ? 'alert' : 'status' }, [h('span', { style: 'flex:1;min-width:200px', text: text }), act || null]); }
+  function kv(pairs) { var dl = h('dl.vd-kv'); pairs.forEach(function (p) { if (!p) return; dl.appendChild(h('dt', { text: p[0] })); dl.appendChild(h('dd', null, [p[1] == null || p[1] === '' ? '—' : p[1]])); }); return dl; }
+  function iso(d) { var z = function (n) { return (n < 10 ? '0' : '') + n; }; return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()); }
+  function money(v) { var n = parseFloat(String(v || '0').replace(',', '.').replace(/\s/g, '')); return isFinite(n) && n >= 0 ? Math.round(n * 100) : 0; }
+  function bpOf(v) { var n = parseFloat(String(v || '0').replace(',', '.')); return isFinite(n) && n >= 0 ? Math.round(n * 100) : 0; }
+  function down(action, params, name) {
+    if (!DEMO) { location.href = API + '?action=' + encodeURIComponent(action) + '&' + U.qs(params || {}); return; }
+    toast('Демо: на сайте здесь скачается файл «' + name + '.csv» (Excel открывает сразу)');
+  }
+  var ST = { wait_pay: ['off', 'ждёт оплаты'], paid: ['wait', 'оплачен, ждёт получения'], hold: ['wait', 'холд'], ready: ['on', 'можно выплатить'], in_payout: ['wait', 'в реестре выплат'],
+    paid_out: ['on', 'выплачено продавцу'], refunded: ['off', 'возвращено покупателю'], dispute: ['bad', 'спор — деньги ждут'], canceled: ['off', 'отменён'] };
+  var PST = { draft: ['wait', 'черновик — ждёт утверждения'], approved: ['wait', 'утверждено'], sent: ['wait', 'отправлено в банк'], done: ['on', 'выплачено'], failed: ['bad', 'ошибка банка'], canceled: ['off', 'отменено'] };
+  var RST = { 'new': ['wait', 'в очереди'], sent: ['wait', 'отправлен в банк'], done: ['on', 'возвращено'], failed: ['bad', 'ошибка'], need_human: ['broken', 'нужен человек'] };
+  var FAULT = { seller: 'брак / не тот товар — комиссия остаётся у ВикСейл', buyer: 'передумал — комиссия продавцу, кроме 1,5 %', none: 'отмена до отправки — комиссия продавцу полностью' };
+  var HOLD = { return_window: 'срок на возврат', new_seller: 'новый продавец (7 дней)', dispute: 'открыт спор', refund: 'идёт возврат', bank: 'банк', manual: 'вручную', '': '' };
+  function st(map, k) { var v = map[k] || ['off', k || '—']; return status(v[0], v[1]); }
+  var LAMP = { on: ['on', 'работает'], wait: ['wait', 'ещё не запускался'], off: ['off', 'выключен'], bad: ['bad', 'сбой — чинится'] };
+
+  /* =================== ЭКРАН «Финансы → Деньги магазина» =================== */
+  var TAB = 'sum', CNT = {};
+  VD.SCREENS.shop_money = function (box, opt) {
+    opt = opt || {}; if (opt.tab) TAB = opt.tab;
+    add(box, [h('div.vd-row.vdsm-mb', null, [q('sm_section'), h('span.vd-mute', { text: 'Финансы → Деньги магазина: банки-партнёры, комиссия, выплаты продавцам, возвраты, сверка, отчёты' }), h('span', { style: 'flex:1' }),
+      VD.item && VD.item('paysys') ? btn('Платёжные системы', function () { VD.go('paysys'); }, '.vd-btn--sm.vd-btn--ghost', 'shield') : null,
+      VD.item && VD.item('fin_receipts') ? btn('Чеки и касса', function () { VD.go('fin_receipts'); }, '.vd-btn--sm.vd-btn--ghost', 'doc') : null])]);
+    if (!CAN) box.appendChild(note('info', 'Раздел Владельца и Бухгалтера. В режиме наладки Администратор может только смотреть: кнопки изменений скрыты, сервер их не выполнит.'));
+    var body = h('div');
+    add(box, [tabs([['sum', 'Обзор'], ['banks', 'Банки-партнёры'], ['rates', 'Ставки комиссии'], ['payouts', 'Выплаты продавцам', CNT.draft], ['refunds', 'Возвраты и удержания', CNT.ref],
+      ['recon', 'Сверка', CNT.recon], ['report', 'Бухгалтерия и экономист'], ['bots', 'Боты'], ['settings', 'Настройки']], TAB, function (t) { TAB = t; draw(body); }, 'Вкладки раздела «Деньги магазина»'), body]);
+    draw(body);
+  };
+  function go(t) { TAB = t; VD.go('shop_money', { tab: t }); }
+  function draw(b) { clear(b); ({ sum: dSum, banks: dBanks, rates: dRates, payouts: dPayouts, refunds: dRefunds, recon: dRecon, report: dReport, bots: dBots, settings: dSettings }[TAB] || dSum)(b); }
+
+  /* ----- Обзор ----- */
+  function dSum(b) {
+    loading(b);
+    rget('summary').then(function (s) {
+      clear(b); CNT.draft = s.draft || 0; CNT.ref = s.refunds_open || 0; CNT.recon = s.recon && s.recon.status === 'diff' ? 1 : 0;
+      if (!s.stage_on) b.appendChild(note('info', 'Оплата товаров через ВикСейл ещё не включена (этап 3 магазина). Сейчас покупатель платит продавцу напрямую, комиссия — 0 ₽. Здесь всё готово заранее: банки, ставки, боты.', btn('Этапы магазина', function () { VD.go('shop_flags'); }, '.vd-btn--sm', 'power')));
+      if (s.stage_on && !s.bank) b.appendChild(note('bad', 'Оплата товаров включена, а рабочего банка-партнёра нет — покупатели не смогут заплатить.', btn('Банки-партнёры', function () { go('banks'); }, '.vd-btn--sm.vd-btn--main', 'plug')));
+      if (s.month && s.month.loss) b.appendChild(note('bad', 'В этом месяце маржа отрицательная: расходы на приём платежей и выплаты больше комиссии. Посмотрите «Бухгалтерия и экономист».', btn('Открыть', function () { go('report'); }, '.vd-btn--sm', 'chart')));
+      var m = s.month || {}, r = s.recon || {};
+      add(b, [h('div.vd-tiles', null, [
+        tile('Банков включено', fmt(s.banks_on || 0), s.bank ? 'работает' : 'нет рабочего', { ic: 'plug', tone: s.bank ? 'ok' : 'wait', go: function () { go('banks'); } }),
+        tile('Деньги в холде', rub((s.hold || {}).kop), fmt((s.hold || {}).n || 0) + ' заказов', { ic: 'clock', go: function () { go('payouts'); } }),
+        tile('Можно выплатить', rub((s.ready || {}).kop), fmt((s.ready || {}).n || 0) + ' заказов', { ic: 'ruble', go: function () { go('payouts'); } }),
+        tile('Ждут утверждения', fmt(s.draft || 0), 'строк реестра выплат', { ic: 'check', tone: s.draft ? 'wait' : 'ok', badge: s.draft || 0, go: function () { go('payouts'); } }),
+        tile('Возвраты в работе', fmt(s.refunds_open || 0), 'срок — 10 дней', { ic: 'back', tone: s.refunds_open ? 'wait' : 'ok', go: function () { go('refunds'); } }),
+        tile('Сверка', r.status === 'ok' ? 'совпало' : r.status === 'diff' ? 'расхождение' : 'ещё не было', r.day ? 'за ' + String(r.day).split('-').reverse().join('.') : '', { ic: 'scale', tone: r.status === 'ok' ? 'ok' : r.status === 'diff' ? 'bad' : 'wait', go: function () { go('recon'); } }),
+        tile('Комиссия за месяц', rub(m.income_kop), 'доход ИП · оборот ' + rub(m.gmv_kop), { ic: 'chart', go: function () { go('report'); } }),
+        tile('Маржа за месяц', rub(m.margin_kop), 'после банка и налога 6 %', { ic: 'chart', tone: m.loss ? 'bad' : 'ok', go: function () { go('report'); } })
+      ])]);
+      var steps = h('ol.vdsm-steps');
+      [['Покупатель платит', 'картой или СБП на странице банка-партнёра. ВикКойны и Кошелёк в магазине не участвуют.'],
+        ['Деньги у банка', 'на номинальном счёте — это деньги продавца, не ВикСейл. Чек агента выдаёт «Кассир магазина».'],
+        ['Покупатель получил', 'начинается холд — срок на возврат (новым продавцам 7 дней). Спор — деньги ждут решения.'],
+        ['Реестр выплат', 'бот собирает, Бухгалтер или Владелец утверждает кодом из письма.'],
+        ['Банк перечисляет', 'продавцу — его часть, ВикСейл — комиссию на счёт ИП. Доход ИП = только комиссия.']].forEach(function (x, i) {
+        steps.appendChild(h('li', null, [h('b', { text: (i + 1) + '. ' + x[0] }), h('span', { text: ' — ' + x[1] })]));
+      });
+      var pc = s.payout_cfg || {};
+      add(b, [h('div.vd-grid2.vdsm-mb', null, [card('Как идут деньги', [steps], { q: 'sm_scheme' }),
+        card('Сейчас действует', [kv([['Ставки', s.start ? 'стартовые (первые 2 месяца)' : 'обычные'], ['Выплата продавцу', 'через ' + (pc.days != null ? pc.days : 1) + ' дн. после получения (новым — 7 дн.)'],
+          ['Спор', pc.hold_dispute === false ? 'деньги не держим' : 'деньги ждут решения'], ['Минимальная выплата', (pc.min_rub != null ? pc.min_rub : 100) + ' ₽ — меньше копится до следующей'],
+          ['Эквайринг', 'внутри ставки комиссии — платит ВикСейл'], ['ВикКойны и Кошелёк', 'в магазине не используются']]),
+          h('p.vd-help', { text: 'График выплат один на сайт — меняется в «Платёжные системы → Куда идут деньги → Выплаты продавцам» (заявка с кодом).' })], { q: 'sm_hold' })])]);
+    }).catch(function (e) { errorBox(b, e, function () { draw(b); }); });
+  }
+
+  /* ----- Банки-партнёры ----- */
+  var SCH = { nominal: 'Номинальный счёт', split: 'Сплит-платежи', safe_deal: 'Безопасная сделка' };
+  function dBanks(b) {
+    loading(b);
+    rget('banks').then(function (j) {
+      clear(b);
+      b.appendChild(note('info', 'Банк выбирает Игорь после переговоров (запросить предложения у 3–5 банков: тариф на карты и СБП, плата за выплату, номинальный счёт, облачная касса с чеками агента). Пока договора нет — всё выключено, ключей нет.'));
+      var grid = h('div.vdsm-banks');
+      (j.banks || []).forEach(function (k) {
+        var mode = select([['off', 'Не подключено'], ['test', 'Тест'], ['live', 'Работает']], k.mode, { 'aria-label': 'Режим банка ' + k.title, disabled: !OWNER });
+        mode.addEventListener('change', function () { rpost('bank_mode', { code: k.code, mode: mode.value }).then(function () { toast('Режим изменён'); }).catch(function (e) { fail(e); draw(b); }); });
+        var keys = h('div.vd-form', null, [field('Ключ API (логин)', input('', { placeholder: k.keys_set ? 'задан — скрыт' : 'не задан', disabled: true, 'aria-label': 'Ключ API', autocomplete: 'off' }), null, 'sm_keys'),
+          field('Секретный ключ', input('', { type: 'password', placeholder: k.keys_set ? '••••••••' : 'не задан', disabled: true, 'aria-label': 'Секретный ключ', autocomplete: 'new-password' })),
+          OWNER ? btn(k.keys_set ? 'Заменить ключи (заявка)' : 'Вставить ключи (заявка)', function () {
+            rpost('keys_request', { code: k.code }).then(function (r) { if (DEMO) toast('Демо: откроется «Платёжные системы» — заявка с кодом и карантином 60 минут'); else if (r.go && /^\/admin\//.test(r.go)) location.href = r.go; }).catch(fail);
+          }, '.vd-btn--sm', 'key') : h('small.vd-help', { text: 'Ключи вставляет только Владелец.' })]);
+        var t = input(k.title, { maxlength: '80', 'aria-label': 'Название', disabled: !CAN }), cn = input(k.contract_no, { maxlength: '40', 'aria-label': '№ договора', disabled: !CAN });
+        var fc = input(k.fee_card_bp ? (k.fee_card_bp / 100).toFixed(2) : '', { inputmode: 'decimal', maxlength: '6', placeholder: '0,00', 'aria-label': 'Карта, %', disabled: !CAN });
+        var fs = input(k.fee_sbp_bp ? (k.fee_sbp_bp / 100).toFixed(2) : '', { inputmode: 'decimal', maxlength: '6', placeholder: '0,00', 'aria-label': 'СБП, %', disabled: !CAN });
+        var fp = input(k.fee_payout_kop ? (k.fee_payout_kop / 100).toFixed(2) : '', { inputmode: 'decimal', maxlength: '8', placeholder: '0,00', 'aria-label': 'За выплату, ₽', disabled: !CAN });
+        var pr = input(String(k.priority || 10), { inputmode: 'numeric', maxlength: '2', 'aria-label': 'Порядок', disabled: !CAN });
+        grid.appendChild(card(k.title, [
+          h('div.vd-row', { style: 'gap:8px;flex-wrap:wrap;margin-bottom:8px' }, [status(k.enabled ? (k.mode === 'live' ? 'on' : 'wait') : 'off', k.enabled ? (k.mode === 'live' ? 'работает' : 'включён, тест') : 'выключен'),
+            h('span.vd-mute', { text: SCH[k.scheme] || k.scheme }), h('span', { style: 'flex:1' }),
+            sw(!!k.enabled, 'Банк ' + k.title + ' включён', function (v, back) {
+              if (!OWNER) { back(false); toast('Банки включает только Владелец'); return; }
+              rpost('bank_switch', { code: k.code, on: v }).then(function () { toast(v ? 'Банк включён' : 'Банк выключен'); }).catch(function (e) { back(false); fail(e); });
+            }, { disabled: !OWNER })]),
+          kv([['Модуль банка', k.module ? 'есть' : 'ещё не написан (после договора)'], ['Ключи', k.keys_set ? 'заданы' : 'не заданы']]),
+          h('div.vd-form', { style: 'margin-top:8px' }, [field('Режим', mode, OWNER ? '«Работает» — только после теста, код из письма' : 'Меняет Владелец'), field('Название', t), field('№ договора', cn),
+            field('Тариф: карта, %', fc), field('Тариф: СБП, %', fs), field('Плата за выплату, ₽', fp), field('Порядок (1 — первый)', pr)]),
+          CAN ? h('div.vd-row', { style: 'margin-top:8px' }, [btn('Сохранить', function () {
+            rpost('bank_save', { code: k.code, title: t.value, contract_no: cn.value, fee_card_bp: bpOf(fc.value), fee_sbp_bp: bpOf(fs.value), fee_payout_kop: money(fp.value), priority: parseInt(pr.value, 10) || 10 })
+              .then(function () { toast('Сохранено'); }).catch(fail);
+          }, '.vd-btn--sm.vd-btn--main', 'check')]) : null,
+          h('div', { style: 'margin-top:10px' }, card('Ключи', [keys], { q: 'sm_keys' }))
+        ], { q: k.module ? 'sm_banks' : 'sm_module' }));
+      });
+      b.appendChild(grid);
+    }).catch(function (e) { errorBox(b, e, function () { draw(b); }); });
+  }
+
+  /* ----- Ставки ----- */
+  function dRates(b) {
+    loading(b);
+    rget('rates').then(function (j) {
+      clear(b);
+      b.appendChild(note('info', 'Сейчас действуют ' + (j.start ? 'СТАРТОВЫЕ ставки (первые 2 месяца оплаты через ВикСейл).' : 'обычные ставки.') + ' Эквайринг банка — внутри ставки. Ставка ниже 1 % не сохраняется: площадка была бы в убытке.'));
+      add(b, [card('Ставки по группам категорий', [table([
+        { t: 'Группа', k: 'title' }, { t: 'Старт', f: function (r) { return pct(r.start_bp); } }, { t: 'Потом', f: function (r) { return pct(r.base_bp); } },
+        { t: 'Минимум за заказ', f: function (r) { return rub(r.min_start_kop) + ' → ' + rub(r.min_base_kop); } },
+        { t: 'Пример: заказ 3 000 ₽', f: function (r) { var bp = j.start ? r.start_bp : r.base_bp, mn = j.start ? r.min_start_kop : r.min_base_kop; return rub(Math.max(Math.round(300000 * bp / 10000), mn)); } },
+        { t: '', f: function (r) { return CAN ? btn('Изменить', function () { rateDlg(r, j.start_from); }, '.vd-btn--sm', 'pen') : ''; } }
+      ], j.rates || [], { min: 760 })], { q: 'sm_rates' }),
+      h('div', { style: 'margin-top:14px' }, card('Запланированные изменения', [table([{ t: 'Группа', k: 'grp' }, { t: 'Старт', f: function (r) { return pct(r.start_bp); } }, { t: 'Потом', f: function (r) { return pct(r.base_bp); } },
+        { t: 'С даты', k: 'effective_at', cls: 'vd-mono' }, { t: 'Причина', k: 'reason' }], j.planned || [], { empty: 'Изменений не запланировано.' })], { q: 'sm_rate_change' }))]);
+    }).catch(function (e) { errorBox(b, e, function () { draw(b); }); });
+  }
+  function rateDlg(r, started) {
+    var s1 = input((r.start_bp / 100).toFixed(2), { inputmode: 'decimal', maxlength: '5', 'aria-label': 'Старт, %' }), s2 = input((r.base_bp / 100).toFixed(2), { inputmode: 'decimal', maxlength: '5', 'aria-label': 'Потом, %' });
+    var m1 = input((r.min_start_kop / 100).toFixed(2), { inputmode: 'decimal', maxlength: '7', 'aria-label': 'Минимум на старте, ₽' }), m2 = input((r.min_base_kop / 100).toFixed(2), { inputmode: 'decimal', maxlength: '7', 'aria-label': 'Минимум потом, ₽' });
+    var d = new Date(Date.now() + (started ? 46 : 0) * 864e5), ef = input(iso(d), { type: 'date', 'aria-label': 'С даты' }), why = input('', { maxlength: '300', 'aria-label': 'Причина', placeholder: 'например: рост тарифа банка' });
+    dialog('Ставка: ' + r.title, h('div.vd-form', null, [field('Старт, %', s1), field('Потом, %', s2), field('Минимум на старте, ₽', m1), field('Минимум потом, ₽', m2),
+      field('Действует с', ef, started ? 'Не раньше чем через 45 дней — продавцы получат уведомление' : 'Оплата через ВикСейл ещё не началась — можно сразу', 'sm_rate_change'), field('Причина', why)]),
+      [{ t: 'Отмена' }, { t: 'Сохранить (код из письма)', main: true, fn: function () {
+        rpost('rate_plan', { grp: r.grp, start_bp: bpOf(s1.value), base_bp: bpOf(s2.value), min_start_kop: money(m1.value), min_base_kop: money(m2.value), effective_at: ef.value, reason: why.value })
+          .then(function (x) { toast(x.msg || 'Сохранено'); go('rates'); }).catch(fail);
+      } }]);
+  }
+
+  /* ----- Выплаты ----- */
+  var PF = { status: 'draft' };
+  function dPayouts(b) {
+    var sel = select([['draft', 'Ждут утверждения'], ['approved', 'Утверждены'], ['sent', 'В банке'], ['done', 'Выплачено'], ['failed', 'Ошибка'], ['canceled', 'Отменены'], ['all', 'Все']], PF.status, { 'aria-label': 'Статус выплат' });
+    var res = h('div');
+    sel.addEventListener('change', function () { PF.status = sel.value; load(); });
+    add(b, [card('Выплаты продавцам', [h('div.vd-filters.vdsm-filters', null, [sel, CAN ? btn('Собрать реестр сейчас', function () {
+      rpost('bot_run', { k: 'shop_payouts' }).then(function (r) { toast(r.msg || 'Готово'); load(); }).catch(fail); }, '.vd-btn--sm', 'refresh') : null]), res], { q: 'sm_payouts' })]);
+    function load() {
+      loading(res);
+      rget('payouts', { status: PF.status }).then(function (j) {
+        clear(res);
+        add(res, [table([{ t: '№', f: function (r) { return '№ ' + r.id; }, cls: 'vd-mono' }, { t: 'Реестр', k: 'registry_no', cls: 'vd-mono' }, { t: 'Продавец', f: function (r) { return 'компания № ' + r.seller_id; } },
+          { t: 'Заказов', k: 'orders_cnt' }, { t: 'К выплате', f: function (r) { return h('span.vd-num', { text: rub(r.amount_kop) }); } }, { t: 'Банк', k: 'bank_code' },
+          { t: 'Статус', f: function (r) { return h('span', null, [st(PST, r.status), r.err ? h('small.vd-mute', { text: ' ' + r.err }) : null]); } },
+          { t: '', f: function (r) { return h('span.vd-row', { style: 'gap:6px' }, [btn('Состав', function () { payoutView(r.id); }, '.vd-btn--sm', 'ext'),
+            CAN && r.status === 'draft' ? btn('Утвердить', function () { rpost('payout_approve', { id: r.id }).then(function (x) { toast(x.msg || 'Утверждено'); load(); }).catch(fail); }, '.vd-btn--sm.vd-btn--main', 'check') : null,
+            CAN && (r.status === 'draft' || r.status === 'approved') ? btn('Отменить', function () { rpost('payout_cancel', { id: r.id, reason: 'вручную' }).then(function () { toast('Отменено — заказы вернулись в «можно выплатить»'); load(); }).catch(fail); }, '.vd-btn--sm.vd-btn--ghost', 'x') : null]); } }
+        ], j.items || [], { min: 900, empty: 'Выплат с таким статусом нет.' }),
+        h('p.vd-help', { text: 'К выплате = оплачено покупателем − комиссия ВикСейл − возвращено покупателю + возвращённая продавцу комиссия. Считает сервер. Ручных переводов нет — только через банк по реестру.' })]);
+      }).catch(function (e) { errorBox(res, e, load); });
+    }
+    load();
+  }
+  function payoutView(id) {
+    var body = h('div'); loading(body);
+    var close = dialog('Выплата № ' + id, body, [{ t: 'Реестр CSV', fn: function () { down('export_payouts', { id: id }, 'Реестр_выплаты_' + id); return false; } }, { t: 'Закрыть' }]);
+    rget('payout_view', { id: id }).then(function (j) {
+      clear(body);
+      add(body, [table([{ t: 'Заказ', k: 'order_id', cls: 'vd-mono' }, { t: 'Оплачено', f: function (o) { return rub(o.paid_kop); } }, { t: 'Комиссия', f: function (o) { return rub(o.commission_kop); } },
+        { t: 'Возврат', f: function (o) { return rub(o.refunded_kop); } }, { t: 'К выплате', f: function (o) { return rub(o.paid_kop - o.commission_kop - o.refunded_kop + o.comm_back_kop); } }], j.orders || [], { min: 560 })]);
+    }).catch(function (e) { errorBox(body, e); });
+    return close;
+  }
+
+  /* ----- Возвраты ----- */
+  function dRefunds(b) {
+    loading(b);
+    rget('refunds', { status: 'all' }).then(function (j) {
+      clear(b);
+      add(b, [card('Возвраты и удержания', [table([{ t: '№', f: function (r) { return '№ ' + r.id; }, cls: 'vd-mono' }, { t: 'Заказ', k: 'order_id', cls: 'vd-mono' },
+        { t: 'Сумма', f: function (r) { return h('span.vd-num', { text: '− ' + rub(r.amount_kop) }); } }, { t: 'Почему', f: function (r) { return FAULT[r.fault] || r.fault; } },
+        { t: 'Комиссия продавцу', f: function (r) { return r.comm_back_kop ? rub(r.comm_back_kop) : '—'; } }, { t: 'Срок', k: 'deadline_at', cls: 'vd-mono' },
+        { t: 'Статус', f: function (r) { return st(RST, r.status); } },
+        { t: '', f: function (r) { return CAN && (r.status === 'failed' || r.status === 'need_human') ? btn('Повторить', function () { rpost('refund_retry', { id: r.id }).then(function (x) { toast(x.msg); draw(b); }).catch(fail); }, '.vd-btn--sm', 'refresh') : ''; } }
+      ], j.items || [], { min: 900, empty: 'Возвратов нет.' }),
+      h('p.vd-help', { text: 'Возврат создаётся из заявки покупателя или решения по спору («Интернет-магазин → Возвраты и споры»). Деньги возвращает банк тем же способом; чек возврата — «Кассир магазина». Штрафов продавцам за возвраты нет.' })], { q: 'sm_refunds' })]);
+    }).catch(function (e) { errorBox(b, e, function () { draw(b); }); });
+  }
+
+  /* ----- Сверка ----- */
+  function dRecon(b) {
+    loading(b);
+    rget('recon', { period: '30' }).then(function (j) {
+      clear(b);
+      add(b, [card('Сверка банк ↔ заказы ↔ чеки', [h('div.vd-row', { style: 'margin-bottom:10px' }, [CAN ? btn('Сверить вчера сейчас', function () { rpost('recon_run', {}).then(function (r) { toast(r.msg); draw(b); }).catch(fail); }, '.vd-btn--sm.vd-btn--main', 'scale') : null]),
+        table([{ t: 'День', k: 'day', cls: 'vd-mono' }, { t: 'Банк', k: 'bank_code' }, { t: 'У нас', f: function (r) { return rub(r.ours_kop); } }, { t: 'В банке', f: function (r) { return r.bank_kop == null ? '—' : rub(r.bank_kop); } },
+          { t: 'Операций', k: 'ops_cnt' }, { t: 'Расхождений', k: 'diff_cnt' }, { t: 'Итог', f: function (r) { return status(r.status === 'ok' ? 'on' : r.status === 'diff' ? 'bad' : 'wait', r.status === 'ok' ? 'совпало' : r.status === 'diff' ? 'расхождение' : 'нет данных банка'); } },
+          { t: '', f: function (r) { return r.status === 'diff' ? btn('Подробно', function () { reconDlg(r); }, '.vd-btn--sm', 'ext') : ''; } }], j.days || [], { min: 760, empty: 'Сверок ещё не было — начнутся после включения банка.' })], { q: 'sm_recon' })]);
+    }).catch(function (e) { errorBox(b, e, function () { draw(b); }); });
+  }
+  function reconDlg(r) {
+    var det = []; try { det = typeof r.details === 'string' ? JSON.parse(r.details) : (r.details || []); } catch (e) { det = []; }
+    dialog('Расхождения за ' + r.day, h('div', null, [table([{ t: 'Что', k: 't' }, { t: 'Заказ', k: 'order' }, { t: 'У нас', f: function (x) { return x.ours == null ? '—' : String(x.ours); } }, { t: 'В банке', f: function (x) { return x.bank == null ? '—' : rub(x.bank); } }], det, { min: 480 }),
+      h('p.vd-help', { text: '«Нет у нас» — банк провёл операцию, которой нет в журнале: проверьте заказ и уведомление банка. «Нет в банке» — запишите номер и спросите банк. «Оплата без чека агента» — «Чеки и касса».' })]));
+  }
+
+  /* ----- Бухгалтерия и экономист ----- */
+  function dReport(b) {
+    var now = new Date(), f = input(iso(new Date(now.getFullYear(), now.getMonth(), 1)), { type: 'date', 'aria-label': 'С' }), t = input(iso(now), { type: 'date', 'aria-label': 'По' });
+    var res = h('div');
+    add(b, [card('Период', [h('div.vd-filters.vdsm-filters', null, [field('С', f), field('По', t), btn('Показать', load, '.vd-btn--sm.vd-btn--main', 'chart'),
+      btn('КУДиР (CSV)', function () { down('export_kudir', { from: f.value, to: t.value }, 'КУДиР_магазин'); }, '.vd-btn--sm', 'upload'),
+      btn('Журнал денег (CSV)', function () { down('export_ledger', { from: f.value, to: t.value }, 'Журнал_денег_магазина'); }, '.vd-btn--sm', 'upload')])]), res]);
+    function load() {
+      loading(res);
+      rget('report', { from: f.value, to: t.value }).then(function (j) {
+        clear(res); var e = j.econ || {};
+        add(res, [h('div.vd-grid2.vdsm-mb', { style: 'margin-top:14px' }, [
+          card('Отчёт экономиста', [kv([['Оборот продавцов (транзит, не доход)', rub(e.gmv_kop)], ['Заказов оплачено', fmt(e.orders || 0)], ['Возвращено покупателям', rub(e.refunds_kop)],
+            ['Комиссия ВикСейл (доход ИП)', h('b', { text: rub(e.income_kop) })], ['Средняя ставка', pct(e.take_rate_bp)], ['Эквайринг банка (расход)', '− ' + rub(e.acq_kop)],
+            ['Плата за выплаты (расход)', '− ' + rub(e.payout_fee_kop)], ['Налог УСН 6 % с комиссии', '− ' + rub(e.tax_kop)], ['Маржа', status(e.loss ? 'bad' : 'on', rub(e.margin_kop))]]),
+            h('p.vd-help', { text: 'Налог — грубо, до вычета страховых взносов (их учитывает Бухгалтер). Хостинг, SMS, поддержка — не включены.' })], { q: 'sm_econ' }),
+          card('Для бухгалтерии (КУДиР)', [table([{ t: 'День', k: 'day', cls: 'vd-mono' }, { t: 'Комиссия', f: function (r) { return rub(r.comm_kop); } }, { t: 'Возвращено комиссии', f: function (r) { return rub(-r.back_kop); } },
+            { t: 'Доход', f: function (r) { return h('b', { text: rub(Number(r.comm_kop) + Number(r.back_kop)) }); } }, { t: 'Заказов', k: 'orders' }], j.kudir || [], { empty: 'Доходов за период нет.' }),
+            h('p.vd-help', { text: 'Доход ИП = только агентское вознаграждение. Деньги продавцов в доход не входят. Документы: агентский договор (оферта), отчёт агента, выписка банка.' })], { q: 'sm_kudir' })])]);
+      }).catch(function (x) { errorBox(res, x, load); });
+    }
+    load();
+  }
+
+  /* ----- Боты (с выключателями) ----- */
+  var BOTQ = { shop_cashier: 'sm_b_cashier', shop_payouts: 'sm_b_payouts', shop_refunds: 'sm_b_refunds', shop_recon: 'sm_b_recon', shop_admin: 'sm_b_admin' };
+  var BOTT = { shop_cashier: 'Кассир магазина', shop_payouts: 'Выплаты продавцам', shop_refunds: 'Возвраты и споры', shop_recon: 'Сверка с банком', shop_admin: 'Администратор магазина (главный)' };
+  function dBots(b) {
+    loading(b);
+    rget('bots').then(function (j) {
+      clear(b); var on = j.on || {}, beats = j.beats || {};
+      var list = h('div.vd-stack');
+      Object.keys(BOTT).forEach(function (k) {
+        var bt = beats[k] || null;
+        list.appendChild(h('div.vd-swrow', null, [h('div.vd-swrow__t', null, [h('span', null, [BOTT[k], q(BOTQ[k])]), h('small', { text: bt ? 'был ' + bt.at + (bt.ok ? ' · без ошибок' : ' · ошибка ' + bt.err) : 'ещё не запускался' })]),
+          CAN ? btn('Запустить', function () { rpost('bot_run', { k: k }).then(function (r) { toast(r.msg); }).catch(fail); }, '.vd-btn--sm.vd-btn--ghost', 'play') : null,
+          sw(!!on[k], BOTT[k], function (v, back) { if (!CAN || (k === 'shop_admin' && !OWNER)) { back(false); toast(k === 'shop_admin' ? 'Главного бота магазина выключает только Владелец' : 'Только Владелец и Бухгалтер'); return; }
+            rpost('bot_switch', { k: k, on: v }).then(function () { toast(v ? 'Включён' : 'Выключен — Владельцу и Бухгалтеру ушло уведомление'); }).catch(function (e) { back(false); fail(e); }); }, { disabled: !CAN || (k === 'shop_admin' && !OWNER) })]));
+      });
+      add(b, [card('Боты денег магазина', [list, h('p.vd-help', { text: 'Над ними — «Администратор магазина», над ним — Главный бот сайта. Тревоги — через Бота-диспетчера тревог Владельцу и Бухгалтеру.' })], { q: 'sm_bots' }),
+        h('div', { style: 'margin-top:14px' }, card('Что боты делали', [table([{ t: 'Когда', k: 'at', cls: 'vd-mono' }, { t: 'Бот', f: function (x) { return BOTT[x.bot] || x.bot; } }, { t: 'Что сделал', k: 'text' },
+          { t: 'Итог', f: function (x) { return status(x.lvl === 'bad' ? 'bad' : x.lvl === 'warn' ? 'wait' : 'on', x.lvl === 'bad' ? 'ошибка' : x.lvl === 'warn' ? 'внимание' : 'готово'); } }], j.log || [], { min: 640, empty: 'Боты ещё не работали.' })]))]);
+    }).catch(function (e) { errorBox(b, e, function () { draw(b); }); });
+  }
+
+  /* ----- Настройки ----- */
+  function dSettings(b) {
+    loading(b);
+    rget('settings').then(function (s) {
+      clear(b);
+      var sf = input(s.start_from || '', { type: 'date', 'aria-label': 'Дата старта', disabled: !CAN }), sm = input(String(s.start_months), { inputmode: 'numeric', maxlength: '2', 'aria-label': 'Месяцев старта', disabled: !CAN });
+      var ar = input(String(s.auto_receive_days), { inputmode: 'numeric', maxlength: '2', 'aria-label': 'Авто «получено», дней', disabled: !CAN }), ns = input(String(s.new_seller_orders), { inputmode: 'numeric', maxlength: '3', 'aria-label': 'Заказов нового продавца', disabled: !CAN });
+      var kp = input((s.refund_keep_payment_bp / 100).toFixed(2), { inputmode: 'decimal', maxlength: '4', 'aria-label': 'Платёжная часть при «передумал», %', disabled: !CAN });
+      add(b, [card('Настройки денег магазина', [h('div.vd-form', null, [field('Старт оплаты через ВикСейл', sf, 'Пусто — оплата через ВикСейл ещё не началась', 'sm_start'), field('Месяцев стартовых ставок', sm),
+        field('«Получено» автоматически через, дней после доставки', ar), field('Новый продавец: первые N заказов — холд 7 дней', ns, null, 'sm_hold'), field('«Передумал»: остаётся у ВикСейл, %', kp, 'Платёжная часть — банк эквайринг при возврате не отдаёт', 'sm_refunds')]),
+        CAN ? h('div.vd-row', { style: 'margin-top:8px' }, [btn('Сохранить (код из письма)', function () {
+          rpost('settings_save', { start_from: sf.value, start_months: parseInt(sm.value, 10) || 0, auto_receive_days: parseInt(ar.value, 10) || 3, new_seller_orders: parseInt(ns.value, 10) || 0, refund_keep_payment_bp: bpOf(kp.value) })
+            .then(function () { toast('Сохранено'); }).catch(fail);
+        }, '.vd-btn--sm.vd-btn--main', 'check')]) : null,
+        h('p.vd-help', { text: 'График выплат (через сколько дней, держать ли при споре, минимальная выплата) — один на сайт: «Платёжные системы → Куда идут деньги → Выплаты продавцам».' })], { q: 'sm_section' })]);
+    }).catch(function (e) { errorBox(b, e, function () { draw(b); }); });
+  }
+
+  /* =================== ЭКРАН «Интернет-магазин → Боты магазина» (без денег) =================== */
+  VD.SCREENS.shop_bots = function (box) {
+    add(box, [h('div.vd-row.vdsm-mb', null, [q('sm_bots'), h('span.vd-mute', { text: 'Интернет-магазин → Боты магазина: работает или нет, сделано за день, что ждёт решения. Суммы — только в «Финансы → Деньги магазина».' }), h('span', { style: 'flex:1' }),
+      VD.item && VD.item('botsdir') ? btn('Справочник ботов', function () { VD.go('botsdir'); }, '.vd-btn--sm.vd-btn--ghost', 'bot') : null])]);
+    var b = h('div'); box.appendChild(b); loading(b);
+    rget('bots_cards').then(function (j) {
+      clear(b);
+      var g = h('div.vdsm-bots');
+      (j.bots || []).forEach(function (x) {
+        var lp = LAMP[x.lamp] || LAMP.off;
+        var waitT = x.k === 'shop_payouts' ? 'строк реестра ждут утверждения' : x.k === 'shop_refunds' ? 'возвратов ждут человека' : x.k === 'shop_recon' ? 'дней с расхождением (7 дн.)' : x.k === 'shop_cashier' ? 'оплат ждут чек агента' : 'ничего';
+        g.appendChild(card(x.t, [kv([['Состояние', status(lp[0], lp[1])], ['Последний запуск', x.last_at || '—'], ['Сделано за сутки', fmt(x.day_n || 0)],
+          ['Ждёт решения', x.wait_n ? h('b', { text: fmt(x.wait_n) + ' — ' + waitT }) : 'нет']]), x.last_t ? h('p.vd-help', { text: x.last_t }) : null,
+          h('div.vd-row', { style: 'margin-top:8px;gap:6px' }, [x.wait_n && VD.item && VD.item('shop_money') && VD.can(VD.item('shop_money').roles, 'shop_money') ? btn('Решить (Финансы)', function () { VD.go('shop_money', { tab: x.k === 'shop_refunds' ? 'refunds' : x.k === 'shop_recon' ? 'recon' : 'payouts' }); }, '.vd-btn--sm.vd-btn--main', 'ext') : null])],
+          { q: BOTQ[x.k] }));
+      });
+      b.appendChild(g);
+      b.appendChild(h('p.vd-help', { text: 'Выключатели ботов — в «Финансы → Деньги магазина → Боты» (Владелец и Бухгалтер). Кто главный: Администратор магазина → Главный бот сайта.' }));
+    }).catch(function (e) { errorBox(b, e); });
+  };
+
+  /* =================== ЭКРАН «Интернет-магазин → Лента товаров на главной» (утверждено 19.10, без денег) =================== */
+  var HS = {
+    hs_section: ['Лента товаров на главной', 'Живая полоса «Интернет-магазин» на главной (место № 8 в «Баннерах»): карточки товаров с фото и ценой берутся из магазина сами — картинку загружать не нужно. Здесь выбирается, какие товары показывать и сколько. ВикКойнов в ленте нет.'],
+    hs_mode: ['Какие товары', '«Новые» — последние добавленные проверенными продавцами. «Популярные» — чаще всего заказывают и добавляют в избранное за 7 дней. «Из выбранных разделов» — только из отмеченных разделов витрины. Товары без фото, без остатка и на модерации не показываются никогда.'],
+    hs_count: ['Сколько карточек', 'От 4 до 8. На телефоне лента листается пальцем, на компьютере видно сколько помещается, остальные — стрелкой.'],
+    hs_on: ['Выключатель', 'Выключили — полоса на главной скрывается целиком (место не пустеет: блок под ней поднимается). Включить обратно можно в любой момент.']
+  };
+  Object.keys(HS).forEach(function (k) { if (VD.HINTS && !VD.HINTS[k]) VD.HINTS[k] = HS[k]; });
+  VD.SCREENS.shop_strip = function (box) {
+    var EDIT = ROLE === 'owner' || ROLE === 'admin';
+    add(box, [h('div.vd-row.vdsm-mb', null, [q('hs_section'), h('span.vd-mute', { text: 'Интернет-магазин → Лента товаров на главной (место № 8 «Баннеров»)' }), h('span', { style: 'flex:1' }),
+      VD.item && VD.item('banners') ? btn('Место в «Баннерах»', function () { VD.go('banners'); }, '.vd-btn--sm.vd-btn--ghost', 'image') : null])]);
+    var b = h('div'); box.appendChild(b); loading(b);
+    rget('strip').then(function (s) {
+      clear(b);
+      var mode = select([['new', 'Новые товары'], ['popular', 'Популярные за 7 дней'], ['sections', 'Из выбранных разделов']], s.mode || 'new', { 'aria-label': 'Какие товары', disabled: !EDIT });
+      var cnt = select([['4', '4'], ['5', '5'], ['6', '6'], ['7', '7'], ['8', '8']], String(s.count || 6), { 'aria-label': 'Сколько карточек', disabled: !EDIT });
+      var secs = h('div.vdsm-secs'), chosen = {};
+      (s.chosen || []).forEach(function (c) { chosen[c] = 1; });
+      (s.sections || []).forEach(function (x) {
+        var cb = h('input', { type: 'checkbox', checked: !!chosen[x.code], disabled: !EDIT, 'aria-label': x.t });
+        cb.addEventListener('change', function () { if (cb.checked) chosen[x.code] = 1; else delete chosen[x.code]; });
+        secs.appendChild(h('label.vdsm-sec', null, [cb, h('span', { text: x.t })]));
+      });
+      var secBox = h('div', null, [h('p.vd-help', { text: 'Отметьте разделы (для режима «Из выбранных разделов»):' }), secs]);
+      function vis() { secBox.style.display = mode.value === 'sections' ? '' : 'none'; }
+      mode.addEventListener('change', vis); vis();
+      var onSw = sw(!!s.on, 'Лента товаров на главной включена', function (v, back) { if (!EDIT) { back(false); return; } s.on = v; }, { disabled: !EDIT });
+      add(b, [card('Лента товаров на главной', [
+        h('div.vd-swrow', null, [h('div.vd-swrow__t', null, [h('span', null, ['Показывать ленту на главной', q('hs_on')]), h('small', { text: s.on ? 'сейчас включена' : 'сейчас выключена' })]), onSw]),
+        h('div.vd-form', { style: 'margin-top:10px' }, [field('Какие товары', mode, null, 'hs_mode'), field('Сколько карточек', cnt, '4–8 штук', 'hs_count')]), secBox,
+        EDIT ? h('div.vd-row', { style: 'margin-top:10px' }, [btn('Сохранить', function () {
+          var ch = Object.keys(chosen);
+          if (mode.value === 'sections' && !ch.length) { toast('Отметьте хотя бы один раздел'); return; }
+          rpost('strip_save', { on: !!s.on, mode: mode.value, count: parseInt(cnt.value, 10), chosen: ch }).then(function () { toast('Сохранено — лента на главной обновится в течение 5 минут'); }).catch(fail);
+        }, '.vd-btn--sm.vd-btn--main', 'check')]) : h('p.vd-help', { text: 'Меняют Владелец и Администратор.' }),
+        h('p.vd-help', { text: 'Сейчас в ленте: ' + fmt(s.preview_n || 0) + ' подходящих товаров. Цены и фото — из карточек продавцов; без фото, без остатка и на модерации — не показываются.' })], { q: 'hs_section' })]);
+    }).catch(function (e) { errorBox(b, e); });
+  };
+
+  if (VD.state && (VD.state.screen === 'shop_money' || VD.state.screen === 'shop_bots' || VD.state.screen === 'shop_strip') && VD.render && !(window.VSDashPlugins && !Array.isArray(window.VSDashPlugins))) VD.render();
+  }
+  if (window.VSDashPlugins && !Array.isArray(window.VSDashPlugins)) window.VSDashPlugins.push(plug);
+  else if (window.VSDash && window.VSDash.SCREENS) plug(window.VSDash);
+  else (window.VSDashPlugins = window.VSDashPlugins || []).push(plug);
+})();

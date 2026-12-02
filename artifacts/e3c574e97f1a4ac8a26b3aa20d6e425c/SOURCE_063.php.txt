@@ -1,0 +1,16 @@
+<?php
+/** ВикСейл — пакет 59. Страница «Код из письма» (когда режим наладки выключен). Окно кода рисует vs-dash.js (экран code), запросы — API code_send / code_check. */
+declare(strict_types=1);
+require_once $_SERVER['DOCUMENT_ROOT'] . '/bootstrap.php';                                          // АДАПТЕР
+require_once $_SERVER['DOCUMENT_ROOT'] . '/lib/dash/VsDashAccess.php';
+if (!vsdOn()) { http_response_code(404); exit; }
+if (!function_exists('currentAdmin') || !currentAdmin()) { header('Location: /admin/login.php'); exit; }
+$scope = (string)($_GET['scope'] ?? 'admin'); if (!isset(VSDASH_SCOPES[$scope])) $scope = 'admin';
+$back = (string)($_GET['back'] ?? '/admin2/'); if (!preg_match('~^/admin2?/[A-Za-z0-9/_\-.?=&%]{0,280}$~', $back)) $back = '/admin2/';
+$e = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
+header('X-Robots-Tag: noindex, nofollow'); header('X-Frame-Options: DENY'); header("Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; frame-ancestors 'none'; form-action 'self'");
+?><!doctype html><html lang="ru" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow">
+<meta name="csrf-token" content="<?= $e(csrfToken()) ?>"><title>Код из письма — ВикСейл Admin</title><link rel="stylesheet" href="/admin2/assets/vs-dash.min.css?v=59.1"></head>
+<body class="vd-body"><div class="vd" data-vd-root data-api="/api/v7/admin/dash" data-help="/admin2/help/" data-code-scope="<?= $e($scope) ?>" data-code-back="<?= $e($back) ?>">
+<main class="vd-content" id="vdContent" style="max-width:520px;margin:0 auto;padding-top:10vh"><noscript>Для входа по коду включите JavaScript.</noscript></main></div>
+<script type="application/json" id="vdMenu">{"groups":[]}</script><script src="/admin2/assets/vs-dash.min.js?v=59.1" defer></script></body></html>

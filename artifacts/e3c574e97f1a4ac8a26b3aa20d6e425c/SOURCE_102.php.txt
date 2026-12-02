@@ -1,0 +1,12 @@
+<?php
+/* ВикСейл — «Касса ВикСейл» (пакет 26). ВСТАВКА НА ВСЕ СТРАНИЦЫ ЛК (и на карточку объявления владельца, VIP, подписки, /support/):
+   один раз в общий шаблон кабинета, ПОСЛЕ vs-lk-core. Касса сама ничего не рисует, пока её не вызовут:
+     window.VS7Pay.open({product_type, product_code?, listing_id?, items?, amount?, return_to})
+     или кнопка <button data-vs7pay='{"product_type":"vip","product_code":"vip.year"}'>…</button>
+   В <head> нужен <meta name="csrf-token" content="…"> (или window.VS_CSRF). Ключей и цен в шаблоне нет. */
+?>
+<link rel="stylesheet" href="/css/vs-lk-core.min.css?v=1.0">
+<link rel="stylesheet" href="/css/vs-pay.min.css?v=1.0">
+<script src="/assets/js/vs-hints-ru.min.js?v=1.0" defer></script><!-- словарь подсказок «?» сайта (пакет 12.10 B); если уже подключён в шаблоне — эту строку не дублировать -->
+<script src="/js/vs-lk-core.min.js?v=1.0" defer></script>
+<script src="/js/vs-pay.min.js?v=1.0" defer></script>

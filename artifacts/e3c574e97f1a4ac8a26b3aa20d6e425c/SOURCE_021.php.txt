@@ -1,0 +1,25 @@
+<?php
+/**
+ * ВикСейл — пакет 46: запланированные цены вступают в силу. Cron: каждую минуту (по МСК не важно — даты в журнале в UTC).
+ *   * * * * *  php /path/to/site/cron/prices-cron.php >> /path/to/logs/prices-cron.log 2>&1      (АДАПТЕР: пути хостинга)
+ * Без cron цены всё равно вступят при первом открытии раздела «Цены и тарифы» (запасной путь), но касса до этого будет брать старую цену.
+ * Повторный запуск безопасен: каждая запланированная запись закрывается ровно один раз (UNIQUE closes_id + блокировка журнала).
+ */
+declare(strict_types=1);
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
+$_SERVER['DOCUMENT_ROOT'] = $_SERVER['DOCUMENT_ROOT'] ?? '' ?: dirname(__DIR__);                     // АДАПТЕР: корень сайта для CLI
+require_once $_SERVER['DOCUMENT_ROOT'] . '/api/v7/_prices_lib.php';                                   // АДАПТЕР: где лежит API пакета
+if (is_file($_SERVER['DOCUMENT_ROOT'] . '/lib/bots/VsBotReport.php')) require_once $_SERVER['DOCUMENT_ROOT'] . '/lib/bots/VsBotReport.php';   // 19-10: отчёт главному боту (62\ПРАВИЛА ОТЧЁТОВ БОТОВ)
+$vsbCode = 'prices';                                                                                         // код в реестре ботов 56
+if (function_exists('vsBotStart') && !vsBotStart($vsbCode)) exit(0);                                        // отключён после 3 сбоев или человеком — ждёт «Включить»
+try {
+    if (!vslOn('prices.enabled')) { if (function_exists('vsBotReport')) vsBotReport($vsbCode, 'ok', 0, 0, null, 'выключено: раздел «Цены и тарифы»'); echo gmdate('c') . " prices: раздел выключен\n"; exit(0); }
+    $n = vsPrcApplyDue(200);
+    if (function_exists('vsBotReport')) vsBotReport($vsbCode, 'ok', (int)$n, 0, null, 'цен вступило в силу: ' . (int)$n);   // 19-10: отчёт
+    echo gmdate('c') . " prices: вступило $n\n";
+} catch (Throwable $e) {
+    error_log('vsprc cron: ' . get_class($e) . ' ' . $e->getMessage());
+    if (function_exists('vsBotReport')) vsBotReport($vsbCode, 'fail', 0, 1, null, get_class($e));   // 19-10: отчёт о сбое
+    echo gmdate('c') . " prices: ошибка (см. журнал сервера)\n";
+    exit(1);
+}

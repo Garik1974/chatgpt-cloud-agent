@@ -1,0 +1,270 @@
+<?php
+declare(strict_types=1);
+/**
+ * ВикСейл Admin — «Оплата и доставка» (/admin/integrations.php), пакет 25 v1.0 от 16.10.2026.
+ * Две вкладки: Оплата / Доставка. Карточка на подключение: вкл/выкл, тест/бой, поля (секреты — password, показ маской),
+ * «Проверить подключение» (заглушка ping() без сети), журнал изменений.
+ *
+ * БЕЗОПАСНОСТЬ: только роль admin + пройденная 2FA; изменения только POST по HTTPS + CSRF; ограничение частоты;
+ * весь вывод через h(); секреты в HTML не выводятся никогда (только «••••1234»); в журнал и error_log — без значений.
+ *
+ * АДАПТЕРЫ (сверить с админкой сайта, PROTOCOL.txt этап 1):
+ *   bootstrap.php  → $pdo / DB::pdo(), feature(), session_start()
+ *   currentAdmin() → ['id' => int, 'role' => 'admin'|…, 'twofa_ok' => bool] или null
+ *   csrfToken() / csrfCheck(string)
+ *   adminLayoutStart($title, $active) / adminLayoutEnd() — если в админке есть общий макет; иначе страница рисует свой.
+ */
+
+ini_set('display_errors', '0');                                   // аудит g3: детали ошибок — только в журнал
+require_once __DIR__ . '/../bootstrap.php';                       // АДАПТЕР: путь к bootstrap сайта
+require_once __DIR__ . '/../lib/Integrations.php';                // АДАПТЕР: куда положили lib пакета
+
+header('X-Frame-Options: DENY');
+header('Content-Security-Policy: frame-ancestors \'none\'');
+header('Referrer-Policy: same-origin');
+header('Cache-Control: no-store, max-age=0');
+header('X-Content-Type-Options: nosniff');
+
+if (!function_exists('h')) { function h($v): string { return htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); } }
+/* v1.1: vsIntIsHttps() — в lib/Integrations.php (X-Forwarded-Proto только от доверенного прокси). */
+
+/* ---------- Доступ: admin + 2FA ---------- */
+if (session_status() !== PHP_SESSION_ACTIVE) session_start();
+$adm = function_exists('currentAdmin') ? currentAdmin() : null;                       // АДАПТЕР
+if (!is_array($adm) || ($adm['role'] ?? '') !== 'admin') { http_response_code(403); exit('Доступ только для администратора'); }
+if (empty($adm['twofa_ok'])) {                                                          // АДАПТЕР: флаг пройденной 2FA (Ответ 11.10 п. 3)
+    header('Location: /admin/2fa.php?back=' . rawurlencode('/admin/integrations.php')); exit;
+}
+$adminId = (int)$adm['id'];
+$ip = (string)($_SERVER['REMOTE_ADDR'] ?? '');
+/* v1.1 (пакет 60): ОПЛАТА здесь больше не настраивается — только раздел «Платёжные системы» (Владелец и Бухгалтер, код из письма,
+   карантин смены ключей). Администратор видит только «Доставку». Сохранение оплаты отсюда сервер тоже отклонит (USE_PAYSYS). */
+$vsPaysysOn = vsIntFlag('paysys_enabled');
+if ($vsPaysysOn) { $_GET['tab'] = 'delivery'; if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') $_POST['tab'] = 'delivery'; }
+
+/** Ограничение частоты: в сессии + по журналу (общий на всех вкладках/сессиях администратора). */
+function vsIntRateOk(int $adminId, string $bucket, int $max, int $windowSec): bool
+{
+    $now = time();
+    $key = 'vs_int_rl_' . $bucket;
+    $hits = array_values(array_filter((array)($_SESSION[$key] ?? []), static fn($t) => is_int($t) && $t > $now - $windowSec));
+    if (count($hits) >= $max) { $_SESSION[$key] = $hits; return false; }
+    $hits[] = $now; $_SESSION[$key] = $hits;
+    $st = vsIntDb()->prepare('SELECT COUNT(*) FROM vs_integrations_audit WHERE admin_id = ? AND created_at > UTC_TIMESTAMP() - INTERVAL 10 MINUTE');
+    $st->execute([$adminId]);
+    return (int)$st->fetchColumn() < 60;
+}
+function vsIntFlash(bool $ok, string $msg): void { $_SESSION['vs_int_flash'] = ['ok' => $ok, 'msg' => mb_substr($msg, 0, 300)]; }
+
+/* ---------- POST: сохранить / проверить ---------- */
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+    $tab = ($_POST['tab'] ?? '') === 'delivery' ? 'delivery' : 'payment';
+    $code = (string)($_POST['code'] ?? '');
+    try {
+        if (!vsIntIsHttps()) throw new VsIntegrationError('HTTPS', 'Ключи передаются только по HTTPS. Откройте админку через https://');
+        if (!function_exists('csrfCheck') || !csrfCheck((string)($_POST['csrf'] ?? ''))) throw new VsIntegrationError('CSRF', 'Сессия устарела — обновите страницу');
+        $action = (string)($_POST['action'] ?? '');
+        if (!vsIntRateOk($adminId, $action === 'ping' ? 'ping' : 'save', $action === 'ping' ? 10 : 30, $action === 'ping' ? 60 : 600)) {
+            throw new VsIntegrationError('RATE_LIMIT', 'Слишком часто. Подождите минуту');
+        }
+        $code = vsIntCode($code);
+        if ($action === 'ping') {
+            $res = vsIntegrationProvider($code)->ping();                                  // заглушка: без сети
+            vsIntegrationAudit($code, $adminId, 'ping', ['result' => $res['code'] ?? ''], $ip);
+            vsIntFlash(!empty($res['ok']), (vsIntegrationGet($code)['title'] ?? $code) . ': ' . ($res['message'] ?? ''));
+        } elseif ($action === 'save') {
+            $data = [
+                'enabled'          => ($_POST['enabled'] ?? '0') === '1',
+                'mode'             => (string)($_POST['mode'] ?? 'test'),
+                'use_for_services' => ($_POST['use_for_services'] ?? '0') === '1',
+                'use_for_goods'    => ($_POST['use_for_goods'] ?? '0') === '1',
+                'sort'             => (int)($_POST['sort'] ?? 100),
+                'settings'         => is_array($_POST['settings'] ?? null) ? $_POST['settings'] : [],
+                'secrets'          => is_array($_POST['secrets'] ?? null) ? $_POST['secrets'] : [],
+                'secrets_clear'    => is_array($_POST['secrets_clear'] ?? null) ? array_values($_POST['secrets_clear']) : [],
+            ];
+            $cur = vsIntegrationGet($code);
+            if ($data['use_for_goods'] && $cur && !$cur['use_for_goods'] && trim((string)($_POST['goods_confirm'] ?? '')) !== 'ПРАВИЛА ИЗМЕНЕНЫ') {
+                throw new VsIntegrationError('GOODS_CONFIRM', 'Для товаров впишите подтверждение «ПРАВИЛА ИЗМЕНЕНЫ» (см. LEGAL.txt)');
+            }
+            if ($data['mode'] === 'live' && $cur && $cur['mode'] !== 'live' && ($_POST['live_confirm'] ?? '') !== '1') {
+                throw new VsIntegrationError('LIVE_CONFIRM', 'Подтвердите переход в боевой режим галочкой');
+            }
+            $changes = vsIntegrationSave($code, $data, $adminId, $ip);
+            vsIntFlash(true, ($cur['title'] ?? $code) . ': ' . ($changes ? 'сохранено' : 'изменений нет'));
+        } else {
+            throw new VsIntegrationError('BAD_INPUT', 'Неизвестное действие');
+        }
+    } catch (VsIntegrationError $e) {
+        vsIntFlash(false, $e->getMessage());                                             // сообщения без значений секретов
+    } catch (Throwable $e) {
+        error_log('vs_integrations: ' . get_class($e) . ' #' . $e->getCode() . ' at ' . basename($e->getFile()) . ':' . $e->getLine());  // без текста — в нём может быть ввод
+        vsIntFlash(false, 'Не получилось сохранить. Попробуйте ещё раз или посмотрите журнал ошибок сервера');
+    }
+    unset($_POST);
+    $anchor = preg_match('/^[a-z0-9_]{2,32}$/', $code) ? '#int-' . $code : '';
+    header('Location: /admin/integrations.php?tab=' . $tab . $anchor, true, 303);
+    exit;
+}
+
+/* ---------- GET: данные для страницы ---------- */
+$tab = ($_GET['tab'] ?? '') === 'delivery' ? 'delivery' : 'payment';
+$flash = $_SESSION['vs_int_flash'] ?? null; unset($_SESSION['vs_int_flash']);
+$keyError = '';
+try { vsIntKey(); } catch (VsIntegrationError $e) { $keyError = $e->getMessage(); }
+$pay = vsIntegrations('payment');
+$dlv = vsIntegrations('delivery');
+$list = $tab === 'payment' ? $pay : $dlv;
+$goodsAllowed = vsIntFlag('integrations_goods_allowed');
+$cnt = static fn(array $a, string $k) => count(array_filter($a, static fn($r) => !empty($r[$k])));
+$withKeys = count(array_filter(array_merge($pay, $dlv), static fn($r) => (bool)array_filter($r['secrets'] ?? [])));
+$audit = vsIntegrationAuditList(null, 30);
+$titles = array_column(array_merge($pay, $dlv), 'title', 'code');
+$csrf = function_exists('csrfToken') ? csrfToken() : '';
+$https = vsIntIsHttps();
+
+$icons = [
+    'card'  => '<path d="M3 6h18v12H3z M3 10h18" />',
+    'truck' => '<path d="M2 7h11v9H2z M13 10h4l3 3v3h-7z" /><circle cx="6" cy="17.5" r="1.6" /><circle cx="17" cy="17.5" r="1.6" />',
+    'key'   => '<circle cx="8" cy="12" r="3.5" /><path d="M11.5 12H21 M18 12v3 M15 12v2" />',
+    'lock'  => '<path d="M6 11h12v9H6z M8.5 11V8a3.5 3.5 0 0 1 7 0v3" />',
+];
+function vsIntIc(array $icons, string $n): string { return '<svg class="ia-ic" viewBox="0 0 24 24" aria-hidden="true">' . $icons[$n] . '</svg>'; }
+
+/* ---------- Вывод ---------- */
+$own = !function_exists('adminLayoutStart');
+if (!$own) adminLayoutStart('Оплата и доставка', 'integrations');                        // АДАПТЕР общего макета
+else { ?>
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><title>VikSale Admin — Оплата и доставка</title>
+<link rel="stylesheet" href="/admin/css/integrations.css?v=1.0"></head>
+<body class="ia-body">
+<div class="ia-shell">
+ <aside class="ia-side" aria-label="Меню админки">
+  <div class="ia-logo">VikSale <b>Admin</b></div>
+  <nav class="ia-nav">
+   <?php foreach ([
+       ['/admin/', 'Дашборд'], ['/admin/content.php', 'Контент'], ['/admin/ads.php', 'Объявления'], ['/admin/locations.php', 'Локация'],
+       ['/admin/moderation.php', 'Модерация'], ['/admin/reviews.php', 'Отзывы'], ['/admin/users.php', 'Пользователи'], ['/admin/messages.php', 'Переписка'],
+       ['/admin/settings.php', 'Настройки'], ['/admin/images.php', 'Изображения'], ['/admin/sms.php', 'SMS-уведомления'],
+       ['/admin/integrations.php', 'Оплата и доставка'], ['/', 'На сайт'], ['/admin/logout.php', 'Выход'],
+   ] as [$u, $t]): /* АДАПТЕР: адреса пунктов взять из настоящего меню админки */ ?>
+    <a class="ia-nav__a<?= $u === '/admin/integrations.php' ? ' is-on' : '' ?>" href="<?= h($u) ?>"<?= $u === '/admin/integrations.php' ? ' aria-current="page"' : '' ?>><?= h($t) ?></a>
+   <?php endforeach; ?>
+  </nav>
+ </aside>
+ <main class="ia-main">
+  <header class="ia-head"><h1 class="ia-title">VikSale Admin — панель управления</h1></header>
+<?php } ?>
+  <?php if (!$own): ?><link rel="stylesheet" href="/admin/css/integrations.css?v=1.0"><script src="/admin/js/integrations.js?v=1.0" defer></script><?php endif; ?>
+  <section class="ia-page" id="vsIntegrations">
+   <h2 class="ia-h2">Оплата и доставка</h2>
+   <p class="ia-sub">Подключения заготовлены и выключены. Порядок: договор с банком/перевозчиком → ключи в тестовом режиме → «Проверить подключение» → программист реализует модуль → «Включить». Оплата товаров и доставка — только после смены правил (LEGAL.txt).</p>
+
+   <?php if ($flash): ?><div class="ia-flash <?= $flash['ok'] ? 'is-ok' : 'is-bad' ?>" role="status"><?= h($flash['msg']) ?></div><?php endif; ?>
+   <?php if (!$https): ?><div class="ia-flash is-bad">Страница открыта не по HTTPS — сохранение ключей запрещено.</div><?php endif; ?>
+   <?php if ($keyError): ?><div class="ia-flash is-bad"><?= h($keyError) ?></div><?php endif; ?>
+
+   <div class="ia-cards">
+    <div class="ia-card"><?= vsIntIc($icons, 'card') ?><div><b><?= $cnt($pay, 'enabled') ?> / <?= count($pay) ?></b><span>оплата включено</span></div></div>
+    <div class="ia-card"><?= vsIntIc($icons, 'truck') ?><div><b><?= $cnt($dlv, 'enabled') ?> / <?= count($dlv) ?></b><span>доставка включено</span></div></div>
+    <div class="ia-card"><?= vsIntIc($icons, 'key') ?><div><b><?= $withKeys ?></b><span>с сохранёнными ключами</span></div></div>
+    <div class="ia-card"><?= vsIntIc($icons, 'lock') ?><div><b><?= $goodsAllowed ? 'разрешено' : 'закрыто' ?></b><span>оплата/доставка товаров</span></div></div>
+   </div>
+
+   <div class="ia-tabs" role="tablist">
+    <?php if (!$vsPaysysOn): ?><a role="tab" class="ia-tab<?= $tab === 'payment' ? ' is-on' : '' ?>" aria-selected="<?= $tab === 'payment' ? 'true' : 'false' ?>" href="?tab=payment">Оплата</a><?php endif; ?>
+    <a role="tab" class="ia-tab<?= $tab === 'delivery' ? ' is-on' : '' ?>" aria-selected="<?= $tab === 'delivery' ? 'true' : 'false' ?>" href="?tab=delivery">Доставка</a>
+   </div>
+
+   <div class="ia-grid">
+   <?php foreach ($list as $p): $cat = vsIntCatalog($p['code']); $hasKeys = (bool)array_filter($p['secrets'] ?? []); ?>
+    <article class="ia-prov<?= $p['enabled'] ? ' is-on' : '' ?>" id="int-<?= h($p['code']) ?>">
+     <form method="post" action="/admin/integrations.php" autocomplete="off" class="ia-form">
+      <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
+      <input type="hidden" name="tab" value="<?= h($tab) ?>">
+      <input type="hidden" name="code" value="<?= h($p['code']) ?>">
+      <div class="ia-prov__top">
+       <div><h3 class="ia-prov__t"><?= h($p['title']) ?></h3>
+        <span class="ia-badge <?= $p['enabled'] ? 'is-on' : '' ?>"><?= $p['enabled'] ? 'включено' : 'выключено' ?></span>
+        <span class="ia-badge <?= $p['mode'] === 'live' ? 'is-live' : '' ?>"><?= $p['mode'] === 'live' ? 'бой' : 'тест' ?></span>
+        <span class="ia-badge"><?= $hasKeys ? 'ключи есть' : 'нет ключей' ?></span></div>
+       <label class="ia-switch"><input type="hidden" name="enabled" value="0"><span class="vsl-switch"><input type="checkbox" role="switch" name="enabled" value="1"<?= $p['enabled'] ? ' checked' : '' ?>><i aria-hidden="true"></i></span><span>Включено</span></label>
+      </div>
+      <?php if ($p['note']): ?><p class="ia-warn"><?= h($p['note']) ?></p><?php endif; ?>
+      <?php if (!empty($p['secrets_error'])): ?><p class="ia-warn"><?= h($p['secrets_error']) ?></p><?php endif; ?>
+
+      <fieldset class="ia-row"><legend>Режим</legend>
+       <label><input type="radio" name="mode" value="test"<?= $p['mode'] === 'test' ? ' checked' : '' ?>> тестовый</label>
+       <label><input type="radio" name="mode" value="live"<?= $p['mode'] === 'live' ? ' checked' : '' ?> data-live> боевой</label>
+       <label class="ia-live-confirm"><input type="checkbox" name="live_confirm" value="1"> подтверждаю боевой режим (реальные деньги/отправления)</label>
+      </fieldset>
+
+      <fieldset class="ia-row"><legend>Использовать для</legend>
+       <?php if ($p['kind'] === 'payment'): ?>
+        <label><input type="hidden" name="use_for_services" value="0"><input type="checkbox" name="use_for_services" value="1"<?= $p['use_for_services'] ? ' checked' : '' ?>> услуги ВикСейл</label>
+       <?php endif; ?>
+       <label class="<?= $goodsAllowed ? '' : 'is-locked' ?>"><input type="hidden" name="use_for_goods" value="0">
+        <input type="checkbox" name="use_for_goods" value="1"<?= $p['use_for_goods'] ? ' checked' : '' ?><?= $goodsAllowed || $p['use_for_goods'] ? '' : ' disabled' ?> data-goods>
+        <?= $p['kind'] === 'payment' ? 'оплата товаров' : 'доставка товаров' ?> (только после смены правил)</label>
+       <input class="ia-in ia-goods-confirm" type="text" name="goods_confirm" placeholder="впишите: ПРАВИЛА ИЗМЕНЕНЫ" maxlength="40">
+       <?php if (!$goodsAllowed): ?><small class="ia-mute">Замок: включается флагом integrations_goods_allowed после решения Игоря (LEGAL.txt).</small><?php endif; ?>
+      </fieldset>
+
+      <div class="ia-fields">
+      <?php foreach ($cat['fields'] as $f): $k = $f['k']; $id = 'f-' . $p['code'] . '-' . $k; ?>
+       <div class="ia-field">
+        <label for="<?= h($id) ?>"><?= h($f['l']) ?><?= !empty($f['req']) ? ' *' : '' ?></label>
+        <?php if ($f['t'] === 'secret'): $mask = $p['secrets'][$k] ?? ''; ?>
+         <div class="ia-secret" data-secret>
+          <span class="ia-mask"><?= $mask !== '' ? h($mask) : 'не задан' ?></span>
+          <?php if ($mask !== ''): ?><button type="button" class="ia-btn ia-btn--ghost" data-edit>изменить</button><?php endif; ?>
+          <input class="ia-in" id="<?= h($id) ?>" type="password" name="secrets[<?= h($k) ?>]" value="" maxlength="1024" autocomplete="new-password" spellcheck="false"<?= $mask !== '' ? ' data-hidden-until-edit' : '' ?> placeholder="<?= $mask !== '' ? 'новое значение (пусто = не менять)' : 'вставьте ключ' ?>">
+          <?php if ($mask !== ''): ?><label class="ia-mute"><input type="checkbox" name="secrets_clear[]" value="<?= h($k) ?>"> удалить</label><?php endif; ?>
+         </div>
+        <?php elseif ($f['t'] === 'bool'): ?>
+         <input type="hidden" name="settings[<?= h($k) ?>]" value="0">
+         <span class="vsl-switch"><input id="<?= h($id) ?>" type="checkbox" role="switch" name="settings[<?= h($k) ?>]" value="1"<?= !empty($p['settings'][$k]) ? ' checked' : '' ?>><i aria-hidden="true"></i></span>
+        <?php elseif ($f['t'] === 'select'): ?>
+         <select class="ia-in" id="<?= h($id) ?>" name="settings[<?= h($k) ?>]">
+          <?php foreach ($f['opts'] as $ov => $ot): ?><option value="<?= h($ov) ?>"<?= ($p['settings'][$k] ?? '') === $ov ? ' selected' : '' ?>><?= h($ot) ?></option><?php endforeach; ?>
+         </select>
+        <?php else: ?>
+         <input class="ia-in" id="<?= h($id) ?>" type="text" name="settings[<?= h($k) ?>]" value="<?= h($p['settings'][$k] ?? '') ?>" maxlength="<?= $f['t'] === 'list' ? 500 : 200 ?>" placeholder="<?= h($f['ph'] ?? '') ?>">
+        <?php endif; ?>
+       </div>
+      <?php endforeach; ?>
+       <div class="ia-field"><label for="f-<?= h($p['code']) ?>-sort">Порядок в списке</label>
+        <input class="ia-in" id="f-<?= h($p['code']) ?>-sort" type="number" name="sort" min="0" max="9999" value="<?= (int)$p['sort'] ?>"></div>
+      </div>
+
+      <details class="ia-doc"><summary>Документация для программиста</summary><p><?= h($p['doc']) ?></p></details>
+      <div class="ia-acts">
+       <button class="ia-btn ia-btn--main" type="submit" name="action" value="save">Сохранить</button>
+       <button class="ia-btn ia-btn--ghost" type="submit" name="action" value="ping">Проверить подключение</button>
+       <small class="ia-mute">Изменено: <?= h($p['updated_at']) ?> UTC<?= $p['updated_by'] ? ', админ #' . (int)$p['updated_by'] : '' ?></small>
+      </div>
+     </form>
+    </article>
+   <?php endforeach; ?>
+   </div>
+
+   <h2 class="ia-h2">Журнал изменений</h2>
+   <div class="ia-tablewrap"><table class="ia-table">
+    <thead><tr><th>Когда (UTC)</th><th>Подключение</th><th>Админ</th><th>Действие</th><th>Что изменено</th><th>IP</th></tr></thead>
+    <tbody>
+    <?php if (!$audit): ?><tr><td colspan="6" class="ia-mute">Изменений пока нет</td></tr><?php endif; ?>
+    <?php foreach ($audit as $a): $ch = json_decode((string)$a['changes'], true) ?: []; $parts = [];
+        foreach ($ch as $ck => $cv) $parts[] = $ck === 'secrets' ? 'ключи: ' . implode(', ', (array)$cv) : $ck . ': ' . (is_array($cv) ? json_encode($cv, JSON_UNESCAPED_UNICODE) : (string)$cv); ?>
+     <tr><td><?= h($a['created_at']) ?></td><td><?= h($titles[$a['code']] ?? $a['code']) ?></td><td>#<?= (int)$a['admin_id'] ?></td>
+      <td><?= h($a['action']) ?></td><td><?= h(implode('; ', $parts)) ?></td><td><?= h($a['ip'] ?? '') ?></td></tr>
+    <?php endforeach; ?>
+    </tbody></table></div>
+  </section>
+<?php if (!$own) { adminLayoutEnd(); } else { ?>
+ </main>
+</div>
+<script src="/admin/js/integrations.js?v=1.0" defer></script>
+</body></html>
+<?php }

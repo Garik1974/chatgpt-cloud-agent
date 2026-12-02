@@ -1,0 +1,265 @@
+/* ВикСейл Admin — «ВикКойны → Сроки действия» (пакет 50 v1.0, 16.10.2026). Модуль на window.VSL (ядро ЛК), без библиотек, CSP-safe.
+   Сроки (дни) ЧИТАЕТ и МЕНЯЕТ через API пакета 46 (/api/v7/admin/prices: tree / change) — одна история цен и сроков (vs_settings_audit).
+   Выключатели напоминаний и отчёт «Истекло за месяц» — /api/v7/admin/coin-expiry. Тексты сервера — VSL.esc()/textContent; ссылки — VSL.safeUrl(). */
+(function () {
+  'use strict';
+  var V = window.VSL, root = document.getElementById('vsCe');
+  if (!V || !root) return;
+  var esc = V.esc;
+  var API = V.safeUrl(root.getAttribute('data-api') || '') || '/api/v7/admin/coin-expiry';
+  var PAPI = V.safeUrl(root.getAttribute('data-prices-api') || '') || '/api/v7/admin/prices';
+  var HELP = V.safeUrl(root.getAttribute('data-help') || '') || '/admin/help/coin-expiry/';
+  var PRICES = '/admin/prices.php';
+  var S = { tab: 'terms', items: null, me: null, flags: null, canFlags: false, rep: null, month: '', err: '' };
+  var TABS = [['terms', 'Сроки по видам'], ['remind', 'Напоминания'], ['report', 'Истекло за месяц']];
+
+  /* Виды начислений → ключи tariff() (в каталоге пакета 46 id = 'cfg:' + путь). rec — решение пакета 50. */
+  var KINDS = [
+    { id: 'bonuses.newcomer.on_register.ttl_days', amt: 'bonuses.newcomer.on_register.amount', t: 'Подарок новичку', w: 'за подтверждение телефона', rec: 30 },
+    { id: 'bonuses.referral.invitee_on_register.ttl_days', amt: 'bonuses.referral.invitee_on_register.amount', t: 'По промокоду друга', w: 'новичку сразу, вместе с подарком', rec: 30 },
+    { id: 'bonuses.newcomer.on_first_listing.ttl_days', amt: 'bonuses.newcomer.on_first_listing.amount', t: 'За первое объявление', w: 'после модерации', rec: 30 },
+    { id: 'useful_actions.ttl_days', amt: 'useful_actions.monthly_cap', amtTxt: 'до {n} в месяц', t: 'За объявления с фото, профиль, быстрые ответы', w: 'полезные действия', rec: 30 },
+    { id: 'social.reward_ttl_days', amt: 'social.reward_amount', t: 'За привязку ВКонтакте и Telegram', w: 'за каждую сеть один раз', rec: 30 },
+    { id: 'vip_program.coins_ttl_days', amt: 'vip_program.monthly_coins', t: 'VIP-клиентам каждый месяц', w: 'программа VIP-клиентов', rec: 35 },
+    { id: 'bonuses.referral.inviter.ttl_days', amt: 'bonuses.referral.inviter.amount', t: 'За приглашённого друга', w: 'пригласившему, не больше 10 в месяц', rec: 30 },
+    { id: 'wallet.topup_bonus_days', t: 'ВикКойны за пополнение Кошелька', w: 'подарок +5/+10 %; сами деньги срока не имеют', rec: 90 },
+    { id: 'listing_media.photo_coins_days', t: 'Подарок к пакету фото', w: 'к покупке — не сокращаем', rec: 90 },
+    { id: 'bonuses.default_days', t: 'Если срок не указан', w: 'акции, подарок к оплате', rec: 30 }
+  ];
+  var START = [   // «Стартовый период»: в эти даты новые начисления этих видов действуют не меньше указанного
+    { id: 'bonuses.start_period.ttl.welcome_register', t: 'Подарок новичку', w: 'в стартовый период', rec: 60 },
+    { id: 'bonuses.start_period.ttl.referral_invitee', t: 'По промокоду друга', w: 'в стартовый период', rec: 60 },
+    { id: 'bonuses.start_period.ttl.welcome_listing', t: 'За первое объявление', w: 'в стартовый период', rec: 60 },
+    { id: 'bonuses.start_period.ttl.referral_inviter', t: 'За приглашённого друга', w: 'в стартовый период', rec: 60 }
+  ];
+  var REMIND = [
+    { id: 'bonuses.expiry.notice_days.0', t: 'Первое напоминание', w: 'за сколько дней до окончания срока', rec: 7 },
+    { id: 'bonuses.expiry.notice_days.1', t: 'Второе напоминание', w: 'за сколько дней (1 — накануне)', rec: 1 },
+    { id: 'bonuses.expiry.banner_days', t: 'Плашка в Кошельке и оплате', w: 'показывать за столько дней', rec: 7 },
+    { id: 'bonuses.expiry.min_amount', t: 'Не напоминать о сумме меньше', w: 'ВикКойнов', rec: 10, unit: 'coins' },
+    { id: 'bonuses.expiry.restore_min_days', t: 'Вернулись после отказа от услуги', w: 'действуют не меньше, дней', rec: 7 },
+    { id: 'bonuses.expiry.cap', t: 'Потолок подарочных ВикКойнов', w: 'работает, только если включён выключатель «Потолок»', rec: 1000, unit: 'coins' }
+  ];
+
+  V.hints({
+    'ce-what': ['Срок действия ВикКойнов', 'У каждого начисления свой срок. Он записывается в начисление в момент выдачи, поэтому новый срок действует только для новых начислений — у уже выданных ВикКойнов срок не меняется.', HELP],
+    'ce-edit': ['Как поменять срок', '1. Нажмите «Изменить». 2. Введите число дней и причину. 3. Если срок становится короче, по правилам о нём предупреждают за 15 дней — выберите дату вступления. 4. Сохраните. Изменение попадёт в историю раздела «Цены и тарифы».', HELP],
+    'ce-remind': ['Напоминания', 'В Профиле напоминание приходит всегда — это сведения о вашем счёте. Копия на e-mail — только тем, кто согласился получать рассылки. В день — не больше одного сообщения.', HELP],
+    'ce-report': ['Отчёт «Истекло за месяц»', 'Сколько ВикКойнов начислили, сколько оплатили ими услуги и у скольких закончился срок. «Использовано» — доля ВикКойнов из партий, чей срок закончился в этом месяце, которую люди успели применить. Только суммы, без имён.', HELP],
+    'ce-start': ['Стартовый период', 'Первые месяцы после запуска подарки действуют дольше — чтобы люди успели зайти и попробовать. Суммы не меняются. В даты периода новые начисления получают срок не меньше указанного здесь; после даты окончания — сами собой обычные сроки. Уже выданные ВикКойны свой срок сохраняют.', HELP],
+    'ce-cap': ['Потолок', 'Если включён: подарочных ВикКойнов у человека не может быть больше потолка. Начисление сверх потолка уменьшается до остатка или не делается; человек заранее видит «у вас 950 из 1 000». ВикКойны за пополнение и компенсации в потолок не входят.', HELP],
+    'ce-live': ['Сейчас действуют', 'Остаток всех действующих ВикКойнов по дате окончания. Это обещанная скидка, не деньги: вывести их нельзя, оплатить можно не больше половины цены.', HELP]
+  });
+
+  function n(x) { return V.num(Math.round(Number(x) || 0)); }
+  function days(x) { x = Number(x) || 0; return V.num(x) + ' ' + V.pl(x, 'день', 'дня', 'дней'); }
+  /* VSL.api не бросает ошибку: ответ {ok, status, data}. Здесь неудача → reject с тем же объектом (для V.errCode / V.msg). */
+  function api(url, body) { return V.api(url, body).then(function (r) { if (!r || !r.ok) throw r || {}; return r.data || {}; }); }
+  function msgOf(r) { return V.msg(r); }
+
+  /* ---------- загрузка ---------- */
+  function loadTree() {
+    return api(PAPI + '?action=tree').then(function (d) {
+      var map = {};
+      (d.groups || []).forEach(function (g) { (g.items || []).forEach(function (it) { map[it.id] = it; }); });
+      S.items = map; S.me = d.me || {};
+    });
+  }
+  function loadFlags() { return api(API + '?action=flags').then(function (d) { S.flags = d.flags || []; S.canFlags = !!d.can_edit; S.start = d.start || {}; }); }
+  function loadReport() { return api(API + '?action=report&month=' + encodeURIComponent(S.month)).then(function (d) { S.rep = d; }); }
+  function months() {
+    var out = [], d = new Date(); d.setDate(1);
+    for (var i = 0; i < 12; i++) { var y = d.getFullYear(), m = d.getMonth() + 1; out.push(y + '-' + (m < 10 ? '0' : '') + m); d.setMonth(d.getMonth() - 1); }
+    return out;
+  }
+  var MN = ['январь', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь'];
+  function monthTxt(s) { var p = String(s).split('-'); return MN[(+p[1] || 1) - 1] + ' ' + p[0]; }
+
+  /* ---------- оболочка ---------- */
+  function paint() {
+    var h = '<div class="vsl-top"><div><h1 class="vsl-h1">Сроки действия ВикКойнов ' + V.q('ce-what', 'Что это') + '</h1>' +
+      '<p class="vsl-sub">Сколько живут ВикКойны каждого вида, напоминания и отчёт. Учёт один — ТЗ v7; здесь только настройки и цифры.</p></div>' +
+      '<a class="vsl-link" href="' + esc(HELP) + '">Инструкция</a></div>' +
+      '<div class="vsl-seg" role="tablist" aria-label="Разделы">' + TABS.map(function (t) {
+        return '<button type="button" class="vsl-seg__b" role="tab" data-tab="' + t[0] + '" aria-selected="' + (S.tab === t[0]) + '">' + esc(t[1]) + '</button>';
+      }).join('') + '</div><div data-body></div>';
+    root.innerHTML = h;
+    V.bindSeg(root.querySelector('.vsl-seg'), function (t) { S.tab = t; V.paintSeg(root.querySelector('.vsl-seg'), t); body(); });
+    body();
+  }
+  function body() {
+    var b = root.querySelector('[data-body]');
+    if (S.tab === 'report') return report(b);
+    if (!S.items) { b.innerHTML = '<div class="vsl-skel"></div><div class="vsl-skel"></div>'; loadTree().then(body, function (e) { b.innerHTML = errBox(msgOf(e)); }); return; }
+    if (S.tab === 'remind') return remind(b);
+    terms(b);
+  }
+  function errBox(t) { return '<div class="vsl-note vsl-note--warn" role="alert"><div>' + esc(t) + '</div><button type="button" class="vsl-btn vsl-btn--sm" data-retry>Повторить</button></div>'; }
+  root.addEventListener('click', function (e) {
+    if (e.target.closest('[data-retry]')) { S.items = null; S.flags = null; S.rep = null; body(); }
+  });
+
+  /* ---------- сроки по видам ---------- */
+  function rowHtml(k) {
+    var it = S.items['cfg:' + k.id], a = k.amt && S.items['cfg:' + k.amt];
+    var amt = a && a.n != null ? (k.amtTxt ? k.amtTxt.replace('{n}', n(a.val)) : '+' + n(a.val)) + ' ВикКойнов' : '';
+    var h = '<div class="vsl-row vsce-row"><div><div class="vsl-row__t">' + esc(k.t) + (amt ? ' <span class="vsce-amt">' + esc(amt) + '</span>' : '') + '</div>' +
+      '<div class="vsl-row__x">' + esc(k.w || '') + '</div>';
+    if (!it) return h + '<div class="vsl-row__x"><span class="vsl-st vsl-st--warn">не найдено в настройках — уточнить у программиста (этап 0)</span></div></div></div>';
+    var cur = Number(it.val);
+    h += '<div class="vsl-row__x">' + (it.last ? 'Изменено ' + esc(it.last.at) + ', ' + esc(it.last.who) : 'Не менялось') +
+      (cur !== k.rec ? ' · <span class="vsl-st vsl-st--info">решение пакета 50: ' + esc(days(k.rec)) + '</span>' : '') +
+      (it.pending ? ' · <span class="vsl-st vsl-st--warn">с ' + esc(it.pending.at) + ': ' + esc(it.pending.txt) + '</span>' : '') + '</div></div>' +
+      '<div class="vsl-row__a"><b class="vsce-val">' + esc(k.unit === 'coins' ? n(cur) + ' ВикКойнов' : days(cur)) + '</b>' +
+      (S.me && S.me.can_edit ? '<button type="button" class="vsl-btn vsl-btn--sm vsl-btn--ghost" data-edit="' + esc(k.id) + '">Изменить</button>' : '') +
+      '<a class="vsl-btn vsl-btn--sm vsl-btn--ghost" href="' + esc(PRICES + '?tab=feed&item=' + encodeURIComponent('cfg:' + k.id)) + '">История</a></div></div>';
+    return h;
+  }
+  function startHtml() {
+    var f = (S.flags || []).filter(function (x) { return x.key === 'start'; })[0], st = S.start || {};
+    var on = !!(f && f.on), dates = st.from && st.to ? 'с ' + V.date(st.from) + ' по ' + V.date(st.to) + ' (не включая)' : 'даты не заданы';
+    return '<section class="vsl-panel"><h2 class="vsl-h2">Стартовый период ' + V.q('ce-start', 'Что это') + '</h2>' +
+      '<div class="vsl-row"><div><div class="vsl-row__t">' + esc(on ? (st.active ? 'Идёт сейчас' : 'Включён') : 'Выключен') + '</div><div class="vsl-row__x">' + esc(dates) + '</div></div>' +
+      '<div class="vsl-row__a"><button type="button" class="vsl-btn vsl-btn--sm vsl-btn--ghost" data-dates' + (S.canFlags ? '' : ' disabled') + '>Изменить даты</button>' +
+      '<label class="vsl-switch"><input type="checkbox" role="switch" data-flag="start" aria-label="Стартовый период"' + (on ? ' checked' : '') + (S.canFlags ? '' : ' disabled') + '><i></i></label></div></div>' +
+      '<div class="vsl-rows">' + START.map(rowHtml).join('') + '</div></section>';
+  }
+  function datesDlg() {
+    var st = S.start || {};
+    var d = V.dialog('Даты стартового периода', esc('По умолчанию — 2 месяца от запуска сайта. Время — московское; день окончания уже не входит.'),
+      '<div class="vsl-grid2"><div class="vsl-field"><label class="vsl-label" for="ceFrom">Начало</label><input class="vsl-input" id="ceFrom" type="date" value="' + esc(st.from || '') + '"></div>' +
+      '<div class="vsl-field"><label class="vsl-label" for="ceTo">Окончание</label><input class="vsl-input" id="ceTo" type="date" value="' + esc(st.to || '') + '"></div></div>' +
+      '<div class="vsl-field"><label class="vsl-label" for="ceDr">Причина (увидят в истории)</label><textarea class="vsl-textarea" id="ceDr" rows="2" maxlength="500"></textarea></div><p class="vsl-err" role="alert" data-err></p>',
+      V.CANCEL + '<button type="button" class="vsl-btn vsl-btn--main" data-go>Сохранить</button>');
+    d.querySelector('[data-go]').addEventListener('click', function () {
+      var from = d.querySelector('#ceFrom').value, to = d.querySelector('#ceTo').value, why = String(d.querySelector('#ceDr').value || '').trim(), err = d.querySelector('[data-err]');
+      if (!from || !to || to <= from) { err.textContent = 'Окончание должно быть позже начала'; return; }      // повторено на сервере (BAD_DATES)
+      if (why.length < 5) { err.textContent = 'Напишите причину — хотя бы несколько слов'; return; }
+      V.busy(d, true);
+      api(API, { action: 'dates', from: from, to: to, reason: why }).then(function (r) {
+        V.closeDialog(); S.start = { from: r.from, to: r.to, active: r.active }; V.toast('Даты сохранены'); body();
+      }, function (e) { V.busy(d, false); err.textContent = msgOf(e); });
+    });
+  }
+  function terms(b) {
+    if (!S.flags) { b.innerHTML = '<div class="vsl-skel"></div>'; loadFlags().then(function () { terms(b); }, function (e) { b.innerHTML = errBox(msgOf(e)); }); return; }
+    b.innerHTML = '<div class="vsl-note vsl-note--info"><div>Новый срок действует для новых начислений. У уже выданных ВикКойнов срок не меняется — так честно и по правилам.' +
+      '<small>Сначала всегда списываются ВикКойны, у которых срок заканчивается раньше. Срок идёт до 23:59 по Москве последнего дня.</small></div></div>' +
+      '<section class="vsl-panel"><h2 class="vsl-h2">Сколько действуют ' + V.q('ce-edit', 'Как поменять срок') + '</h2><div class="vsl-rows">' + KINDS.map(rowHtml).join('') + '</div></section>' +
+      startHtml() +
+      '<p class="vsl-help">За отзывы ВикКойны не начисляются. Деньги на Кошельке срока и потолка не имеют — всё здесь только про ВикКойны. Потолок подарочных ВикКойнов — во вкладке «Напоминания» (выключен, пока не выбран вариант) ' + V.q('ce-cap', 'Как работает потолок') + '.</p>';
+  }
+
+  /* ---------- окно изменения срока (через API пакета 46) ---------- */
+  function editDlg(id, kinds) {
+    var k = kinds.filter(function (x) { return x.id === id; })[0], it = S.items['cfg:' + id]; if (!k || !it) return;
+    var unit = k.unit === 'coins' ? 'ВикКойнов' : 'дней';
+    var d = V.dialog('Изменить: ' + k.t, esc('Сейчас: ' + (k.unit === 'coins' ? n(it.val) + ' ВикКойнов' : days(it.val)) + '. Новое значение — для новых начислений.'),
+      '<div class="vsl-field"><label class="vsl-label" for="ceVal">Новое значение, ' + unit + '</label><input class="vsl-input" id="ceVal" type="text" inputmode="numeric" maxlength="4" autocomplete="off" value="' + esc(it.val) + '"></div>' +
+      '<div class="vsl-field"><label class="vsl-label" for="ceWhy">Причина (увидят в истории)</label><textarea class="vsl-textarea" id="ceWhy" rows="2" maxlength="500"></textarea></div>' +
+      '<fieldset class="vsl-field vsce-when"><legend class="vsl-label">Когда вступает</legend>' +
+      '<label class="vsl-chk"><input type="radio" name="ceWhen" value="now" checked> Сразу</label>' +
+      '<label class="vsl-chk"><input type="radio" name="ceWhen" value="at"> С даты</label>' +
+      '<input class="vsl-input" id="ceAt" type="datetime-local" aria-label="Дата и время вступления (Москва)" hidden></fieldset>' +
+      '<p class="vsl-help">Срок короче — это ухудшение условий: по правилам о нём предупреждают за 15 дней, система сама предложит дату.</p>' +
+      '<div class="vsl-field" data-reauth hidden><label class="vsl-label" for="cePw">Пароль администратора — крупное изменение</label><input class="vsl-input" id="cePw" type="password" autocomplete="current-password"></div>' +
+      '<p class="vsl-err" role="alert" data-err></p>',
+      V.CANCEL + '<button type="button" class="vsl-btn vsl-btn--main" data-go>Сохранить</button>');
+    var at = d.querySelector('#ceAt');
+    d.addEventListener('change', function (e) { if (e.target.name === 'ceWhen') at.hidden = e.target.value !== 'at'; });
+    d.querySelector('[data-go]').addEventListener('click', function () {
+      var err = d.querySelector('[data-err]'); err.textContent = '';
+      var v = String(d.querySelector('#ceVal').value || '').trim(), why = String(d.querySelector('#ceWhy').value || '').trim();
+      var when = (d.querySelector('input[name=ceWhen]:checked') || {}).value === 'at' ? 'at' : 'now';
+      if (!/^\d{1,4}$/.test(v) || +v < 1) { err.textContent = 'Введите целое число от 1'; return; }        // проверка повторена на сервере (пакет 46, min/max)
+      if (why.length < 5) { err.textContent = 'Напишите причину — хотя бы несколько слов'; return; }
+      if (when === 'at' && !at.value) { err.textContent = 'Укажите дату вступления'; return; }
+      var payload = { action: 'change', id: 'cfg:' + id, value: v, reason: why, when: when, at: when === 'at' ? at.value : null, expect: it.n };
+      var pw = d.querySelector('#cePw'); if (!d.querySelector('[data-reauth]').hidden && pw.value) payload.reauth = { method: 'password', password: pw.value };
+      V.busy(d, true);
+      api(PAPI, payload).then(function (r) {
+        V.closeDialog(); V.toast(r.scheduled ? 'Запланировано на ' + (r.at || 'выбранную дату') : 'Сохранено: ' + (r.value || v));
+        S.items = null; body();
+      }, function (e) {
+        V.busy(d, false);
+        var c = V.errCode(e), det = (e && e.data && e.data.error && e.data.error.details) || {};
+        if (c === 'NOTICE') { d.querySelector('input[value=at]').checked = true; at.hidden = false; if (det.min_at) { at.value = det.min_at; at.min = det.min_at; } }
+        if (c === 'REAUTH') { d.querySelector('[data-reauth]').hidden = false; pw.focus(); }
+        if (c === 'CHANGED') { S.items = null; }
+        err.textContent = msgOf(e);
+      });
+    });
+  }
+  root.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-edit]'); if (b) editDlg(b.getAttribute('data-edit'), KINDS.concat(START, REMIND));
+    if (e.target.closest('[data-dates]')) datesDlg();
+  });
+
+  /* ---------- напоминания ---------- */
+  function remind(b) {
+    if (!S.flags) { b.innerHTML = '<div class="vsl-skel"></div>'; loadFlags().then(function () { remind(b); }, function (e) { b.innerHTML = errBox(msgOf(e)); }); return; }
+    var sw = S.flags.filter(function (f) { return f.key !== 'start'; }).map(function (f) {
+      return '<div class="vsl-row"><div><div class="vsl-row__t">' + esc(f.title) + '</div></div><div class="vsl-row__a">' +
+        '<label class="vsl-switch"><input type="checkbox" role="switch" data-flag="' + esc(f.key) + '" aria-label="' + esc(f.title) + '"' + (f.on ? ' checked' : '') + (S.canFlags ? '' : ' disabled') + '><i></i></label></div></div>';
+    }).join('');
+    b.innerHTML = '<section class="vsl-panel"><h2 class="vsl-h2">Включено ' + V.q('ce-remind', 'Как работают напоминания') + '</h2><div class="vsl-rows">' + sw + '</div></section>' +
+      '<section class="vsl-panel"><h2 class="vsl-h2">Когда и о чём</h2><div class="vsl-rows">' + REMIND.map(rowHtml).join('') + '</div></section>' +
+      '<section class="vsl-panel"><h2 class="vsl-h2">Что увидит человек</h2><div class="vsce-prev">' +
+      '<div><span class="vsl-st vsl-st--info">за 7 дней</span><p><b>ВикКойны скоро закончат действие</b><br>120 ВикКойнов действуют до 25 октября. Их можно применить к продвижению объявлений — до половины цены услуги.</p></div>' +
+      '<div><span class="vsl-st vsl-st--info">за 1 день</span><p><b>Завтра заканчивается срок 120 ВикКойнов</b><br>Успейте применить их к поднятию объявления — до половины цены услуги.</p></div>' +
+      '<div><span class="vsl-st vsl-st--neu">после срока</span><p>Сообщений нет. В истории ВикКойнов — спокойная строка «Срок закончился».</p></div></div></section>';
+    if (window.VSL && V.coins) V.coins(b);
+  }
+  root.addEventListener('change', function (e) {
+    var i = e.target.closest('[data-flag]'); if (!i) return;
+    var key = i.getAttribute('data-flag'), on = i.checked; i.checked = !on;           // меняем только после ответа сервера
+    var d = V.dialog(on ? 'Включить' : 'Выключить', esc('«' + ((S.flags.filter(function (f) { return f.key === key; })[0] || {}).title || '') + '»'),
+      '<div class="vsl-field"><label class="vsl-label" for="ceFr">Причина (увидят в истории)</label><textarea class="vsl-textarea" id="ceFr" rows="2" maxlength="500"></textarea></div><p class="vsl-err" role="alert" data-err></p>',
+      V.CANCEL + '<button type="button" class="vsl-btn vsl-btn--main" data-go>' + (on ? 'Включить' : 'Выключить') + '</button>', { returnFocus: i });
+    d.querySelector('[data-go]').addEventListener('click', function () {
+      var why = String(d.querySelector('#ceFr').value || '').trim(), err = d.querySelector('[data-err]');
+      if (why.length < 5) { err.textContent = 'Напишите причину — хотя бы несколько слов'; return; }
+      V.busy(d, true);
+      api(API, { action: 'flag', key: key, on: on, reason: why }).then(function () {
+        V.closeDialog(); i.checked = on; S.flags.forEach(function (f) { if (f.key === key) f.on = on; }); V.toast(on ? 'Включено' : 'Выключено'); if (key === 'start') body();
+      }, function (er) { V.busy(d, false); err.textContent = msgOf(er); });
+    });
+  });
+
+  /* ---------- отчёт ---------- */
+  function report(b) {
+    if (!S.month) S.month = months()[1];
+    if (!S.rep || S.rep.month !== S.month) {
+      b.innerHTML = '<div class="vsl-skel"></div><div class="vsl-skel"></div>';
+      loadReport().then(function () { report(b); }, function (e) { b.innerHTML = errBox(msgOf(e)); }); return;
+    }
+    var r = S.rep, t = r.total || {}, et = r.ended_total || {}, lv = r.live || {};
+    var sel = '<label class="vsl-label" for="ceM">Месяц</label> <select class="vsl-select vsce-month" id="ceM">' + months().map(function (m) {
+      return '<option value="' + esc(m) + '"' + (m === S.month ? ' selected' : '') + '>' + esc(monthTxt(m)) + '</option>'; }).join('') + '</select>';
+    var rows = (r.rows || []).map(function (x) {
+      return '<div class="vsl-row"><div><div class="vsl-row__t">' + esc(x.title) + '</div><div class="vsl-row__x">начислено ' + n(x.credited) + ' · оплачено ' + n(x.spent) +
+        ' · вернулось ' + n(x.restored) + (x.cancelled ? ' · отменено ' + n(x.cancelled) : '') + '</div></div>' +
+        '<div class="vsl-row__a"><span class="vsl-help">закончился срок</span><b>' + n(x.expired) + '</b></div></div>';
+    }).join('') || '<p class="vsl-help">В этом месяце движений не было.</p>';
+    var ended = (r.ended || []).map(function (x) {
+      return '<div class="vsl-row"><div><div class="vsl-row__t">' + esc(x.title) + '</div><div class="vsl-row__x">' + n(x.lots) + ' ' + V.pl(x.lots, 'партия', 'партии', 'партий') +
+        ' на ' + n(x.amount) + ' · срок закончился у ' + n(x.expired) + '</div></div><div class="vsl-row__a"><b>' + (x.used_pct == null ? '—' : esc(String(x.used_pct).replace('.', ',')) + '%') + '</b><span class="vsl-help">использовано</span></div></div>';
+    }).join('') || '<p class="vsl-help">В этом месяце сроки ни у кого не заканчивались.</p>';
+    b.innerHTML = '<div class="vsce-bar">' + sel + ' <a class="vsl-btn vsl-btn--sm vsl-btn--ghost" href="' + esc(API + '?action=export&month=' + encodeURIComponent(S.month)) + '" download>Выгрузить CSV</a> ' + V.q('ce-report', 'Что в отчёте') + '</div>' +
+      '<div class="vsl-tiles">' +
+      '<div class="vsl-tile"><b data-vsl-coins>' + n(t.credited) + '</b><span>начислено ВикКойнов</span></div>' +
+      '<div class="vsl-tile"><b>' + n(t.spent) + '</b><span>оплачено ими услуг</span></div>' +
+      '<div class="vsl-tile"><b>' + n(t.expired) + '</b><span>закончился срок</span></div>' +
+      '<div class="vsl-tile"><b>' + (et.used_pct == null ? '—' : esc(String(et.used_pct).replace('.', ',')) + '%') + '</b><span>успели применить из закончившихся партий</span></div></div>' +
+      '<section class="vsl-panel"><h2 class="vsl-h2">По видам начислений за ' + esc(monthTxt(S.month)) + '</h2><div class="vsl-rows">' + rows + '</div></section>' +
+      '<section class="vsl-panel"><h2 class="vsl-h2">Партии, срок которых закончился в этом месяце</h2><div class="vsl-rows">' + ended + '</div></section>' +
+      '<section class="vsl-panel"><h2 class="vsl-h2">Сейчас действуют ' + V.q('ce-live', 'Что это') + '</h2><div class="vsl-tiles">' +
+      '<div class="vsl-tile"><b>' + n(lv.d7) + '</b><span>заканчиваются за 7 дней</span></div><div class="vsl-tile"><b>' + n(lv.d30) + '</b><span>за 8–30 дней</span></div>' +
+      '<div class="vsl-tile"><b>' + n(lv.d90) + '</b><span>за 31–90 дней</span></div><div class="vsl-tile"><b>' + n(lv.more) + '</b><span>позже 90 дней</span></div></div>' +
+      '<p class="vsl-help">ВикКойны есть у ' + n(lv.people) + ' ' + V.pl(lv.people, 'человека', 'человек', 'человек') + '; баланс от ' + n(lv.big_from) + ' — у ' + n(lv.big_people) + '.</p></section>';
+    b.querySelector('#ceM').addEventListener('change', function (e) { S.month = e.target.value; report(b); });
+  }
+
+  if (/[?&]tab=(remind|report)/.test(location.search)) S.tab = RegExp.$1;
+  paint();
+})();

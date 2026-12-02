@@ -1,0 +1,162 @@
+<?php
+/**
+ * ВикСейл — пакет 60. API раздела «Платёжные системы»: /api/v7/admin/paysys?action=…  (маршрут — протокол, этап 6)
+ *  GET  state | journal(&page) | journal_verify
+ *  POST (JSON + X-CSRF-Token):
+ *       code_send {purpose, ref?}   — enter: на почту вошедшего; остальные цели — на почту Владельца (только Владелец)
+ *       code_check {code}           — вход в раздел по коду (если режим наладки выключен)
+ *       reveal {code, item}         — маска и короткий отпечаток (значение целиком не показывается НИКОГДА)
+ *       request {code, item, value} — заявка на смену ключа/идентификатора/режима/QR/реквизитов (code='_req', item='req')
+ *       confirm {id, otp} | cancel {id, otp} (Владелец/Бухгалтер, код на свою почту) | rollback {id, otp} | freeze {code} (любой с доступом)
+ *       toggle {code, on, otp?}     — выключить: Владелец/Бухгалтер сразу; включить: Владелец + код
+ *       settings {code, …}          — порядок, способы, лимиты, заметка о комиссии, эквайер СБП
+ *       ping {code} | unfreeze {code, otp} | refunds_unlock {otp} | approve {scope: keys|files, otp} | ack {id}
+ *       setup_mode {on, otp?}       — режим наладки (вход без кода): выключить — сразу; включить обратно — код Владельца
+ *       mail_owner_open {on}        — (v1.1 не используется: письма о входе Владельца — по решению 17.10, новое устройство/ночь)
+ *       provider_request {title, template, doc_url, note} — заявка программисту «добавить провайдера» (Владелец)
+ *       apply_now {id, otp, reason}  — применить заявку из карантина сразу (Владелец, второй код + причина) — v1.1
+ *       upd_open {otp} | upd_close {otp} — «Окно обновления» файлов оплаты на 2 часа / закрыть и утвердить файлы — v1.1
+ * Доступ: только Владелец и Бухгалтер из config/paysys.php (+ роль 59, 2FA). Остальным — 404. Ответы без ключей и без трассировок.
+ */
+declare(strict_types=1);
+ini_set('display_errors', '0');
+require_once __DIR__ . '/_lk_common.php';                                                     // ядро API: vslErr, vslOk, vslInput, vslRate, vslText (АДАПТЕР: путь)
+if (is_file($_SERVER['DOCUMENT_ROOT'] . '/lib/dash/VsDashAccess.php')) require_once $_SERVER['DOCUMENT_ROOT'] . '/lib/dash/VsDashAccess.php';   // пакет 59 (роль, журнал Владельца)
+require_once $_SERVER['DOCUMENT_ROOT'] . '/lib/paysys/VsPaysys.php';
+header('X-Robots-Tag: noindex, nofollow'); header('Cache-Control: no-store'); header('X-Frame-Options: DENY'); header('Referrer-Policy: same-origin');
+if (!vsIntFlag('paysys_enabled')) vslErr(404, 'NOT_FOUND');
+if (session_status() !== PHP_SESSION_ACTIVE) session_start();
+$A = vspsAdmin();                                                                             // не Владелец и не Бухгалтер → 404
+
+$GET = ['state', 'journal', 'journal_verify', 'ledger', 'ledger_csv'];
+$POST = ['code_send', 'code_check', 'reveal', 'request', 'confirm', 'cancel', 'rollback', 'toggle', 'settings', 'ping', 'unfreeze', 'refunds_unlock',
+         'approve', 'ack', 'setup_mode', 'mail_owner_open', 'provider_request', 'apply_now', 'upd_open', 'upd_close', 'admin_grant', 'freeze'];
+$action = (string)($_GET['action'] ?? '');
+if (!in_array($action, array_merge($GET, $POST), true)) vslErr(404, 'NOT_FOUND');
+$isGet = in_array($action, $GET, true);
+if ($isGet !== (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET')) vslErr(405, 'METHOD');
+if (!$isGet && !vsIntIsHttps()) vslErr(403, 'HTTPS', 'Только по https://');
+vslRate('paysys_' . ($isGet ? 'r' : 'w'), $A['id'], $isGet ? 300 : 60, 600);
+$in = $isGet ? [] : vslInput(['POST']);
+if (!in_array($action, ['code_send', 'code_check'], true) || (($in['purpose'] ?? 'enter') !== 'enter' && $action === 'code_send')) vspsGate($A);
+if ($action === 'code_send' && ($in['purpose'] ?? '') === 'enter' && function_exists('vsdAdmin')) vslErr(409, 'USE_FINANCE', 'Код на вход спрашивает общий вход в «Финансы»');
+
+$s = fn(string $k, int $max = 64) => vslText($in[$k] ?? '', $max);
+$prov = function () use ($s): string { $c = $s('code', 32); try { return vsIntCode($c); } catch (Throwable $e) { vslErr(404, 'NOT_FOUND'); } };
+$otp = fn() => preg_match('/^\d{6}$/', (string)($in['otp'] ?? '')) ? (string)$in['otp'] : vslErr(422, 'CODE_BAD', 'Введите 6 цифр из письма');
+$id = fn() => max(0, (int)($in['id'] ?? 0)) ?: vslErr(422, 'BAD_ID');
+
+try {
+    switch ($action) {
+        case 'state':
+            if (($_GET['poll'] ?? '') !== '1') vspsOpened($A);                                   // фоновое обновление раз в минуту — не «открытие»
+            vslOk(vspsState($A));
+        case 'journal':
+            $page = max(1, (int)($_GET['page'] ?? 1)); $per = 50;
+            $rows = vspsDb()->query('SELECT id, at, admin_id, role, ip_mask, device, code, action, item, before_v, after_v FROM vs_paysys_journal ORDER BY id DESC LIMIT ' . $per . ' OFFSET ' . (($page - 1) * $per))->fetchAll(PDO::FETCH_ASSOC);
+            foreach ($rows as &$r) $r['who'] = $r['role'] === 'guard' ? 'Сторож платежей' : vspsWhoName((string)$r['role']); unset($r);
+            vslOk(['items' => $rows, 'page' => $page, 'total' => (int)vspsDb()->query('SELECT COUNT(*) FROM vs_paysys_journal')->fetchColumn()]);
+        case 'journal_verify':
+            vslOk(vspsJournalVerify());
+        case 'ledger': case 'ledger_csv': {                                                   // учёт: Владелец и Бухгалтер
+            vspsNotAdmin($A, 'Учёт денег');
+            $d = fn($k, $def) => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)($_GET[$k] ?? '')) ? $_GET[$k] . ' 00:00:00' : $def;
+            $from = $d('from', gmdate('Y-m-01 00:00:00')); $to = $d('to', gmdate('Y-m-d 00:00:00', time() + 86400));
+            vspsJournal($A, '_route', $action === 'ledger_csv' ? 'export' : 'view', 'Учёт ' . substr($from, 0, 10) . ' — ' . substr($to, 0, 10));
+            if ($action === 'ledger_csv') vsprLedgerCsv($from, $to);
+            vslOk(vsprLedger($from, $to));
+        }
+
+        case 'code_send': {
+            $purpose = $s('purpose', 16); $ref = max(0, (int)($in['ref'] ?? 0));
+            $what = ['enter' => 'вход в раздел «Платёжные системы»', 'approve' => 'утверждение эталона', 'setup_on' => 'включение режима наладки (вход без кода)'][$purpose] ?? '';
+            if ($purpose === 'confirm') { $p = vspsPending($ref); [, , , $lb] = vspsItem($p['code'], $p['item']); $what = 'смена «' . $lb . '» — ' . vspsTitle($p['code']) . ', новое значение ' . $p['new_mask'] . ', запросил(а) ' . vspsWhoName((string)$p['requested_role']); }
+            if ($purpose === 'rollback') { $st = vspsDb()->prepare('SELECT code, item, old_mask FROM vs_paysys_history WHERE id = ?'); $st->execute([$ref]); $h = $st->fetch(PDO::FETCH_ASSOC) ?: vslErr(404, 'NOT_FOUND'); $what = 'откат ' . vspsTitle($h['code']) . ' к значению ' . $h['old_mask']; }
+            if (in_array($purpose, ['enable', 'unfreeze'], true)) {
+                $c = (string)($in['code'] ?? '');
+                if ($purpose === 'unfreeze' && $c === '_refunds') { $ref = 1; $what = 'снятие блокировки возвратов'; }
+                else { $c = vsIntCode($c); $ref = crc32($c); $what = ($purpose === 'enable' ? 'включение ' : 'разморозка ') . vspsTitle($c); }
+            }
+            if ($purpose === 'approve') $ref = ($in['scope'] ?? '') === 'files' ? 2 : 1;
+            if ($purpose === 'apply_now') { $p = vspsPending($ref); [, , , $lb] = vspsItem($p['code'], $p['item']); $what = 'ПРИМЕНИТЬ СРАЗУ, без карантина: «' . $lb . '» — ' . vspsTitle($p['code']) . ', новое значение ' . $p['new_mask']; }
+            if ($purpose === 'upd_open') { $ref = 3; $what = 'открыть окно обновления файлов оплаты на 2 часа'; }
+            if ($purpose === 'cancel') { $p = vspsPending($ref); [, , , $lb] = vspsItem($p['code'], $p['item']); $what = 'ОТМЕНА заявки №' . $ref . ': «' . $lb . '» — ' . vspsTitle($p['code']); }
+            if ($purpose === 'grant') { $ref = 5; $what = 'временный доступ Администратора наладки к «Платёжным системам»'; }
+            if ($what === '') vslErr(422, 'BAD_PURPOSE');
+            vslOk(vspsCodeSend($A, $purpose, $ref, $what));
+        }
+        case 'code_check':
+            vspsCodeCheck($A, 'enter', 0, (string)($in['otp'] ?? ''));
+            vspsJournal($A, '_all', 'code_ok', 'Вход по коду');
+            vslOk(['ok' => true]);
+
+        case 'reveal': {
+            $c = (string)($in['code'] ?? ''); if ($c !== '_req') $c = $prov();
+            $item = $s('item', 48); [$type, , , $label] = vspsItem($c, $item);
+            $v = vspsCurrent($c, $item);
+            vspsJournal($A, $c, 'reveal', $label);
+            vspsNotify('Просмотр: ' . vspsTitle($c) . ' — ' . $label, vspsWhoName($A['who']) . ' посмотрел(а) маску. Значение целиком не показывается никому.', $A['who'] === 'owner' ? 'info' : 'warn', 'psrv:' . $A['id'] . ':' . $c . ':' . $item . ':' . intdiv(time(), 60));
+            vslOk(['mask' => vspsMaskOf($type, $v), 'fp' => $v !== null ? substr(vspsFp($c, $item, $v), 0, 8) : null]);
+        }
+        case 'request': {
+            $c = (string)($in['code'] ?? ''); if (!in_array($c, ['_req', '_route'], true)) $c = $prov();
+            $val = $in['value'] ?? '';
+            if (is_array($val)) $val = json_encode($val, JSON_UNESCAPED_UNICODE);
+            vslOk(vspsRequest($A, $c, $s('item', 48), (string)$val));
+        }
+        case 'confirm':  vslOk(vspsConfirm($A, $id(), $otp()));
+        case 'cancel':   vslOk(vspsCancel($A, $id(), $otp()));
+        case 'freeze':   { $c = (string)($in['code'] ?? ''); vslOk(vspsFreezeManual($A, $c === '_all' ? '_all' : $prov())); }
+        case 'rollback': vslOk(vspsRollback($A, $id(), $otp()));
+        case 'toggle':   { $on = !empty($in['on']); vslOk(vspsToggle($A, $prov(), $on, $on ? $otp() : '')); }
+        case 'settings': vslOk(vspsSettings($A, $prov(), is_array($in['set'] ?? null) ? $in['set'] : []));
+        case 'ping': {
+            $c = $prov(); vslRate('paysys_ping', $A['id'], 10, 60);
+            $r = vsIntegrationProvider($c)->ping();
+            vspsJournal($A, $c, 'ping', (string)($r['code'] ?? ''));
+            vslOk(['ok' => !empty($r['ok']), 'code' => (string)($r['code'] ?? ''), 'message' => (string)($r['message'] ?? '')]);
+        }
+        case 'unfreeze':       vslOk(vspsUnfreeze($A, $prov(), $otp()));
+        case 'refunds_unlock': vslOk(vspsRefundsUnlock($A, $otp()));
+        case 'approve':        vslOk(vspsApprove($A, $otp(), ($in['scope'] ?? '') === 'files' ? 'files' : 'keys'));
+        case 'ack':            vslOk(vspsAck($A, $id()));
+        case 'apply_now':      vslOk(vspsApplyNow($A, $id(), $otp(), vslText($in['reason'] ?? '', 200)));
+        case 'upd_open':       vslOk(vspsUpdOpen($A, $otp()));
+        case 'upd_close':      vslOk(vspsUpdClose($A, $otp()));
+        case 'admin_grant':    { $h = max(0, (int)($in['hours'] ?? 0)); vslOk(vspsAdminGrant($A, $h > 0 ? $otp() : '', $h)); }
+        case 'setup_mode': {
+            vspsOwner($A); $on = !empty($in['on']);
+            if (function_exists('vsdAdmin')) vslErr(409, 'USE_FINANCE', 'Режим наладки включается во «Финансах» (новый дашборд, «Вход по коду»)');
+            if ($on) vspsCodeCheck($A, 'setup_on', 0, $otp());                              // ослабление защиты — только кодом из письма
+            vspsSetPut('setup_mode', $on ? '1' : '0', (int)$A['id']);
+            vspsJournal($A, '_all', 'setup_mode', 'Режим наладки (вход без кода)', $on ? 'выкл' : 'вкл', $on ? 'вкл' : 'выкл');
+            vspsNotify('Режим наладки ' . ($on ? 'ВКЛЮЧЁН' : 'выключен'), $on ? 'Вход в «Платёжные системы» снова без кода из письма.' : 'Теперь вход в раздел — только по коду из письма.', $on ? 'warn' : 'info', 'pssm:' . time());
+            if (!$on) { $_SESSION['vsps_ok'][$A['id']] = time(); }                              // текущая сессия Владельца остаётся открытой
+            vslOk(['setup_mode' => $on]);
+        }
+        case 'mail_owner_open': {
+            vspsOwner($A); $on = !empty($in['on']);
+            vspsSetPut('mail_owner_open', $on ? '1' : '0', (int)$A['id']);
+            vspsJournal($A, '_all', 'settings', 'Письмо о моих входах: ' . ($on ? 'да' : 'нет'));
+            vslOk(['mail_owner_open' => $on]);
+        }
+        case 'provider_request': {
+            vspsOwner($A);
+            $title = $s('title', 80); $tpl = $s('template', 16); $doc = $s('doc_url', 300); $note = $s('note', 500);
+            if (mb_strlen($title) < 2 || !isset(VSPS_TPL[$tpl])) vslErr(422, 'BAD_INPUT', 'Укажите название и шаблон');
+            if ($doc !== '' && !preg_match('#^https://[a-z0-9.\-]+(/[^\s<>"]*)?$#i', $doc)) vslErr(422, 'BAD_URL', 'Ссылка — только https://…');
+            vspsDb()->prepare('INSERT INTO vs_paysys_requests (title, template, doc_url, note, created_by, created_at) VALUES (?, ?, ?, ?, ?, UTC_TIMESTAMP())')->execute([$title, $tpl, $doc ?: null, $note ?: null, $A['id']]);
+            vspsJournal($A, '_all', 'provider_req', $title . ' (' . VSPS_TPL[$tpl] . ')');
+            vspsNotify('Заявка: добавить провайдера «' . $title . '»', 'Шаблон: ' . VSPS_TPL[$tpl] . '. Передайте программисту: модуль по шаблону lib/providers/payment, затем карточка появится в разделе.', 'info');
+            vslOk(['ok' => true]);
+        }
+    }
+} catch (VslFail $e) {
+    throw $e;                                                                                // ядро 00 отвечает {error:{code,message}}
+} catch (VsIntegrationError $e) {
+    vslErr(422, $e->errCode, $e->getMessage());                                              // сообщения реестра — без значений ключей
+} catch (Throwable $e) {
+    error_log('admin-paysys ' . $action . ': ' . get_class($e) . ' ' . basename($e->getFile()) . ':' . $e->getLine());
+    vslErr(500, 'SERVER', 'Не получилось. Попробуйте ещё раз');
+}
+vslErr(404, 'NOT_FOUND');

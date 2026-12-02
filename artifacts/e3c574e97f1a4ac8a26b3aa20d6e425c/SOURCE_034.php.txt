@@ -1,0 +1,69 @@
+<?php
+declare(strict_types=1);
+/**
+ * ВикСейл — пакет 61. ДОПОЛНЕНИЕ к интерфейсу доставки пакета 25 (DeliveryProvider не меняется).
+ *  - DeliveryLabels   — этикетка/накладная (PDF);
+ *  - DeliveryWebhooks — разбор уведомления службы о статусе (подпись/токен проверяет VsDlv, сюда приходит уже принятое тело);
+ *  - VsDlvStub61      — заглушка для новых служб (всё «не настроено», пока IMPLEMENTED = false);
+ *  - vsDlvHttp()      — единственный HTTP-клиент модулей доставки: только https, проверка сертификата, таймаут, без логов тела и ключей.
+ * Подключается из lib/dlv/VsDlv.php (require_once) ПОСЛЕ lib/Integrations.php пакета 25.
+ */
+
+interface DeliveryLabels
+{
+    /** Этикетка/накладная для отправления: ['pdf' => бинарные данные PDF] или ['wait' => true] (служба ещё готовит). */
+    public function label(string $shipmentId, string $format = 'A6'): array;
+}
+
+interface DeliveryWebhooks
+{
+    /** Из тела уведомления — ['ref' => id отправления у службы, 'track' => ?string]. Статус НЕ берём из тела: VsDlv перепроверяет track(). */
+    public function webhookRef(array $body): ?array;
+    /** Подписаться на уведомления (если служба умеет): адрес с секретным токеном даёт VsDlv. */
+    public function webhookSubscribe(string $url): bool;
+}
+
+/** Заглушка новых служб пакета 61: как VsDeliveryStub пакета 25 (+ этикетка). */
+abstract class VsDlvStub61 extends VsDeliveryStub implements DeliveryLabels
+{
+    public function label(string $shipmentId, string $format = 'A6'): array { throw $this->nc(__FUNCTION__); }
+}
+
+/** Ошибка службы доставки — текст для людей, без ключей и тел ответов. */
+final class VsDlvCarrierError extends RuntimeException
+{
+    public string $errCode;
+    public function __construct(string $errCode, string $message) { $this->errCode = $errCode; parent::__construct($message); }
+}
+
+/**
+ * HTTP-запрос к службе. $body: массив → JSON; строка → как есть (форма). Возврат: ['status' => int, 'json' => ?array, 'raw' => string, 'type' => string].
+ * Хост обязан быть в $allowHosts (защита от подмены адреса в настройках). Ключи передаются ТОЛЬКО в $headers; в журнал ничего не пишется.
+ */
+function vsDlvHttp(string $method, string $url, array $headers, $body, array $allowHosts, int $timeout = 10): array
+{
+    $u = parse_url($url);
+    if (!$u || ($u['scheme'] ?? '') !== 'https' || !in_array(strtolower((string)($u['host'] ?? '')), $allowHosts, true)) {
+        throw new VsDlvCarrierError('BAD_HOST', 'Адрес службы не из разрешённого списка');
+    }
+    if (!function_exists('curl_init')) throw new VsDlvCarrierError('NO_CURL', 'На сервере нет расширения curl');
+    $ch = curl_init($url);
+    $h = [];
+    foreach ($headers as $k => $v) $h[] = $k . ': ' . preg_replace('/[\r\n]/', '', (string)$v);
+    if (is_array($body)) { $body = json_encode($body, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR); $h[] = 'Content-Type: application/json'; }
+    curl_setopt_array($ch, [
+        CURLOPT_CUSTOMREQUEST => $method, CURLOPT_RETURNTRANSFER => true, CURLOPT_HTTPHEADER => $h,
+        CURLOPT_TIMEOUT => $timeout, CURLOPT_CONNECTTIMEOUT => 5, CURLOPT_FOLLOWLOCATION => false,
+        CURLOPT_SSL_VERIFYPEER => true, CURLOPT_SSL_VERIFYHOST => 2, CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
+        CURLOPT_MAXFILESIZE => 15 * 1024 * 1024, CURLOPT_USERAGENT => 'VikSale-Delivery/61',
+    ]);
+    if ($body !== null && $body !== '') curl_setopt($ch, CURLOPT_POSTFIELDS, $body);
+    $raw = curl_exec($ch);
+    $status = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+    $type = (string)curl_getinfo($ch, CURLINFO_CONTENT_TYPE);
+    $errno = curl_errno($ch);
+    curl_close($ch);
+    if ($raw === false || $errno) throw new VsDlvCarrierError('NET', 'Служба доставки не отвечает. Попробуйте позже');
+    $json = str_contains($type, 'json') || (isset($raw[0]) && ($raw[0] === '{' || $raw[0] === '[')) ? json_decode((string)$raw, true) : null;
+    return ['status' => $status, 'json' => is_array($json) ? $json : null, 'raw' => (string)$raw, 'type' => $type];
+}

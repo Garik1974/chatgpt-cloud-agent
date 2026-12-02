@@ -1,0 +1,45 @@
+<?php
+declare(strict_types=1);
+/**
+ * ВикСейл — пакет 25. Интерфейс провайдера ДОСТАВКИ.
+ * Используется ТОЛЬКО после смены правил площадки (LEGAL.txt): сейчас ВикСейл доставку не оказывает.
+ * Данные получателя/отправителя — персональные данные (152-ФЗ): передавать перевозчику только при оформлении
+ * отправления пользователем, минимум полей, перевозчик указан в «Партнёрах» и Политике.
+ * Вес — в граммах, габариты — в сантиметрах, суммы — в копейках.
+ */
+interface DeliveryProvider
+{
+    /**
+     * Расчёт стоимости и сроков.
+     * $q = ['from' => ['city' => string, 'postcode' => ?string], 'to' => [...], 'weight_g' => int,
+     *       'dims_cm' => [l, w, h], 'declared_kop' => int, 'to_pickup_point' => bool]
+     * Возвращает список вариантов: [['tariff' => string, 'title' => string, 'price_kop' => int, 'days_min' => int, 'days_max' => int], …]
+     * (только тарифы из настройки «Разрешённые тарифы», если она заполнена).
+     */
+    public function quote(array $q): array;
+
+    /** Создать отправление. Возвращает ['shipment_id' => string, 'track' => ?string, 'label_url' => ?string]. */
+    public function createShipment(array $shipment): array;
+
+    /** Статусы по трек-номеру: [['status' => string, 'title' => string, 'at' => 'Y-m-d H:i:s UTC', 'place' => ?string], …] */
+    public function track(string $trackNumber): array;
+
+    /** Пункты выдачи в городе: [['id' => string, 'title' => string, 'address' => string, 'lat' => float, 'lng' => float, 'hours' => ?string], …] */
+    public function pickupPoints(string $city, array $filter = []): array;
+
+    /** Отменить отправление (если ещё не передано перевозчику). */
+    public function cancel(string $shipmentId): bool;
+
+    /** «Проверить подключение» в админке. Без вывода ключей. */
+    public function ping(): array;
+}
+
+/** Основа для заглушек доставки: всё бросает VsNotConfigured, пока IMPLEMENTED = false. */
+abstract class VsDeliveryStub extends VsIntegrationProviderBase implements DeliveryProvider
+{
+    public function quote(array $q): array { throw $this->nc(__FUNCTION__); }
+    public function createShipment(array $shipment): array { throw $this->nc(__FUNCTION__); }
+    public function track(string $trackNumber): array { throw $this->nc(__FUNCTION__); }
+    public function pickupPoints(string $city, array $filter = []): array { throw $this->nc(__FUNCTION__); }
+    public function cancel(string $shipmentId): bool { throw $this->nc(__FUNCTION__); }
+}

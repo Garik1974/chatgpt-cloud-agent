@@ -1,0 +1,107 @@
+<?php
+/**
+ * ВикСейл — пакет 74. API экрана «Система → Подключения» (дашборд 59).
+ *   GET  /api/v7/admin/connect?action=list                 → {role, can_ping, groups:[…], items:[…]}  (ключей нет — только «есть/нет»)
+ *   GET  /api/v7/admin/connect?action=log&id=…              → {log:[{at, action, ok, code, msg, ms, who}]} (последние 50)
+ *   GET  /api/v7/admin/connect?action=keys&id=…             → {fields:[{k,l,t,req}], masks:{test:{…}, live:{…}}} — только Владелец, только «новые сервисы»
+ *   POST /api/v7/admin/connect (JSON + X-CSRF-Token):
+ *        {action:'ping', id}                                 — «Проверить соединение» (Владелец). Ответ без ключей. Лимит 10 с / 30 в час.
+ *        {action:'keys', id, mode:'test'|'live', values:{}}  — ключи «нового сервиса»: только Владелец, ВСЕГДА код из письма (vsdConfirm always)
+ *        {action:'toggle', id, on:0|1} / {action:'mode', id, mode} — выключатель и режим «нового сервиса» (Владелец; «бой» — всегда с кодом)
+ *   Подключения со своим модулем (банки 60, доставка 61, касса 70, Путешествия 72, связь 58, ИИ 56/65) меняются ТОЛЬКО в своих экранах
+ *   («Настроить»): там свои коды, карантин и журналы. Здесь — смотреть, проверять, переходить.
+ * Маршрут: apache  RewriteRule ^api/v7/admin/connect$ api/v7/admin-connect.php [L,QSA]
+ *          nginx   location = /api/v7/admin/connect { rewrite ^ /api/v7/admin-connect.php last; }
+ * Доступ: вход в админку + код входа (vsdGate login). Владелец — всё; Бухгалтер — только просмотр групп «Деньги» и «Касса»; остальным 404.
+ */
+declare(strict_types=1);
+ini_set('display_errors', '0');
+require_once __DIR__ . '/_lk_common.php';                                          // ядро API (АДАПТЕР: путь)
+require_once $_SERVER['DOCUMENT_ROOT'] . '/lib/dash/VsDashAccess.php';             // пакет 59: vsdAdmin, vsdGate, vsdConfirm, vsdOA
+if (is_file($_SERVER['DOCUMENT_ROOT'] . '/lib/Integrations.php')) require_once $_SERVER['DOCUMENT_ROOT'] . '/lib/Integrations.php';   // пакет 25 (ключи)
+require_once $_SERVER['DOCUMENT_ROOT'] . '/lib/connect/VsConnect.php';
+header('X-Robots-Tag: noindex, nofollow'); header('Cache-Control: no-store'); header('X-Frame-Options: SAMEORIGIN'); header('Referrer-Policy: same-origin');
+set_exception_handler(function (Throwable $e) { error_log('admin connect: ' . get_class($e)); vslErr(500, 'SERVER'); });
+
+if (!vsdOn() || !filter_var(function_exists('feature') ? (feature('connect74_enabled') ?? true) : true, FILTER_VALIDATE_BOOLEAN)) vslErr(404, 'NOT_AVAILABLE');
+if (session_status() !== PHP_SESSION_ACTIVE) session_start();
+$A = vsdAdmin();
+if (!in_array($A['role'], ['owner', 'accountant'], true)) vslErr(404, 'NOT_FOUND');      // раздела «нет» для остальных
+$isGet = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET';
+vslRate('conn74_' . ($isGet ? 'r' : 'w'), (int)$A['id'], $isGet ? 240 : 60, 600);
+vsdGate($A, 'login');
+$OWNER = $A['role'] === 'owner' && empty($A['view_as']);                               // «смотреть глазами роли» — только просмотр
+
+function vsc74Item(string $id): VsConnector
+{
+    $id = vsConnId($id);
+    $all = vsConnRegistry();
+    if ($id === '' || !isset($all[$id])) vslErr(404, 'NOT_FOUND', 'Нет такого подключения');
+    return $all[$id];
+}
+
+if ($isGet) {
+    $act = vslGet('action', ['list', 'log', 'keys'], 'list');
+    if ($act === 'list') {
+        $L = vsConnList($OWNER ? 'owner' : 'accountant');
+        vsdOA($A, 'connect', 'view', 'Подключения: список');
+        vslOk(['role' => $OWNER ? 'owner' : 'accountant', 'can_ping' => $OWNER] + $L);
+    }
+    $c = vsc74Item(vslGet('id'));
+    if (!$OWNER && !in_array($c->meta()['group'], VSC_MONEY_GROUPS, true)) vslErr(404, 'NOT_FOUND');
+    if ($act === 'log') {
+        $st = vsConnDb()->prepare('SELECT created_at, action, ok, code, msg, ms, admin_id FROM vs_connect_log WHERE cid = ? ORDER BY id DESC LIMIT 50');
+        $st->execute([$c->meta()['id']]);
+        $log = array_map(static fn($r) => ['at' => $r['created_at'], 'action' => $r['action'], 'ok' => (bool)$r['ok'], 'code' => (string)$r['code'],
+            'msg' => (string)$r['msg'], 'ms' => $r['ms'] !== null ? (int)$r['ms'] : null, 'who' => $r['admin_id'] ? 'сотрудник' : 'сторож'], $st->fetchAll(PDO::FETCH_ASSOC));
+        vslOk(['log' => $log]);
+    }
+    if (!$OWNER) vslErr(403, 'OWNER_ONLY', 'Ключи — только Владелец');
+    if (!$c instanceof VsConnectorStd) vslErr(409, 'OWN_SCREEN', 'Ключи этого подключения — в его разделе («Настроить»)');
+    $fields = array_map(static fn($f) => ['k' => (string)$f['k'], 'l' => (string)$f['l'], 't' => (string)$f['t'], 'req' => !empty($f['req'])], $c->fields());
+    vsdOA($A, 'connect', 'view', 'Ключи (маски): ' . $c->meta()['id']);
+    vslOk(['fields' => $fields, 'masks' => $c->masks()]);
+}
+
+$in = vslInput(['POST']);                                                              // CSRF, только JSON, ≤ 64 КБ
+$act = (string)($in['action'] ?? '');
+if (!$OWNER) vslErr(403, 'OWNER_ONLY', 'Бухгалтер видит подключения только для просмотра');
+$c = vsc74Item((string)($in['id'] ?? ''));
+$id = (string)$c->meta()['id'];
+
+if ($act === 'ping') {
+    $r = vsConnPing($id, 'admin', (int)$A['id']);
+    vsdOA($A, 'connect', 'change', 'Проверить соединение: ' . $id . ' → ' . $r['code']);
+    vslOk(['result' => $r]);                                                           // только ok/code/message/ms — без ключей
+}
+
+if (!$c instanceof VsConnectorStd) vslErr(409, 'OWN_SCREEN', 'Это подключение настраивается в своём разделе — кнопка «Настроить»');
+
+if ($act === 'keys') {
+    $mode = ($in['mode'] ?? '') === 'live' ? 'live' : 'test';
+    $vals = is_array($in['values'] ?? null) ? $in['values'] : [];
+    if (count($vals) > 20) vslErr(422, 'BAD_INPUT');
+    vsdConfirm($A, 'connect_keys:' . $id . ':' . $mode, true);                         // Владелец, код из письма — ВСЕГДА (и в наладке)
+    try { $changed = $c->saveKeys($mode, $vals); }
+    catch (InvalidArgumentException $e) { vslErr(422, 'BAD_INPUT', $e->getMessage()); }
+    vsConnLog($id, 'keys', (int)$A['id'], true, 'SAVED', 'Изменены поля (' . $mode . '): ' . implode(', ', $changed));
+    vsdOA($A, 'connect', 'change', 'Ключи ' . $id . ' (' . $mode . '): ' . ($changed ? implode(', ', $changed) : 'без изменений'), null, null, true);
+    vslOk(['saved' => $changed, 'masks' => $c->masks()]);
+}
+if ($act === 'toggle') {
+    $on = !empty($in['on']);
+    vsdConfirm($A, 'connect_toggle:' . $id . ':' . ($on ? 1 : 0));
+    $c->setFlags($on, null);
+    vsConnLog($id, 'toggle', (int)$A['id'], true, $on ? 'ON' : 'OFF', $on ? 'Включено' : 'Выключено');
+    vsdOA($A, 'connect', 'change', ($on ? 'Включено: ' : 'Выключено: ') . $id);
+    vslOk(['on' => $on]);
+}
+if ($act === 'mode') {
+    $mode = ($in['mode'] ?? '') === 'live' ? 'live' : 'test';
+    vsdConfirm($A, 'connect_mode:' . $id . ':' . $mode, $mode === 'live');            // «боевой» — всегда с кодом
+    $c->setFlags(null, $mode);
+    vsConnLog($id, 'mode', (int)$A['id'], true, strtoupper($mode), 'Режим: ' . ($mode === 'live' ? 'боевой' : 'тест'));
+    vsdOA($A, 'connect', 'change', 'Режим ' . $id . ': ' . $mode);
+    vslOk(['mode' => $mode]);
+}
+vslErr(404, 'NOT_FOUND');

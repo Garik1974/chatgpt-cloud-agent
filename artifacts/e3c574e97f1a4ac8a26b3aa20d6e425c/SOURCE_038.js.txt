@@ -1,0 +1,395 @@
+/* ВикСейл — пакет 61. Раздел «Финансы → Службы доставки» (админка). Работает на ядре window.VSL (vs-lk-core.js), без библиотек.
+   Данные — только с API /api/v7/admin/dlvsys (ключи — масками, без ПДн). Все данные выводятся через VSL.esc, ссылки — VSL.safeUrl.
+   Роли: Владелец/Бухгалтер — всё; Администратор — на наладке (без боевых ключей и договоров), после наладки — только отправления. */
+(function () {
+  'use strict';
+  var root = document.getElementById('vsDlvsys');
+  if (!root || !window.VSL) return;
+  var V = VSL, esc = V.esc, API = root.getAttribute('data-api') || '/api/v7/admin/dlvsys', HELP = root.getAttribute('data-help') || '/admin/help/dlvsys/';
+  var S = null, tab = 'svc', kind = 'all', SF = { status: '', provider: '', q: '', review: false, page: 1 }, SHIP = null, JOUR = null, RECON = null;
+  var KIND = { door: 'До двери', pvz: 'Пункты выдачи', postamat: 'Постаматы', freight: 'Грузы', city: 'По городу' };
+  var APIST = { ready: ['Модуль написан', 'ok'], stub: ['Модуль по шаблону', 'off'], ask: ['API по договору', 'off'], legacy: ['Только старые договоры', 'wait'], unconfirmed: ['API не подтверждено', 'bad'] };
+  var WHO = { owner: 'Владелец', accountant: 'Бухгалтер', admin: 'Администратор', guard: 'Сторож доставки', bot: 'Бот', user: 'Пользователь' };
+
+  V.hints({
+    dlvsys: ['Службы доставки', 'Здесь подключаются службы доставки: ключи, договор, включение для людей. Включили службу — она появилась у продавцов в форме подачи и у покупателей при оформлении; выключили — исчезла, уже оплаченные отправления доводятся до конца.', HELP],
+    d_setup: ['Режим наладки', 'Пока он включён, в раздел заходят без кода и Администратор может настраивать тестовые ключи. Боевые ключи и договоры — только Владелец и Бухгалтер. Выключает Владелец в «Платёжных системах».', HELP + '#setup'],
+    d_lock: ['Почему людям не видно', 'Доставка через сайт видна людям, только когда открыты оба замка: «Доставка товаров» (после смены правил сайта) и «Доставка через ВикСейл». Пока замки закрыты, всё можно настроить и проверить в тестовом режиме.', HELP + '#locks'],
+    d_keys: ['Ключи', 'Ключи хранятся только шифром, показываются маской. Тестовые сохраняются сразу. Боевые — заявкой: код на почту Владельца, затем карантин, после него сторож применяет. Отменить заявку в карантине может только Владелец или Бухгалтер (кодом); Администратор может «Заморозить» службу. О любой смене ключа письмо получают Владелец и Бухгалтер.', HELP + '#keys'],
+    d_contract: ['Договор и чек', 'Эти данные попадают в чек покупателю (служба — поставщик, ВикСейл — агент) и в сверку. Меняются только заявкой с кодом Владельца.', HELP + '#contract'],
+    d_lamp: ['Лампочка службы', 'Зелёная — включена в боевом режиме; жёлтая — включена в тесте (видят только тестировщики); серая — выключена; красная мигающая — заморожена сторожем.', HELP + '#lamp'],
+    d_fee: ['Сервис ВикСейл', 'Сбор за оформление доставки через сайт. Покупатель видит его отдельной строкой. Сумма — в «Цены и тарифы», с историей и датой вступления.', HELP + '#fee'],
+    d_webhook: ['Адрес уведомлений', 'Сюда служба присылает новости о статусах. Секретная часть адреса защищает от подделки; статус всё равно перепроверяется запросом к службе.', HELP + '#webhook'],
+    d_bots: ['Боты доставки', 'Работают по расписанию через «Управление ботами». Сторож и Чистка (закон о персональных данных) выключаются только Владельцем.', HELP + '#bots'],
+    d_recon: ['Сверка', 'Раз в месяц сравниваем наши отправления с актом службы. Загрузите акт в формате CSV: номер или трек; сумма в рублях. Итоги денег — в разделе «Бухгалтер».', HELP + '#recon'],
+    d_journal: ['Журнал', 'Все действия людей и ботов. Записи нельзя изменить: каждая связана с предыдущей отпечатком. Кнопка «Проверить целостность» найдёт подмену.', HELP + '#journal']
+  });
+
+  function rub(k) { return V.rub(Math.round(+k || 0) / 100); }
+  function st(tone, text) { return '<span class="vs-status vs-status--' + esc(tone) + '">' + esc(text) + '</span>'; }
+  function logo(s) {
+    var src = V.safeUrl(s.logo || '') || (/^img\/delivery\/[a-z0-9_\-]+\.(svg|png|webp)$/.test(s.logo || '') ? s.logo : '');
+    return src ? '<span class="vsds-logo vsds-logo--' + (s.plate === 'dark' ? 'dark' : 'light') + '"><img src="' + esc(src) + '" alt="" width="64" height="24" loading="lazy"></span>'
+      : '<span class="vsds-logo vsds-logo--txt" aria-hidden="true">' + esc((s.title || s.provider || '').split(' ')[0]) + '</span>';
+  }
+  function lampText(s) { return s.frozen ? 'Заморожена' : s.enabled ? (s.mode === 'live' ? 'Работает' : 'Тест') : 'Выключена'; }
+  function svc(code) { var x = (S && S.services || []).concat(S && S.freeze_list || []).filter(function (s) { return s.code === code; })[0]; return x || { code: code, title: code, plate: 'light' }; }
+  function fail(r) {
+    var e = (r && r.data && r.data.error) || {};
+    if (e.code === 'CODE_REQUIRED') { root.innerHTML = '<div class="vsl-panel"><h1 class="vsl-h1">Службы доставки</h1><p class="vsl-sub">Вход в «Финансы» — по коду из письма.</p><a class="vsl-btn vsl-btn--main" href="/admin2/?s=finance">Войти в «Финансы»</a></div>'; return; }
+    V.toast(e.message || V.msg(e.code) || 'Не получилось. Попробуйте ещё раз', true);
+  }
+  function post(action, body) {
+    return V.api(API + '?action=' + action, body || {}).then(function (r) { if (!r.ok) { fail(r); throw r; } return r.data; });
+  }
+  function load(keep) {
+    return V.api(API + '?action=state' + (keep ? '&poll=1' : '')).then(function (r) {
+      if (!r.ok) return fail(r);
+      S = r.data;
+      if (!S.cards && ['ship', 'alerts'].indexOf(tab) < 0) tab = 'ship';
+      paint();
+    });
+  }
+
+  /* ---------- каркас ---------- */
+  function tabsList() {
+    var t = [];
+    if (S.cards) t.push(['svc', 'Службы']);
+    t.push(['ship', 'Отправления']);
+    if (S.cards) t.push(['pend', 'Ждут подтверждения', S.tiles.pending]);
+    t.push(['alerts', 'Тревоги', S.tiles.alerts]);
+    if (S.money) t.push(['recon', 'Сверка']);
+    if (S.cards) t.push(['bots', 'Боты']);
+    if (S.money) t.push(['fee', 'Сервис ВикСейл']);
+    if (S.cards) t.push(['jour', 'Журнал']);
+    return t;
+  }
+  function paint() {
+    var h = '<div class="vsds-head"><div><h1 class="vsl-h1">Службы доставки ' + V.q('dlvsys') + '</h1><p class="vsl-sub">Финансы. Вы вошли как: ' + esc(S.me.name) + '</p></div>' +
+      (S.money ? '<a class="vsl-btn vsl-btn--ghost" href="/admin/paysys.php">Платёжные системы</a>' : '') + '</div>';
+    if (S.setup) h += '<div class="vsl-note vsl-note--info vsds-note"><span>Режим наладки: вход без кода, Администратор настраивает тест. Боевые ключи и договоры — только Владелец и Бухгалтер. ' + V.q('d_setup') + '</span></div>';
+    else if (S.me.who === 'admin') h += '<div class="vsl-note vsl-note--info vsds-note"><span>Наладка закончена: вам доступны отправления и их статусы.</span></div>';
+    if (S.cards && !(S.flags.dlv && S.flags.goods_delivery)) h += '<div class="vsl-note vsl-note--warn vsds-note"><span>Людям доставка пока не видна: ' + (!S.flags.goods_delivery ? 'замок «Доставка товаров» закрыт' : 'выключатель «Доставка через ВикСейл» выключен') + '. Включённые здесь службы работают только в тесте. ' + V.q('d_lock') + '</span></div>';
+    var T = S.tiles;
+    h += '<div class="vsl-tiles vsds-tiles">' +
+      tile('Включено', T.enabled, 'служб видны людям', 'svc') + tile('В пути', T.active, 'отправлений сейчас', 'ship') +
+      (S.cards ? tile('Ждут подтверждения', T.pending, 'смен ключей и договоров', 'pend') : '') + tile('Тревоги', T.alerts, T.alerts ? 'нужно разобраться' : 'всё спокойно', 'alerts', T.alerts > 0) +
+      (S.cards ? tile('Заморожено', T.frozen, 'служб остановлено сторожем', 'svc', T.frozen > 0) + tile('Сторож', T.guard_last || 'ещё не было', 'обход каждые 5 минут', 'bots') : '') + '</div>';
+    h += '<div class="vs-tabs"><div class="vs-tabs__list" role="tablist" aria-label="Разделы">' + tabsList().map(function (t) {
+      return '<button type="button" role="tab" class="vsds-tab' + (t[0] === tab ? ' is-on' : '') + '" aria-selected="' + (t[0] === tab) + '" data-tab="' + t[0] + '">' + esc(t[1]) + (t[2] ? ' <span class="vsds-cnt">' + (+t[2]) + '</span>' : '') + '</button>';
+    }).join('') + '</div></div><div id="vsdsBody" class="vsds-pane"></div>';
+    root.innerHTML = h;
+    body();
+  }
+  function tile(t, n, sub, go, bad) {
+    return '<button type="button" class="vsl-tile vsds-tile' + (bad ? ' is-bad' : '') + '" data-go="' + go + '"><span class="vsds-tile__t">' + esc(t) + '</span><b class="vsds-tile__n">' + esc(String(n)) + '</b><small>' + esc(sub) + '</small></button>';
+  }
+  function body() {
+    var el = document.getElementById('vsdsBody'); if (!el) return;
+    ({ svc: pSvc, ship: pShip, pend: pPend, alerts: pAlerts, recon: pRecon, bots: pBots, fee: pFee, jour: pJour })[tab](el);
+  }
+
+  /* ---------- Службы ---------- */
+  function pSvc(el) {
+    var list = S.services.filter(function (s) { return kind === 'all' || s.kinds.indexOf(kind) >= 0; });
+    var h = '<div class="vs-tabs vsds-chips"><div class="vs-tabs__list" role="tablist" aria-label="Вид доставки">' + [['all', 'Все']].concat(Object.keys(KIND).map(function (k) { return [k, KIND[k]]; })).map(function (k) {
+      return '<button type="button" role="tab" class="vsds-chip' + (k[0] === kind ? ' is-on' : '') + '" aria-selected="' + (k[0] === kind) + '" data-kind="' + k[0] + '">' + esc(k[1]) + '</button>';
+    }).join('') + '</div></div>';
+    h += list.map(function (s) {
+      var a = APIST[s.api] || APIST.stub, need = s.keys.filter(function (k) { return k.req && k.mode === s.mode && !k.mask; }).length;
+      return '<article class="vsl-panel vsds-card' + (s.frozen ? ' is-frozen' : '') + '" data-code="' + esc(s.code) + '">' +
+        '<div class="vsds-card__top">' + logo(s) + '<div class="vsds-card__t"><h2 class="vsl-h2">' + esc(s.title) + '</h2><div class="vsds-badges">' +
+        st(s.frozen ? 'broken' : s.lamp, lampText(s)) + ' <span class="vsds-mode">' + (s.mode === 'live' ? 'боевой' : 'тестовый') + '</span> ' + V.q('d_lamp', 'Что значит лампочка') + '</div></div>' +
+        '<label class="vsl-switch' + (S.me.who !== 'owner' && !s.enabled ? ' is-locked' : '') + '"><input type="checkbox" role="switch" aria-label="' + esc(s.title) + ': показывать людям" data-toggle="' + esc(s.code) + '"' + (s.enabled ? ' checked' : '') + '><i></i></label></div>' +
+        '<p class="vsds-line">' + s.kinds.map(function (k) { return esc(KIND[k] || k); }).join(' · ') + (s.c2c ? ' · принимает от частных лиц' : ' · для бизнес-продавцов') + ' · ' + st(a[1], a[0]) +
+        (need ? ' · <span class="vsds-need">нет ключей: ' + need + '</span>' : '') + (s.frozen ? '<br><span class="vsds-need">Сторож: ' + esc(s.frozen_reason || '') + '</span>' : '') + '</p>' +
+        '<div class="vsds-acts"><button type="button" class="vsl-btn vsl-btn--sm" data-open="' + esc(s.code) + '">Настроить</button>' +
+        '<button type="button" class="vsl-btn vsl-btn--ghost vsl-btn--sm" data-ping="' + esc(s.code) + '">Проверить подключение</button>' +
+        (s.frozen && S.me.who === 'owner' ? '<button type="button" class="vsl-btn vsl-btn--warm vsl-btn--sm" data-unfreeze="' + esc(s.code) + '">Разморозить</button>' : '') +
+        (!s.frozen && (s.enabled || s.keys.some(function (k) { return k.mask; })) ? '<button type="button" class="vsl-btn vsl-btn--ghost vsl-btn--sm" data-freeze="' + esc(s.code) + '">Заморозить</button>' : '') + '</div></article>';
+    }).join('') || '<p class="vsl-help">Служб этого вида нет.</p>';
+    if (S.me.who === 'owner') h += '<div class="vsl-panel vsds-add"><h2 class="vsl-h2">Нужна ещё служба?</h2><p class="vsl-help">Новая служба подключается по шаблону, без переделки сайта: программист добавит строку каталога и модуль. Заявка уйдёт программисту и в журнал.</p><button type="button" class="vsl-btn vsl-btn--ghost" data-addsvc>Заявка: добавить службу</button></div>';
+    el.innerHTML = h;
+  }
+  function openCard(code) {
+    var s = svc(code), modes = S.money ? ['test', 'live'] : ['test'];
+    var keys = modes.map(function (m) {
+      return '<h3 class="vsds-h3">' + (m === 'live' ? 'Боевые ключи' : 'Тестовые ключи') + '</h3>' + s.keys.filter(function (k) { return k.mode === m; }).map(function (k) {
+        return '<div class="vsl-row vsds-krow"><div class="vsl-row__t"><b>' + esc(k.label) + (k.req ? '' : ' <small>(необязательно)</small>') + '</b><span>' + (k.mask ? esc(k.mask) : '<span class="vsds-need">не задано</span>') + '</span></div>' +
+          '<button type="button" class="vsl-btn vsl-btn--sm vsl-btn--ghost" data-key="' + esc(k.item) + '" data-type="' + esc(k.type) + '">' + (k.mask ? 'Заменить' : 'Ввести') + '</button></div>';
+      }).join('') || '<p class="vsl-help">Ключей у этой службы нет.</p>';
+    }).join('');
+    var sets = s.settings.map(function (f) {
+      var v = f.t === 'bool' ? (f.v ? 'да' : 'нет') : f.opts ? (f.opts[f.v] || '—') : (f.v || '—');
+      return '<div class="vsl-row vsds-krow"><div class="vsl-row__t"><b>' + esc(f.label) + (f.protected ? ' <small>· с кодом Владельца</small>' : '') + '</b><span>' + esc(v) + '</span></div>' +
+        '<button type="button" class="vsl-btn vsl-btn--sm vsl-btn--ghost" data-set="' + esc(f.k) + '">Изменить</button></div>';
+    }).join('');
+    var docs = [['Документация API', s.docs], ['Партнёрам и интеграторам', s.partner]].filter(function (d) { return /^https?:\/\/[a-z0-9.\-]+(\/[^\s"'<>]*)?$/i.test(d[1] || ''); }).map(function (d) {
+      return '<a class="vsl-link" href="' + esc(d[1]) + '" target="_blank" rel="noopener noreferrer">' + esc(d[0]) + '</a>';
+    }).join(' · ');
+    var b = '<div class="vsds-dlg">' +
+      '<div class="vsds-card__top">' + logo(s) + '<div>' + st(s.frozen ? 'broken' : s.lamp, lampText(s)) + ' <span class="vsds-mode">' + (s.mode === 'live' ? 'боевой режим' : 'тестовый режим') + '</span>' +
+      (S.money ? ' <button type="button" class="vsl-btn vsl-btn--sm vsl-btn--ghost" data-mode="' + (s.mode === 'live' ? 'test' : 'live') + '">' + (s.mode === 'live' ? 'Перевести в тест' : 'Перевести в бой') + '</button>' : '') + '</div></div>' +
+      '<div class="vsds-steps"><h3 class="vsds-h3">Как подключить</h3><p><b>Договор.</b> ' + esc(s.contract) + '</p><p><b>Где взять ключи.</b> ' + esc(s.keys_where) + '</p><p><b>Что включить в кабинете службы.</b> ' + esc(s.lk) + '</p>' + (docs ? '<p>' + docs + '</p>' : '') + '</div>' +
+      '<h3 class="vsds-h3">Ключи ' + V.q('d_keys') + '</h3>' + keys +
+      '<h3 class="vsds-h3">Договор, чек и настройки ' + V.q('d_contract') + '</h3>' + sets +
+      (s.webhook ? '<h3 class="vsds-h3">Адрес уведомлений ' + V.q('d_webhook') + '</h3><p class="vsds-mono">' + esc(s.webhook.replace(/t=[a-f0-9]+/, 't=••••')) + '</p><div class="vsds-acts"><button type="button" class="vsl-btn vsl-btn--sm vsl-btn--ghost" data-copyhook>Скопировать полностью</button><button type="button" class="vsl-btn vsl-btn--sm vsl-btn--ghost" data-hook>Подписаться у службы</button></div>' : '') +
+      '</div>';
+    var d = V.dialog(s.title, '', b, '<button type="button" class="vsl-btn vsl-btn--ghost" data-dlg-x>Закрыть</button>');
+    d.classList.add('vsds-wide'); d.setAttribute('data-code', code);
+    d.addEventListener('click', function (e) {
+      var t = e.target.closest('[data-key],[data-set],[data-mode],[data-copyhook],[data-hook]'); if (!t) return;
+      if (t.hasAttribute('data-key')) askValue(code, t.getAttribute('data-key'), t.getAttribute('data-type'), t.closest('.vsl-row').querySelector('b').textContent);
+      else if (t.hasAttribute('data-set')) {
+        var f = s.settings.filter(function (x) { return x.k === t.getAttribute('data-set'); })[0];
+        if (f.protected) askValue(code, 'set.' + f.k, f.opts ? 'select' : 'text', f.label, f.opts); else askPlain(code, f);
+      }
+      else if (t.hasAttribute('data-mode')) { var to = t.getAttribute('data-mode'); req(code, 'mode', to); }
+      else if (t.hasAttribute('data-copyhook')) V.copy(s.webhook, 'Адрес скопирован');
+      else if (t.hasAttribute('data-hook')) post('webhook_subscribe', { code: code }).then(function (r) { V.toast(r.ok ? 'Служба будет присылать статусы' : 'Служба не приняла подписку — статусы возьмёт «Трекер»', !r.ok); });
+    });
+  }
+  function askValue(code, item, type, label, opts) {
+    var live = /^live\./.test(item) || /^set\./.test(item);
+    var inp = opts ? '<select class="vsl-select" id="vsdsVal">' + Object.keys(opts).map(function (k) { return '<option value="' + esc(k) + '">' + esc(opts[k]) + '</option>'; }).join('') + '</select>'
+      : '<input class="vsl-input" id="vsdsVal" ' + (type === 'secret' ? 'type="password" autocomplete="new-password"' : 'type="text" autocomplete="off"') + ' spellcheck="false" maxlength="1024">';
+    var d = V.dialog(label, live ? 'Вступит в силу после кода Владельца и карантина. Значение уходит на сервер по защищённому соединению и хранится шифром.' : 'Тестовый ключ сохранится сразу. Владельцу придёт уведомление.',
+      '<div class="vsl-field"><label class="vsl-label" for="vsdsVal">Новое значение</label>' + inp + '</div>',
+      V.CANCEL + '<button type="button" class="vsl-btn vsl-btn--main" data-go>' + (live ? 'Отправить заявку' : 'Сохранить') + '</button>');
+    d.querySelector('[data-go]').addEventListener('click', function () {
+      var v = d.querySelector('#vsdsVal').value.trim(); if (!v) return V.toast('Введите значение', true);
+      V.busy(d); req(code, item, v).catch(function () {}).then(function () { V.busy(d, false); });
+    });
+  }
+  function req(code, item, value) {
+    return post('request', { code: code, item: item, value: value }).then(function (r) {
+      V.closeDialog();
+      V.toast(r.applied ? 'Сохранено' : 'Заявка создана: ждёт кода Владельца, затем карантин');
+      if (!r.applied && S.me.who === 'owner') { tab = 'pend'; }
+      return load(true);
+    });
+  }
+  function askPlain(code, f) {
+    var inp = f.t === 'bool' ? '<label class="vsds-check"><input type="checkbox" id="vsdsVal"' + (f.v ? ' checked' : '') + '> ' + esc(f.label) + '</label>'
+      : '<input class="vsl-input" id="vsdsVal" type="text" value="' + esc(f.v || '') + '" maxlength="500">';
+    var d = V.dialog(f.label, f.k === 'tariffs_allowed' ? 'Коды тарифов службы через запятую. Пусто — все, где продавец сдаёт посылку в пункт службы.' : '', inp, V.CANCEL + '<button type="button" class="vsl-btn vsl-btn--main" data-go>Сохранить</button>');
+    d.querySelector('[data-go]').addEventListener('click', function () {
+      var el = d.querySelector('#vsdsVal'), b = { code: code }; b[f.k] = f.t === 'bool' ? (el.checked ? 1 : 0) : el.value;
+      V.busy(d); post('settings', b).then(function () { V.closeDialog(); V.toast('Сохранено'); load(true); }).catch(function () { V.busy(d, false); });
+    });
+  }
+  /* Код из письма Владельца: отправить → ввести → действие */
+  function askCode(title, what, purpose, sendBody, run) {
+    var to = purpose === 'cancel' && S.me.who === 'accountant' ? 'Бухгалтера' : 'Владельца';
+    var d = V.dialog(title, esc(what) + '<br>Код придёт на почту ' + to + '. Действует 10 минут.',
+      '<div class="vsl-field"><label class="vsl-label" for="vsdsOtp">Код из письма</label><input class="vsl-input vsds-otp" id="vsdsOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}"></div>',
+      '<button type="button" class="vsl-btn vsl-btn--ghost" data-send>Отправить код</button><button type="button" class="vsl-btn vsl-btn--main" data-go>Подтвердить</button>');
+    d.querySelector('[data-send]').addEventListener('click', function () {
+      post('code_send', Object.assign({ purpose: purpose }, sendBody)).then(function (r) { V.toast('Код отправлен на ' + r.sent_to); d.querySelector('#vsdsOtp').focus(); });
+    });
+    d.querySelector('[data-go]').addEventListener('click', function () {
+      var otp = d.querySelector('#vsdsOtp').value.replace(/\D/g, '');
+      if (otp.length !== 6) return V.toast('Введите 6 цифр', true);
+      V.busy(d); run(otp).then(function () { V.closeDialog(); load(true); }).catch(function () { V.busy(d, false); });
+    });
+  }
+  function toggle(code, on, input) {
+    var s = svc(code);
+    if (!on) {
+      input.checked = true;
+      V.dialog('Выключить «' + s.title + '»?', 'Служба исчезнет у продавцов и покупателей сразу. Уже оплаченные отправления «Трекер» доведёт до конца.', '',
+        V.CANCEL + '<button type="button" class="vsl-btn vsl-btn--main" data-go>Выключить</button>').querySelector('[data-go]').addEventListener('click', function () {
+          post('toggle', { code: code, on: 0 }).then(function () { V.closeDialog(); V.toast('Выключено'); load(true); });
+        });
+      return;
+    }
+    input.checked = false;
+    if (S.me.who !== 'owner') return V.toast('Включает для людей только Владелец (с кодом из письма)', true);
+    askCode('Включить «' + s.title + '» для людей', 'Служба появится в форме подачи и при оформлении доставки.', 'enable', { code: code }, function (otp) {
+      return post('toggle', { code: code, on: 1, otp: otp }).then(function () { V.toast('Включено. Служба видна людям'); });
+    });
+  }
+
+  /* ---------- Отправления ---------- */
+  function pShip(el) {
+    el.innerHTML = '<div class="vsds-filters"><select class="vsl-select" id="vsdsFs" aria-label="Статус"><option value="">Все статусы</option>' + Object.keys(S.statuses).map(function (k) {
+      return '<option value="' + k + '"' + (SF.status === k ? ' selected' : '') + '>' + esc(S.statuses[k][0]) + '</option>'; }).join('') + '</select>' +
+      (S.services.length ? '<select class="vsl-select" id="vsdsFp" aria-label="Служба"><option value="">Все службы</option>' + S.services.map(function (s) { return '<option value="' + esc(s.code) + '"' + (SF.provider === s.code ? ' selected' : '') + '>' + esc(s.title) + '</option>'; }).join('') + '</select>' : '') +
+      '<input class="vsl-input" id="vsdsFq" type="search" placeholder="Номер VS… или трек" value="' + esc(SF.q) + '" maxlength="40" aria-label="Поиск по номеру или треку">' +
+      '<label class="vsds-check"><input type="checkbox" id="vsdsFr"' + (SF.review ? ' checked' : '') + '> На проверке</label></div><div id="vsdsShips"><p class="vsl-help">Загружаем…</p></div>';
+    var q = 'shipments&page=' + SF.page + '&status=' + encodeURIComponent(SF.status) + '&provider=' + encodeURIComponent(SF.provider) + '&q=' + encodeURIComponent(SF.q) + (SF.review ? '&review=1' : '');
+    V.api(API + '?action=' + q).then(function (r) {
+      if (!r.ok) return fail(r); SHIP = r.data;
+      var box = document.getElementById('vsdsShips'); if (!box) return;
+      box.innerHTML = SHIP.items.length ? SHIP.items.map(function (s) {
+        var sv = svc(s.provider);
+        return '<div class="vsl-row vsds-ship"><div class="vsl-row__t">' + logo({ logo: sv.logo, plate: sv.plate, title: sv.title }) + '<div><b>' + esc(s.number) + '</b> ' + st(s.tone, s.status_title) + (s.review === 'hold' ? ' ' + st('wait', 'На проверке') : '') + (s.mode === 'test' ? ' <span class="vsds-mode">тест</span>' : '') +
+          '<span>' + esc(s.route) + ' · трек ' + esc(s.track || '—') + ' · ' + esc(s.status_at || '') + (s.money ? ' · тариф ' + rub(s.money.carrier_kop) + ' + сервис ' + rub(s.money.fee_kop) : '') + '</span></div></div>' +
+          '<button type="button" class="vsl-btn vsl-btn--sm vsl-btn--ghost" data-ship="' + s.id + '">Подробнее</button></div>';
+      }).join('') + (SHIP.total > SHIP.page * 30 ? '<button type="button" class="vsl-btn vsl-btn--ghost" data-more>Показать ещё</button>' : '') : '<p class="vsl-help">Отправлений не найдено.</p>';
+    });
+  }
+  function openShip(id) {
+    V.api(API + '?action=shipment&id=' + id).then(function (r) {
+      if (!r.ok) return fail(r); var s = r.data;
+      var b = '<p>' + st(s.tone, s.status_title) + ' · ' + esc(s.route) + ' · трек ' + esc(s.track || '—') + '</p>' +
+        '<p class="vsl-help">Продавец ' + esc(s.seller) + ', покупатель ' + esc(s.buyer) + '. Данные получателя: ' + esc(s.pd) + ' (в админке не показываются).</p>' +
+        (s.money ? '<p>Тариф службы ' + rub(s.money.carrier_kop) + ' · Сервис ВикСейл ' + rub(s.money.fee_kop) + ' · платит покупатель ' + rub(s.money.buyer_kop) + (s.money.seller_kop ? ' · продавец ' + rub(s.money.seller_kop) : '') + (s.money.refund_kop ? ' · возвращено ' + rub(s.money.refund_kop) : '') + '</p>' : '') +
+        '<ol class="vsds-tl">' + s.events.map(function (e) { return '<li><b>' + esc(e.at) + '</b> ' + esc(e.title) + (e.place ? ' · ' + esc(e.place) : '') + '</li>'; }).join('') + '</ol>';
+      var btn = '<button type="button" class="vsl-btn vsl-btn--ghost" data-act="recheck">Перепроверить у службы</button>' +
+        (s.status === 'problem' || s.review === 'hold' ? '<button type="button" class="vsl-btn vsl-btn--ghost" data-act="resolve">Проблема решена</button>' : '') +
+        (S.money && ['wait_pay', 'paid', 'created', 'error'].indexOf(s.status) >= 0 ? '<button type="button" class="vsl-btn vsl-btn--warm" data-act="cancel">Отменить и вернуть деньги</button>' : '') +
+        '<button type="button" class="vsl-btn vsl-btn--ghost" data-dlg-x>Закрыть</button>';
+      var d = V.dialog('Отправление ' + s.number, '', b, btn);
+      d.addEventListener('click', function (e) {
+        var t = e.target.closest('[data-act]'); if (!t) return;
+        var act = t.getAttribute('data-act');
+        if (act === 'cancel' && !window.confirm('Отменить отправление и вернуть деньги покупателю?')) return;
+        post('ship', { id: s.id, act: act }).then(function (x) { V.closeDialog(); V.toast(act === 'recheck' ? 'Статус обновлён' : 'Готово'); if (x) load(true); });
+      });
+    });
+  }
+
+  /* ---------- Ждут подтверждения ---------- */
+  function pPend(el) {
+    el.innerHTML = (S.pending.length ? S.pending.map(function (p) {
+      return '<div class="vsl-row"><div class="vsl-row__t"><b>' + esc(svc(p.code).title) + ' — ' + esc(p.label) + '</b><span>Станет: ' + esc(p.new_mask) + ' · запросил(а): ' + esc(WHO[p.requested_role] || p.requested_role) + ', ' + esc(p.requested_at) + ' · ' +
+        (p.status === 'wait_code' ? 'ждёт кода Владельца' : 'карантин до ' + esc(p.effective_at)) + '</span></div><div class="vsds-acts">' +
+        (p.status === 'wait_code' && S.me.who === 'owner' ? '<button type="button" class="vsl-btn vsl-btn--sm" data-confirm="' + p.id + '">Подтвердить кодом</button>' : '') +
+        (S.money ? '<button type="button" class="vsl-btn vsl-btn--sm vsl-btn--ghost" data-pcancel="' + p.id + '">Отменить кодом</button>' : '<button type="button" class="vsl-btn vsl-btn--sm vsl-btn--ghost" data-freeze="' + esc(p.code) + '">Заморозить службу</button>') + '</div></div>';
+    }).join('') : '<p class="vsl-help">Заявок нет. Смена боевых ключей, договора и адреса возврата появляется здесь и вступает в силу после кода Владельца и карантина.</p>') +
+      '<p class="vsl-help">Отменить заявку может только Владелец или Бухгалтер — кодом со своей почты. Администратор, если видит чужую смену, — «Заморозить службу»: новые отправления остановятся, Владельцу и Бухгалтеру уйдёт письмо.</p>';
+  }
+
+  /* ---------- Тревоги ---------- */
+  function pAlerts(el) {
+    var tone = { high: 'bad', warn: 'wait', info: 'off' }, BOT = {}; S.bots.forEach(function (b) { BOT[b.code] = b.t; });
+    var fz = !S.cards && (S.freeze_list || []).length ? '<div class="vsl-panel"><h2 class="vsl-h2">Экстренно: заморозить службу</h2><p class="vsl-help">Если заметили подозрительное (чужая смена ключа, странные отправления) — заморозьте службу. Новые отправления остановятся, Владельцу и Бухгалтеру сразу уйдёт письмо. Разморозит Владелец.</p><div class="vsds-acts">' +
+      S.freeze_list.map(function (f) { return f.frozen ? '<span>' + esc(f.title) + ': ' + st('broken', 'Заморожена') + '</span>' : '<button type="button" class="vsl-btn vsl-btn--ghost vsl-btn--sm" data-freeze="' + esc(f.code) + '">Заморозить «' + esc(f.title) + '»</button>'; }).join('') + '</div></div>' : '';
+    el.innerHTML = fz + (S.alerts.length ? S.alerts.map(function (a) {
+      return '<div class="vsl-row vsds-al"><div class="vsl-row__t"><b>' + st(tone[a.severity] || 'off', a.severity === 'high' ? 'Тревога' : a.severity === 'warn' ? 'Внимание' : 'Сведения') + ' ' + esc(BOT[a.bot] || a.bot) + (a.status === 'review' ? ' · на проверке' : '') + '</b><span>' + esc(a.text) + ' · ' + esc(a.found_at) + '</span></div><div class="vsds-acts">' +
+        (a.shipment_id ? '<button type="button" class="vsl-btn vsl-btn--sm vsl-btn--ghost" data-ship="' + (+a.shipment_id) + '">Отправление</button>' : '') +
+        (a.status === 'new' ? '<button type="button" class="vsl-btn vsl-btn--sm vsl-btn--ghost" data-al="' + a.id + '" data-to="review">Беру на проверку</button>' : '') +
+        '<button type="button" class="vsl-btn vsl-btn--sm" data-al="' + a.id + '" data-to="resolved">Решено</button></div></div>';
+    }).join('') : '<p class="vsl-help">Тревог нет. Боты проверяют отправления и ключи по расписанию.</p>');
+  }
+
+  /* ---------- Сверка ---------- */
+  function pRecon(el) {
+    el.innerHTML = '<p class="vsl-help">Раз в месяц: наши отправления против акта службы. Загрузите акт CSV (номер или трек; сумма в рублях). ' + V.q('d_recon') + ' Итоги по деньгам — в <a class="vsl-link" href="/admin/accountant.php?tab=delivery">«Бухгалтер»</a>.</p><div id="vsdsRc"><p class="vsl-help">Загружаем…</p></div>';
+    V.api(API + '?action=recon').then(function (r) {
+      if (!r.ok) return fail(r); RECON = r.data.items;
+      var box = document.getElementById('vsdsRc'); if (!box) return;
+      var T = { draft: ['Ждёт акт службы', 'wait'], diff: ['Есть расхождения', 'bad'], ok: ['Сошлось', 'ok'], closed: ['Закрыта', 'off'] };
+      box.innerHTML = RECON.length ? RECON.map(function (x) {
+        var t = T[x.status] || T.draft;
+        return '<div class="vsl-row"><div class="vsl-row__t"><b>' + esc(x.month) + ' · ' + esc(svc(x.provider).title) + ' ' + st(t[1], t[0]) + '</b><span>Наши: ' + (+x.our_count) + ' на ' + rub(x.our_kop) +
+          (x.act_count != null ? ' · по акту: ' + (+x.act_count) + ' на ' + rub(x.act_kop) + ' · разница ' + rub(x.diff_kop) : '') + '</span></div><div class="vsds-acts">' +
+          (x.status !== 'closed' ? '<label class="vsl-btn vsl-btn--sm vsl-btn--ghost vsds-file">Загрузить акт<input type="file" accept=".csv,text/csv,text/plain" data-rcup="' + x.id + '"></label>' : '') +
+          (x.status === 'diff' ? '<button type="button" class="vsl-btn vsl-btn--sm vsl-btn--ghost" data-rclines="' + x.id + '">Расхождения</button>' : '') +
+          (x.status === 'ok' || x.status === 'diff' ? '<button type="button" class="vsl-btn vsl-btn--sm" data-rcclose="' + x.id + '">Закрыть</button>' : '') + '</div></div>';
+      }).join('') : '<p class="vsl-help">Сверок ещё нет: первая появится 1-го числа после месяца с отправлениями.</p>';
+    });
+  }
+  function reconUpload(id, file) {
+    if (!file) return; if (file.size > 2 * 1024 * 1024) return V.toast('Файл больше 2 МБ', true);
+    file.text().then(function (txt) {
+      var m = document.querySelector('meta[name="csrf-token"]');
+      return fetch(API + '?action=recon_upload&id=' + id, { method: 'POST', credentials: 'same-origin', headers: { 'X-CSRF-Token': m ? m.content : '', 'Content-Type': 'text/csv; charset=utf-8', 'Accept': 'application/json' }, body: txt });
+    }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); }).then(function (r) {
+      if (!r.ok) return fail(r);
+      V.toast(r.data.lines_bad ? 'Расхождений: ' + r.data.lines_bad : 'Сверка сошлась'); body();
+    });
+  }
+
+  /* ---------- Боты ---------- */
+  function pBots(el) {
+    var CFG = { ship_days: 'Сдать посылку — дней', remind_hours: 'Напоминания продавцу — за часов', stuck_days: 'Застряла — дней без движения', unclaimed_days: 'Напомнить о посылке — на день',
+      pd_keep_days: 'Стереть данные получателя через, дней', quote_cache_min: 'Кэш расчёта, минут', points_cache_h: 'Кэш пунктов выдачи, часов', af_cancel_7d: 'Антифрод: отмен продавца за 7 дней',
+      af_unclaimed_buyer: 'Антифрод: невыкупов покупателя', af_addr_changes: 'Антифрод: смен получателя', af_empty_complaints: 'Антифрод: жалоб «пустая посылка»', af_quotes_hour: 'Расчётов в час на человека',
+      recon_tolerance_kop: 'Сверка: допуск, копеек', guard_burst_hour: 'Сторож: оформлений в час — тревога' };
+    var h = '<p class="vsl-help">Боты работают через «Управление ботами»: там их лампочки и ошибки. ' + V.q('d_bots') + '</p>' + S.bots.map(function (b) {
+      var res = b.res ? Object.keys(b.res).filter(function (k) { return k !== 'ms'; }).map(function (k) { return k + ': ' + b.res[k]; }).join(', ') : '';
+      return '<article class="vsl-panel vsds-bot"><div class="vsds-card__top"><div class="vsds-card__t"><h2 class="vsl-h2">' + esc(b.t) + '</h2><div>' + st(b.on ? 'ok' : 'off', b.on ? 'Работает' : 'Выключен') +
+        ' <small>' + (b.last ? 'последний запуск ' + esc(b.last) : 'ещё не запускался') + '</small></div></div><label class="vsl-switch"><input type="checkbox" role="switch" aria-label="' + esc(b.t) + '" data-bot="' + b.code + '"' + (b.on ? ' checked' : '') + '><i></i></label></div>' +
+        '<p class="vsds-line">' + esc(b.d) + '</p>' + (res ? '<p class="vsl-help">Итог: ' + esc(res) + '</p>' : '') +
+        (S.me.who === 'owner' ? '<button type="button" class="vsl-btn vsl-btn--sm vsl-btn--ghost" data-botrun="' + b.code + '">Запустить сейчас</button>' : '') + '</article>';
+    }).join('');
+    if (S.money) h += '<div class="vsl-panel"><h2 class="vsl-h2">Сроки и пороги</h2>' + Object.keys(CFG).map(function (k) {
+      return '<div class="vsl-row vsds-krow"><label class="vsl-row__t" for="vsdsC_' + k + '"><b>' + esc(CFG[k]) + '</b></label><span class="vsds-cfg"><input class="vsl-input" id="vsdsC_' + k + '" value="' + esc(S.cfg[k] || '') + '" maxlength="16" inputmode="numeric"><button type="button" class="vsl-btn vsl-btn--sm vsl-btn--ghost" data-cfg="' + k + '">Сохранить</button></span></div>';
+    }).join('') + '</div>';
+    el.innerHTML = h;
+  }
+
+  /* ---------- Сервис ВикСейл (сбор) ---------- */
+  function pFee(el) {
+    var F = S.fee;
+    el.innerHTML = '<div class="vsl-panel"><h2 class="vsl-h2">Сервис ВикСейл ' + V.q('d_fee') + '</h2><p>Сейчас: <b class="vsl-num">' + F.pct + ' %</b> от тарифа службы, не меньше <b class="vsl-num">' + F.min_rub + ' ₽</b> и не больше <b class="vsl-num">' + F.max_rub + ' ₽</b>, целыми рублями. По договору продавца — <b class="vsl-num">' + F.integrator_rub + ' ₽</b>.</p>' +
+      '<p class="vsl-help">Покупатель видит отдельной строкой: «Доставка (тариф службы)» и «Сервис ВикСейл». Скрытой наценки к тарифу службы нет. ВикКойнами сбор не оплачивается.</p>' +
+      '<div class="vsl-field"><label class="vsl-label" for="vsdsCalc">Проверить: тариф службы, ₽</label><input class="vsl-input" id="vsdsCalc" inputmode="numeric" value="350" maxlength="7"></div><p id="vsdsCalcR" class="vsds-calc" aria-live="polite"></p>' +
+      '<a class="vsl-btn vsl-btn--ghost" href="/admin/prices.php?group=delivery">Изменить в «Цены и тарифы»</a></div>';
+    calc();
+  }
+  function calc() {
+    var i = document.getElementById('vsdsCalc'), o = document.getElementById('vsdsCalcR'); if (!i || !o) return;
+    var F = S.fee, t = Math.max(0, parseInt(i.value.replace(/\D/g, ''), 10) || 0), f = Math.max(F.min_rub, Math.min(F.max_rub, Math.round(t * F.pct / 100)));
+    o.innerHTML = 'Доставка ' + V.rub(t) + ' + Сервис ВикСейл ' + V.rub(f) + ' = <b class="vsl-num">' + V.rub(t + f) + '</b>';
+  }
+
+  /* ---------- Журнал ---------- */
+  function pJour(el) {
+    el.innerHTML = '<div class="vsds-acts"><button type="button" class="vsl-btn vsl-btn--ghost vsl-btn--sm" data-jv>Проверить целостность</button> ' + V.q('d_journal') + '</div><div id="vsdsJ"><p class="vsl-help">Загружаем…</p></div>';
+    V.api(API + '?action=journal&page=1').then(function (r) {
+      if (!r.ok) return fail(r); JOUR = r.data;
+      var box = document.getElementById('vsdsJ'); if (!box) return;
+      box.innerHTML = JOUR.items.map(function (j) {
+        var d = j.details || {}, ba = d.before != null || d.after != null ? ' · было ' + esc(d.before == null ? '—' : d.before) + ' → стало ' + esc(d.after == null ? '—' : d.after) : '';
+        return '<div class="vsl-row"><div class="vsl-row__t"><b>' + esc(j.at) + ' · ' + esc(WHO[j.actor_type] || j.actor_type) + '</b><span>' + esc(j.action) + ' · ' + esc(j.target) + ba + '</span></div></div>';
+      }).join('') || '<p class="vsl-help">Записей пока нет.</p>';
+    });
+  }
+
+  /* ---------- события ---------- */
+  root.addEventListener('click', function (e) {
+    var t = e.target.closest('button,[data-go]'); if (!t) return;
+    if (t.hasAttribute('data-tab')) { tab = t.getAttribute('data-tab'); paint(); return; }
+    if (t.classList.contains('vsds-tile')) { var g = t.getAttribute('data-go'); if (tabsList().some(function (x) { return x[0] === g; })) { tab = g; paint(); } return; }
+    if (t.hasAttribute('data-kind')) { kind = t.getAttribute('data-kind'); body(); return; }
+    if (t.hasAttribute('data-open')) return openCard(t.getAttribute('data-open'));
+    if (t.hasAttribute('data-ping')) { t.disabled = true; post('ping', { code: t.getAttribute('data-ping') }).then(function (r) { V.toast(r.message || (r.ok ? 'Связь есть' : 'Нет связи'), !r.ok); }).catch(function () {}).then(function () { t.disabled = false; }); return; }
+    if (t.hasAttribute('data-unfreeze')) { var c = t.getAttribute('data-unfreeze'); askCode('Разморозить «' + svc(c).title + '»', 'Сначала убедитесь, что разобрались с тревогой сторожа.', 'unfreeze', { code: c }, function (otp) { return post('unfreeze', { code: c, otp: otp }).then(function () { V.toast('Разморожено'); }); }); return; }
+    if (t.hasAttribute('data-ship')) return openShip(+t.getAttribute('data-ship'));
+    if (t.hasAttribute('data-more')) { SF.page++; body(); return; }
+    if (t.hasAttribute('data-confirm')) { var id = +t.getAttribute('data-confirm'); askCode('Подтвердить смену', 'После кода начнётся карантин, затем сторож применит новое значение.', 'confirm', { ref: id }, function (otp) { return post('confirm', { id: id, otp: otp }).then(function (r) { V.toast('Подтверждено. Вступит в силу ' + r.effective_at.slice(11, 16) + ' (UTC)'); }); }); return; }
+    if (t.hasAttribute('data-pcancel')) { var pid = +t.getAttribute('data-pcancel'); askCode('Отменить заявку', 'Изменение не вступит в силу, останется прежнее значение.', 'cancel', { ref: pid }, function (otp) { return post('cancel', { id: pid, otp: otp }).then(function () { V.toast('Заявка отменена'); }); }); return; }
+    if (t.hasAttribute('data-freeze')) { var fc = t.getAttribute('data-freeze'), fd = V.dialog('Заморозить «' + svc(fc).title + '»?', 'Новые отправления этой службой остановятся сразу. Уже оформленные доедут. Владельцу и Бухгалтеру уйдёт письмо. Разморозит Владелец кодом.',
+        '<div class="vsl-field"><label class="vsl-label" for="vsdsWhy">Причина (видна Владельцу)</label><input class="vsl-input" id="vsdsWhy" maxlength="150"></div>', V.CANCEL + '<button type="button" class="vsl-btn vsl-btn--main" data-go>Заморозить</button>');
+      fd.querySelector('[data-go]').addEventListener('click', function () { V.busy(fd); post('freeze', { code: fc, why: fd.querySelector('#vsdsWhy').value }).then(function () { V.closeDialog(); V.toast('Служба заморожена. Владелец и Бухгалтер получили письмо'); load(true); }).catch(function () { V.busy(fd, false); }); }); return; }
+    if (t.hasAttribute('data-al')) { post('alert', { id: +t.getAttribute('data-al'), status: t.getAttribute('data-to') }).then(function () { load(true); }); return; }
+    if (t.hasAttribute('data-rclines')) { V.api(API + '?action=recon_lines&id=' + t.getAttribute('data-rclines')).then(function (r) { if (!r.ok) return fail(r); var K = { only_ours: 'есть у нас, нет в акте', only_act: 'есть в акте, нет у нас', sum_diff: 'разная сумма' };
+      V.dialog('Расхождения', '', '<div class="vsds-lines">' + r.data.items.map(function (x) { return '<div class="vsl-row"><div class="vsl-row__t"><b>' + esc(x.ref) + '</b><span>' + esc(K[x.kind] || x.kind) + ' · наше ' + (x.our_kop == null ? '—' : rub(x.our_kop)) + ' · акт ' + (x.act_kop == null ? '—' : rub(x.act_kop)) + '</span></div></div>'; }).join('') + '</div>', '<button type="button" class="vsl-btn" data-dlg-x>Закрыть</button>'); }); return; }
+    if (t.hasAttribute('data-rcclose')) { post('recon_close', { id: +t.getAttribute('data-rcclose') }).then(function () { V.toast('Сверка закрыта'); body(); }); return; }
+    if (t.hasAttribute('data-botrun')) { t.disabled = true; post('bot_run', { bot: t.getAttribute('data-botrun') }).then(function (r) { V.toast('Готово: ' + Object.keys(r.result || {}).filter(function (k) { return k !== 'ms'; }).map(function (k) { return k + ' ' + r.result[k]; }).join(', ')); load(true); }).catch(function () { t.disabled = false; }); return; }
+    if (t.hasAttribute('data-cfg')) { var k = t.getAttribute('data-cfg'); post('bot_cfg', { k: k, v: document.getElementById('vsdsC_' + k).value }).then(function () { V.toast('Сохранено'); }); return; }
+    if (t.hasAttribute('data-jv')) { V.api(API + '?action=journal_verify').then(function (r) { if (!r.ok) return fail(r); V.toast(r.data.ok ? 'Журнал цел: проверено записей ' + r.data.checked : 'Нарушена цепочка на записи #' + r.data.broken_id, !r.data.ok); }); return; }
+    if (t.hasAttribute('data-addsvc')) {
+      var d = V.dialog('Заявка: добавить службу', 'Программист подключит её по шаблону. Ключи сюда не пишите.', '<div class="vsl-field"><label class="vsl-label" for="vsdsNt">Название службы</label><input class="vsl-input" id="vsdsNt" maxlength="80"></div><div class="vsl-field"><label class="vsl-label" for="vsdsNu">Ссылка на документацию API (https://)</label><input class="vsl-input" id="vsdsNu" maxlength="300" type="url"></div><div class="vsl-field"><label class="vsl-label" for="vsdsNn">Комментарий</label><input class="vsl-input" id="vsdsNn" maxlength="300"></div>',
+        V.CANCEL + '<button type="button" class="vsl-btn vsl-btn--main" data-go>Отправить заявку</button>');
+      d.querySelector('[data-go]').addEventListener('click', function () { post('service_request', { title: d.querySelector('#vsdsNt').value, docs_url: d.querySelector('#vsdsNu').value, note: d.querySelector('#vsdsNn').value }).then(function () { V.closeDialog(); V.toast('Заявка отправлена программисту'); }); });
+    }
+  });
+  root.addEventListener('change', function (e) {
+    var t = e.target;
+    if (t.hasAttribute('data-toggle')) return toggle(t.getAttribute('data-toggle'), t.checked, t);
+    if (t.hasAttribute('data-bot')) { var on = t.checked; post('bot_cfg', { k: 'bot.' + t.getAttribute('data-bot'), v: on ? '1' : '0' }).then(function () { V.toast(on ? 'Бот включён' : 'Бот выключен'); load(true); }).catch(function () { t.checked = !on; }); return; }
+    if (t.id === 'vsdsFs') { SF.status = t.value; SF.page = 1; body(); }
+    if (t.id === 'vsdsFp') { SF.provider = t.value; SF.page = 1; body(); }
+    if (t.id === 'vsdsFr') { SF.review = t.checked; SF.page = 1; body(); }
+    if (t.hasAttribute('data-rcup')) reconUpload(+t.getAttribute('data-rcup'), t.files && t.files[0]);
+  });
+  root.addEventListener('input', function (e) { if (e.target.id === 'vsdsCalc') calc(); });
+  root.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.id === 'vsdsFq') { SF.q = e.target.value.replace(/[^A-Za-z0-9\-]/g, ''); SF.page = 1; body(); } });
+  load();
+  setInterval(function () { if (!document.hidden && !document.getElementById('vslDlg')) load(true); }, 60000);
+  window.VSDlvsys = { reload: function () { return load(true); } };
+})();

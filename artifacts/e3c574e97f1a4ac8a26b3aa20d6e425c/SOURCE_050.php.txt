@@ -1,0 +1,424 @@
+<?php
+/**
+ * ВикСейл — пакет 74 «Подключения и дополнения — единый стандарт» v1.0 от 19.10.2026. PHP 8.0+, без Composer, без демонов (только cron).
+ *
+ * ЧТО ЭТО. Один «пульт» всех внешних подключений сайта (банки, доставка, партнёры Путешествий, касса, связь, нейросети, данные).
+ *  - Каждое подключение — АДАПТЕР (класс с интерфейсом VsConnector): id, группа, тип, название (реальное — только в админке),
+ *    режим тест/боевой, есть ли ключи, выключатель, ping() = «Проверить соединение», лимиты, куда идти «Настроить».
+ *  - РЕЕСТР — lib/connect/registry.php: строка «префикс → файл адаптера». Дополнение может добавить себя и без правки реестра —
+ *    из своего файла lib/hooks/<пакет>_*.hook.php через vsHook('connect.registry', …) (ядро lib/VsHooks.php).
+ *  - Рабочие модули НЕ переписаны: адаптер — тонкая обёртка над тем, что уже есть (25/60/61/70/72/65/58/56/00).
+ *    Ключи остаются там, где модуль их уже хранит (реестр 25 vs_integrations — sodium; свои шифрованные таблицы 58/65/70/72).
+ *  - НОВЫЙ сервис без своего модуля хранит ключи в ТОМ ЖЕ реестре 25 (vs_integrations, kind = 'connect', тот же ключ VS_INTEGRATIONS_KEY,
+ *    тот же формат блока «тест/бой раздельно») — второго хранилища ключей НЕТ.
+ *
+ * БЕЗОПАСНОСТЬ (4 пункта)
+ *  1) Инъекции: только подготовленные запросы; id подключения — ^[a-z0-9_.]{3,48}$ и только из реестра; файлы адаптеров — только из реестра
+ *     (из базы/админки путь к файлу не задать).
+ *  2) Секреты: значения ключей НИКОГДА не уходят в браузер и в журнал — только «есть/нет» и маска «••••1234»; ответ «Проверить»
+ *     проходит vsConnSafe() — длинные «похожие на ключ» строки заменяются на ••••. Вставлять ключи — только Владелец, кодом из письма.
+ *  3) Серверная проверка: роль и права проверяет сервер (Бухгалтер — только просмотр денежных групп); лимиты «Проверить».
+ *  4) Ошибки: наружу — только код и короткий текст; подробности — error_log(класс исключения), без тел ответов сервисов.
+ */
+declare(strict_types=1);
+
+if (!function_exists('vsConnRegistry')) {
+
+if (!function_exists('vsHook') && is_file(dirname(__DIR__) . '/VsHooks.php')) require_once dirname(__DIR__) . '/VsHooks.php';   // ядро 00
+if (!function_exists('vsIntDecryptAll') && is_file(dirname(__DIR__) . '/Integrations.php')) require_once dirname(__DIR__) . '/Integrations.php';   // пакет 25: шифрование ключей
+
+/* Группы экрана «Подключения» (порядок = порядок на экране). money/fiscal — «денежные»: Бухгалтер видит только их и только смотрит. */
+define('VSC_GROUPS', [
+    'money'    => ['t' => 'Деньги',      'd' => 'Банки и способы оплаты (эквайринг, СБП). Ключи и включение — «Финансы → Платёжные системы».'],
+    'delivery' => ['t' => 'Доставка',    'd' => 'Службы доставки: расчёт, отправления, трек, пункты выдачи. Настройка — «Финансы → Службы доставки».'],
+    'travel'   => ['t' => 'Путешествия', 'd' => 'Партнёрские программы авиа и ж/д билетов, туры. Настройка — «Путешествия → Партнёры».'],
+    'fiscal'   => ['t' => 'Касса',       'd' => 'Онлайн-касса и чеки 54-ФЗ. Настройка — «Финансы → Касса и чеки».'],
+    'comm'     => ['t' => 'Связь',       'd' => 'SMS, звонки, коды входа, почта.'],
+    'ai'       => ['t' => 'ИИ',          'd' => 'Нейросети и внешние сервисы распознавания (затирка номеров).'],
+    'data'     => ['t' => 'Данные',      'd' => 'Подсказки адресов, справочники, определение города (GeoIP), счётчики и соцсети.'],
+]);
+define('VSC_MONEY_GROUPS', ['money', 'fiscal']);
+define('VSC_PING_GAP_SEC', 10);         // «Проверить» одно и то же подключение — не чаще раза в 10 с
+define('VSC_PING_PER_HOUR', 30);        // и не больше 30 раз в час (защита от лишних запросов к сервису и блокировок)
+
+/* ---------------- 1. Интерфейс адаптера ---------------- */
+interface VsConnector
+{
+    /** ['id' => 'pay.yookassa', 'group' => 'money', 'type' => 'Банк / эквайринг', 'title' => 'ЮKassa', 'pack' => '25/60',
+     *   'screen' => ключ пункта меню 59 (paysys) или '', 'url' => адрес экрана настройки, 'doc' => короткая подсказка «?»]
+     *  title — реальное название сервиса: показывается ТОЛЬКО в админке (на сайте — «банк», «служба доставки» и т. п.). */
+    public function meta(): array;
+
+    /** Состояние БЕЗ сети и БЕЗ расшифровки значений ключей наружу:
+     *  ['on' => bool, 'mode' => 'test'|'live'|'', 'keys' => 'ok'|'need'|'none'|'na', 'frozen' => bool, 'ready' => bool (модуль написан), 'note' => string] */
+    public function status(): array;
+
+    /** «Проверить соединение»: один безопасный запрос с таймаутом ≤ 5–10 с или проверка готовности.
+     *  ['ok' => bool, 'code' => 'OK'|'NEED_KEYS'|'NOT_IMPLEMENTED'|'OFF'|'NET'|'AUTH'|…, 'message' => текст для человека]. Никаких ключей в ответе. */
+    public function ping(): array;
+
+    /** Лимиты сервиса для справки и сторожа: ['per_min' => ?int, 'per_day' => ?int, 'note' => string]. */
+    public function limits(): array;
+}
+
+/** Общая основа: meta хранится массивом, ping по умолчанию — «модуль не написан». */
+abstract class VsConnectorBase implements VsConnector
+{
+    public function __construct(protected array $m) {}
+    public function meta(): array { return $this->m + ['pack' => '', 'screen' => '', 'url' => '', 'doc' => '', 'type' => '', 'nowatch' => false]; }   // nowatch — сторож не проверяет (платно/своя кнопка)
+    public function limits(): array { return ['per_min' => null, 'per_day' => null, 'note' => '']; }
+    public function ping(): array
+    {
+        $s = $this->status();
+        if (($s['keys'] ?? '') === 'need') return ['ok' => false, 'code' => 'NEED_KEYS', 'message' => 'Нужны ключи — «Настроить»'];
+        if (empty($s['ready'])) return ['ok' => false, 'code' => 'NOT_IMPLEMENTED', 'message' => 'Модуль подключения ещё не написан — проверка связи появится после реализации'];
+        return ['ok' => false, 'code' => 'NO_PING', 'message' => 'У модуля нет проверки связи'];
+    }
+    /** Ничего лишнего в отладочный вывод. */
+    public function __debugInfo(): array { return ['id' => $this->m['id'] ?? '']; }
+}
+
+/* ---------------- 2. Реестр ---------------- */
+function vsConnDb(): PDO
+{
+    if (function_exists('vsIntDb')) return vsIntDb();                                      // пакет 25
+    if (class_exists('DB') && method_exists('DB', 'pdo')) return DB::pdo();
+    if (function_exists('db')) return db();
+    if (isset($GLOBALS['pdo']) && $GLOBALS['pdo'] instanceof PDO) return $GLOBALS['pdo'];
+    throw new RuntimeException('vsConnDb: нет подключения к БД');
+}
+function vsConnId(string $id): string { return preg_match('/^[a-z0-9_]{2,16}\.[a-z0-9_]{2,31}$/', $id) ? $id : ''; }
+
+/** Все адаптеры сайта: [id => VsConnector]. Файлы — только из registry.php (+ дополнения через хук), только внутри lib/connect/adapters/. */
+function vsConnRegistry(?string $onlyPrefix = null): array
+{
+    static $cache = [];
+    $ck = $onlyPrefix ?? '*';
+    if (isset($cache[$ck])) return $cache[$ck];
+    if ($onlyPrefix !== null && isset($cache['*'])) return $cache[$ck] = array_filter($cache['*'], static fn($k) => str_starts_with($k, $onlyPrefix . '.'), ARRAY_FILTER_USE_KEY);
+    $all = [];
+    $reg = (array)(require __DIR__ . '/registry.php');
+    if (function_exists('vsFilter')) $reg = vsFilter('connect.registry', $reg);
+    $base = realpath(__DIR__ . '/adapters');
+    foreach ($reg as $prefix => $file) {
+        if ($onlyPrefix !== null && $prefix !== $onlyPrefix) continue;          // один адаптер — без загрузки остальных (для vsConnSecret)
+        if (!is_string($file) || !preg_match('/^[a-z0-9_]{2,16}$/', (string)$prefix) || !preg_match('/^[a-z0-9_\-]{2,40}\.php$/', $file)) continue;
+        $p = realpath(__DIR__ . '/adapters/' . $file);
+        if ($p === false || $base === false || !str_starts_with($p, $base . DIRECTORY_SEPARATOR)) continue;
+        try {
+            $list = require $p;                                   // файл адаптера возвращает массив объектов VsConnector (или callable → массив)
+            if (is_callable($list)) $list = $list();
+            foreach ((array)$list as $c) {
+                if (!$c instanceof VsConnector) continue;
+                $id = vsConnId((string)($c->meta()['id'] ?? ''));
+                if ($id === '' || !str_starts_with($id, $prefix . '.') || !isset(VSC_GROUPS[$c->meta()['group'] ?? ''])) continue;
+                $all[$id] = $c;
+            }
+        } catch (Throwable $e) { error_log('connect74 adapter ' . $prefix . ': ' . get_class($e)); }
+    }
+    return $cache[$ck] = $all;
+}
+
+/* ---------------- 3. Безопасный текст ответа ---------------- */
+/** Убрать из сообщения всё, что похоже на ключ/токен/пароль, почту, телефон; длина ≤ 160. */
+function vsConnSafe(string $s): string
+{
+    $s = strip_tags($s);
+    $s = preg_replace('/[\x00-\x1F\x7F]/u', ' ', $s) ?? '';
+    $s = preg_replace('/[A-Za-z0-9_\-+\/=]{20,}/', '••••', $s) ?? '';                     // длинные токены/ключи/base64
+    $s = preg_replace('/[\w.+\-]+@[\w\-]+\.[\w.\-]+/u', '••••@••••', $s) ?? '';
+    $s = preg_replace('/\+?\d[\d\s\-()]{8,}\d/', '••••', $s) ?? '';
+    return mb_substr(trim($s), 0, 160);
+}
+
+/* ---------------- 4. Состояние и журнал ---------------- */
+function vsConnState(): array
+{
+    $out = [];
+    try { foreach (vsConnDb()->query('SELECT * FROM vs_connect_state')->fetchAll(PDO::FETCH_ASSOC) as $r) $out[(string)$r['cid']] = $r; }
+    catch (Throwable $e) { error_log('connect74 state: ' . get_class($e)); }
+    return $out;
+}
+function vsConnLog(string $cid, string $action, ?int $adminId, bool $ok, string $code, string $msg, ?int $ms = null): void
+{
+    try {
+        vsConnDb()->prepare('INSERT INTO vs_connect_log (cid, action, admin_id, ok, code, msg, ms, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP())')
+            ->execute([$cid, mb_substr($action, 0, 16), $adminId ?: null, $ok ? 1 : 0, mb_substr($code, 0, 32), vsConnSafe($msg), $ms]);
+    } catch (Throwable $e) { error_log('connect74 log: ' . get_class($e)); }
+}
+
+/**
+ * «Проверить соединение». $who: 'admin' (кнопка) | 'watch' (сторож по cron). Лимиты — по таблице состояния (без сессий и кэшей).
+ * Возвращает ['ok','code','message','ms','at'] — без ключей.
+ */
+function vsConnPing(string $id, string $who = 'admin', ?int $adminId = null): array
+{
+    $id = vsConnId($id);
+    $all = vsConnRegistry();
+    if ($id === '' || !isset($all[$id])) return ['ok' => false, 'code' => 'NOT_FOUND', 'message' => 'Нет такого подключения', 'ms' => 0];
+    $pdo = vsConnDb();
+    $st = $pdo->prepare('SELECT last_ping_at, pings_hour, hour_at FROM vs_connect_state WHERE cid = ?'); $st->execute([$id]);
+    $r = $st->fetch(PDO::FETCH_ASSOC) ?: null;
+    $now = time();
+    if ($r && $r['last_ping_at'] && $now - strtotime($r['last_ping_at'] . ' UTC') < VSC_PING_GAP_SEC) {
+        return ['ok' => false, 'code' => 'TOO_OFTEN', 'message' => 'Проверка только что была — подождите 10 секунд', 'ms' => 0];
+    }
+    $sameHour = $r && $r['hour_at'] && $now - strtotime($r['hour_at'] . ' UTC') < 3600;
+    if ($sameHour && (int)$r['pings_hour'] >= VSC_PING_PER_HOUR) {
+        return ['ok' => false, 'code' => 'LIMIT', 'message' => 'Лимит проверок на час исчерпан — сервис может заблокировать частые запросы', 'ms' => 0];
+    }
+    $t0 = microtime(true);
+    try { $res = $all[$id]->ping(); }
+    catch (Throwable $e) { error_log('connect74 ping ' . $id . ': ' . get_class($e)); $res = ['ok' => false, 'code' => 'ERROR', 'message' => 'Проверка не удалась: ошибка модуля (подробности — в журнале сервера)']; }
+    $ms = (int)round((microtime(true) - $t0) * 1000);
+    $ok = !empty($res['ok']);
+    $code = preg_match('/^[A-Z_]{2,32}$/', (string)($res['code'] ?? '')) ? (string)$res['code'] : ($ok ? 'OK' : 'ERROR');
+    $msg = vsConnSafe((string)($res['message'] ?? ($ok ? 'Связь есть' : 'Нет связи')));
+    try {
+        $pdo->prepare('INSERT INTO vs_connect_state (cid, grp, last_ping_at, last_ok, last_code, last_msg, last_ms, fails, last_error_at, last_error, pings_hour, hour_at)
+                       VALUES (?, ?, UTC_TIMESTAMP(), ?, ?, ?, ?, ?, ?, ?, 1, UTC_TIMESTAMP())
+                       ON DUPLICATE KEY UPDATE grp = VALUES(grp), last_ping_at = VALUES(last_ping_at), last_ok = VALUES(last_ok), last_code = VALUES(last_code),
+                         last_msg = VALUES(last_msg), last_ms = VALUES(last_ms),
+                         fails = IF(VALUES(last_ok) = 1, 0, fails + 1),
+                         last_error_at = IF(VALUES(last_ok) = 1, last_error_at, UTC_TIMESTAMP()), last_error = IF(VALUES(last_ok) = 1, last_error, VALUES(last_msg)),
+                         pings_hour = IF(hour_at IS NULL OR hour_at < UTC_TIMESTAMP() - INTERVAL 1 HOUR, 1, pings_hour + 1),
+                         hour_at = IF(hour_at IS NULL OR hour_at < UTC_TIMESTAMP() - INTERVAL 1 HOUR, UTC_TIMESTAMP(), hour_at)')
+            ->execute([$id, (string)$all[$id]->meta()['group'], $ok ? 1 : 0, $code, $msg, $ms, $ok ? 0 : 1, $ok ? null : gmdate('Y-m-d H:i:s'), $ok ? null : $msg]);
+    } catch (Throwable $e) { error_log('connect74 state put: ' . get_class($e)); }
+    vsConnLog($id, $who === 'watch' ? 'watch' : 'ping', $adminId, $ok, $code, $msg, $ms);
+    if (function_exists('vsDo')) vsDo('connect.pinged', ['id' => $id, 'ok' => $ok, 'code' => $code, 'who' => $who]);   // дополнения могут отреагировать
+    return ['ok' => $ok, 'code' => $code, 'message' => $msg, 'ms' => $ms, 'at' => gmdate('Y-m-d H:i:s')];
+}
+
+/* ---------------- 5. Список для экрана ---------------- */
+/** $role: owner — всё; accountant — только VSC_MONEY_GROUPS; остальные — пусто (экран 404). Ключей в выдаче нет. */
+function vsConnList(string $role): array
+{
+    $state = vsConnState();
+    $items = [];
+    foreach (vsConnRegistry() as $id => $c) {
+        $m = $c->meta();
+        if ($role !== 'owner' && !($role === 'accountant' && in_array($m['group'], VSC_MONEY_GROUPS, true))) continue;
+        try { $s = $c->status(); } catch (Throwable $e) { error_log('connect74 status ' . $id . ': ' . get_class($e)); $s = ['on' => false, 'mode' => '', 'keys' => 'na', 'frozen' => false, 'ready' => false, 'note' => 'Модуль не отвечает']; }
+        $r = $state[$id] ?? [];
+        $items[] = [
+            'id' => $id, 'group' => $m['group'], 'type' => (string)$m['type'], 'title' => (string)$m['title'], 'pack' => (string)$m['pack'],
+            'screen' => (string)$m['screen'], 'url' => (string)$m['url'], 'doc' => (string)$m['doc'],
+            'on' => !empty($s['on']), 'mode' => (string)($s['mode'] ?? ''), 'keys' => (string)($s['keys'] ?? 'na'), 'frozen' => !empty($s['frozen']),
+            'ready' => !empty($s['ready']), 'note' => vsConnSafe((string)($s['note'] ?? '')), 'own' => $c instanceof VsConnectorStd,
+            'last' => $r ? ['at' => $r['last_ping_at'], 'ok' => (bool)$r['last_ok'], 'code' => (string)$r['last_code'], 'msg' => (string)$r['last_msg'], 'ms' => (int)$r['last_ms']] : null,
+            'err' => $r && $r['last_error_at'] ? ['at' => $r['last_error_at'], 'msg' => (string)$r['last_error'], 'fails' => (int)$r['fails']] : null,
+            'limits' => $c->limits(),
+        ];
+    }
+    $groups = [];
+    foreach (VSC_GROUPS as $k => $g) if ($role === 'owner' || in_array($k, VSC_MONEY_GROUPS, true)) $groups[] = ['key' => $k, 't' => $g['t'], 'd' => $g['d']];
+    return ['groups' => $groups, 'items' => $items];
+}
+
+/* ---------------- 6. Новые сервисы без своего модуля: ключи в реестре 25 (kind = 'connect') ---------------- */
+/**
+ * Основа адаптера «новый сервис». Наследник объявляет поля и (когда модуль написан) ping().
+ *   fields(): [['k' => 'api_key', 't' => 'secret'|'ident'|'text', 'l' => 'Ключ API', 'req' => true], …]
+ *   В коде модуля ключ берётся ТОЛЬКО так: $this->secret('api_key') — значение текущего режима (тест/бой), не логировать.
+ * Строка в vs_integrations создаётся сама (выключенной, режим «тест») при первом открытии экрана.
+ */
+abstract class VsConnectorStd extends VsConnectorBase
+{
+    protected const IMPLEMENTED = false;
+    abstract public function fields(): array;
+    public function code(): string { return substr('c_' . str_replace('.', '_', (string)$this->m['id']), 0, 32); }   // код строки в vs_integrations (≤ 32 знаков; id делайте короче 30)
+    protected function row(): ?array
+    {
+        $st = vsConnDb()->prepare("SELECT enabled, frozen, mode, settings_json, secrets_enc FROM vs_integrations WHERE code = ? AND kind = 'connect'");
+        $st->execute([$this->code()]);
+        $r = $st->fetch(PDO::FETCH_ASSOC);
+        if ($r) return $r;
+        vsConnDb()->prepare("INSERT IGNORE INTO vs_integrations (code, kind, title, enabled, mode, settings_json, use_for_services, use_for_goods, sort) VALUES (?, 'connect', ?, 0, 'test', JSON_OBJECT(), 0, 0, 500)")
+            ->execute([$this->code(), mb_substr((string)$this->m['title'], 0, 80)]);
+        return ['enabled' => 0, 'frozen' => 0, 'mode' => 'test', 'settings_json' => '{}', 'secrets_enc' => null];
+    }
+    /** Для СЕРВЕРНОГО кода модуля-владельца (не для API/шаблонов): ключ текущего режима, если подключение ВКЛЮЧЕНО. Не логировать. */
+    public function serverSecret(string $field): ?string
+    {
+        $r = $this->row();
+        return (int)$r['enabled'] === 1 && empty($r['frozen']) ? $this->secret($field) : null;
+    }
+    /** Расшифрованный ключ текущего режима — ТОЛЬКО внутри серверного кода адаптера. */
+    protected function secret(string $field): ?string
+    {
+        $r = $this->row();
+        if (!function_exists('vsIntDecryptAll')) return null;
+        $all = vsIntDecryptAll($this->code(), $r['secrets_enc'], (string)$r['mode']);
+        $m = $r['mode'] === 'live' ? 'live' : 'test';
+        $v = $all[$m][$field] ?? null;
+        foreach ($all as $mm => $set) foreach ($set as $k => $_) $all[$mm][$k] = '';
+        return is_string($v) && $v !== '' ? $v : null;
+    }
+    public function status(): array
+    {
+        try {
+            $r = $this->row();
+            $need = false;
+            $all = function_exists('vsIntDecryptAll') ? vsIntDecryptAll($this->code(), $r['secrets_enc'], (string)$r['mode']) : ['test' => [], 'live' => []];
+            $m = $r['mode'] === 'live' ? 'live' : 'test';
+            $has = false;
+            foreach ($this->fields() as $f) { $set = isset($all[$m][$f['k']]) && $all[$m][$f['k']] !== ''; $has = $has || $set; if (!empty($f['req']) && !$set) $need = true; }
+            foreach ($all as $mm => $set) foreach ($set as $k => $_) $all[$mm][$k] = '';
+            return ['on' => (bool)$r['enabled'], 'mode' => $m, 'keys' => $need ? ($has ? 'need' : 'none') : 'ok', 'frozen' => (bool)$r['frozen'], 'ready' => static::IMPLEMENTED, 'note' => ''];
+        } catch (Throwable $e) {
+            error_log('connect74 std status: ' . get_class($e));
+            return ['on' => false, 'mode' => '', 'keys' => 'none', 'frozen' => false, 'ready' => static::IMPLEMENTED, 'note' => 'Ключи не читаются — введите заново'];
+        }
+    }
+    /** Маски ключей для окна «Ключи» (значения не раскрываются). */
+    public function masks(): array
+    {
+        $r = $this->row();
+        $all = function_exists('vsIntDecryptAll') ? vsIntDecryptAll($this->code(), $r['secrets_enc'], (string)$r['mode']) : ['test' => [], 'live' => []];
+        $out = ['test' => [], 'live' => []];
+        foreach ($this->fields() as $f) foreach (['test', 'live'] as $m) {
+            $v = (string)($all[$m][$f['k']] ?? '');
+            $out[$m][$f['k']] = $v === '' ? '' : (function_exists('vsIntMask') ? vsIntMask($v) : '••••');
+        }
+        foreach ($all as $mm => $set) foreach ($set as $k => $_) $all[$mm][$k] = '';
+        return $out;
+    }
+    /** Сохранить ключи режима (только Владелец — проверяет API). Пустое значение = «не менять». */
+    public function saveKeys(string $mode, array $values): array
+    {
+        $mode = $mode === 'live' ? 'live' : 'test';
+        $r = $this->row();
+        $all = vsIntDecryptAll($this->code(), $r['secrets_enc'], (string)$r['mode']);
+        $changed = [];
+        foreach ($this->fields() as $f) {
+            if (!array_key_exists($f['k'], $values)) continue;
+            $v = trim(preg_replace('/[\x00-\x1F\x7F]/u', '', (string)$values[$f['k']]) ?? '');
+            if ($v === '') continue;
+            if (mb_strlen($v) > 512) throw new InvalidArgumentException('Слишком длинное значение');
+            $all[$mode][$f['k']] = $v; $changed[] = $f['k'];
+        }
+        if ($changed) {
+            vsConnDb()->prepare("UPDATE vs_integrations SET secrets_enc = ? WHERE code = ? AND kind = 'connect'")->execute([vsIntEncrypt($this->code(), $all), $this->code()]);
+        }
+        foreach ($all as $mm => $set) foreach ($set as $k => $_) $all[$mm][$k] = '';
+        return $changed;                                           // только ИМЕНА изменённых полей — для журнала
+    }
+    public function setFlags(?bool $on, ?string $mode): void
+    {
+        $this->row();
+        if ($on !== null) vsConnDb()->prepare("UPDATE vs_integrations SET enabled = ? WHERE code = ? AND kind = 'connect'")->execute([$on ? 1 : 0, $this->code()]);
+        if ($mode !== null) vsConnDb()->prepare("UPDATE vs_integrations SET mode = ? WHERE code = ? AND kind = 'connect'")->execute([$mode === 'live' ? 'live' : 'test', $this->code()]);
+    }
+    /** HTTP для «Проверить» и работы модуля: только https, хост из белого списка, таймаут, без логов тела и ключей. */
+    protected function http(string $method, string $url, array $headers, $body, array $allowHosts, int $timeout = 8): array
+    {
+        $u = parse_url($url);
+        if (!$u || ($u['scheme'] ?? '') !== 'https' || !in_array(strtolower((string)($u['host'] ?? '')), $allowHosts, true)) throw new RuntimeException('BAD_HOST');
+        $ch = curl_init($url);
+        $h = []; foreach ($headers as $k => $v) $h[] = $k . ': ' . preg_replace('/[\r\n]/', '', (string)$v);
+        if (is_array($body)) { $body = json_encode($body, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR); $h[] = 'Content-Type: application/json'; }
+        curl_setopt_array($ch, [CURLOPT_CUSTOMREQUEST => $method, CURLOPT_RETURNTRANSFER => true, CURLOPT_HTTPHEADER => $h, CURLOPT_TIMEOUT => $timeout,
+            CURLOPT_CONNECTTIMEOUT => 5, CURLOPT_FOLLOWLOCATION => false, CURLOPT_SSL_VERIFYPEER => true, CURLOPT_SSL_VERIFYHOST => 2,
+            CURLOPT_PROTOCOLS => CURLPROTO_HTTPS, CURLOPT_MAXFILESIZE => 2 * 1024 * 1024, CURLOPT_USERAGENT => 'VikSale-Connect/74']);
+        if ($body !== null && $body !== '') curl_setopt($ch, CURLOPT_POSTFIELDS, $body);
+        $raw = curl_exec($ch); $status = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE); $err = curl_errno($ch); curl_close($ch);
+        if ($raw === false || $err) throw new RuntimeException('NET');
+        return ['status' => $status, 'json' => json_decode((string)$raw, true)];
+    }
+}
+
+/** Ключ «нового сервиса» (путь Г) для серверного кода модуля: vsConnSecret('data.vk_video', 'token'). Выключено/нет ключа — null. */
+function vsConnSecret(string $id, string $field): ?string
+{
+    try { $id = vsConnId($id); if ($id === '') return null; $c = vsConnRegistry(strstr($id, '.', true))[$id] ?? null; return $c instanceof VsConnectorStd ? $c->serverSecret($field) : null; }
+    catch (Throwable $e) { error_log('connect74 secret: ' . get_class($e)); return null; }
+}
+
+/* ---------------- 7. Помощники адаптеров-обёрток ---------------- */
+/** Подключить библиотеку модуля, ЕСЛИ модуль установлен (путь — от корня сайта, только lib/…php). Нет файла — false: адаптер не показывается. */
+function vsConnLib(string $rel): bool
+{
+    if (!preg_match('~^lib/[A-Za-z0-9_/\-]+\.php$~', $rel)) return false;
+    $root = defined('VS_CONNECT_ROOT') ? VS_CONNECT_ROOT : rtrim((string)($_SERVER['DOCUMENT_ROOT'] ?? dirname(__DIR__, 2)), '/\\');   // АДАПТЕР: корень сайта
+    $p = $root . '/' . $rel;
+    if (!is_file($p)) return false;
+    try { require_once $p; return true; } catch (Throwable $e) { error_log('connect74 lib ' . basename($rel) . ': ' . get_class($e)); return false; }
+}
+/** Шаги проверки модуля [['t','ok','x'],…] → один ответ ping. */
+function vsConnSteps(array $steps, string $okMsg = 'Связь есть'): array
+{
+    $ok = (bool)$steps; $bad = '';
+    foreach ($steps as $s) if (empty($s['ok']) && empty($s['warn'])) { $ok = false; $bad = (string)($s['t'] ?? '') . ': ' . (string)($s['x'] ?? 'не прошло'); break; }
+    return ['ok' => $ok, 'code' => $ok ? 'OK' : 'FAIL', 'message' => $ok ? $okMsg : ($bad !== '' ? $bad : 'Проверка не прошла')];
+}
+/** Строка реестра 25 без расшифровки значений: on/mode/frozen + «есть ли ключи текущего режима» (по каталогу 25). */
+function vsConnInt25Status(string $code): array
+{
+    if (!function_exists('vsIntegrationGet')) return ['on' => false, 'mode' => '', 'keys' => 'na', 'frozen' => false, 'ready' => false, 'note' => 'Пакет 25 не установлен'];
+    try {
+        $r = vsIntegrationGet($code);                                // секреты — только маски (vsIntRowOut)
+        if (!$r) return ['on' => false, 'mode' => '', 'keys' => 'none', 'frozen' => false, 'ready' => false, 'note' => 'Нет строки в реестре'];
+        $cat = vsIntCatalog($code); $need = false; $has = false; $cur = $r['mode'] === 'live' ? 'live' : 'test';
+        foreach ($cat['fields'] as $f) {
+            if (!in_array($f['t'], ['secret', 'ident'], true)) continue;
+            $set = $f['t'] === 'secret' ? (($r['secrets_by_mode'][$cur][$f['k']] ?? '') !== '') : (($r['ident_by_mode'][$cur][$f['k']] ?? '') !== '');
+            $has = $has || $set; if (!empty($f['req']) && !$set) $need = true;
+        }
+        $ready = false;
+        try { $ready = vsIntegrationProvider($code)->isImplemented(); } catch (Throwable $e) { $ready = false; }
+        return ['on' => (bool)$r['enabled'], 'mode' => $cur, 'keys' => $need ? ($has ? 'need' : 'none') : 'ok', 'frozen' => (bool)$r['frozen'], 'ready' => $ready,
+                'note' => $r['secrets_error'] !== '' ? 'Ключи не читаются — введите заново' : ($r['frozen'] ? 'Заморожено: ' . (string)$r['frozen_reason'] : '')];
+    } catch (Throwable $e) { error_log('connect74 int25 ' . $code . ': ' . get_class($e)); return ['on' => false, 'mode' => '', 'keys' => 'na', 'frozen' => false, 'ready' => false, 'note' => 'Не удалось прочитать']; }
+}
+
+/** Адаптер «строка реестра 25» (банк или служба доставки): статус и «Проверить» берутся из провайдера 25 (его ping() без вывода ключей). */
+final class VsConnInt25 extends VsConnectorBase
+{
+    public function status(): array { return vsConnInt25Status((string)$this->m['code25']); }
+    public function ping(): array
+    {
+        $r = vsIntegrationProvider((string)$this->m['code25'])->ping();
+        return ['ok' => !empty($r['ok']), 'code' => (string)($r['code'] ?? ''), 'message' => (string)($r['message'] ?? '')];
+    }
+    public function meta(): array { $m = parent::meta(); unset($m['code25']); return $m; }
+}
+
+/** Адаптер «обёртка над функциями модуля»: status/ping — замыкания, которые вызывают СУЩЕСТВУЮЩИЕ функции модуля (ничего не переписано). */
+final class VsConnWrap extends VsConnectorBase
+{
+    private $st; private $pg; private array $lim;
+    public function __construct(array $m, callable $status, ?callable $ping = null, array $limits = [])
+    {
+        parent::__construct($m); $this->st = $status; $this->pg = $ping; $this->lim = $limits;
+    }
+    public function status(): array { return ($this->st)() + ['on' => false, 'mode' => '', 'keys' => 'na', 'frozen' => false, 'ready' => false, 'note' => '']; }
+    public function ping(): array { return $this->pg ? ($this->pg)() : parent::ping(); }
+    public function limits(): array { return $this->lim + parent::limits(); }
+}
+
+/* ---------------- 8. Сторож подключений (cron) ---------------- */
+/** Проверить ВКЛЮЧЁННЫЕ и готовые подключения (≤ 1 раза в 30 мин каждое). 3 сбоя подряд — тревога (пакет 62) + отчёт главному боту. */
+function vsConnWatchRun(): array
+{
+    $done = 0; $bad = 0; $state = vsConnState();
+    foreach (vsConnRegistry() as $id => $c) {
+        try { $s = $c->status(); } catch (Throwable $e) { continue; }
+        if (empty($s['on']) || empty($s['ready']) || !empty($c->meta()['nowatch'])) continue;   // выключенные, ненаписанные и платные проверки не дёргаем
+        $last = $state[$id]['last_ping_at'] ?? null;
+        if ($last && time() - strtotime($last . ' UTC') < 1700) continue;
+        $r = vsConnPing($id, 'watch');
+        $done++;
+        if (!$r['ok']) {
+            $bad++;
+            $fails = (int)(($state[$id]['fails'] ?? 0)) + 1;
+            if ($fails >= 3 && function_exists('vsAlertRaise')) {
+                vsAlertRaise('connect.down', ['service' => (string)$c->meta()['title'], 'err' => $r['message'], 'ref' => 'connect.down:' . $id . ':' . gmdate('YmdH')]);
+            }
+        }
+    }
+    try { vsConnDb()->exec('DELETE FROM vs_connect_log WHERE created_at < UTC_TIMESTAMP() - INTERVAL 180 DAY'); } catch (Throwable $e) { error_log('connect74 purge: ' . get_class($e)); }
+    return ['checked' => $done, 'errors' => $bad];
+}
+
+}

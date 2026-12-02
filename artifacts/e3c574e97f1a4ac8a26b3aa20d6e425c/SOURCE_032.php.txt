@@ -1,0 +1,164 @@
+<?php
+/**
+ * ВикСейл — пакет 61 «Службы доставки». КАТАЛОГ СЛУЖБ (дополнение к реестру пакета 25, НЕ второй реестр).
+ *  - VS_DLV61_CATALOG — НОВЫЕ службы в том же формате, что VS_INT_CATALOG пакета 25 (kind, class, file, doc, fields).
+ *    Пакет 25 подхватывает их одной правкой (patch/EDITS, правка 25.1): VS_INT_CATALOG = каталог 25 + этот.
+ *  - VS_DLV61_COMMON — общие поля ВСЕХ служб доставки (поставщик для чека 54-ФЗ, договор, адрес возврата, уведомления).
+ *  - VS_DLV61_META — карточка службы в админке: тип, логотип, документация, партнёрская программа, «где взять ключи», порядок.
+ * Сверено с официальными сайтами служб 17.10.2026 (см. 05_ТАБЛИЦА_СЛУЖБ). Адреса методов API — сверять с документацией при реализации модуля.
+ *
+ * ДОБАВИТЬ НОВУЮ СЛУЖБУ (без переделки кода): 1) строка в VS_DLV61_CATALOG + строка в VS_DLV61_META;
+ * 2) файл lib/providers/delivery/VsDlv<Имя>.php по образцу VsDlvTemplate.php; 3) строка INSERT в vs_integrations (sql, раздел «новая служба»);
+ * 4) логотип /img/delivery/<код>.svg|png с официального сайта службы + строка в ИСТОЧНИКИ_значков.txt. Больше ничего менять не нужно.
+ */
+declare(strict_types=1);
+
+if (!defined('VS_DLV61_CATALOG')) {
+
+/* Поля, общие для всех служб доставки (добавляются к полям пакета 25: отправитель/тарифы/ПВЗ). Все, кроме webhook_on, — защищённые:
+   меняются только заявкой → код Владельца → карантин (lib/dlv/VsDlvSys.php, VSDS_PROTECTED). */
+define('VS_DLV61_COMMON', [
+    ['k' => 'contract_kind',  't' => 'select', 'l' => 'Схема договора', 'opts' => ['agent' => 'Агентская: ВикСейл — агент пользователя (по умолчанию)', 'integrator' => 'Интеграторская: договор продавца, ВикСейл только передаёт данные']],
+    ['k' => 'contract_no',    't' => 'text',   'l' => 'Номер и дата договора со службой'],
+    ['k' => 'supplier_name',  't' => 'text',   'l' => 'Поставщик для чека: название службы (как в договоре)'],
+    ['k' => 'supplier_inn',   't' => 'text',   'l' => 'Поставщик для чека: ИНН службы (10 или 12 цифр)'],
+    ['k' => 'supplier_phone', 't' => 'text',   'l' => 'Поставщик для чека: телефон службы (+7…)'],
+    ['k' => 'supplier_vat',   't' => 'select', 'l' => 'НДС службы в чеке', 'opts' => ['vat22' => 'НДС 22 %', 'vat20' => 'НДС 20 %', 'vat10' => 'НДС 10 %', 'vat5' => 'НДС 5 %', 'vat7' => 'НДС 7 %', 'vat0' => 'НДС 0 %', 'none' => 'Без НДС']],
+    ['k' => 'return_name',    't' => 'text',   'l' => 'Возвраты: получатель (ВикСейл / ИП)'],
+    ['k' => 'return_address', 't' => 'text',   'l' => 'Возвраты: адрес или пункт приёма возвратов'],
+    ['k' => 'webhook_on',     't' => 'bool',   'l' => 'Получать статусы уведомлениями (вебхук), а не только опросом'],
+]);
+
+/* Новые службы (к 10 службам пакета 25). Все — ЗАГЛУШКИ, пока модуль не написан и не проверен в тесте. */
+define('VS_DLV61_CATALOG', [
+    'baikal' => ['kind' => 'delivery', 'class' => 'VsDlvBaikal', 'file' => 'delivery/VsDlvBaikal.php',
+        'doc' => 'REST API v2 «Байкал Сервис» (baikalsr.ru/dev/api: документация PDF). Тестовый кабинет — письмо на api@baikalsr.ru (название компании + внешний IP сервера); боевой ключ регистрируется в личном кабинете',
+        'fields' => [['k' => 'api_key', 't' => 'secret', 'l' => 'API-ключ', 'req' => true]]],
+    'kit' => ['kind' => 'delivery', 'class' => 'VsDlvKit', 'file' => 'delivery/VsDlvKit.php',
+        'doc' => 'API ТК КИТ (tk-kit.ru/developers/api-doc/1.0: расчёт, заказы, статусы, терминалы). Токен — в личном кабинете КИТ',
+        'fields' => [['k' => 'api_token', 't' => 'secret', 'l' => 'Токен API', 'req' => true]]],
+    'energia' => ['kind' => 'delivery', 'class' => 'VsDlvEnergia', 'file' => 'delivery/VsDlvEnergia.php',
+        'doc' => 'ТК «Энергия» (nrg-tk.ru): расчёт и отслеживание; доступ к API для заказов — через менеджера (условия уточнить)',
+        'fields' => [['k' => 'api_login', 't' => 'ident', 'l' => 'Логин API', 'req' => true], ['k' => 'api_token', 't' => 'secret', 'l' => 'Токен / пароль API', 'req' => true]]],
+    'jde' => ['kind' => 'delivery', 'class' => 'VsDlvJde', 'file' => 'delivery/VsDlvJde.php',
+        'doc' => 'API «ЖелДорЭкспедиция» (jde.ru: интернет-посылка, заявки, отслеживание). Доступ выдаёт менеджер по договору',
+        'fields' => [['k' => 'api_user', 't' => 'ident', 'l' => 'Пользователь API', 'req' => true], ['k' => 'api_token', 't' => 'secret', 'l' => 'Токен API', 'req' => true]]],
+    'vozovoz' => ['kind' => 'delivery', 'class' => 'VsDlvVozovoz', 'file' => 'delivery/VsDlvVozovoz.php',
+        'doc' => 'API «Возовоз» (vozovoz.ru: расчёт, заказ, статусы). Токен — в личном кабинете (сверить актуальную версию API)',
+        'fields' => [['k' => 'api_token', 't' => 'secret', 'l' => 'Токен API', 'req' => true]]],
+    'cse' => ['kind' => 'delivery', 'class' => 'VsDlvCse', 'file' => 'delivery/VsDlvCse.php',
+        'doc' => '«Курьер Сервис Экспресс» (cse.ru → «API Интеграция»): веб-сервис расчёта, заказов, отслеживания. Логин и пароль выдаёт менеджер',
+        'fields' => [['k' => 'api_login', 't' => 'ident', 'l' => 'Логин веб-сервиса', 'req' => true], ['k' => 'api_password', 't' => 'secret', 'l' => 'Пароль веб-сервиса', 'req' => true]]],
+    'major' => ['kind' => 'delivery', 'class' => 'VsDlvMajor', 'file' => 'delivery/VsDlvMajor.php',
+        'doc' => 'Major Express Web-сервисы (developers.major-express.ru): расчёт, заказы, статусы. С 01.09.2026 — электронные перевозочные документы',
+        'fields' => [['k' => 'api_login', 't' => 'ident', 'l' => 'Логин веб-сервиса', 'req' => true], ['k' => 'api_password', 't' => 'secret', 'l' => 'Пароль веб-сервиса', 'req' => true]]],
+    'pony' => ['kind' => 'delivery', 'class' => 'VsDlvPony', 'file' => 'delivery/VsDlvPony.php',
+        'doc' => '«Пони Экспресс» (ponyexpress.ru → «Интеграция по API»): расчёт, заказ, отслеживание. Ключ выдаёт менеджер по договору',
+        'fields' => [['k' => 'api_key', 't' => 'secret', 'l' => 'Ключ API', 'req' => true]]],
+    'logsis' => ['kind' => 'delivery', 'class' => 'VsDlvLogsis', 'file' => 'delivery/VsDlvLogsis.php',
+        'doc' => 'Открытое API Logsis (logsis.ru/integration): заказы, статусы, заборы, наклейки, расчёт',
+        'fields' => [['k' => 'api_key', 't' => 'secret', 'l' => 'Ключ API', 'req' => true]]],
+    'dostavista' => ['kind' => 'delivery', 'class' => 'VsDlvDostavista', 'file' => 'delivery/VsDlvDostavista.php',
+        'doc' => '«Достависта» — курьеры по городу (dostavista.ru → «Интеграция по API»): расчёт, заказ, статусы; уведомления подписаны ключом колбэков (заголовок подписи — сверить с документацией)',
+        'fields' => [['k' => 'api_token', 't' => 'secret', 'l' => 'Токен API', 'req' => true], ['k' => 'callback_secret', 't' => 'secret', 'l' => 'Ключ подписи уведомлений (колбэков)']]],
+    'magnit_post' => ['kind' => 'delivery', 'class' => 'VsDlvMagnitPost', 'file' => 'delivery/VsDlvMagnitPost.php',
+        'doc' => '«Магнит Пост» — выдача заказов в магазинах «Магнит» (post.magnit.ru → «интеграция»). Подключение по заявке: post@magnit.ru',
+        'fields' => [['k' => 'partner_id', 't' => 'ident', 'l' => 'ID партнёра', 'req' => true], ['k' => 'api_key', 't' => 'secret', 'l' => 'Ключ API', 'req' => true]]],
+    'apiship' => ['kind' => 'delivery', 'class' => 'VsDlvApiship', 'file' => 'delivery/VsDlvApiship.php',
+        'doc' => 'ApiShip — единый API к 44+ службам (api.apiship.ru/doc). Базовая интеграция бесплатна, но нужны ПРЯМЫЕ договоры с каждой службой; запасной путь для служб без своего модуля',
+        'fields' => [['k' => 'api_token', 't' => 'secret', 'l' => 'Токен ApiShip', 'req' => true], ['k' => 'providers', 't' => 'list', 'l' => 'Коды служб в ApiShip (через запятую)']]],
+]);
+
+/*
+ * МЕТА для карточек (все 22 службы: 10 из пакета 25 + 12 новых).
+ * k — виды: door (до двери), pvz (пункты выдачи), postamat, freight (грузы), city (курьер по городу);
+ * logo — файл в /img/delivery/ (пусто = логотипа пока нет: показываем НАЗВАНИЕ текстом, не рисуем значок); plate — подложка логотипа light|dark;
+ * api — ready (у нас модуль написан) | stub (модуль по шаблону ещё не написан) | ask (API выдают по договору/заявке) | legacy (только старые договоры) | unconfirmed (нет подтверждённого API для площадок);
+ * rank — порядок (1 — сначала); c2c — принимает отправления от частных лиц; docs/partner — официальные страницы; keys — где взять ключи (шаги); lk — что включить в кабинете службы.
+ */
+define('VS_DLV61_META', [
+    'cdek' => ['k' => ['door', 'pvz', 'postamat'], 'logo' => 'cdek.svg', 'plate' => 'light', 'api' => 'ready', 'rank' => 1, 'c2c' => true,
+        'docs' => 'https://www.cdek.ru/ru/integration/api', 'partner' => 'https://partners.cdek.ru/',
+        'contract' => 'Договор для юрлица/ИП на сайте СДЭК («Заключить договор»), затем доп. соглашение об интеграции. Агентское вознаграждение площадке — индивидуально, спросить у менеджера',
+        'keys' => 'Личный кабинет СДЭК → «Интеграция» → «Ключи API»: Account (client_id) и Secure password (client_secret). Для теста — учебная среда api.edu.cdek.ru (ключи из документации)',
+        'lk' => 'Включить «Интеграция по API», уведомления о статусах (вебхук), оплату по счёту (постоплата) и тарифы «посылка склад-склад / склад-дверь»'],
+    'russianpost' => ['k' => ['door', 'pvz', 'postamat'], 'logo' => 'russianpost.svg', 'plate' => 'light', 'api' => 'stub', 'rank' => 2, 'c2c' => true,
+        'docs' => 'https://otpravka.pochta.ru/specification', 'partner' => 'https://www.pochta.ru/support/business/api',
+        'contract' => 'Договор с Почтой России для юрлица/ИП (онлайн-сервис «Отправка»). Отдельной партнёрской программы для площадок не найдено — условия у менеджера',
+        'keys' => 'otpravka.pochta.ru → «Настройки» → «Токен авторизации приложения» + ключ пользователя (логин:пароль в base64)',
+        'lk' => 'Подключить онлайн-сервис «Отправка», API трекинга, выбрать почтовое отделение приёма'],
+    'yandex_delivery' => ['k' => ['door', 'pvz', 'postamat', 'city'], 'logo' => 'yandex_delivery.svg', 'plate' => 'dark', 'api' => 'stub', 'rank' => 3, 'c2c' => true,
+        'docs' => 'https://dostavka.yandex.ru/support/ru', 'partner' => 'https://dostavka.yandex.ru/',
+        'contract' => 'Договор в кабинете Яндекс Доставки для бизнеса (оферта). С 2025 г. сюда же перешла сеть Boxberry (14 000 пунктов)',
+        'keys' => 'Кабинет Яндекс Доставки для бизнеса → «Интеграция» → OAuth-токен API; ID склада/станции отгрузки',
+        'lk' => 'Включить доставку «по России» (в пункты выдачи) и, при желании, «Экспресс» по городу'],
+    'boxberry' => ['k' => ['door', 'pvz'], 'logo' => '', 'plate' => 'light', 'api' => 'legacy', 'rank' => 30, 'c2c' => false,   // 18.10: приём от частных лиц не подтверждён — частные посылки через Яндекс Доставку
+        'docs' => 'https://dostavka.yandex.ru/boxberry/', 'partner' => '',
+        'contract' => 'Новые договоры — только через Яндекс Доставку (Boxberry куплена «Яндексом» в 2025 г.). Прямое API — только для договоров, заключённых до июня 2025 г.',
+        'keys' => 'Только для старого договора: личный кабинет Boxberry → «Интеграция» → токен API', 'lk' => '—'],
+    'fivepost' => ['k' => ['pvz', 'postamat'], 'logo' => 'fivepost.svg', 'plate' => 'light', 'api' => 'stub', 'rank' => 4, 'c2c' => true,   // 18.10: с 07.2024 принимает частные посылки (сайт/приложение 5Post, до 15 кг)
+        'docs' => 'https://fivepost.ru/', 'partner' => 'https://fivepost.ru/',
+        'contract' => 'Договор для интернет-магазинов (X5). Для частных отправителей не предназначено — только для бизнес-продавцов (пакет 52)',
+        'keys' => 'Выдаёт менеджер 5Post после договора: ID партнёра и API-ключ', 'lk' => 'Склад приёма, список пунктов выдачи «Пятёрочка»/«Перекрёсток»'],
+    'ozon_rocket' => ['k' => ['door', 'pvz', 'postamat'], 'logo' => '', 'plate' => 'light', 'api' => 'ask', 'rank' => 6, 'c2c' => true,   // 18.10: личные посылки через ПВЗ Ozon; логотип убран (консилиум № 7 — только текст)
+        'docs' => 'https://dev.ozon.ru/', 'partner' => 'https://seller.ozon.ru/',
+        'contract' => '«Ozon Доставка» (бывшая Ozon Логистика / Ozon Rocket; название проверено 17.10.2026). Открытого API доставки для сторонних площадок нет — только ПО ДОГОВОРУ: заявка в кабинете продавца Ozon, у покупателя должен быть аккаунт Ozon. Карточка выключена до договора. Подходит бизнес-продавцам (52)',
+        'keys' => 'Кабинет продавца Ozon → заявка на «Ozon Доставку» → частное приложение → Client ID и Client Secret', 'lk' => 'Подать заявку на подключение, создать частное приложение, выдать доступ разработчику'],
+    'wb_delivery' => ['k' => ['pvz'], 'logo' => '', 'plate' => 'light', 'api' => 'unconfirmed', 'rank' => 40, 'c2c' => true,   // 18.10: посылки между ПВЗ (с 14.01.2026 по всей России); логотип убран (консилиум № 7)
+        'docs' => '', 'partner' => '',
+        'contract' => 'Открытого API доставки для сторонних площадок на 17.10.2026 не найдено. Карточка оставлена выключенной до подтверждения от Wildberries',
+        'keys' => '—', 'lk' => '—'],
+    'dpd' => ['k' => ['door', 'pvz'], 'logo' => 'dpd.png', 'plate' => 'light', 'api' => 'stub', 'rank' => 5, 'c2c' => true,
+        'docs' => 'https://dpd.ru/integration', 'partner' => 'https://ecom.dpd.ru/',
+        'contract' => 'АО «ДПД РУС» (DPD в России) — договор для бизнеса; интеграционный гид и PHP SDK на сайте',
+        'keys' => 'Выдаёт менеджер DPD: клиентский номер и ключ (clientKey)', 'lk' => 'Подключить веб-сервисы (расчёт, заказ, Pickup-пункты, трекинг)'],
+    'pek' => ['k' => ['freight', 'door'], 'logo' => 'pek.svg', 'plate' => 'light', 'api' => 'stub', 'rank' => 8, 'c2c' => true,
+        'docs' => 'https://pecom.ru/business/developers/api_public/', 'partner' => 'https://pecom.ru/business/integration/',
+        'contract' => 'Договор с ПЭК (ООО «ПЭК», ИНН 7721823853 — сверить по договору). Публичный калькулятор работает без ключа',
+        'keys' => 'Личный кабинет ПЭК → «API» → логин и ключ API', 'lk' => 'Включить доступ к API личного кабинета (заявки, статусы)'],
+    'dellin' => ['k' => ['freight', 'door'], 'logo' => 'dellin.svg', 'plate' => 'dark', 'api' => 'stub', 'rank' => 7, 'c2c' => true,
+        'docs' => 'https://dev.dellin.ru/api', 'partner' => 'https://dev.dellin.ru/',
+        'contract' => 'Договор с «Деловыми Линиями»; для грузов до 30 кг — тариф «малогабаритный груз». Работа от нескольких лиц — метод «Список контрагентов»',
+        'keys' => 'dev.dellin.ru → регистрация → ключ приложения (appkey) + логин и пароль кабинета', 'lk' => 'Активировать «полный доступ» для контрагента ВикСейл'],
+    'baikal' => ['k' => ['freight', 'door'], 'logo' => 'baikal.svg', 'plate' => 'light', 'api' => 'ask', 'rank' => 9, 'c2c' => true,
+        'docs' => 'https://www.baikalsr.ru/dev/api', 'partner' => 'https://www.baikalsr.ru/dev/api',
+        'contract' => 'Договор с «Байкал Сервис»; тест — по письму на api@baikalsr.ru', 'keys' => 'Боевой API-ключ — в личном кабинете после теста', 'lk' => 'Сообщить внешний IP сервера ВикСейл'],
+    'kit' => ['k' => ['freight', 'door'], 'logo' => 'kit.svg', 'plate' => 'light', 'api' => 'stub', 'rank' => 10, 'c2c' => true,
+        'docs' => 'https://tk-kit.ru/developers/api-doc/1.0/order/calculate', 'partner' => 'https://tk-kit.ru/developers/',
+        'contract' => 'Договор с ТК КИТ', 'keys' => 'Личный кабинет КИТ → «API» → токен', 'lk' => 'Включить API-интеграцию'],
+    'energia' => ['k' => ['freight', 'door'], 'logo' => 'energia.svg', 'plate' => 'light', 'api' => 'ask', 'rank' => 11, 'c2c' => true,
+        'docs' => 'https://nrg-tk.ru/', 'partner' => 'https://nrg-tk.ru/',
+        'contract' => 'Договор с ТК «Энергия»; доступ к API — через менеджера', 'keys' => 'Выдаёт менеджер', 'lk' => '—'],
+    'jde' => ['k' => ['freight', 'door', 'pvz'], 'logo' => 'jde.svg', 'plate' => 'light', 'api' => 'ask', 'rank' => 12, 'c2c' => true,
+        'docs' => 'https://www.jde.ru/', 'partner' => 'https://www.jde.ru/',
+        'contract' => 'Договор с «ЖелДорЭкспедиция» (услуга «Интернет-посылка»)', 'keys' => 'Выдаёт менеджер по договору', 'lk' => 'Интеграция по API'],
+    'vozovoz' => ['k' => ['freight', 'door'], 'logo' => 'vozovoz.svg', 'plate' => 'light', 'api' => 'stub', 'rank' => 13, 'c2c' => true,
+        'docs' => 'https://vozovoz.ru/', 'partner' => 'https://vozovoz.ru/',
+        'contract' => 'Договор с «Возовоз»', 'keys' => 'Личный кабинет → токен API (сверить в документации)', 'lk' => '—'],
+    'cse' => ['k' => ['door', 'pvz'], 'logo' => 'cse.svg', 'plate' => 'light', 'api' => 'ask', 'rank' => 14, 'c2c' => false,
+        'docs' => 'https://www.cse.ru/', 'partner' => 'https://www.cse.ru/',
+        'contract' => 'Договор с «Курьер Сервис Экспресс» (доставка для интернет-магазинов)', 'keys' => 'Логин и пароль веб-сервиса — у менеджера', 'lk' => '—'],
+    'major' => ['k' => ['door'], 'logo' => 'major.svg', 'plate' => 'dark', 'api' => 'ask', 'rank' => 15, 'c2c' => false,
+        'docs' => 'https://developers.major-express.ru/', 'partner' => 'https://developers.major-express.ru/',
+        'contract' => 'Договор с Major Express (экспресс-доставка, ЭДО с 01.09.2026)', 'keys' => 'Логин и пароль веб-сервисов — у менеджера', 'lk' => '—'],
+    'pony' => ['k' => ['door'], 'logo' => 'pony.svg', 'plate' => 'light', 'api' => 'ask', 'rank' => 16, 'c2c' => false,
+        'docs' => 'https://ponyexpress.ru/', 'partner' => 'https://ponyexpress.ru/',
+        'contract' => 'Договор с «Пони Экспресс»', 'keys' => 'Ключ API — у менеджера', 'lk' => '—'],
+    'logsis' => ['k' => ['door', 'pvz'], 'logo' => 'logsis.png', 'plate' => 'light', 'api' => 'stub', 'rank' => 17, 'c2c' => false,
+        'docs' => 'https://logsis.ru/integration', 'partner' => 'https://logsis.ru/integration',
+        'contract' => 'Договор с Logsis (доставка для интернет-магазинов)', 'keys' => 'Личный кабинет Logsis → ключ API', 'lk' => '—'],
+    'dostavista' => ['k' => ['city'], 'logo' => 'dostavista.svg', 'plate' => 'light', 'api' => 'stub', 'rank' => 18, 'c2c' => true,
+        'docs' => 'https://dostavista.ru/', 'partner' => 'https://dostavista.ru/about',
+        'contract' => 'Договор с ООО «Портал» (Достависта) — курьеры по городу за 1–3 часа', 'keys' => 'Кабинет Достависты → «Интеграция по API» → токен и ключ колбэков', 'lk' => 'Включить API и уведомления о статусах'],
+    'magnit_post' => ['k' => ['pvz'], 'logo' => 'magnit_post.png', 'plate' => 'light', 'api' => 'ask', 'rank' => 19, 'c2c' => true,   // 18.10: «Магнит» с 30.09.2026 принимает посылки физлиц — пока в пределах города
+        'docs' => 'http://post.magnit.ru/partners', 'partner' => 'http://post.magnit.ru/partners',
+        'contract' => 'ООО «Магнит Маркет» — выдача в магазинах «Магнит», подключение по заявке на post@magnit.ru', 'keys' => 'Выдаются после заявки', 'lk' => '—'],
+    'apiship' => ['k' => ['door', 'pvz', 'postamat', 'freight'], 'logo' => 'apiship.svg', 'plate' => 'light', 'api' => 'stub', 'rank' => 20, 'c2c' => false,
+        'docs' => 'https://api.apiship.ru/doc/', 'partner' => 'https://apiship.ru/',
+        'contract' => 'Не служба, а «переходник»: один API к десяткам служб. Договоры — напрямую со службами; ApiShip только передаёт данные',
+        'keys' => 'apiship.ru → регистрация → токен; в кабинете ApiShip добавить договоры служб', 'lk' => 'Подключить нужные службы своими договорами'],
+]);
+
+/* Не добавлены (проверено 17.10.2026): PickPoint — сеть постаматов приостановила работу; Lamoda Express — только для продавцов Lamoda;
+   «Доставка Яндекс Маркета» для внешних сайтов — через Яндекс Доставку; «Халва Экспресс», Grastin, «Интеграл» — доступны через ApiShip. */
+}
