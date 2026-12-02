@@ -1,0 +1,134 @@
+{
+  "schema": "ap009-independent-backend-review/v1",
+  "recorded_at_utc": "2026-12-02T05:08:07.194279+00:00",
+  "status": "PASS_WITH_FEATURE_OFF_AND_LIVE_ACCEPTANCE_LIMITS",
+  "all_checks_passed": true,
+  "mandatory_findings": [],
+  "reviewer": "/root/review_continuation_probe",
+  "scope": "Frozen native GET summary wrapper, narrow package31 library adaptation and pinned local evidence. Static source review, not live accounting-data acceptance.",
+  "source_project_commit": "d4fa907c2f5e1b72bde134fe4e913d9abce36533",
+  "manifest_pin": {
+    "size_bytes": 1575,
+    "sha256": "85efca4ac17d3155e949a1b71af4f6d3cd28252057b746bf602a005a1abadfbc",
+    "git_blob_sha": "504b4bb2a304cee7cd38b64d43cf7404e9a1fbd9"
+  },
+  "files": [
+    {
+      "path": "api/v7/admin-acc.php",
+      "size_bytes": 2899,
+      "sha256": "43f0add7a3db8b725a1a95f9ebe05ecf5919e62a77d4c9e03f15a20605500de0",
+      "git_blob_sha": "1864f005ded20fa4efca6d6c7528886e0f013e5b"
+    },
+    {
+      "path": "api/v7/_acc_lib.php",
+      "size_bytes": 69116,
+      "sha256": "e2a274839b0343d1ee7d7a21273c833aa1bb58c0a6515b78f044fe1348a099f7",
+      "git_blob_sha": "1c463c3f7aec037cb203bce305bd60f90310c0ba"
+    }
+  ],
+  "baseline_library": {
+    "path": "source/api/_acc_lib.php",
+    "size_bytes": 67922,
+    "sha256": "3464d3f94fde567f1df6e16ad00ce0bc25e3713bf783df0ca44da7923a2c7355",
+    "git_blob_sha": "6d8cfd8671b6c95641a570e992d29dc8feab6793"
+  },
+  "evidence": {
+    "schema_mapping": {
+      "size_bytes": 11425,
+      "sha256": "6332d770ab542138b5314f74665a9f9589be46134f4f90e58c0719fe1f6e6f53",
+      "git_blob_sha": "292b02ec373fbf49d99ccae43f8c23d467750e65"
+    },
+    "backend_checks": {
+      "size_bytes": 36232,
+      "sha256": "8faf2b00c27e8cffe6bf01f1bda8dfa3ce6c79a614356457014cbcd400c33b11",
+      "git_blob_sha": "ccff4ddad2720b02e1252381d2cfb81a18e2c66c"
+    },
+    "live_schema": {
+      "size_bytes": 87534,
+      "sha256": "10bb06bd23ddcb27f4f06984ad194f921af44ed6647bd85385a612e34d5b88c6",
+      "git_blob_sha": "01bd79dcf0772a9d1b116a8fe6e0085d5333d857"
+    },
+    "live_source_compare": {
+      "size_bytes": 20299,
+      "sha256": "38fd569d0ba36c2090898ecd4ddd457869929761d90059bf615d36902746bd86",
+      "git_blob_sha": "aa9ced18eb3b060d71b3bc2ae38ca6dd066ff55d"
+    }
+  },
+  "checks": [
+    {
+      "name": "One native actor and gates",
+      "pass": true,
+      "detail": "GET and exact summary/json route; positive native vsdAdmin actor, reject view_as/real_role, only owner/accountant, native login then Finance, accountant feature before financial query. No call to obsolete legacy vsAccAdmin from the reachable summary path."
+    },
+    {
+      "name": "No exposed financial mutation or export",
+      "pass": true,
+      "detail": "NonGET, alternate action, path-tail a, nonJSON format are rejected. Reachable package31 summary/fees path only SELECT queries; mutation/reveal/CSV helpers remain unreachable from this endpoint."
+    },
+    {
+      "name": "Native infrastructure semantics retained",
+      "pass": true,
+      "detail": "vsdAdmin session guard, Finance audit/idle touch and one vslRate acc_summary(120/600) remain ordinary infrastructure behavior; this is not a claim of zero database writes for an application GET."
+    },
+    {
+      "name": "Feature disabled is truthful",
+      "pass": true,
+      "detail": "Observed absent feature.accountant.enabled means default false. Endpoint returns404 ACCOUNTANT_DISABLED with no summary query; code does not enable/change the feature."
+    },
+    {
+      "name": "Library adaptation bounded",
+      "pass": true,
+      "detail": "Diff is succeeded_at adapter, strict inclusive366day parser, and sentinel fee cap helper/callers. Full summary function and fee arithmetic function are independently byte-identical to package source."
+    },
+    {
+      "name": "Inputs constrained",
+      "pass": true,
+      "detail": "Segment exact enum; real calendar YYYY-MM-DD using checkdate and strict roundtrip; defaults only for absent inputs; reverse endpoints normalized; maximum366inclusive dates; fixed identifiers and prepared parameters."
+    },
+    {
+      "name": "Truncation cannot return a financial total",
+      "pass": true,
+      "detail": "Both estimate SELECT sources request LIMIT200001; helper rejects >200000 with422 REPORT_TOO_LARGE before a successful summary."
+    },
+    {
+      "name": "Response and errors bounded to intended data",
+      "pass": true,
+      "detail": "Summary removes _raw, returns aggregates with native role; flags distinguish actual-fee adapter from missing estimate table. Unexpected Throwable returns generic REPORT_UNAVAILABLE and logs only exception class."
+    },
+    {
+      "name": "Native routing/dependencies",
+      "pass": true,
+      "detail": "Existing index.php routes exact isolated/ordinary acc endpoints to new admin-acc.php; installed _lk_common native JSON helpers and VsDashAccess actor/gates apply. Live source comparison pins match documented dependencies."
+    },
+    {
+      "name": "Schema and local proofs pinned",
+      "pass": true,
+      "detail": "Verified manifest/report bytes; source schema mapping covers52 column references in12 required tables with missing_columns empty. Existing202/202 isolated assertions across47 scenarios pass; their native boundary doubles are explicit."
+    }
+  ],
+  "existing_tests": {
+    "checks_passed": 202,
+    "checks_total": 202,
+    "scenarios": 47,
+    "reviewer_reran_tests": false,
+    "read_and_verified_existing_report": true,
+    "boundary": "Actual candidate wrapper, period parser and package31 summary/formulas on PHP; native auth/rate/feature and prepared SQL result doubles. No production bootstrap, live DB, provider, browser, credentials or financial data."
+  },
+  "limitations": [
+    "Metadata proves table/column names and base types, not accuracy/completeness of actual accounting rows or enum literal semantics.",
+    "No financial rows were read. Nullable succeeded_at historic consistency was not checked; no created_at fallback invents a completion time.",
+    "Original fee method remains explicitly estimated card for external orders unless the existing optional exact-fee adapter supplies real fees; actual provider method mapping has not been established.",
+    "Original days.paid_in remains wallet topups only; UI must label it accordingly.",
+    "Only the JSON summary path is implemented. Unused library functions, exports, mutations, cron and provider integrations are not accepted by this checkpoint.",
+    "Future native targets were absent from pinned project metadata; installer must verify actual server absence before creation.",
+    "Feature remains absent/defaultfalse; this checkpoint does not authorize activation or claim live financial acceptance.",
+    "Native PHP/JSON response after deployment and actual SQL execution against live MySQL are not proven by synthetic fixtures.",
+    "Ordinary owner/accountant Finance prerequisites remain active; no fake role, gate or feature is introduced.",
+    "No reviewer visual/browser observation; the current feature-off slice cannot establish real accounting totals or full AP009 completion."
+  ],
+  "candidate_edits": 0,
+  "runtime_jobs": 0,
+  "external_calls": 0,
+  "site_writes": 0,
+  "new_tests_executed": 0
+}

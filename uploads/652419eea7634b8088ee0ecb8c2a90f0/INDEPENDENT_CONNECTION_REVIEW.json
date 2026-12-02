@@ -1,0 +1,140 @@
+{
+  "schema": "ap009-independent-connection-review/v1",
+  "recorded_at_utc": "2026-12-02T05:08:07.194279+00:00",
+  "status": "PASS_WITH_NATIVE_UI_ACCEPTANCE_PENDING",
+  "all_checks_passed": true,
+  "mandatory_findings": [],
+  "reviewer": "/root/review_continuation_probe",
+  "source_project_commit": "d4fa907c2f5e1b72bde134fe4e913d9abce36533",
+  "scope": "Exactly three root integration files plus pinned endpoint/plugin/cache dependencies. Static comparison only; no candidate edits or live actions.",
+  "files": [
+    {
+      "path": "admin/accountant.php",
+      "before": {
+        "size_bytes": 1079,
+        "sha256": "a208dec8bcf2cf4a5b3fedf261e3a7608eb3a8a04f57d8b7a604019b0c970f09",
+        "git_blob_sha": "4d743819a9b662e18c4a7235562d1a2cf8241f70"
+      },
+      "after": {
+        "size_bytes": 1189,
+        "sha256": "27f4e4f0eac9682576d25cd2cc05c6c7645ce55ce5f54de3359b666f734306e5",
+        "git_blob_sha": "b0d206c7fa41a753da71271932782978dcf17c4b"
+      }
+    },
+    {
+      "path": "admin2/assets/vs-dash.min.js",
+      "before": {
+        "size_bytes": 194034,
+        "sha256": "9c103a17f356a0cae27bcbcdd361d2c1afc4cb3f2e73ed574b054bbad086fb4c",
+        "git_blob_sha": "f15935f71359372b19abea2316574cad8daa7b7b"
+      },
+      "after": {
+        "size_bytes": 193967,
+        "sha256": "afbb58bc2c97e271b95e17f76164582a73627ea3795a1748edeb54e5531feff4",
+        "git_blob_sha": "8df117c00d29a67cf67239564f1c2621ac813b0e"
+      }
+    },
+    {
+      "path": "admin2/_layout.php",
+      "before": {
+        "size_bytes": 16392,
+        "sha256": "4225d49e0f4e75da43c180790d6791e488b520bd7d84ff8329b9a3d5c1509849",
+        "git_blob_sha": "3b27ed5a84ae628e4c77a0ce1d46aa49a653e2a5"
+      },
+      "after": {
+        "size_bytes": 16622,
+        "sha256": "1f738ed753ea85a13348595cb7714fa9012f7e6d8a4ca4c4d95a35b0355b9227",
+        "git_blob_sha": "8a6c60b79b105070fdd2a2aff5d5d1b6c8696c94"
+      }
+    }
+  ],
+  "dependencies": {
+    "admin2/assets/vs-dash-acc.js": {
+      "size_bytes": 26013,
+      "sha256": "c57eebcc65d0a8425e9b6bca726f0cd8c941a80b0987caedc59f8bfbf25c0f60",
+      "git_blob_sha": "595c02acabbe4d895a5d3933733e5b1fce1c8333"
+    },
+    "admin2/assets/vs-dash-acc.css": {
+      "size_bytes": 4886,
+      "sha256": "e7161083c098aa6e1ceca1d7b39085e7dcbf924d0f4878e0be79d4e641b045b8",
+      "git_blob_sha": "2a01213f1d0560a3d91a475b89541723fc215c3e"
+    },
+    "index.php": {
+      "size_bytes": 57940,
+      "sha256": "37ff2a6addeeffc2b4f997c9666a4732f8410bccac9f301d73d30fdfb2d31ba2",
+      "git_blob_sha": "bf7148c0de8e325928430eb4703c6ea22be3f5e2"
+    },
+    "api/v7/admin-acc.php": {
+      "size_bytes": 2899,
+      "sha256": "43f0add7a3db8b725a1a95f9ebe05ecf5919e62a77d4c9e03f15a20605500de0",
+      "git_blob_sha": "1864f005ded20fa4efca6d6c7528886e0f013e5b"
+    },
+    "INDEPENDENT_FRONTEND_REVIEW.json": {
+      "size_bytes": 7319,
+      "sha256": "521c5985118c52c98035e0de0d7f3b6dd51f8c53f5563b3e42fb58b28d1994af",
+      "git_blob_sha": "81b6b12e579a857ca147494b2aca97c7c94e3227"
+    }
+  },
+  "checks": [
+    {
+      "name": "Legacy redirect bounded exact delta",
+      "pass": true,
+      "detail": "Only explanatory comment, default destination acc, and nonempty nonsummary tab fallback added. Default and tab=summary lead acc; established recon/coins/ads/etc retain fin_summary. Relative targets, 302, no-store, noindex and existing query whitelist unchanged."
+    },
+    {
+      "name": "Core byte-exact removal only",
+      "pass": true,
+      "detail": "Removing exactly the single obsolete acc routeWarnings object from source reconstructs the entire candidate; every other warning and module is unchanged."
+    },
+    {
+      "name": "Layout exact four modifications",
+      "pass": true,
+      "detail": "Entire candidate reconstructs byte-for-byte from only CSS link, escaped data-acc-api, core cache pin and deferred nonce-bearing AP009 script immediately after core. Remaining attributes/layout/auth code unchanged."
+    },
+    {
+      "name": "Cache pins",
+      "pass": true,
+      "detail": "CSS e7161083c098, plugin c57eebcc65d0 and core afbb58bc2c97 equal current SHA256 prefixes."
+    },
+    {
+      "name": "Native endpoint routing",
+      "pass": true,
+      "detail": "Existing index.php isolated wildcard /admin2/api/acc and ordinary /api/v7/admin/acc map to the same new admin-acc.php; query action=summary is explicitly parsed; no router edit."
+    },
+    {
+      "name": "Plugin startup contract",
+      "pass": true,
+      "detail": "Existing VSDashPlugins queue/push registers screens; current plugin uses same contract and strict same-origin acc endpoint allowlist. Core loads first with defer; nonce and existing CSP remain."
+    },
+    {
+      "name": "Live preimage binding",
+      "pass": true,
+      "detail": "All three source bodies match exact live COMPARISON observed/expected pins and verified readback flags."
+    },
+    {
+      "name": "Scope preserved",
+      "pass": true,
+      "detail": "No feature/settings activation, money operation, provider/SMS/phone change, role/session bypass or broad legacy bundle restoration."
+    }
+  ],
+  "local_behavioral_evidence": {
+    "frontend_report": {
+      "size_bytes": 7317,
+      "sha256": "7c69fb804c94cbc23f3ce4546a4b5805c9eb1c2b233c115ef68f7b9c9fdae1ed",
+      "git_blob_sha": "4bc4afd97110eba6a04dc45e439926185954ea9a"
+    },
+    "existing_frontend_checks_passed": 83,
+    "existing_frontend_checks_failed": 0,
+    "independent_frontend_report_status": "PASS_WITH_VISUAL_QA_LIMITATION",
+    "reviewer_reran_tests": false
+  },
+  "limitations": [
+    "Live feature.accountant.enabled remains absent/default false; connected screen must report unavailable, not financial acceptance.",
+    "No native browser or visual check by this reviewer. Existing independent frontend report also records unavailable Chromium executable.",
+    "Installation and current-session page/API observation remain root tasks; existing Finance gate and ordinary infrastructure audit/session behavior stay active."
+  ],
+  "candidate_edits": 0,
+  "runtime_jobs": 0,
+  "site_writes": 0,
+  "browser_actions": 0
+}

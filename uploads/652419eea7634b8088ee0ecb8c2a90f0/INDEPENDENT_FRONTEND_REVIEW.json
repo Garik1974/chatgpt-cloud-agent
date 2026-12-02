@@ -1,0 +1,161 @@
+{
+  "schema": "ap009-independent-frontend-review/v1",
+  "recorded_at_utc": "2026-12-02T05:05:45.505095+00:00",
+  "status": "PASS_WITH_VISUAL_QA_LIMITATION",
+  "mandatory_findings": [],
+  "project_source_commit": "d4fa907c2f5e1b72bde134fe4e913d9abce36533",
+  "reviewer": "/root/verify_cloud_instructions",
+  "scope": "Only frozen AP009 GET summary UI, backend JSON contract and exact native helpers; no production acceptance.",
+  "frozen_candidate_pins": [
+    {
+      "path": "candidate/admin2/assets/vs-dash-acc.js",
+      "bytes": 26013,
+      "sha256": "c57eebcc65d0a8425e9b6bca726f0cd8c941a80b0987caedc59f8bfbf25c0f60"
+    },
+    {
+      "path": "candidate/admin2/assets/vs-dash-acc.css",
+      "bytes": 4886,
+      "sha256": "e7161083c098aa6e1ceca1d7b39085e7dcbf924d0f4878e0be79d4e641b045b8"
+    },
+    {
+      "path": "candidate/api/v7/admin-acc.php",
+      "bytes": 2899,
+      "sha256": "43f0add7a3db8b725a1a95f9ebe05ecf5919e62a77d4c9e03f15a20605500de0"
+    },
+    {
+      "path": "candidate/api/v7/_acc_lib.php",
+      "bytes": 69116,
+      "sha256": "e2a274839b0343d1ee7d7a21273c833aa1bb58c0a6515b78f044fe1348a099f7"
+    }
+  ],
+  "native_dependency_pins": [
+    {
+      "path": "source/admin2/assets/vs-dash.min.js",
+      "bytes": 194034,
+      "sha256": "9c103a17f356a0cae27bcbcdd361d2c1afc4cb3f2e73ed574b054bbad086fb4c"
+    },
+    {
+      "path": "source/admin2/assets/vs-dash.min.css",
+      "bytes": 37392,
+      "sha256": "d66ed819798a872c3180820b3d52bff7f9631dc19bf572238688feeaeb409d8a"
+    },
+    {
+      "path": "source/admin2/_layout.php",
+      "bytes": 16392,
+      "sha256": "4225d49e0f4e75da43c180790d6791e488b520bd7d84ff8329b9a3d5c1509849"
+    }
+  ],
+  "checks": [
+    {
+      "name": "Existing Node behavioral suite independently executed",
+      "result": "PASS",
+      "passed": 83,
+      "failed": 0,
+      "command": "node continue_build_20261202/tests/frontend_validation.cjs"
+    },
+    {
+      "name": "Actual frozen PHP output accepted by frozen frontend validator",
+      "result": "PASS",
+      "detail": "One existing isolated nonzero owner-summary scenario executed with existing boundary doubles; its response passed frontend.summary with exact period and segment. No production config/bootstrap/database connection."
+    },
+    {
+      "name": "Native helper compatibility",
+      "result": "PASS",
+      "detail": "h/clear/input/select/field/btn/card/loading/req/errorBox/registerScreen contracts match exact core source. Native req reads error.code; native errorBox opens the Finance dialog via menu-derived X[acc]. No details field is needed by this core implementation."
+    },
+    {
+      "name": "Money precision and financial labels",
+      "result": "PASS",
+      "detail": "Decimal money remains string-based; counts use safe nonnegative integers. Service revenue, cash receipts, wallet topups/refunds and coins are separate. Daily paid_in is labeled wallet topups. Tax/rate calculations are marked informational, not confirmed liabilities."
+    },
+    {
+      "name": "Fee provenance",
+      "result": "PASS",
+      "detail": "Estimated commission/net are labeled estimates. Estimated orders explicitly use card rate, topups recorded method; no precise card/SBP order split is claimed. Estimated empty rate table hides fee/net as unavailable. Actual fee adapter remains usable when estimate table is empty."
+    },
+    {
+      "name": "Feature and normal-session errors",
+      "result": "PASS",
+      "detail": "ACCOUNTANT_DISABLED, AUTH, TWOFA, VIEW_ONLY, FORBIDDEN, native CODE_REQUIRED, rate, oversized report and malformed success render bounded messages without fabricated zeros or SQL/raw backend text. No feature activation or Finance bypass."
+    },
+    {
+      "name": "Dates and filter lifecycle",
+      "result": "PASS",
+      "detail": "Strict real dates, year >=1, inclusive 366-day bound, reverse normalization, Moscow presets, segment allowlist. Filter editing does not issue requests; explicit Apply/Refresh only; stale/removed/other-screen responses cannot repaint."
+    },
+    {
+      "name": "DOM and request boundary",
+      "result": "PASS",
+      "detail": "Text-only DOM construction, no innerHTML/eval or URL injection; same-origin exact two endpoint paths. Module makes GET summary requests only, no body/POST/export/timer/automatic retry; submit while busy is suppressed."
+    },
+    {
+      "name": "Responsive and theme CSS static review",
+      "result": "PASS_STATIC_ONLY",
+      "detail": "Styles scoped to .vd-acc, min-width zero and wrapping; 4/2/1-column breakpoints, mobile table labels and explicit light/dark variants. Rendered layout remains unverified."
+    },
+    {
+      "name": "Offline 375/768/1280 light/dark browser QA",
+      "result": "NOT_RUN_ENVIRONMENT_UNAVAILABLE",
+      "detail": "The Chromium wrapper exists but its executable /usr/lib/chromium/chromium does not. No screenshots, overflow or browser-console success claimed; no installation or production-browser fallback performed."
+    }
+  ],
+  "evidence": [
+    {
+      "path": "tests/frontend_validation.cjs",
+      "bytes": 15204,
+      "sha256": "100a8fda75e711b57b273ae1e6dc9e052c4b00c55150430550d1cea5aa776c2e"
+    },
+    {
+      "path": "tests/AP009_FRONTEND_CHECKS.json",
+      "bytes": 7317,
+      "sha256": "7c69fb804c94cbc23f3ce4546a4b5805c9eb1c2b233c115ef68f7b9c9fdae1ed"
+    },
+    {
+      "path": "tests/AP009_FRONTEND_SYNTHETIC_FIXTURE.json",
+      "bytes": 2012,
+      "sha256": "69f6b8f064965f7e6ded263608ba4dfdd2e6074e970f933ebf939f4be2cdd065"
+    },
+    {
+      "path": "tests/AP009_BACKEND_FRONTEND_CONTRACT.json",
+      "bytes": 4803,
+      "sha256": "0bc10ce7c4012ab7ca3920a1ab762d52ab2ae4f1c1ff98083ee038f0e52abe8c"
+    },
+    {
+      "path": "tests/AP009_FRONTEND_VISUAL_CHECKS.json",
+      "bytes": 1584,
+      "sha256": "72193211698f18e33dbb814ee94036c724db7e3aa18a8e97c773b807b52b273a"
+    },
+    {
+      "path": "tests/frontend_visual_independent.cjs",
+      "bytes": 9398,
+      "sha256": "960b5582b6e2dcc46081bb570abdee69367e08bdcbd21f89f4717df28c3a774d"
+    },
+    {
+      "path": "tests/AP009_BACKEND_CHECKS.json",
+      "bytes": 36232,
+      "sha256": "8faf2b00c27e8cffe6bf01f1bda8dfa3ce6c79a614356457014cbcd400c33b11"
+    },
+    {
+      "path": "AP009_SCHEMA_MAPPING.json",
+      "bytes": 11425,
+      "sha256": "6332d770ab542138b5314f74665a9f9589be46134f4f90e58c0719fe1f6e6f53"
+    }
+  ],
+  "limits": [
+    "Live feature.accountant.enabled was observed absent/default false and remains unchanged.",
+    "This review permits only the installed-but-feature-off GET summary slice; it is not full AP009 or production financial-data acceptance.",
+    "Actual financial amounts, historical nullable success timestamps, fee mappings and tax applicability were not verified from production rows.",
+    "Offline screenshot QA did not execute because the local browser binary is missing."
+  ],
+  "external_actions": {
+    "production_browser": 0,
+    "business_endpoints": 0,
+    "financial_sql": 0,
+    "provider_calls": 0,
+    "settings_writes": 0,
+    "site_writes": 0,
+    "cloud_jobs": 0
+  },
+  "candidate_mutations_by_reviewer": 0,
+  "recommendation": "No mandatory code finding for this bounded slice. Preserve current feature-off state and document the visual-QA limit; root owns deployment and native read-only observation."
+}
