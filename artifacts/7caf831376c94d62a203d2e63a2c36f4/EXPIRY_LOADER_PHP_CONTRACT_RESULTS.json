@@ -1,0 +1,2719 @@
+{
+  "schema": "viksale-expiry-loader-synthetic-php-validation/v1",
+  "job_id": "7caf831376c94d62a203d2e63a2c36f4",
+  "status": "PASS_SYNTHETIC_PHP",
+  "input_archive": {
+    "size_bytes": 89213,
+    "sha256": "9a2009bf47a06c3658c13191fa604137463ee729f095a86dd349d46aa1046fba"
+  },
+  "input_manifest": {
+    "size_bytes": 4760,
+    "sha256": "08cfda51b770112293d2500b038214d8c04d56a989db0e1fbe079908684e9f55"
+  },
+  "harness_template": {
+    "size_bytes": 12480,
+    "sha256": "cb16405152677b10cc9efda383e9ea5d9cb65b27c22004b389f84da518210fe6"
+  },
+  "runtime_record": {
+    "size_bytes": 13429,
+    "sha256": "83a7b1d90315668dbaeb7018d6c844945688a8e8448cd1d636b5a94f009fe6e0"
+  },
+  "runtime_archive_sha256": "c1f9280588b7b6ad7b518969022f0b0175f106fab9d0639ad0e4ce7cd47ac1ed",
+  "input_file_count_verified_before": 16,
+  "input_file_count_verified_after": 16,
+  "runtime_file_count_verified_before": 79,
+  "runtime_file_count_verified_after": 79,
+  "lint": [
+    {
+      "path": "candidate/api/v7/admin-coin-expiry.php",
+      "pass": true,
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in C:\\Users\\igor_\\AppData\\Local\\Temp\\viksale_expiry_loader_7caf8313_bduqh2za\\candidate\\api\\v7\\admin-coin-expiry.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "source/api/v7/admin-coin-expiry.php",
+      "pass": true,
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in C:\\Users\\igor_\\AppData\\Local\\Temp\\viksale_expiry_loader_7caf8313_bduqh2za\\source\\api\\v7\\admin-coin-expiry.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "dependencies/api/v7/_prices_lib.php",
+      "pass": true,
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in C:\\Users\\igor_\\AppData\\Local\\Temp\\viksale_expiry_loader_7caf8313_bduqh2za\\dependencies\\api\\v7\\_prices_lib.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "dependencies/api/v7/_prices_native.php",
+      "pass": true,
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in C:\\Users\\igor_\\AppData\\Local\\Temp\\viksale_expiry_loader_7caf8313_bduqh2za\\dependencies\\api\\v7\\_prices_native.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "dependencies/api/v7/_lk_common.php",
+      "pass": true,
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in C:\\Users\\igor_\\AppData\\Local\\Temp\\viksale_expiry_loader_7caf8313_bduqh2za\\dependencies\\api\\v7\\_lk_common.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "dependencies/lib/prices-tariff.php",
+      "pass": true,
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in C:\\Users\\igor_\\AppData\\Local\\Temp\\viksale_expiry_loader_7caf8313_bduqh2za\\dependencies\\lib\\prices-tariff.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "dependencies/lib/coin-expiry-lib.php",
+      "pass": true,
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in C:\\Users\\igor_\\AppData\\Local\\Temp\\viksale_expiry_loader_7caf8313_bduqh2za\\dependencies\\lib\\coin-expiry-lib.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "tests/entrypoint_case.php",
+      "pass": true,
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in C:\\Users\\igor_\\AppData\\Local\\Temp\\viksale_expiry_loader_7caf8313_bduqh2za\\tests\\entrypoint_case.php\n",
+      "stderr": ""
+    }
+  ],
+  "cases": [
+    {
+      "case": "baseline_flags_document_root",
+      "pass": true,
+      "exit_code": 0,
+      "stderr": "",
+      "evidence": {
+        "schema": "expiry-loader-synthetic-case/v1",
+        "case": "baseline_flags_document_root",
+        "status": "PASS",
+        "checks": {
+          "json_response": true,
+          "http": true,
+          "error_code": true,
+          "native_guard_order": true,
+          "library_load_order": true,
+          "login_scope_preserved": true,
+          "finance_scope_preserved": true,
+          "finance_destination_scope": true,
+          "library_included": true,
+          "wrong_root_decoy": true,
+          "bounded_rate_bookkeeping": true,
+          "bounded_report_selects": true,
+          "csrf_preserved": true,
+          "five_flag_keys": true,
+          "existing_flag_values": true,
+          "owner_only_edit": true,
+          "start_inactive": true,
+          "flags_no_bonus_query": true,
+          "warning_policy": true,
+          "error_log_policy": true,
+          "no_fatal": true,
+          "fixture_bootstrap_only": true,
+          "no_forbidden_calls": true
+        },
+        "http": 200,
+        "response": {
+          "ok": true,
+          "flags": [
+            {
+              "key": "banner",
+              "title": "Плашка «скоро закончат действие» в Кошельке, Обзоре, оплате и шапке",
+              "on": false
+            },
+            {
+              "key": "notice_1d",
+              "title": "Напоминание за 1 день",
+              "on": false
+            },
+            {
+              "key": "email",
+              "title": "Копия напоминаний на e-mail (только при согласии на рассылки)",
+              "on": false
+            },
+            {
+              "key": "start",
+              "title": "«Стартовый период»: подарки действуют дольше (даты ниже)",
+              "on": false
+            },
+            {
+              "key": "cap",
+              "title": "Потолок подарочных ВикКойнов на человека",
+              "on": false
+            }
+          ],
+          "can_edit": true,
+          "start": {
+            "from": "",
+            "to": "",
+            "active": false
+          }
+        },
+        "auth_events": [
+          {
+            "name": "enabled",
+            "library_defined": true
+          },
+          {
+            "name": "actor",
+            "library_defined": true
+          },
+          {
+            "name": "login",
+            "library_defined": true,
+            "scope": "login",
+            "json": true
+          },
+          {
+            "name": "finance",
+            "library_defined": true,
+            "scope": "coin_expiry",
+            "json": true
+          },
+          {
+            "name": "destination",
+            "library_defined": true,
+            "scope": "finance"
+          }
+        ],
+        "sql": [
+          {
+            "kind": "rate_delete",
+            "params": [
+              "vsce_read:73",
+              600
+            ]
+          },
+          {
+            "kind": "rate_count",
+            "params": [
+              "vsce_read:73"
+            ]
+          },
+          {
+            "kind": "rate_insert",
+            "params": [
+              "vsce_read:73"
+            ]
+          }
+        ],
+        "warnings": [],
+        "error_log_kinds": [],
+        "error_log_bytes": 0,
+        "actual_database_connections": 0,
+        "business_mutations": 0,
+        "synthetic_rate_statements": 3,
+        "forbidden_calls": 0,
+        "actual_bootstrap_loaded": false,
+        "provider_requests": 0,
+        "messages": 0
+      },
+      "fixture_files_verified": 9,
+      "fixture_files_unchanged": true
+    },
+    {
+      "case": "baseline_report_document_root",
+      "pass": true,
+      "exit_code": 0,
+      "stderr": "",
+      "evidence": {
+        "schema": "expiry-loader-synthetic-case/v1",
+        "case": "baseline_report_document_root",
+        "status": "PASS",
+        "checks": {
+          "json_response": true,
+          "http": true,
+          "error_code": true,
+          "native_guard_order": true,
+          "library_load_order": true,
+          "login_scope_preserved": true,
+          "finance_scope_preserved": true,
+          "finance_destination_scope": true,
+          "library_included": true,
+          "wrong_root_decoy": true,
+          "bounded_rate_bookkeeping": true,
+          "bounded_report_selects": true,
+          "csrf_preserved": true,
+          "report_month": true,
+          "same_report_totals": true,
+          "same_report_live": true,
+          "same_report_ended": true,
+          "warning_policy": true,
+          "error_log_policy": true,
+          "no_fatal": true,
+          "fixture_bootstrap_only": true,
+          "no_forbidden_calls": true
+        },
+        "http": 200,
+        "response": {
+          "ok": true,
+          "month": "2026-01",
+          "rows": [
+            {
+              "source": "welcome_register",
+              "title": "Подарок новичку",
+              "credited": 100,
+              "spent": 25,
+              "restored": 5,
+              "expired": 15,
+              "cancelled": 10,
+              "people_expired": 1
+            }
+          ],
+          "total": {
+            "credited": 100,
+            "spent": 25,
+            "restored": 5,
+            "expired": 15,
+            "cancelled": 10
+          },
+          "ended": [
+            {
+              "source": "welcome_register",
+              "title": "Подарок новичку",
+              "lots": 1,
+              "amount": 100,
+              "expired": 15,
+              "used_pct": 85
+            }
+          ],
+          "ended_total": {
+            "amount": 100,
+            "expired": 15,
+            "used_pct": 85
+          },
+          "live": {
+            "d7": 10,
+            "d30": 20,
+            "d90": 30,
+            "more": 40,
+            "people": 2,
+            "big_people": 1,
+            "big_from": 3000
+          }
+        },
+        "auth_events": [
+          {
+            "name": "enabled",
+            "library_defined": true
+          },
+          {
+            "name": "actor",
+            "library_defined": true
+          },
+          {
+            "name": "login",
+            "library_defined": true,
+            "scope": "login",
+            "json": true
+          },
+          {
+            "name": "finance",
+            "library_defined": true,
+            "scope": "coin_expiry",
+            "json": true
+          },
+          {
+            "name": "destination",
+            "library_defined": true,
+            "scope": "finance"
+          }
+        ],
+        "sql": [
+          {
+            "kind": "rate_delete",
+            "params": [
+              "vsce_read:73",
+              600
+            ]
+          },
+          {
+            "kind": "rate_count",
+            "params": [
+              "vsce_read:73"
+            ]
+          },
+          {
+            "kind": "rate_insert",
+            "params": [
+              "vsce_read:73"
+            ]
+          },
+          {
+            "kind": "moves",
+            "params": [
+              "2025-12-31 21:00:00",
+              "2026-01-31 21:00:00"
+            ]
+          },
+          {
+            "kind": "ended",
+            "params": [
+              "2025-12-31 21:00:00",
+              "2026-01-31 21:00:00"
+            ]
+          },
+          {
+            "kind": "live",
+            "params": []
+          },
+          {
+            "kind": "big_people",
+            "params": [
+              300000
+            ]
+          }
+        ],
+        "warnings": [],
+        "error_log_kinds": [],
+        "error_log_bytes": 0,
+        "actual_database_connections": 0,
+        "business_mutations": 0,
+        "synthetic_rate_statements": 3,
+        "forbidden_calls": 0,
+        "actual_bootstrap_loaded": false,
+        "provider_requests": 0,
+        "messages": 0
+      },
+      "fixture_files_verified": 9,
+      "fixture_files_unchanged": true
+    },
+    {
+      "case": "baseline_wrong_env_missing",
+      "pass": true,
+      "exit_code": 0,
+      "stderr": "",
+      "evidence": {
+        "schema": "expiry-loader-synthetic-case/v1",
+        "case": "baseline_wrong_env_missing",
+        "status": "PASS",
+        "checks": {
+          "json_response": true,
+          "http": true,
+          "error_code": true,
+          "common_error_text": true,
+          "native_guard_order": true,
+          "library_load_order": true,
+          "library_included": true,
+          "wrong_root_decoy": true,
+          "bounded_rate_bookkeeping": true,
+          "bounded_report_selects": true,
+          "csrf_preserved": true,
+          "warning_policy": true,
+          "error_log_policy": true,
+          "no_fatal": true,
+          "fixture_bootstrap_only": true,
+          "no_forbidden_calls": true
+        },
+        "http": 500,
+        "response": {
+          "error": {
+            "code": "SERVER",
+            "message": "Не получилось, попробуйте ещё раз",
+            "details": []
+          }
+        },
+        "auth_events": [],
+        "sql": [],
+        "warnings": [
+          {
+            "severity": 2,
+            "kind": "fixture_missing_library_warning",
+            "message_sha256": "07d52c1592276b999c1cf39b65a312b86d444538930a1b369989046c638fb89b"
+          }
+        ],
+        "error_log_kinds": [
+          "common_missing_include"
+        ],
+        "error_log_bytes": 237,
+        "actual_database_connections": 0,
+        "business_mutations": 0,
+        "synthetic_rate_statements": 0,
+        "forbidden_calls": 0,
+        "actual_bootstrap_loaded": false,
+        "provider_requests": 0,
+        "messages": 0
+      },
+      "fixture_files_verified": 9,
+      "fixture_files_unchanged": true
+    },
+    {
+      "case": "baseline_wrong_env_decoy",
+      "pass": true,
+      "exit_code": 0,
+      "stderr": "",
+      "evidence": {
+        "schema": "expiry-loader-synthetic-case/v1",
+        "case": "baseline_wrong_env_decoy",
+        "status": "PASS",
+        "checks": {
+          "json_response": true,
+          "http": true,
+          "error_code": true,
+          "common_error_text": true,
+          "native_guard_order": true,
+          "library_load_order": true,
+          "library_included": true,
+          "wrong_root_decoy": true,
+          "bounded_rate_bookkeeping": true,
+          "bounded_report_selects": true,
+          "csrf_preserved": true,
+          "warning_policy": true,
+          "error_log_policy": true,
+          "no_fatal": true,
+          "fixture_bootstrap_only": true,
+          "no_forbidden_calls": true
+        },
+        "http": 500,
+        "response": {
+          "error": {
+            "code": "SERVER",
+            "message": "Не получилось, попробуйте ещё раз",
+            "details": []
+          }
+        },
+        "auth_events": [],
+        "sql": [],
+        "warnings": [],
+        "error_log_kinds": [
+          "common_wrong_root"
+        ],
+        "error_log_bytes": 62,
+        "actual_database_connections": 0,
+        "business_mutations": 0,
+        "synthetic_rate_statements": 0,
+        "forbidden_calls": 0,
+        "actual_bootstrap_loaded": false,
+        "provider_requests": 0,
+        "messages": 0
+      },
+      "fixture_files_verified": 10,
+      "fixture_files_unchanged": true
+    },
+    {
+      "case": "candidate_flags_document_root",
+      "pass": true,
+      "exit_code": 0,
+      "stderr": "",
+      "evidence": {
+        "schema": "expiry-loader-synthetic-case/v1",
+        "case": "candidate_flags_document_root",
+        "status": "PASS",
+        "checks": {
+          "json_response": true,
+          "http": true,
+          "error_code": true,
+          "native_guard_order": true,
+          "library_load_order": true,
+          "login_scope_preserved": true,
+          "finance_scope_preserved": true,
+          "finance_destination_scope": true,
+          "library_included": true,
+          "wrong_root_decoy": true,
+          "bounded_rate_bookkeeping": true,
+          "bounded_report_selects": true,
+          "csrf_preserved": true,
+          "five_flag_keys": true,
+          "existing_flag_values": true,
+          "owner_only_edit": true,
+          "start_inactive": true,
+          "flags_no_bonus_query": true,
+          "warning_policy": true,
+          "error_log_policy": true,
+          "no_fatal": true,
+          "fixture_bootstrap_only": true,
+          "no_forbidden_calls": true
+        },
+        "http": 200,
+        "response": {
+          "ok": true,
+          "flags": [
+            {
+              "key": "banner",
+              "title": "Плашка «скоро закончат действие» в Кошельке, Обзоре, оплате и шапке",
+              "on": false
+            },
+            {
+              "key": "notice_1d",
+              "title": "Напоминание за 1 день",
+              "on": false
+            },
+            {
+              "key": "email",
+              "title": "Копия напоминаний на e-mail (только при согласии на рассылки)",
+              "on": false
+            },
+            {
+              "key": "start",
+              "title": "«Стартовый период»: подарки действуют дольше (даты ниже)",
+              "on": false
+            },
+            {
+              "key": "cap",
+              "title": "Потолок подарочных ВикКойнов на человека",
+              "on": false
+            }
+          ],
+          "can_edit": true,
+          "start": {
+            "from": "",
+            "to": "",
+            "active": false
+          }
+        },
+        "auth_events": [
+          {
+            "name": "enabled",
+            "library_defined": false
+          },
+          {
+            "name": "actor",
+            "library_defined": false
+          },
+          {
+            "name": "login",
+            "library_defined": false,
+            "scope": "login",
+            "json": true
+          },
+          {
+            "name": "finance",
+            "library_defined": false,
+            "scope": "coin_expiry",
+            "json": true
+          },
+          {
+            "name": "destination",
+            "library_defined": false,
+            "scope": "finance"
+          }
+        ],
+        "sql": [
+          {
+            "kind": "rate_delete",
+            "params": [
+              "vsce_read:73",
+              600
+            ]
+          },
+          {
+            "kind": "rate_count",
+            "params": [
+              "vsce_read:73"
+            ]
+          },
+          {
+            "kind": "rate_insert",
+            "params": [
+              "vsce_read:73"
+            ]
+          }
+        ],
+        "warnings": [],
+        "error_log_kinds": [],
+        "error_log_bytes": 0,
+        "actual_database_connections": 0,
+        "business_mutations": 0,
+        "synthetic_rate_statements": 3,
+        "forbidden_calls": 0,
+        "actual_bootstrap_loaded": false,
+        "provider_requests": 0,
+        "messages": 0
+      },
+      "fixture_files_verified": 9,
+      "fixture_files_unchanged": true
+    },
+    {
+      "case": "candidate_report_document_root",
+      "pass": true,
+      "exit_code": 0,
+      "stderr": "",
+      "evidence": {
+        "schema": "expiry-loader-synthetic-case/v1",
+        "case": "candidate_report_document_root",
+        "status": "PASS",
+        "checks": {
+          "json_response": true,
+          "http": true,
+          "error_code": true,
+          "native_guard_order": true,
+          "library_load_order": true,
+          "login_scope_preserved": true,
+          "finance_scope_preserved": true,
+          "finance_destination_scope": true,
+          "library_included": true,
+          "wrong_root_decoy": true,
+          "bounded_rate_bookkeeping": true,
+          "bounded_report_selects": true,
+          "csrf_preserved": true,
+          "report_month": true,
+          "same_report_totals": true,
+          "same_report_live": true,
+          "same_report_ended": true,
+          "warning_policy": true,
+          "error_log_policy": true,
+          "no_fatal": true,
+          "fixture_bootstrap_only": true,
+          "no_forbidden_calls": true
+        },
+        "http": 200,
+        "response": {
+          "ok": true,
+          "month": "2026-01",
+          "rows": [
+            {
+              "source": "welcome_register",
+              "title": "Подарок новичку",
+              "credited": 100,
+              "spent": 25,
+              "restored": 5,
+              "expired": 15,
+              "cancelled": 10,
+              "people_expired": 1
+            }
+          ],
+          "total": {
+            "credited": 100,
+            "spent": 25,
+            "restored": 5,
+            "expired": 15,
+            "cancelled": 10
+          },
+          "ended": [
+            {
+              "source": "welcome_register",
+              "title": "Подарок новичку",
+              "lots": 1,
+              "amount": 100,
+              "expired": 15,
+              "used_pct": 85
+            }
+          ],
+          "ended_total": {
+            "amount": 100,
+            "expired": 15,
+            "used_pct": 85
+          },
+          "live": {
+            "d7": 10,
+            "d30": 20,
+            "d90": 30,
+            "more": 40,
+            "people": 2,
+            "big_people": 1,
+            "big_from": 3000
+          }
+        },
+        "auth_events": [
+          {
+            "name": "enabled",
+            "library_defined": false
+          },
+          {
+            "name": "actor",
+            "library_defined": false
+          },
+          {
+            "name": "login",
+            "library_defined": false,
+            "scope": "login",
+            "json": true
+          },
+          {
+            "name": "finance",
+            "library_defined": false,
+            "scope": "coin_expiry",
+            "json": true
+          },
+          {
+            "name": "destination",
+            "library_defined": false,
+            "scope": "finance"
+          }
+        ],
+        "sql": [
+          {
+            "kind": "rate_delete",
+            "params": [
+              "vsce_read:73",
+              600
+            ]
+          },
+          {
+            "kind": "rate_count",
+            "params": [
+              "vsce_read:73"
+            ]
+          },
+          {
+            "kind": "rate_insert",
+            "params": [
+              "vsce_read:73"
+            ]
+          },
+          {
+            "kind": "moves",
+            "params": [
+              "2025-12-31 21:00:00",
+              "2026-01-31 21:00:00"
+            ]
+          },
+          {
+            "kind": "ended",
+            "params": [
+              "2025-12-31 21:00:00",
+              "2026-01-31 21:00:00"
+            ]
+          },
+          {
+            "kind": "live",
+            "params": []
+          },
+          {
+            "kind": "big_people",
+            "params": [
+              300000
+            ]
+          }
+        ],
+        "warnings": [],
+        "error_log_kinds": [],
+        "error_log_bytes": 0,
+        "actual_database_connections": 0,
+        "business_mutations": 0,
+        "synthetic_rate_statements": 3,
+        "forbidden_calls": 0,
+        "actual_bootstrap_loaded": false,
+        "provider_requests": 0,
+        "messages": 0
+      },
+      "fixture_files_verified": 9,
+      "fixture_files_unchanged": true
+    },
+    {
+      "case": "candidate_flags_wrong_env_missing",
+      "pass": true,
+      "exit_code": 0,
+      "stderr": "",
+      "evidence": {
+        "schema": "expiry-loader-synthetic-case/v1",
+        "case": "candidate_flags_wrong_env_missing",
+        "status": "PASS",
+        "checks": {
+          "json_response": true,
+          "http": true,
+          "error_code": true,
+          "native_guard_order": true,
+          "library_load_order": true,
+          "login_scope_preserved": true,
+          "finance_scope_preserved": true,
+          "finance_destination_scope": true,
+          "library_included": true,
+          "wrong_root_decoy": true,
+          "bounded_rate_bookkeeping": true,
+          "bounded_report_selects": true,
+          "csrf_preserved": true,
+          "five_flag_keys": true,
+          "existing_flag_values": true,
+          "owner_only_edit": true,
+          "start_inactive": true,
+          "flags_no_bonus_query": true,
+          "warning_policy": true,
+          "error_log_policy": true,
+          "no_fatal": true,
+          "fixture_bootstrap_only": true,
+          "no_forbidden_calls": true
+        },
+        "http": 200,
+        "response": {
+          "ok": true,
+          "flags": [
+            {
+              "key": "banner",
+              "title": "Плашка «скоро закончат действие» в Кошельке, Обзоре, оплате и шапке",
+              "on": false
+            },
+            {
+              "key": "notice_1d",
+              "title": "Напоминание за 1 день",
+              "on": false
+            },
+            {
+              "key": "email",
+              "title": "Копия напоминаний на e-mail (только при согласии на рассылки)",
+              "on": false
+            },
+            {
+              "key": "start",
+              "title": "«Стартовый период»: подарки действуют дольше (даты ниже)",
+              "on": false
+            },
+            {
+              "key": "cap",
+              "title": "Потолок подарочных ВикКойнов на человека",
+              "on": false
+            }
+          ],
+          "can_edit": true,
+          "start": {
+            "from": "",
+            "to": "",
+            "active": false
+          }
+        },
+        "auth_events": [
+          {
+            "name": "enabled",
+            "library_defined": false
+          },
+          {
+            "name": "actor",
+            "library_defined": false
+          },
+          {
+            "name": "login",
+            "library_defined": false,
+            "scope": "login",
+            "json": true
+          },
+          {
+            "name": "finance",
+            "library_defined": false,
+            "scope": "coin_expiry",
+            "json": true
+          },
+          {
+            "name": "destination",
+            "library_defined": false,
+            "scope": "finance"
+          }
+        ],
+        "sql": [
+          {
+            "kind": "rate_delete",
+            "params": [
+              "vsce_read:73",
+              600
+            ]
+          },
+          {
+            "kind": "rate_count",
+            "params": [
+              "vsce_read:73"
+            ]
+          },
+          {
+            "kind": "rate_insert",
+            "params": [
+              "vsce_read:73"
+            ]
+          }
+        ],
+        "warnings": [],
+        "error_log_kinds": [],
+        "error_log_bytes": 0,
+        "actual_database_connections": 0,
+        "business_mutations": 0,
+        "synthetic_rate_statements": 3,
+        "forbidden_calls": 0,
+        "actual_bootstrap_loaded": false,
+        "provider_requests": 0,
+        "messages": 0
+      },
+      "fixture_files_verified": 9,
+      "fixture_files_unchanged": true
+    },
+    {
+      "case": "candidate_report_wrong_env_missing",
+      "pass": true,
+      "exit_code": 0,
+      "stderr": "",
+      "evidence": {
+        "schema": "expiry-loader-synthetic-case/v1",
+        "case": "candidate_report_wrong_env_missing",
+        "status": "PASS",
+        "checks": {
+          "json_response": true,
+          "http": true,
+          "error_code": true,
+          "native_guard_order": true,
+          "library_load_order": true,
+          "login_scope_preserved": true,
+          "finance_scope_preserved": true,
+          "finance_destination_scope": true,
+          "library_included": true,
+          "wrong_root_decoy": true,
+          "bounded_rate_bookkeeping": true,
+          "bounded_report_selects": true,
+          "csrf_preserved": true,
+          "report_month": true,
+          "same_report_totals": true,
+          "same_report_live": true,
+          "same_report_ended": true,
+          "warning_policy": true,
+          "error_log_policy": true,
+          "no_fatal": true,
+          "fixture_bootstrap_only": true,
+          "no_forbidden_calls": true
+        },
+        "http": 200,
+        "response": {
+          "ok": true,
+          "month": "2026-01",
+          "rows": [
+            {
+              "source": "welcome_register",
+              "title": "Подарок новичку",
+              "credited": 100,
+              "spent": 25,
+              "restored": 5,
+              "expired": 15,
+              "cancelled": 10,
+              "people_expired": 1
+            }
+          ],
+          "total": {
+            "credited": 100,
+            "spent": 25,
+            "restored": 5,
+            "expired": 15,
+            "cancelled": 10
+          },
+          "ended": [
+            {
+              "source": "welcome_register",
+              "title": "Подарок новичку",
+              "lots": 1,
+              "amount": 100,
+              "expired": 15,
+              "used_pct": 85
+            }
+          ],
+          "ended_total": {
+            "amount": 100,
+            "expired": 15,
+            "used_pct": 85
+          },
+          "live": {
+            "d7": 10,
+            "d30": 20,
+            "d90": 30,
+            "more": 40,
+            "people": 2,
+            "big_people": 1,
+            "big_from": 3000
+          }
+        },
+        "auth_events": [
+          {
+            "name": "enabled",
+            "library_defined": false
+          },
+          {
+            "name": "actor",
+            "library_defined": false
+          },
+          {
+            "name": "login",
+            "library_defined": false,
+            "scope": "login",
+            "json": true
+          },
+          {
+            "name": "finance",
+            "library_defined": false,
+            "scope": "coin_expiry",
+            "json": true
+          },
+          {
+            "name": "destination",
+            "library_defined": false,
+            "scope": "finance"
+          }
+        ],
+        "sql": [
+          {
+            "kind": "rate_delete",
+            "params": [
+              "vsce_read:73",
+              600
+            ]
+          },
+          {
+            "kind": "rate_count",
+            "params": [
+              "vsce_read:73"
+            ]
+          },
+          {
+            "kind": "rate_insert",
+            "params": [
+              "vsce_read:73"
+            ]
+          },
+          {
+            "kind": "moves",
+            "params": [
+              "2025-12-31 21:00:00",
+              "2026-01-31 21:00:00"
+            ]
+          },
+          {
+            "kind": "ended",
+            "params": [
+              "2025-12-31 21:00:00",
+              "2026-01-31 21:00:00"
+            ]
+          },
+          {
+            "kind": "live",
+            "params": []
+          },
+          {
+            "kind": "big_people",
+            "params": [
+              300000
+            ]
+          }
+        ],
+        "warnings": [],
+        "error_log_kinds": [],
+        "error_log_bytes": 0,
+        "actual_database_connections": 0,
+        "business_mutations": 0,
+        "synthetic_rate_statements": 3,
+        "forbidden_calls": 0,
+        "actual_bootstrap_loaded": false,
+        "provider_requests": 0,
+        "messages": 0
+      },
+      "fixture_files_verified": 9,
+      "fixture_files_unchanged": true
+    },
+    {
+      "case": "candidate_ignores_wrong_env_decoy",
+      "pass": true,
+      "exit_code": 0,
+      "stderr": "",
+      "evidence": {
+        "schema": "expiry-loader-synthetic-case/v1",
+        "case": "candidate_ignores_wrong_env_decoy",
+        "status": "PASS",
+        "checks": {
+          "json_response": true,
+          "http": true,
+          "error_code": true,
+          "native_guard_order": true,
+          "library_load_order": true,
+          "login_scope_preserved": true,
+          "finance_scope_preserved": true,
+          "finance_destination_scope": true,
+          "library_included": true,
+          "wrong_root_decoy": true,
+          "bounded_rate_bookkeeping": true,
+          "bounded_report_selects": true,
+          "csrf_preserved": true,
+          "five_flag_keys": true,
+          "existing_flag_values": true,
+          "owner_only_edit": true,
+          "start_inactive": true,
+          "flags_no_bonus_query": true,
+          "warning_policy": true,
+          "error_log_policy": true,
+          "no_fatal": true,
+          "fixture_bootstrap_only": true,
+          "no_forbidden_calls": true
+        },
+        "http": 200,
+        "response": {
+          "ok": true,
+          "flags": [
+            {
+              "key": "banner",
+              "title": "Плашка «скоро закончат действие» в Кошельке, Обзоре, оплате и шапке",
+              "on": false
+            },
+            {
+              "key": "notice_1d",
+              "title": "Напоминание за 1 день",
+              "on": false
+            },
+            {
+              "key": "email",
+              "title": "Копия напоминаний на e-mail (только при согласии на рассылки)",
+              "on": false
+            },
+            {
+              "key": "start",
+              "title": "«Стартовый период»: подарки действуют дольше (даты ниже)",
+              "on": false
+            },
+            {
+              "key": "cap",
+              "title": "Потолок подарочных ВикКойнов на человека",
+              "on": false
+            }
+          ],
+          "can_edit": true,
+          "start": {
+            "from": "",
+            "to": "",
+            "active": false
+          }
+        },
+        "auth_events": [
+          {
+            "name": "enabled",
+            "library_defined": false
+          },
+          {
+            "name": "actor",
+            "library_defined": false
+          },
+          {
+            "name": "login",
+            "library_defined": false,
+            "scope": "login",
+            "json": true
+          },
+          {
+            "name": "finance",
+            "library_defined": false,
+            "scope": "coin_expiry",
+            "json": true
+          },
+          {
+            "name": "destination",
+            "library_defined": false,
+            "scope": "finance"
+          }
+        ],
+        "sql": [
+          {
+            "kind": "rate_delete",
+            "params": [
+              "vsce_read:73",
+              600
+            ]
+          },
+          {
+            "kind": "rate_count",
+            "params": [
+              "vsce_read:73"
+            ]
+          },
+          {
+            "kind": "rate_insert",
+            "params": [
+              "vsce_read:73"
+            ]
+          }
+        ],
+        "warnings": [],
+        "error_log_kinds": [],
+        "error_log_bytes": 0,
+        "actual_database_connections": 0,
+        "business_mutations": 0,
+        "synthetic_rate_statements": 3,
+        "forbidden_calls": 0,
+        "actual_bootstrap_loaded": false,
+        "provider_requests": 0,
+        "messages": 0
+      },
+      "fixture_files_verified": 10,
+      "fixture_files_unchanged": true
+    },
+    {
+      "case": "candidate_accountant_flags",
+      "pass": true,
+      "exit_code": 0,
+      "stderr": "",
+      "evidence": {
+        "schema": "expiry-loader-synthetic-case/v1",
+        "case": "candidate_accountant_flags",
+        "status": "PASS",
+        "checks": {
+          "json_response": true,
+          "http": true,
+          "error_code": true,
+          "native_guard_order": true,
+          "library_load_order": true,
+          "login_scope_preserved": true,
+          "finance_scope_preserved": true,
+          "finance_destination_scope": true,
+          "library_included": true,
+          "wrong_root_decoy": true,
+          "bounded_rate_bookkeeping": true,
+          "bounded_report_selects": true,
+          "csrf_preserved": true,
+          "five_flag_keys": true,
+          "existing_flag_values": true,
+          "owner_only_edit": true,
+          "start_inactive": true,
+          "flags_no_bonus_query": true,
+          "warning_policy": true,
+          "error_log_policy": true,
+          "no_fatal": true,
+          "fixture_bootstrap_only": true,
+          "no_forbidden_calls": true
+        },
+        "http": 200,
+        "response": {
+          "ok": true,
+          "flags": [
+            {
+              "key": "banner",
+              "title": "Плашка «скоро закончат действие» в Кошельке, Обзоре, оплате и шапке",
+              "on": false
+            },
+            {
+              "key": "notice_1d",
+              "title": "Напоминание за 1 день",
+              "on": false
+            },
+            {
+              "key": "email",
+              "title": "Копия напоминаний на e-mail (только при согласии на рассылки)",
+              "on": false
+            },
+            {
+              "key": "start",
+              "title": "«Стартовый период»: подарки действуют дольше (даты ниже)",
+              "on": false
+            },
+            {
+              "key": "cap",
+              "title": "Потолок подарочных ВикКойнов на человека",
+              "on": false
+            }
+          ],
+          "can_edit": false,
+          "start": {
+            "from": "",
+            "to": "",
+            "active": false
+          }
+        },
+        "auth_events": [
+          {
+            "name": "enabled",
+            "library_defined": false
+          },
+          {
+            "name": "actor",
+            "library_defined": false
+          },
+          {
+            "name": "login",
+            "library_defined": false,
+            "scope": "login",
+            "json": true
+          },
+          {
+            "name": "finance",
+            "library_defined": false,
+            "scope": "coin_expiry",
+            "json": true
+          },
+          {
+            "name": "destination",
+            "library_defined": false,
+            "scope": "finance"
+          }
+        ],
+        "sql": [
+          {
+            "kind": "rate_delete",
+            "params": [
+              "vsce_read:73",
+              600
+            ]
+          },
+          {
+            "kind": "rate_count",
+            "params": [
+              "vsce_read:73"
+            ]
+          },
+          {
+            "kind": "rate_insert",
+            "params": [
+              "vsce_read:73"
+            ]
+          }
+        ],
+        "warnings": [],
+        "error_log_kinds": [],
+        "error_log_bytes": 0,
+        "actual_database_connections": 0,
+        "business_mutations": 0,
+        "synthetic_rate_statements": 3,
+        "forbidden_calls": 0,
+        "actual_bootstrap_loaded": false,
+        "provider_requests": 0,
+        "messages": 0
+      },
+      "fixture_files_verified": 9,
+      "fixture_files_unchanged": true
+    },
+    {
+      "case": "candidate_admin_flags",
+      "pass": true,
+      "exit_code": 0,
+      "stderr": "",
+      "evidence": {
+        "schema": "expiry-loader-synthetic-case/v1",
+        "case": "candidate_admin_flags",
+        "status": "PASS",
+        "checks": {
+          "json_response": true,
+          "http": true,
+          "error_code": true,
+          "native_guard_order": true,
+          "library_load_order": true,
+          "login_scope_preserved": true,
+          "finance_scope_preserved": true,
+          "finance_destination_scope": true,
+          "library_included": true,
+          "wrong_root_decoy": true,
+          "bounded_rate_bookkeeping": true,
+          "bounded_report_selects": true,
+          "csrf_preserved": true,
+          "five_flag_keys": true,
+          "existing_flag_values": true,
+          "owner_only_edit": true,
+          "start_inactive": true,
+          "flags_no_bonus_query": true,
+          "warning_policy": true,
+          "error_log_policy": true,
+          "no_fatal": true,
+          "fixture_bootstrap_only": true,
+          "no_forbidden_calls": true
+        },
+        "http": 200,
+        "response": {
+          "ok": true,
+          "flags": [
+            {
+              "key": "banner",
+              "title": "Плашка «скоро закончат действие» в Кошельке, Обзоре, оплате и шапке",
+              "on": false
+            },
+            {
+              "key": "notice_1d",
+              "title": "Напоминание за 1 день",
+              "on": false
+            },
+            {
+              "key": "email",
+              "title": "Копия напоминаний на e-mail (только при согласии на рассылки)",
+              "on": false
+            },
+            {
+              "key": "start",
+              "title": "«Стартовый период»: подарки действуют дольше (даты ниже)",
+              "on": false
+            },
+            {
+              "key": "cap",
+              "title": "Потолок подарочных ВикКойнов на человека",
+              "on": false
+            }
+          ],
+          "can_edit": false,
+          "start": {
+            "from": "",
+            "to": "",
+            "active": false
+          }
+        },
+        "auth_events": [
+          {
+            "name": "enabled",
+            "library_defined": false
+          },
+          {
+            "name": "actor",
+            "library_defined": false
+          },
+          {
+            "name": "login",
+            "library_defined": false,
+            "scope": "login",
+            "json": true
+          },
+          {
+            "name": "finance",
+            "library_defined": false,
+            "scope": "coin_expiry",
+            "json": true
+          },
+          {
+            "name": "destination",
+            "library_defined": false,
+            "scope": "finance"
+          }
+        ],
+        "sql": [
+          {
+            "kind": "rate_delete",
+            "params": [
+              "vsce_read:73",
+              600
+            ]
+          },
+          {
+            "kind": "rate_count",
+            "params": [
+              "vsce_read:73"
+            ]
+          },
+          {
+            "kind": "rate_insert",
+            "params": [
+              "vsce_read:73"
+            ]
+          }
+        ],
+        "warnings": [],
+        "error_log_kinds": [],
+        "error_log_bytes": 0,
+        "actual_database_connections": 0,
+        "business_mutations": 0,
+        "synthetic_rate_statements": 3,
+        "forbidden_calls": 0,
+        "actual_bootstrap_loaded": false,
+        "provider_requests": 0,
+        "messages": 0
+      },
+      "fixture_files_verified": 9,
+      "fixture_files_unchanged": true
+    },
+    {
+      "case": "candidate_existing_banner_value",
+      "pass": true,
+      "exit_code": 0,
+      "stderr": "",
+      "evidence": {
+        "schema": "expiry-loader-synthetic-case/v1",
+        "case": "candidate_existing_banner_value",
+        "status": "PASS",
+        "checks": {
+          "json_response": true,
+          "http": true,
+          "error_code": true,
+          "native_guard_order": true,
+          "library_load_order": true,
+          "login_scope_preserved": true,
+          "finance_scope_preserved": true,
+          "finance_destination_scope": true,
+          "library_included": true,
+          "wrong_root_decoy": true,
+          "bounded_rate_bookkeeping": true,
+          "bounded_report_selects": true,
+          "csrf_preserved": true,
+          "five_flag_keys": true,
+          "existing_flag_values": true,
+          "owner_only_edit": true,
+          "start_inactive": true,
+          "flags_no_bonus_query": true,
+          "warning_policy": true,
+          "error_log_policy": true,
+          "no_fatal": true,
+          "fixture_bootstrap_only": true,
+          "no_forbidden_calls": true
+        },
+        "http": 200,
+        "response": {
+          "ok": true,
+          "flags": [
+            {
+              "key": "banner",
+              "title": "Плашка «скоро закончат действие» в Кошельке, Обзоре, оплате и шапке",
+              "on": true
+            },
+            {
+              "key": "notice_1d",
+              "title": "Напоминание за 1 день",
+              "on": false
+            },
+            {
+              "key": "email",
+              "title": "Копия напоминаний на e-mail (только при согласии на рассылки)",
+              "on": false
+            },
+            {
+              "key": "start",
+              "title": "«Стартовый период»: подарки действуют дольше (даты ниже)",
+              "on": false
+            },
+            {
+              "key": "cap",
+              "title": "Потолок подарочных ВикКойнов на человека",
+              "on": false
+            }
+          ],
+          "can_edit": true,
+          "start": {
+            "from": "",
+            "to": "",
+            "active": false
+          }
+        },
+        "auth_events": [
+          {
+            "name": "enabled",
+            "library_defined": false
+          },
+          {
+            "name": "actor",
+            "library_defined": false
+          },
+          {
+            "name": "login",
+            "library_defined": false,
+            "scope": "login",
+            "json": true
+          },
+          {
+            "name": "finance",
+            "library_defined": false,
+            "scope": "coin_expiry",
+            "json": true
+          },
+          {
+            "name": "destination",
+            "library_defined": false,
+            "scope": "finance"
+          }
+        ],
+        "sql": [
+          {
+            "kind": "rate_delete",
+            "params": [
+              "vsce_read:73",
+              600
+            ]
+          },
+          {
+            "kind": "rate_count",
+            "params": [
+              "vsce_read:73"
+            ]
+          },
+          {
+            "kind": "rate_insert",
+            "params": [
+              "vsce_read:73"
+            ]
+          }
+        ],
+        "warnings": [],
+        "error_log_kinds": [],
+        "error_log_bytes": 0,
+        "actual_database_connections": 0,
+        "business_mutations": 0,
+        "synthetic_rate_statements": 3,
+        "forbidden_calls": 0,
+        "actual_bootstrap_loaded": false,
+        "provider_requests": 0,
+        "messages": 0
+      },
+      "fixture_files_verified": 9,
+      "fixture_files_unchanged": true
+    },
+    {
+      "case": "candidate_deny_disabled_before_missing_library",
+      "pass": true,
+      "exit_code": 0,
+      "stderr": "",
+      "evidence": {
+        "schema": "expiry-loader-synthetic-case/v1",
+        "case": "candidate_deny_disabled_before_missing_library",
+        "status": "PASS",
+        "checks": {
+          "json_response": true,
+          "http": true,
+          "error_code": true,
+          "native_guard_order": true,
+          "library_load_order": true,
+          "library_included": true,
+          "wrong_root_decoy": true,
+          "bounded_rate_bookkeeping": true,
+          "bounded_report_selects": true,
+          "csrf_preserved": true,
+          "warning_policy": true,
+          "error_log_policy": true,
+          "no_fatal": true,
+          "fixture_bootstrap_only": true,
+          "no_forbidden_calls": true
+        },
+        "http": 404,
+        "response": {
+          "error": {
+            "code": "NOT_AVAILABLE",
+            "message": "",
+            "details": []
+          }
+        },
+        "auth_events": [
+          {
+            "name": "enabled",
+            "library_defined": false
+          }
+        ],
+        "sql": [],
+        "warnings": [],
+        "error_log_kinds": [],
+        "error_log_bytes": 0,
+        "actual_database_connections": 0,
+        "business_mutations": 0,
+        "synthetic_rate_statements": 0,
+        "forbidden_calls": 0,
+        "actual_bootstrap_loaded": false,
+        "provider_requests": 0,
+        "messages": 0
+      },
+      "fixture_files_verified": 8,
+      "fixture_files_unchanged": true
+    },
+    {
+      "case": "candidate_deny_invalid_actor_before_missing_library",
+      "pass": true,
+      "exit_code": 0,
+      "stderr": "",
+      "evidence": {
+        "schema": "expiry-loader-synthetic-case/v1",
+        "case": "candidate_deny_invalid_actor_before_missing_library",
+        "status": "PASS",
+        "checks": {
+          "json_response": true,
+          "http": true,
+          "error_code": true,
+          "native_guard_order": true,
+          "library_load_order": true,
+          "library_included": true,
+          "wrong_root_decoy": true,
+          "bounded_rate_bookkeeping": true,
+          "bounded_report_selects": true,
+          "csrf_preserved": true,
+          "warning_policy": true,
+          "error_log_policy": true,
+          "no_fatal": true,
+          "fixture_bootstrap_only": true,
+          "no_forbidden_calls": true
+        },
+        "http": 401,
+        "response": {
+          "error": {
+            "code": "AUTH",
+            "message": "",
+            "details": []
+          }
+        },
+        "auth_events": [
+          {
+            "name": "enabled",
+            "library_defined": false
+          },
+          {
+            "name": "actor",
+            "library_defined": false
+          }
+        ],
+        "sql": [],
+        "warnings": [],
+        "error_log_kinds": [],
+        "error_log_bytes": 0,
+        "actual_database_connections": 0,
+        "business_mutations": 0,
+        "synthetic_rate_statements": 0,
+        "forbidden_calls": 0,
+        "actual_bootstrap_loaded": false,
+        "provider_requests": 0,
+        "messages": 0
+      },
+      "fixture_files_verified": 8,
+      "fixture_files_unchanged": true
+    },
+    {
+      "case": "candidate_deny_view_as_before_missing_library",
+      "pass": true,
+      "exit_code": 0,
+      "stderr": "",
+      "evidence": {
+        "schema": "expiry-loader-synthetic-case/v1",
+        "case": "candidate_deny_view_as_before_missing_library",
+        "status": "PASS",
+        "checks": {
+          "json_response": true,
+          "http": true,
+          "error_code": true,
+          "native_guard_order": true,
+          "library_load_order": true,
+          "library_included": true,
+          "wrong_root_decoy": true,
+          "bounded_rate_bookkeeping": true,
+          "bounded_report_selects": true,
+          "csrf_preserved": true,
+          "warning_policy": true,
+          "error_log_policy": true,
+          "no_fatal": true,
+          "fixture_bootstrap_only": true,
+          "no_forbidden_calls": true
+        },
+        "http": 403,
+        "response": {
+          "error": {
+            "code": "VIEW_ONLY",
+            "message": "Вернитесь к своей роли для работы с финансовыми настройками",
+            "details": []
+          }
+        },
+        "auth_events": [
+          {
+            "name": "enabled",
+            "library_defined": false
+          },
+          {
+            "name": "actor",
+            "library_defined": false
+          }
+        ],
+        "sql": [],
+        "warnings": [],
+        "error_log_kinds": [],
+        "error_log_bytes": 0,
+        "actual_database_connections": 0,
+        "business_mutations": 0,
+        "synthetic_rate_statements": 0,
+        "forbidden_calls": 0,
+        "actual_bootstrap_loaded": false,
+        "provider_requests": 0,
+        "messages": 0
+      },
+      "fixture_files_verified": 8,
+      "fixture_files_unchanged": true
+    },
+    {
+      "case": "candidate_deny_real_role_before_missing_library",
+      "pass": true,
+      "exit_code": 0,
+      "stderr": "",
+      "evidence": {
+        "schema": "expiry-loader-synthetic-case/v1",
+        "case": "candidate_deny_real_role_before_missing_library",
+        "status": "PASS",
+        "checks": {
+          "json_response": true,
+          "http": true,
+          "error_code": true,
+          "native_guard_order": true,
+          "library_load_order": true,
+          "library_included": true,
+          "wrong_root_decoy": true,
+          "bounded_rate_bookkeeping": true,
+          "bounded_report_selects": true,
+          "csrf_preserved": true,
+          "warning_policy": true,
+          "error_log_policy": true,
+          "no_fatal": true,
+          "fixture_bootstrap_only": true,
+          "no_forbidden_calls": true
+        },
+        "http": 403,
+        "response": {
+          "error": {
+            "code": "VIEW_ONLY",
+            "message": "Вернитесь к своей роли для работы с финансовыми настройками",
+            "details": []
+          }
+        },
+        "auth_events": [
+          {
+            "name": "enabled",
+            "library_defined": false
+          },
+          {
+            "name": "actor",
+            "library_defined": false
+          }
+        ],
+        "sql": [],
+        "warnings": [],
+        "error_log_kinds": [],
+        "error_log_bytes": 0,
+        "actual_database_connections": 0,
+        "business_mutations": 0,
+        "synthetic_rate_statements": 0,
+        "forbidden_calls": 0,
+        "actual_bootstrap_loaded": false,
+        "provider_requests": 0,
+        "messages": 0
+      },
+      "fixture_files_verified": 8,
+      "fixture_files_unchanged": true
+    },
+    {
+      "case": "candidate_deny_ads_before_missing_library",
+      "pass": true,
+      "exit_code": 0,
+      "stderr": "",
+      "evidence": {
+        "schema": "expiry-loader-synthetic-case/v1",
+        "case": "candidate_deny_ads_before_missing_library",
+        "status": "PASS",
+        "checks": {
+          "json_response": true,
+          "http": true,
+          "error_code": true,
+          "native_guard_order": true,
+          "library_load_order": true,
+          "library_included": true,
+          "wrong_root_decoy": true,
+          "bounded_rate_bookkeeping": true,
+          "bounded_report_selects": true,
+          "csrf_preserved": true,
+          "warning_policy": true,
+          "error_log_policy": true,
+          "no_fatal": true,
+          "fixture_bootstrap_only": true,
+          "no_forbidden_calls": true
+        },
+        "http": 403,
+        "response": {
+          "error": {
+            "code": "FORBIDDEN",
+            "message": "",
+            "details": []
+          }
+        },
+        "auth_events": [
+          {
+            "name": "enabled",
+            "library_defined": false
+          },
+          {
+            "name": "actor",
+            "library_defined": false
+          }
+        ],
+        "sql": [],
+        "warnings": [],
+        "error_log_kinds": [],
+        "error_log_bytes": 0,
+        "actual_database_connections": 0,
+        "business_mutations": 0,
+        "synthetic_rate_statements": 0,
+        "forbidden_calls": 0,
+        "actual_bootstrap_loaded": false,
+        "provider_requests": 0,
+        "messages": 0
+      },
+      "fixture_files_verified": 8,
+      "fixture_files_unchanged": true
+    },
+    {
+      "case": "candidate_deny_login_before_missing_library",
+      "pass": true,
+      "exit_code": 0,
+      "stderr": "",
+      "evidence": {
+        "schema": "expiry-loader-synthetic-case/v1",
+        "case": "candidate_deny_login_before_missing_library",
+        "status": "PASS",
+        "checks": {
+          "json_response": true,
+          "http": true,
+          "error_code": true,
+          "native_guard_order": true,
+          "library_load_order": true,
+          "login_scope_preserved": true,
+          "library_included": true,
+          "wrong_root_decoy": true,
+          "bounded_rate_bookkeeping": true,
+          "bounded_report_selects": true,
+          "csrf_preserved": true,
+          "warning_policy": true,
+          "error_log_policy": true,
+          "no_fatal": true,
+          "fixture_bootstrap_only": true,
+          "no_forbidden_calls": true
+        },
+        "http": 403,
+        "response": {
+          "error": {
+            "code": "UNIT_LOGIN_LOCK",
+            "message": "",
+            "details": []
+          }
+        },
+        "auth_events": [
+          {
+            "name": "enabled",
+            "library_defined": false
+          },
+          {
+            "name": "actor",
+            "library_defined": false
+          },
+          {
+            "name": "login",
+            "library_defined": false,
+            "scope": "login",
+            "json": true
+          }
+        ],
+        "sql": [],
+        "warnings": [],
+        "error_log_kinds": [],
+        "error_log_bytes": 0,
+        "actual_database_connections": 0,
+        "business_mutations": 0,
+        "synthetic_rate_statements": 0,
+        "forbidden_calls": 0,
+        "actual_bootstrap_loaded": false,
+        "provider_requests": 0,
+        "messages": 0
+      },
+      "fixture_files_verified": 8,
+      "fixture_files_unchanged": true
+    },
+    {
+      "case": "candidate_deny_finance_before_missing_library",
+      "pass": true,
+      "exit_code": 0,
+      "stderr": "",
+      "evidence": {
+        "schema": "expiry-loader-synthetic-case/v1",
+        "case": "candidate_deny_finance_before_missing_library",
+        "status": "PASS",
+        "checks": {
+          "json_response": true,
+          "http": true,
+          "error_code": true,
+          "native_guard_order": true,
+          "library_load_order": true,
+          "login_scope_preserved": true,
+          "finance_scope_preserved": true,
+          "library_included": true,
+          "wrong_root_decoy": true,
+          "bounded_rate_bookkeeping": true,
+          "bounded_report_selects": true,
+          "csrf_preserved": true,
+          "warning_policy": true,
+          "error_log_policy": true,
+          "no_fatal": true,
+          "fixture_bootstrap_only": true,
+          "no_forbidden_calls": true
+        },
+        "http": 403,
+        "response": {
+          "error": {
+            "code": "UNIT_FINANCE_LOCK",
+            "message": "",
+            "details": []
+          }
+        },
+        "auth_events": [
+          {
+            "name": "enabled",
+            "library_defined": false
+          },
+          {
+            "name": "actor",
+            "library_defined": false
+          },
+          {
+            "name": "login",
+            "library_defined": false,
+            "scope": "login",
+            "json": true
+          },
+          {
+            "name": "finance",
+            "library_defined": false,
+            "scope": "coin_expiry",
+            "json": true
+          }
+        ],
+        "sql": [],
+        "warnings": [],
+        "error_log_kinds": [],
+        "error_log_bytes": 0,
+        "actual_database_connections": 0,
+        "business_mutations": 0,
+        "synthetic_rate_statements": 0,
+        "forbidden_calls": 0,
+        "actual_bootstrap_loaded": false,
+        "provider_requests": 0,
+        "messages": 0
+      },
+      "fixture_files_verified": 8,
+      "fixture_files_unchanged": true
+    },
+    {
+      "case": "candidate_post_csrf_guard",
+      "pass": true,
+      "exit_code": 0,
+      "stderr": "",
+      "evidence": {
+        "schema": "expiry-loader-synthetic-case/v1",
+        "case": "candidate_post_csrf_guard",
+        "status": "PASS",
+        "checks": {
+          "json_response": true,
+          "http": true,
+          "error_code": true,
+          "native_guard_order": true,
+          "library_load_order": true,
+          "login_scope_preserved": true,
+          "finance_scope_preserved": true,
+          "finance_destination_scope": true,
+          "library_included": true,
+          "wrong_root_decoy": true,
+          "bounded_rate_bookkeeping": true,
+          "bounded_report_selects": true,
+          "csrf_preserved": true,
+          "warning_policy": true,
+          "error_log_policy": true,
+          "no_fatal": true,
+          "fixture_bootstrap_only": true,
+          "no_forbidden_calls": true
+        },
+        "http": 403,
+        "response": {
+          "error": {
+            "code": "CSRF",
+            "message": "",
+            "details": []
+          }
+        },
+        "auth_events": [
+          {
+            "name": "enabled",
+            "library_defined": false
+          },
+          {
+            "name": "actor",
+            "library_defined": false
+          },
+          {
+            "name": "login",
+            "library_defined": false,
+            "scope": "login",
+            "json": true
+          },
+          {
+            "name": "finance",
+            "library_defined": false,
+            "scope": "coin_expiry",
+            "json": true
+          },
+          {
+            "name": "destination",
+            "library_defined": false,
+            "scope": "finance"
+          }
+        ],
+        "sql": [],
+        "warnings": [],
+        "error_log_kinds": [],
+        "error_log_bytes": 0,
+        "actual_database_connections": 0,
+        "business_mutations": 0,
+        "synthetic_rate_statements": 0,
+        "forbidden_calls": 0,
+        "actual_bootstrap_loaded": false,
+        "provider_requests": 0,
+        "messages": 0
+      },
+      "fixture_files_verified": 9,
+      "fixture_files_unchanged": true
+    },
+    {
+      "case": "candidate_missing_library_native_503",
+      "pass": true,
+      "exit_code": 0,
+      "stderr": "",
+      "evidence": {
+        "schema": "expiry-loader-synthetic-case/v1",
+        "case": "candidate_missing_library_native_503",
+        "status": "PASS",
+        "checks": {
+          "json_response": true,
+          "http": true,
+          "error_code": true,
+          "native_error_text": true,
+          "native_guard_order": true,
+          "library_load_order": true,
+          "login_scope_preserved": true,
+          "finance_scope_preserved": true,
+          "finance_destination_scope": true,
+          "library_included": true,
+          "wrong_root_decoy": true,
+          "bounded_rate_bookkeeping": true,
+          "bounded_report_selects": true,
+          "csrf_preserved": true,
+          "warning_policy": true,
+          "error_log_policy": true,
+          "no_fatal": true,
+          "fixture_bootstrap_only": true,
+          "no_forbidden_calls": true
+        },
+        "http": 503,
+        "response": {
+          "error": {
+            "code": "SECTION_UNAVAILABLE",
+            "message": "Раздел временно недоступен. Попробуйте позже.",
+            "details": []
+          }
+        },
+        "auth_events": [
+          {
+            "name": "enabled",
+            "library_defined": false
+          },
+          {
+            "name": "actor",
+            "library_defined": false
+          },
+          {
+            "name": "login",
+            "library_defined": false,
+            "scope": "login",
+            "json": true
+          },
+          {
+            "name": "finance",
+            "library_defined": false,
+            "scope": "coin_expiry",
+            "json": true
+          },
+          {
+            "name": "destination",
+            "library_defined": false,
+            "scope": "finance"
+          }
+        ],
+        "sql": [],
+        "warnings": [
+          {
+            "severity": 2,
+            "kind": "fixture_missing_library_warning",
+            "message_sha256": "349782a5103a2049c73c2003f6a89f6f2501480fa02eea596d57c41ddf75127d"
+          }
+        ],
+        "error_log_kinds": [
+          "native_Error"
+        ],
+        "error_log_bytes": 56,
+        "actual_database_connections": 0,
+        "business_mutations": 0,
+        "synthetic_rate_statements": 0,
+        "forbidden_calls": 0,
+        "actual_bootstrap_loaded": false,
+        "provider_requests": 0,
+        "messages": 0
+      },
+      "fixture_files_verified": 8,
+      "fixture_files_unchanged": true
+    },
+    {
+      "case": "candidate_bad_month_unchanged",
+      "pass": true,
+      "exit_code": 0,
+      "stderr": "",
+      "evidence": {
+        "schema": "expiry-loader-synthetic-case/v1",
+        "case": "candidate_bad_month_unchanged",
+        "status": "PASS",
+        "checks": {
+          "json_response": true,
+          "http": true,
+          "error_code": true,
+          "native_guard_order": true,
+          "library_load_order": true,
+          "login_scope_preserved": true,
+          "finance_scope_preserved": true,
+          "finance_destination_scope": true,
+          "library_included": true,
+          "wrong_root_decoy": true,
+          "bounded_rate_bookkeeping": true,
+          "bounded_report_selects": true,
+          "csrf_preserved": true,
+          "warning_policy": true,
+          "error_log_policy": true,
+          "no_fatal": true,
+          "fixture_bootstrap_only": true,
+          "no_forbidden_calls": true
+        },
+        "http": 422,
+        "response": {
+          "error": {
+            "code": "BAD_MONTH",
+            "message": "Выберите месяц из списка",
+            "details": []
+          }
+        },
+        "auth_events": [
+          {
+            "name": "enabled",
+            "library_defined": false
+          },
+          {
+            "name": "actor",
+            "library_defined": false
+          },
+          {
+            "name": "login",
+            "library_defined": false,
+            "scope": "login",
+            "json": true
+          },
+          {
+            "name": "finance",
+            "library_defined": false,
+            "scope": "coin_expiry",
+            "json": true
+          },
+          {
+            "name": "destination",
+            "library_defined": false,
+            "scope": "finance"
+          }
+        ],
+        "sql": [
+          {
+            "kind": "rate_delete",
+            "params": [
+              "vsce_read:73",
+              600
+            ]
+          },
+          {
+            "kind": "rate_count",
+            "params": [
+              "vsce_read:73"
+            ]
+          },
+          {
+            "kind": "rate_insert",
+            "params": [
+              "vsce_read:73"
+            ]
+          }
+        ],
+        "warnings": [],
+        "error_log_kinds": [],
+        "error_log_bytes": 0,
+        "actual_database_connections": 0,
+        "business_mutations": 0,
+        "synthetic_rate_statements": 3,
+        "forbidden_calls": 0,
+        "actual_bootstrap_loaded": false,
+        "provider_requests": 0,
+        "messages": 0
+      },
+      "fixture_files_verified": 9,
+      "fixture_files_unchanged": true
+    },
+    {
+      "case": "candidate_report_db_failure_native_503",
+      "pass": true,
+      "exit_code": 0,
+      "stderr": "",
+      "evidence": {
+        "schema": "expiry-loader-synthetic-case/v1",
+        "case": "candidate_report_db_failure_native_503",
+        "status": "PASS",
+        "checks": {
+          "json_response": true,
+          "http": true,
+          "error_code": true,
+          "native_error_text": true,
+          "native_guard_order": true,
+          "library_load_order": true,
+          "login_scope_preserved": true,
+          "finance_scope_preserved": true,
+          "finance_destination_scope": true,
+          "library_included": true,
+          "wrong_root_decoy": true,
+          "bounded_rate_bookkeeping": true,
+          "bounded_report_selects": true,
+          "csrf_preserved": true,
+          "warning_policy": true,
+          "error_log_policy": true,
+          "no_fatal": true,
+          "fixture_bootstrap_only": true,
+          "no_forbidden_calls": true
+        },
+        "http": 503,
+        "response": {
+          "error": {
+            "code": "SECTION_UNAVAILABLE",
+            "message": "Раздел временно недоступен. Попробуйте позже.",
+            "details": []
+          }
+        },
+        "auth_events": [
+          {
+            "name": "enabled",
+            "library_defined": false
+          },
+          {
+            "name": "actor",
+            "library_defined": false
+          },
+          {
+            "name": "login",
+            "library_defined": false,
+            "scope": "login",
+            "json": true
+          },
+          {
+            "name": "finance",
+            "library_defined": false,
+            "scope": "coin_expiry",
+            "json": true
+          },
+          {
+            "name": "destination",
+            "library_defined": false,
+            "scope": "finance"
+          }
+        ],
+        "sql": [
+          {
+            "kind": "rate_delete",
+            "params": [
+              "vsce_read:73",
+              600
+            ]
+          },
+          {
+            "kind": "rate_count",
+            "params": [
+              "vsce_read:73"
+            ]
+          },
+          {
+            "kind": "rate_insert",
+            "params": [
+              "vsce_read:73"
+            ]
+          },
+          {
+            "kind": "moves",
+            "params": [
+              "2025-12-31 21:00:00",
+              "2026-01-31 21:00:00"
+            ]
+          }
+        ],
+        "warnings": [],
+        "error_log_kinds": [
+          "native_RuntimeException"
+        ],
+        "error_log_bytes": 67,
+        "actual_database_connections": 0,
+        "business_mutations": 0,
+        "synthetic_rate_statements": 3,
+        "forbidden_calls": 0,
+        "actual_bootstrap_loaded": false,
+        "provider_requests": 0,
+        "messages": 0
+      },
+      "fixture_files_verified": 9,
+      "fixture_files_unchanged": true
+    },
+    {
+      "case": "candidate_admin_export_gate",
+      "pass": true,
+      "exit_code": 0,
+      "stderr": "",
+      "evidence": {
+        "schema": "expiry-loader-synthetic-case/v1",
+        "case": "candidate_admin_export_gate",
+        "status": "PASS",
+        "checks": {
+          "json_response": true,
+          "http": true,
+          "error_code": true,
+          "native_guard_order": true,
+          "library_load_order": true,
+          "login_scope_preserved": true,
+          "finance_scope_preserved": true,
+          "finance_destination_scope": true,
+          "library_included": true,
+          "wrong_root_decoy": true,
+          "bounded_rate_bookkeeping": true,
+          "bounded_report_selects": true,
+          "csrf_preserved": true,
+          "warning_policy": true,
+          "error_log_policy": true,
+          "no_fatal": true,
+          "fixture_bootstrap_only": true,
+          "no_forbidden_calls": true
+        },
+        "http": 403,
+        "response": {
+          "error": {
+            "code": "FORBIDDEN",
+            "message": "Нет прав на это действие",
+            "details": []
+          }
+        },
+        "auth_events": [
+          {
+            "name": "enabled",
+            "library_defined": false
+          },
+          {
+            "name": "actor",
+            "library_defined": false
+          },
+          {
+            "name": "login",
+            "library_defined": false,
+            "scope": "login",
+            "json": true
+          },
+          {
+            "name": "finance",
+            "library_defined": false,
+            "scope": "coin_expiry",
+            "json": true
+          },
+          {
+            "name": "destination",
+            "library_defined": false,
+            "scope": "finance"
+          }
+        ],
+        "sql": [
+          {
+            "kind": "rate_delete",
+            "params": [
+              "vsce_read:73",
+              600
+            ]
+          },
+          {
+            "kind": "rate_count",
+            "params": [
+              "vsce_read:73"
+            ]
+          },
+          {
+            "kind": "rate_insert",
+            "params": [
+              "vsce_read:73"
+            ]
+          },
+          {
+            "kind": "moves",
+            "params": [
+              "2025-12-31 21:00:00",
+              "2026-01-31 21:00:00"
+            ]
+          },
+          {
+            "kind": "ended",
+            "params": [
+              "2025-12-31 21:00:00",
+              "2026-01-31 21:00:00"
+            ]
+          },
+          {
+            "kind": "live",
+            "params": []
+          },
+          {
+            "kind": "big_people",
+            "params": [
+              300000
+            ]
+          }
+        ],
+        "warnings": [],
+        "error_log_kinds": [],
+        "error_log_bytes": 0,
+        "actual_database_connections": 0,
+        "business_mutations": 0,
+        "synthetic_rate_statements": 3,
+        "forbidden_calls": 0,
+        "actual_bootstrap_loaded": false,
+        "provider_requests": 0,
+        "messages": 0
+      },
+      "fixture_files_verified": 9,
+      "fixture_files_unchanged": true
+    }
+  ],
+  "comparisons": [
+    {
+      "baseline": "baseline_flags_document_root",
+      "candidate": "candidate_flags_document_root",
+      "pass": true
+    },
+    {
+      "baseline": "baseline_flags_document_root",
+      "candidate": "candidate_flags_wrong_env_missing",
+      "pass": true
+    },
+    {
+      "baseline": "baseline_flags_document_root",
+      "candidate": "candidate_ignores_wrong_env_decoy",
+      "pass": true
+    },
+    {
+      "baseline": "baseline_report_document_root",
+      "candidate": "candidate_report_document_root",
+      "pass": true
+    },
+    {
+      "baseline": "baseline_report_document_root",
+      "candidate": "candidate_report_wrong_env_missing",
+      "pass": true
+    }
+  ],
+  "errors": [],
+  "site_sdk_calls": 0,
+  "real_database_connections": 0,
+  "provider_requests": 0,
+  "messages": 0,
+  "production_application_bootstrap_executed": false,
+  "production_acceptance": false,
+  "whole_production_http_request_zero_writes_claimed": false,
+  "limitations": [
+    "Finite synthetic CLI regression, not live cause confirmation or production acceptance.",
+    "Exact handler and five installed dependencies execute with a synthetic bootstrap and access-backend stubs.",
+    "Native access guard implementation is exact; live sessions and Access backend are not tested.",
+    "Fake PDO never invokes the parent constructor; report SELECTs and rate bookkeeping are simulated.",
+    "No real MySQL grammar/optimizer validation or financial/notification/provider operation."
+  ],
+  "harness_file_pin": {
+    "size_bytes": 15900,
+    "sha256": "27647b89e32c22b1820127a0294b4f170e7571df6020c1c1723c7c1acef0dde1"
+  },
+  "harness_utf8_lf_pin": {
+    "size_bytes": 15704,
+    "sha256": "7c7e695959f79bbe6f709736737d01d6029e77b6c63f522ec013757b6ad4db34"
+  },
+  "candidate_pins": [
+    {
+      "path": "api/v7/admin-coin-expiry.php",
+      "size_bytes": 14632,
+      "sha256": "2dc0b0d65ac2f59f4f2004767b9be1398b4dd7d22ce7ab12c68546df1c5aaf57"
+    }
+  ],
+  "preimage_pin": {
+    "path": "api/v7/admin-coin-expiry.php",
+    "size_bytes": 14621,
+    "sha256": "64b0c77abaf2b864e9475fb11a0dcf94942dda98972947dd3158ffbe61a2e110"
+  },
+  "dependency_pins": [
+    {
+      "path": "api/v7/_prices_lib.php",
+      "size_bytes": 90901,
+      "sha256": "e3430b2f7fcae6dbe6b86a80f76a4b3731cd147c833a40b88b8a571889c775f4",
+      "receipt": "ACCOUNTING_INSTALLATION.json"
+    },
+    {
+      "path": "api/v7/_prices_native.php",
+      "size_bytes": 4896,
+      "sha256": "95daffaa204e1ca0b56443629170d33047a60cf2c4e375240ebe4b7f91a1b20a",
+      "receipt": "ACCOUNTING_INSTALLATION.json"
+    },
+    {
+      "path": "lib/prices-tariff.php",
+      "size_bytes": 8412,
+      "sha256": "600e23ac94d5510335ae97c93c19204c2d4cacc3b1fbc5c6a5e9a4384ea17c9d",
+      "receipt": "ACCOUNTING_INSTALLATION.json"
+    },
+    {
+      "path": "lib/coin-expiry-lib.php",
+      "size_bytes": 22706,
+      "sha256": "9197bf3a8953ca0a63ccf9f1e48b7a71e7a2f73ae00d028c2d6b836d23128e5d",
+      "receipt": "ACCOUNTING_INSTALLATION.json"
+    },
+    {
+      "path": "api/v7/_lk_common.php",
+      "size_bytes": 27230,
+      "sha256": "78ac37139fbe22f6cd71710d7811831b1bc0c39b1918e1783df9e1efecdb5b8e",
+      "receipt": "BONUS_INSTALLATION.json"
+    }
+  ],
+  "frozen_manifest_pin": {
+    "size_bytes": 239,
+    "sha256": "1934a2941fcef3f5c64c3adf14ab5ead6e6e596f9a3dabee064b9b43db2554f7"
+  },
+  "source_binding_pin": {
+    "size_bytes": 2689,
+    "sha256": "70cfe777acd1893ff0de90e6e4b5ef0b5e47f0a16700220d4a5469cc18db1e71"
+  },
+  "independent_review_pin": {
+    "size_bytes": 3589,
+    "sha256": "6c72eb5dc6e4e224dcd8340bd5bf3440b7ef0cfbdc5c7ab6ce381e4ab468f66b"
+  },
+  "tests_pins": {
+    "tests/entrypoint_case.php": {
+      "size_bytes": 14867,
+      "sha256": "524372cd066e427168af9951a289a4c4d5798e627f61388bc008a053f8519623"
+    },
+    "tests/CASE_SPEC.json": {
+      "size_bytes": 17712,
+      "sha256": "4b07ce6d2ddc377ba864c9293a367352390ff8c03e0180684a21372053399e1f"
+    },
+    "tests/run_contracts.py": {
+      "size_bytes": 7695,
+      "sha256": "0a1d2e4b7ce6dd6c0c89c9b7df709c92413882dc9eaf19ade723549158fbfc05"
+    }
+  },
+  "php_options": {
+    "no_ini": true,
+    "extension": "mbstring",
+    "open_basedir_scope": [
+      "fresh_stage",
+      "verified_runtime"
+    ],
+    "temporary_directory": "fresh_stage/tmp",
+    "disabled_functions": [
+      "exec",
+      "shell_exec",
+      "system",
+      "passthru",
+      "proc_open",
+      "popen",
+      "pcntl_exec",
+      "curl_exec",
+      "curl_multi_exec",
+      "fsockopen",
+      "pfsockopen",
+      "stream_socket_client",
+      "socket_create",
+      "socket_connect",
+      "mail"
+    ],
+    "allow_url_fopen": false,
+    "allow_url_include": false,
+    "environment_keys": [
+      "PATH",
+      "TEMP",
+      "TMP",
+      "SystemRoot",
+      "WINDIR"
+    ],
+    "vs_site_root": "Set/unset by the pinned harness only to synthetic fixture paths."
+  },
+  "fixtures_unchanged": true,
+  "input_files_unchanged": true,
+  "runtime_files_unchanged": true,
+  "elapsed_seconds": 9.562,
+  "finished_at_utc": "2026-12-02T20:08:52.486645+00:00"
+}
