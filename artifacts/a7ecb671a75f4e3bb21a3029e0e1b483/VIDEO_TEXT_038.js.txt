@@ -1,0 +1,599 @@
+/* ВикСейл — пакет 48. ТРАНСПОРТ: разделы, справочники марок, полный набор фильтров по разделам, подсказки, демо-объявления.
+   Подключается ПОСЛЕ vsf-data.js и ДО vsf-engine.js. Недвижимость здесь не трогается.
+   На сайте: разделы и поля приходят из /api/v7/search/schema?v=auto&tr=…; марки/модели/поколения/модификации легковых —
+   из каталога пакета 37; марки мото, грузовой, водной техники — справочник «Транспорт → Марки» в админке.
+   Поле w: {tr:[разделы], kind:[подразделы] или {раздел:[подразделы]}} — когда поле видно. r:1 — редкое (в «Ещё фильтры»).
+   flag — поле видно только при включённом выключателе админки. lt — подпись поля в конкретном разделе. */
+(function () {
+  'use strict';
+  var C = window.VSF_DATA, A = C.auto = {};
+
+  /* ---------- разделы и подразделы ---------- */
+  A.trs = [['cars', 'Легковые', 'car'], ['moto', 'Мототехника', 'moto'], ['truck', 'Грузовики и спецтехника', 'truck'], ['water', 'Водный транспорт', 'boat'], ['rent', 'Аренда', 'key']];
+  A.kinds = {
+    cars: [['all', 'Все'], ['used', 'С пробегом'], ['new', 'Новые']],
+    moto: [['all', 'Вся мототехника'], ['moto', 'Мотоциклы'], ['scooter', 'Мопеды и скутеры'], ['atv', 'Квадроциклы'], ['snow', 'Снегоходы'], ['buggy', 'Багги'], ['allterrain', 'Вездеходы'], ['kart', 'Картинг'], ['electro', 'Электротранспорт']],
+    truck: [['all', 'Вся техника'], ['lcv', 'Лёгкий коммерческий'], ['truck', 'Грузовики'], ['tractor', 'Тягачи'], ['bus', 'Автобусы'], ['trailer', 'Прицепы'], ['build', 'Строительная'], ['agri', 'Сельхозтехника'], ['loader', 'Погрузчики'], ['communal', 'Коммунальная'], ['attach', 'Навесное оборудование']],
+    water: [['all', 'Весь водный'], ['boat', 'Лодки'], ['motorboat', 'Катера'], ['yacht', 'Яхты'], ['jetski', 'Гидроциклы'], ['motor', 'Лодочные моторы']],
+    rent: [['all', 'Всё в аренду'], ['car', 'Легковые'], ['moto', 'Мототехника'], ['cargo', 'Грузовые и фургоны'], ['special', 'Спецтехника'], ['water', 'Водный транспорт']]
+  };
+  A.trSlug = { cars: 'avtomobili', moto: 'mototehnika', truck: 'gruzoviki-i-spetstehnika', water: 'vodnyy-transport', rent: 'arenda-transporta' };
+  A.kindSlug = { used: 's-probegom', 'new': 'novye', moto: 'mototsikly', scooter: 'mopedy-i-skutery', atv: 'kvadrotsikly', snow: 'snegohody', buggy: 'baggi', allterrain: 'vezdehody', kart: 'karting', electro: 'elektrotransport',
+    lcv: 'legkiy-kommercheskiy', truck: 'gruzoviki', tractor: 'tyagachi', bus: 'avtobusy', trailer: 'pritsepy', build: 'stroitelnaya', agri: 'selhoztehnika', loader: 'pogruzchiki', communal: 'kommunalnaya', attach: 'navesnoe-oborudovanie',
+    boat: 'lodki', motorboat: 'katera', yacht: 'yahty', jetski: 'gidrotsikly', motor: 'lodochnye-motory', car: 'legkovye', cargo: 'gruzovye-i-furgony', special: 'spetstehnika', water: 'vodnyy' };
+  A.sections = [['car', 'Марка и модель'], ['type', 'Тип техники'], ['price', 'Цена и условия'], ['rent', 'Условия аренды'], ['main', 'Год, пробег, история'], ['tech', 'Двигатель и трансмиссия'], ['body', 'Кузов и салон'], ['spec', 'Параметры техники'], ['seller', 'Продавец и объявление']];
+  A.secLabel = { water: { body: 'Корпус и вместимость', main: 'Год, моточасы, состояние' }, truck: { main: 'Год, пробег, состояние' }, moto: { main: 'Год, пробег, состояние' } };
+  A.sorts = [['def', 'Сначала подходящие'], ['new', 'Сначала новые объявления'], ['cheap', 'Дешевле'], ['exp', 'Дороже'], ['year', 'Год: новее'], ['mileage', 'Пробег: меньше']];
+  A.colors = [['white', 'Белый', '#F4F4F4'], ['black', 'Чёрный', '#1E1E22'], ['gray', 'Серый', '#7D7F88'], ['silver', 'Серебристый', '#C3C6CE'], ['blue', 'Синий', '#2F55A4'], ['red', 'Красный', '#B8322F'], ['green', 'Зелёный', '#3E7D4E'], ['brown', 'Коричневый', '#6E4B33'], ['beige', 'Бежевый', '#D9C7A3'], ['yellow', 'Жёлтый', '#D9B03A'], ['orange', 'Оранжевый', '#C8692E'], ['other', 'Другой', 'linear-gradient(135deg,#E2B85C,#8D73DE)']];
+  A.countryOf = { 'Россия': 'ru', 'Китай': 'cn', 'Корея': 'kr', 'Япония': 'jp', 'США': 'us', 'Беларусь': 'by', 'Франция': 'eu', 'Германия': 'eu', 'Чехия': 'eu', 'Швеция': 'eu', 'Великобритания': 'eu', 'Италия': 'eu', 'Финляндия': 'eu', 'Нидерланды': 'eu', 'Австрия': 'eu', 'Канада': 'other' };
+
+  /* ---------- справочники марок (кроме легковых — те из каталога 37) ----------
+     b: [код, название, страна, популярная, [[код модели, название, подраздел], …]] */
+  function B(list) { return list.map(function (x) { return { s: x[0], n: x[1], c: x[2], p: x[3], m: x[4].map(function (m) { return { s: m[0], n: m[1], k: m[2], g: [] }; }) }; }); }
+  A.cat = {};
+  A.cat.moto = B([
+    ['honda', 'Honda', 'Япония', 1, [['cb500f', 'CB500F', 'moto'], ['africa-twin', 'Africa Twin', 'moto'], ['dio', 'Dio', 'scooter'], ['trx420', 'TRX 420', 'atv']]],
+    ['yamaha', 'Yamaha', 'Япония', 1, [['mt-07', 'MT-07', 'moto'], ['yzf-r6', 'YZF-R6', 'moto'], ['jog', 'Jog', 'scooter'], ['grizzly-700', 'Grizzly 700', 'atv'], ['vk540', 'VK540', 'snow']]],
+    ['kawasaki', 'Kawasaki', 'Япония', 1, [['ninja-650', 'Ninja 650', 'moto'], ['z900', 'Z900', 'moto'], ['klx250', 'KLX 250', 'moto']]],
+    ['suzuki', 'Suzuki', 'Япония', 0, [['gsx-r750', 'GSX-R750', 'moto'], ['v-strom-650', 'V-Strom 650', 'moto'], ['address', 'Address 110', 'scooter']]],
+    ['bmw', 'BMW', 'Германия', 1, [['r1250gs', 'R 1250 GS', 'moto'], ['s1000rr', 'S 1000 RR', 'moto'], ['c400x', 'C 400 X', 'scooter']]],
+    ['harley-davidson', 'Harley-Davidson', 'США', 0, [['sportster-s', 'Sportster S', 'moto'], ['fat-boy', 'Fat Boy', 'moto']]],
+    ['ktm', 'KTM', 'Австрия', 0, [['390-duke', '390 Duke', 'moto'], ['exc-300', 'EXC 300', 'moto']]],
+    ['ducati', 'Ducati', 'Италия', 0, [['monster', 'Monster', 'moto'], ['multistrada-v4', 'Multistrada V4', 'moto']]],
+    ['ural', 'Урал', 'Россия', 0, [['gear-up', 'Gear-Up', 'moto'], ['ct', 'cT', 'moto']]],
+    ['irbis', 'Irbis', 'Китай', 1, [['ttr-250', 'TTR 250', 'moto'], ['garpia', 'Garpia', 'scooter']]],
+    ['stels', 'Stels', 'Россия', 1, [['flame-200', 'Flame 200', 'moto'], ['guepard-650', 'Guepard 650', 'atv']]],
+    ['cfmoto', 'CFMOTO', 'Китай', 1, [['650nk', '650NK', 'moto'], ['cforce-600', 'CForce 600', 'atv'], ['zforce-1000', 'ZForce 1000', 'buggy']]],
+    ['brp', 'BRP', 'Канада', 1, [['outlander', 'Can-Am Outlander', 'atv'], ['maverick', 'Can-Am Maverick', 'buggy'], ['summit', 'Ski-Doo Summit', 'snow'], ['lynx', 'Lynx 69', 'snow']]],
+    ['polaris', 'Polaris', 'США', 0, [['sportsman-570', 'Sportsman 570', 'atv'], ['rzr-xp', 'RZR XP', 'buggy'], ['rmk', 'RMK', 'snow']]],
+    ['arctic-cat', 'Arctic Cat', 'США', 0, [['zr-8000', 'ZR 8000', 'snow'], ['alterra', 'Alterra', 'atv']]],
+    ['rm', 'Русская механика', 'Россия', 1, [['taiga', 'Тайга', 'snow'], ['buran', 'Буран', 'snow'], ['rm-800', 'РМ 800', 'atv']]],
+    ['trekol', 'Трэкол', 'Россия', 0, [['39294', '39294', 'allterrain']]],
+    ['sherp', 'Шерп', 'Россия', 0, [['n1200', 'N 1200', 'allterrain']]],
+    ['tinger', 'Tinger', 'Россия', 0, [['track-c500', 'Track C500', 'allterrain']]],
+    ['sodi', 'Sodi', 'Франция', 0, [['rt8', 'RT8', 'kart']]],
+    ['tony-kart', 'Tony Kart', 'Италия', 0, [['racer-401', 'Racer 401', 'kart']]],
+    ['ninebot', 'Ninebot', 'Китай', 1, [['max-g30', 'Max G30', 'electro']]],
+    ['kugoo', 'Kugoo', 'Китай', 0, [['kirin-m4', 'Kirin M4', 'electro']]],
+    ['super-soco', 'Super Soco', 'Китай', 0, [['tc', 'TC', 'electro']]]
+  ]);
+  A.cat.truck = B([
+    ['kamaz', 'КАМАЗ', 'Россия', 1, [['65115', '65115', 'truck'], ['5490', '5490', 'tractor'], ['43118', '43118', 'truck']]],
+    ['gaz', 'ГАЗ', 'Россия', 1, [['gazel-next', 'ГАЗель NEXT', 'lcv'], ['sobol', 'Соболь', 'lcv'], ['gazon-next', 'ГАЗон NEXT', 'truck']]],
+    ['maz', 'МАЗ', 'Беларусь', 1, [['5440', '5440', 'tractor'], ['6501', '6501', 'truck']]],
+    ['ural-t', 'Урал', 'Россия', 0, [['next', 'NEXT', 'truck']]],
+    ['scania', 'Scania', 'Швеция', 1, [['r450', 'R 450', 'tractor'], ['p360', 'P 360', 'truck']]],
+    ['volvo-t', 'Volvo', 'Швеция', 0, [['fh500', 'FH 500', 'tractor']]],
+    ['man', 'MAN', 'Германия', 1, [['tgx', 'TGX', 'tractor'], ['tgs', 'TGS', 'truck']]],
+    ['mercedes-t', 'Mercedes-Benz', 'Германия', 1, [['actros', 'Actros', 'tractor'], ['sprinter', 'Sprinter', 'lcv']]],
+    ['daf', 'DAF', 'Нидерланды', 0, [['xf', 'XF', 'tractor']]],
+    ['iveco', 'Iveco', 'Италия', 0, [['daily', 'Daily', 'lcv']]],
+    ['shacman', 'Shacman', 'Китай', 1, [['x3000', 'X3000', 'tractor'], ['sx3258', 'SX3258', 'truck']]],
+    ['howo', 'HOWO', 'Китай', 1, [['t5g', 'T5G', 'truck'], ['max', 'Max', 'tractor']]],
+    ['faw', 'FAW', 'Китай', 0, [['j6', 'J6', 'tractor']]],
+    ['isuzu', 'Isuzu', 'Япония', 0, [['elf', 'ELF', 'truck']]],
+    ['hyundai-t', 'Hyundai', 'Корея', 0, [['hd78', 'HD78', 'truck'], ['porter', 'Porter', 'lcv']]],
+    ['foton', 'Foton', 'Китай', 0, [['aumark', 'Aumark', 'lcv']]],
+    ['paz', 'ПАЗ', 'Россия', 1, [['vector-next', 'Вектор NEXT', 'bus']]],
+    ['liaz', 'ЛиАЗ', 'Россия', 0, [['5292', '5292', 'bus']]],
+    ['yutong', 'Yutong', 'Китай', 0, [['zk6122', 'ZK6122', 'bus']]],
+    ['komatsu', 'Komatsu', 'Япония', 1, [['pc200', 'PC200', 'build'], ['wa380', 'WA380', 'build']]],
+    ['caterpillar', 'Caterpillar', 'США', 1, [['320', '320', 'build'], ['d6', 'D6', 'build']]],
+    ['jcb', 'JCB', 'Великобритания', 1, [['3cx', '3CX', 'build'], ['531-70', '531-70', 'loader'], ['bucket', 'Ковш 1,2 м³', 'attach']]],
+    ['hitachi', 'Hitachi', 'Япония', 0, [['zx200', 'ZX200', 'build']]],
+    ['doosan', 'Doosan', 'Корея', 0, [['dx225', 'DX225', 'build'], ['d30', 'D30', 'loader']]],
+    ['belarus', 'Беларус', 'Беларусь', 1, [['82-1', '82.1', 'agri'], ['1523', '1523', 'agri']]],
+    ['kirovets', 'Кировец', 'Россия', 0, [['k-742', 'К-742', 'agri']]],
+    ['john-deere', 'John Deere', 'США', 0, [['6m', '6M', 'agri'], ['s760', 'S760', 'agri']]],
+    ['claas', 'CLAAS', 'Германия', 0, [['tucano', 'Tucano', 'agri']]],
+    ['rsm', 'Ростсельмаш', 'Россия', 1, [['acros', 'Acros', 'agri'], ['torum', 'Torum', 'agri']]],
+    ['toyota-t', 'Toyota', 'Япония', 0, [['8fg25', '8FG25', 'loader']]],
+    ['heli', 'Heli', 'Китай', 0, [['cpcd30', 'CPCD30', 'loader']]],
+    ['schmitz', 'Schmitz Cargobull', 'Германия', 1, [['s-ko', 'S.KO', 'trailer'], ['s-cs', 'S.CS', 'trailer']]],
+    ['krone', 'Krone', 'Германия', 0, [['sd', 'SD', 'trailer']]],
+    ['tonar', 'Тонар', 'Россия', 1, [['9523', '9523', 'trailer'], ['95891', '95891', 'trailer']]],
+    ['kommash', 'Коммаш', 'Россия', 0, [['ko-440', 'КО-440', 'communal'], ['ko-713', 'КО-713', 'communal']]],
+    ['bucher', 'Bucher', 'Германия', 0, [['citycat', 'CityCat', 'communal']]],
+    ['rammer', 'Rammer', 'Финляндия', 0, [['2577', '2577', 'attach']]]
+  ]);
+  A.cat.water = B([
+    ['yamaha-w', 'Yamaha', 'Япония', 1, [['f115', 'F115', 'motor'], ['vx-cruiser', 'VX Cruiser', 'jetski']]],
+    ['suzuki-w', 'Suzuki', 'Япония', 0, [['df60', 'DF60', 'motor']]],
+    ['mercury', 'Mercury', 'США', 1, [['f9-9', 'F9.9', 'motor'], ['f150', 'F150', 'motor']]],
+    ['tohatsu', 'Tohatsu', 'Япония', 0, [['m9-8', 'M9.8', 'motor']]],
+    ['sea-doo', 'Sea-Doo', 'Канада', 1, [['gti-130', 'GTI 130', 'jetski'], ['spark', 'Spark', 'jetski']]],
+    ['kazanka', 'Казанка', 'Россия', 1, [['5m4', '5М4', 'boat'], ['6m', '6М', 'motorboat']]],
+    ['progress', 'Прогресс', 'Россия', 0, [['4', '4', 'boat']]],
+    ['riviera', 'Ривьера', 'Россия', 1, [['3200sk', '3200 СК', 'boat']]],
+    ['solar', 'Солар', 'Россия', 0, [['380', '380', 'boat']]],
+    ['bayliner', 'Bayliner', 'США', 0, [['vr5', 'VR5', 'motorboat']]],
+    ['quicksilver', 'Quicksilver', 'США', 0, [['activ-605', 'Activ 605', 'motorboat']]],
+    ['wellboat', 'Wellboat', 'Россия', 0, [['46', '46', 'motorboat']]],
+    ['beneteau', 'Beneteau', 'Франция', 0, [['oceanis-40', 'Oceanis 40.1', 'yacht']]],
+    ['jeanneau', 'Jeanneau', 'Франция', 0, [['so-410', 'Sun Odyssey 410', 'yacht']]],
+    ['azimut', 'Azimut', 'Италия', 0, [['53', '53', 'yacht']]],
+    ['bavaria', 'Bavaria', 'Германия', 0, [['c42', 'C42', 'yacht']]]
+  ]);
+  A.cat.cars = (window.VSF_CATALOG || []).map(function (b) { return { s: b.s, n: b.n, c: b.c, p: b.p || 0, m: b.m }; });
+  /* аренда: все справочники вместе (одинаковые коды марок сливаются) */
+  (function () {
+    var map = {}, out = [];
+    ['cars', 'moto', 'truck', 'water'].forEach(function (t) {
+      A.cat[t].forEach(function (b) {
+        if (!map[b.s]) { map[b.s] = { s: b.s, n: b.n, c: b.c, p: b.p, m: [] }; out.push(map[b.s]); }
+        b.m.forEach(function (m) { if (!map[b.s].m.some(function (x) { return x.s === m.s; })) map[b.s].m.push(m); });
+      });
+    });
+    A.cat.rent = out;
+  })();
+  A.allBrandCodes = [];
+  ['cars', 'moto', 'truck', 'water'].forEach(function (t) { A.cat[t].forEach(function (b) { if (A.allBrandCodes.indexOf(b.s) < 0) A.allBrandCodes.push(b.s); }); });
+  A.brandCodes = A.allBrandCodes;
+
+  /* ---------- поля ---------- */
+  var ALL = ['cars', 'moto', 'truck', 'water', 'rent'], SALE = ['cars', 'moto', 'truck', 'water'];
+  var RENTCAR = { rent: ['all', 'car'] };
+  function kw(o) { return o; }
+  var Y = [['petrol', 'Бензин'], ['diesel', 'Дизель'], ['hybrid', 'Гибрид'], ['gas', 'Газ'], ['electric', 'Электро']];
+  A.fields = [
+    /* марка и модель */
+    { k: 'brand', l: 'Марка', t: 'brand', s: 'car', m: 1, q: 1, w: { tr: ALL } },
+    { k: 'model', l: 'Модель', t: 'model', s: 'car', m: 1, q: 1, w: { tr: ALL } },
+    { k: 'gen', l: 'Поколение', t: 'gen', s: 'car', m: 1, h: 'gen', w: { tr: ['cars', 'rent'] } },
+    { k: 'mod', l: 'Модификация', t: 'mod', s: 'car', m: 1, h: 'mod', w: { tr: ['cars'] } },
+    { k: 'country', l: 'Страна марки', t: 'multi', more: 5, o: [['ru', 'Отечественные'], ['foreign', 'Иномарки'], ['cn', 'Китай'], ['kr', 'Корея'], ['jp', 'Япония'], ['eu', 'Европа'], ['us', 'США'], ['by', 'Беларусь'], ['other', 'Другие страны']], s: 'car', w: { tr: SALE } },
+
+    /* тип техники (по подразделу) */
+    { k: 'm_type', l: 'Тип мотоцикла', t: 'multi', more: 6, s: 'type', m: 1, q: 1, w: { tr: ['moto'], kind: ['moto'] }, o: [['road', 'Дорожный'], ['cruiser', 'Круизер, чоппер'], ['sport', 'Спортбайк'], ['touring', 'Туристический'], ['sporttour', 'Спорт-турист'], ['tourenduro', 'Тур-эндуро'], ['enduro', 'Эндуро'], ['cross', 'Кросс'], ['classic', 'Классика'], ['pitbike', 'Питбайк'], ['minibike', 'Минибайк'], ['trike', 'Трайк']] },
+    { k: 'sc_type', l: 'Тип', t: 'multi', s: 'type', m: 1, q: 1, w: { tr: ['moto'], kind: ['scooter'] }, o: [['moped', 'Мопед'], ['scooter', 'Скутер'], ['maxi', 'Макси-скутер']] },
+    { k: 'atv_type', l: 'Тип квадроцикла', t: 'multi', s: 'type', m: 1, q: 1, w: { tr: ['moto'], kind: ['atv'] }, o: [['util', 'Утилитарный'], ['sport', 'Спортивный'], ['kids', 'Детский']] },
+    { k: 'snow_type', l: 'Тип снегохода', t: 'multi', s: 'type', m: 1, q: 1, w: { tr: ['moto'], kind: ['snow'] }, o: [['util', 'Утилитарный'], ['mount', 'Горный'], ['tour', 'Туристический'], ['sport', 'Спортивный'], ['kids', 'Детский']] },
+    { k: 'e_type', l: 'Что это', t: 'multi', s: 'type', m: 1, q: 1, w: { tr: ['moto'], kind: ['electro'] }, o: [['kick', 'Электросамокат'], ['bike', 'Электровелосипед'], ['emoto', 'Электромотоцикл'], ['mono', 'Моноколесо']] },
+    { k: 't_body', l: 'Тип кузова', t: 'multi', more: 6, s: 'type', m: 1, q: 1, w: { tr: ['truck'], kind: ['lcv', 'truck'] }, o: [['board', 'Бортовой'], ['tent', 'Тентованный'], ['box', 'Фургон'], ['iso', 'Изотермический'], ['ref', 'Рефрижератор'], ['dump', 'Самосвал'], ['tank', 'Цистерна'], ['tow', 'Эвакуатор'], ['crane', 'С манипулятором'], ['chassis', 'Шасси'], ['carrier', 'Автовоз'], ['timber', 'Лесовоз'], ['container', 'Контейнеровоз'], ['minibus', 'Микроавтобус']] },
+    { k: 'bus_type', l: 'Тип автобуса', t: 'multi', s: 'type', m: 1, q: 1, w: { tr: ['truck'], kind: ['bus'] }, o: [['city', 'Городской'], ['intercity', 'Междугородний'], ['tourist', 'Туристический'], ['school', 'Школьный'], ['mini', 'Малый']] },
+    { k: 'tr_type', l: 'Тип прицепа', t: 'multi', s: 'type', m: 1, q: 1, w: { tr: ['truck'], kind: ['trailer'] }, o: [['tent', 'Полуприцеп тентованный'], ['ref', 'Полуприцеп-рефрижератор'], ['dump', 'Самосвальный'], ['low', 'Низкорамный трал'], ['tank', 'Цистерна'], ['container', 'Контейнерный'], ['light', 'Прицеп для легковой']] },
+    { k: 'b_type', l: 'Вид техники', t: 'multi', more: 6, s: 'type', m: 1, q: 1, w: { tr: ['truck'], kind: ['build'] }, o: [['exc', 'Экскаватор'], ['bhl', 'Экскаватор-погрузчик'], ['dozer', 'Бульдозер'], ['crane', 'Автокран'], ['roller', 'Каток'], ['wheel', 'Фронтальный погрузчик'], ['mixer', 'Автобетоносмеситель'], ['grader', 'Грейдер']] },
+    { k: 'a_type', l: 'Вид техники', t: 'multi', s: 'type', m: 1, q: 1, w: { tr: ['truck'], kind: ['agri'] }, o: [['tractor', 'Трактор'], ['combine', 'Комбайн'], ['sprayer', 'Опрыскиватель'], ['seeder', 'Сеялка'], ['mower', 'Косилка']] },
+    { k: 'l_type', l: 'Вид погрузчика', t: 'multi', s: 'type', m: 1, q: 1, w: { tr: ['truck'], kind: ['loader'] }, o: [['fork', 'Вилочный'], ['tele', 'Телескопический'], ['stack', 'Штабелёр'], ['reach', 'Ричтрак']] },
+    { k: 'cm_type', l: 'Вид техники', t: 'multi', s: 'type', m: 1, q: 1, w: { tr: ['truck'], kind: ['communal'] }, o: [['garbage', 'Мусоровоз'], ['sweeper', 'Подметальная'], ['vacuum', 'Вакуумная'], ['water', 'Поливомоечная'], ['sludge', 'Илососная']] },
+    { k: 'at_type', l: 'Что это', t: 'multi', s: 'type', m: 1, q: 1, w: { tr: ['truck'], kind: ['attach'] }, o: [['bucket', 'Ковш'], ['hammer', 'Гидромолот'], ['blade', 'Отвал'], ['forks', 'Вилы'], ['brush', 'Щётка']] },
+    { k: 'boat_type', l: 'Тип лодки', t: 'multi', s: 'type', m: 1, q: 1, w: { tr: ['water'], kind: ['boat'] }, o: [['pvc', 'Надувная ПВХ'], ['alu', 'Алюминиевая'], ['plastic', 'Пластиковая'], ['row', 'Гребная'], ['rib', 'РИБ (жёсткое дно)']] },
+    { k: 'mb_type', l: 'Тип катера', t: 'multi', s: 'type', m: 1, q: 1, w: { tr: ['water'], kind: ['motorboat'] }, o: [['open', 'Открытый'], ['cabin', 'Каютный'], ['fish', 'Рыболовный'], ['wake', 'Для вейка']] },
+    { k: 'y_type', l: 'Тип яхты', t: 'multi', s: 'type', m: 1, q: 1, w: { tr: ['water'], kind: ['yacht'] }, o: [['sail', 'Парусная'], ['motor', 'Моторная'], ['cat', 'Катамаран']] },
+    { k: 'js_type', l: 'Тип гидроцикла', t: 'multi', s: 'type', m: 1, q: 1, w: { tr: ['water'], kind: ['jetski'] }, o: [['sit', 'Сидячий'], ['stand', 'Стоячий']] },
+    { k: 'motor_type', l: 'Тип мотора', t: 'multi', s: 'type', m: 1, q: 1, w: { tr: ['water'], kind: ['motor'] }, o: [['out', 'Подвесной'], ['in', 'Стационарный'], ['jet', 'Водомётный'], ['el', 'Электромотор']] },
+    { k: 'r_class', l: 'Класс автомобиля', t: 'multi', more: 6, s: 'type', m: 1, q: 1, h: 'r_class', w: { tr: ['rent'], kind: ['all', 'car'] }, o: [['eco', 'Эконом'], ['comfort', 'Комфорт'], ['business', 'Бизнес'], ['premium', 'Премиум'], ['suv', 'Внедорожник'], ['minivan', 'Минивэн'], ['cabrio', 'Кабриолет'], ['ev', 'Электромобиль']] },
+
+    /* цена и условия */
+    { k: 'price', l: 'Цена', lt: { rent: 'Цена за сутки' }, t: 'range', u: '₽', s: 'price', m: 1, q: 1, w: { tr: ALL } },
+    { k: 'mprice', l: 'Цена относительно рынка', t: 'multi', s: 'price', h: 'mprice', flag: 'auto_market_price', w: { tr: ['cars'] }, o: [['good', 'Ниже рыночной'], ['fair', 'В пределах рынка']] },
+    { k: 'credit', l: 'Можно в кредит', t: 'bool', s: 'price', q: 1, h: 'credit', w: { tr: SALE } },
+    { k: 'exchange', l: 'Рассмотрю обмен', t: 'bool', s: 'price', w: { tr: SALE } },
+    { k: 'discount', l: 'Со скидкой', t: 'bool', s: 'price', w: { tr: ['cars', 'moto', 'truck'] } },
+    { k: 'gift', l: 'С подарком или акцией', t: 'bool', s: 'price', w: { tr: ['cars'] } },
+    { k: 'nds', l: 'Продажа с НДС', t: 'bool', s: 'price', h: 'nds', w: { tr: ['truck'] } },
+
+    /* условия аренды */
+    { k: 'r_term', l: 'Срок аренды', t: 'multi', s: 'rent', m: 1, q: 1, h: 'r_term', w: { tr: ['rent'] }, o: [['day', 'Сутки'], ['week', 'Неделя'], ['month', 'Месяц'], ['long', 'Долгосрочно, от 3 месяцев']] },
+    { k: 'driver', l: 'Водитель', t: 'one', s: 'rent', m: 1, q: 1, w: { tr: ['rent'] }, o: [['no', 'Без водителя'], ['yes', 'С водителем']] },
+    { k: 'deposit', l: 'Залог', t: 'one', cmp: 'max', s: 'rent', m: 1, h: 'deposit', w: { tr: ['rent'] }, o: [['0', 'Без залога'], ['10000', 'До 10 000 ₽'], ['30000', 'До 30 000 ₽'], ['50000', 'До 50 000 ₽']] },
+    { k: 'min_age', l: 'Мой возраст', t: 'one', cmp: 'max', s: 'rent', m: 1, h: 'min_age', w: { tr: ['rent'] }, o: [['18', '18–20 лет'], ['21', '21–22 года'], ['23', '23–24 года'], ['25', '25 лет и старше']] },
+    { k: 'min_exp', l: 'Мой стаж вождения', t: 'one', cmp: 'max', s: 'rent', m: 1, h: 'min_exp', w: { tr: ['rent'] }, o: [['0', 'Меньше года'], ['1', 'От 1 года'], ['2', 'От 2 лет'], ['3', 'От 3 лет'], ['5', 'От 5 лет']] },
+    { k: 'km_limit', l: 'Пробег в сутки', t: 'one', cmp: 'min', s: 'rent', h: 'km_limit', w: { tr: ['rent'], kind: ['all', 'car', 'moto', 'cargo'] }, o: [['200', 'От 200 км'], ['300', 'От 300 км'], ['9999', 'Без ограничения']] },
+    { k: 'r_purpose', l: 'Под задачу', t: 'multi', s: 'rent', q: 1, w: { tr: ['rent'] }, o: [['taxi', 'Под такси'], ['delivery', 'Под доставку'], ['buyout', 'С последующим выкупом'], ['event', 'На свадьбу, событие'], ['trip', 'Для поездок и отпуска']] },
+    { k: 'deliver_car', l: 'Привезут к вам', t: 'bool', s: 'rent', h: 'deliver_car', w: { tr: ['rent'] } },
+    { k: 'insurance', l: 'Страховка включена', t: 'bool', s: 'rent', w: { tr: ['rent'] } },
+
+    /* год, пробег, история */
+    { k: 'year', l: 'Год выпуска', t: 'range', s: 'main', m: 1, q: 1, w: { tr: ALL } },
+    { k: 'mileage', l: 'Пробег', t: 'range', u: 'км', s: 'main', m: 1, q: 1, w: { tr: ['cars', 'moto', 'truck'], kind: { moto: ['all', 'moto', 'scooter', 'atv', 'snow', 'buggy', 'allterrain'], truck: ['all', 'lcv', 'truck', 'tractor', 'bus'] } } },
+    { k: 'hours', l: 'Моточасы', t: 'range', u: 'ч', s: 'main', m: 1, h: 'hours', w: { tr: ['truck', 'water'], kind: { truck: ['build', 'agri', 'loader', 'communal'], water: ['motorboat', 'yacht', 'jetski', 'motor'] } } },
+    { k: 'cond', l: 'Состояние', t: 'multi', s: 'main', m: 1, q: 1, w: { tr: ['moto', 'truck', 'water'] }, o: [['new', 'Новое'], ['used', 'С пробегом, б/у'], ['parts', 'На запчасти']] },
+    { k: 'state', l: 'Состояние', t: 'multi', s: 'main', m: 1, q: 1, w: { tr: ['cars'] }, o: [['ok', 'Не битый'], ['repair', 'Требует ремонта'], ['broken', 'Битый или не на ходу']] },
+    { k: 'owners', l: 'Владельцев по ПТС', t: 'one', cmp: 'max', s: 'main', q: 1, w: { tr: ['cars', 'moto', 'truck'] }, o: [['1', 'Один'], ['2', 'Не больше двух'], ['3', 'Не больше трёх']] },
+    { k: 'pts', l: 'ПТС', t: 'multi', s: 'main', h: 'pts', w: { tr: ['cars', 'moto', 'truck'] }, o: [['orig', 'Оригинал'], ['dup', 'Дубликат'], ['epts', 'Электронный']] },
+    { k: 'registered', l: 'Регистрация в ГИБДД', t: 'one', s: 'main', r: 1, w: { tr: ['cars', 'moto', 'truck'] }, o: [['yes', 'На учёте'], ['no', 'Снят с учёта']] },
+    { k: 'vin_checked', l: 'VIN проверен модератором', t: 'bool', s: 'main', q: 1, h: 'vin', w: { tr: ['cars', 'moto', 'truck'] } },
+    { k: 'customs', l: 'Растаможен', t: 'one', s: 'main', r: 1, w: { tr: ['cars', 'moto', 'truck', 'water'] }, o: [['yes', 'Растаможен'], ['no', 'Не растаможен']] },
+    { k: 'warranty', l: 'На гарантии', t: 'bool', s: 'main', r: 1, h: 'warranty', w: { tr: ['cars', 'truck'] } },
+    { k: 'history', l: 'С отчётом об истории', t: 'bool', s: 'main', h: 'history', flag: 'auto_history', w: { tr: ['cars'] } },
+
+    /* двигатель и трансмиссия */
+    { k: 'engine', l: 'Двигатель', t: 'multi', s: 'tech', m: 1, w: { tr: ['cars', 'rent'], kind: RENTCAR }, o: Y },
+    { k: 'm_engine', l: 'Двигатель', t: 'multi', s: 'tech', m: 1, w: { tr: ['moto'] }, o: [['petrol', 'Бензин'], ['electric', 'Электро']] },
+    { k: 't_engine', l: 'Двигатель', t: 'multi', more: 5, s: 'tech', m: 1, w: { tr: ['truck'], kind: ['all', 'lcv', 'truck', 'tractor', 'bus', 'build', 'agri', 'loader', 'communal'] }, o: [['diesel', 'Дизель'], ['petrol', 'Бензин'], ['cng', 'Метан (КПГ)'], ['cngp', 'Метан и бензин'], ['lpg', 'Пропан-бутан'], ['hybrid', 'Гибрид'], ['electric', 'Электро']] },
+    { k: 'turbo', l: 'Турбина', t: 'tri', s: 'tech', r: 1, w: { tr: ['cars'] }, o: [['', 'Неважно'], ['no', 'Без турбины'], ['only', 'С турбиной']] },
+    { k: 'volume', l: 'Объём двигателя', t: 'range', u: 'л', step: 0.1, s: 'tech', w: { tr: ['cars', 'truck'], kind: { truck: ['all', 'lcv', 'truck', 'tractor', 'bus'] } } },
+    { k: 'm_volume', l: 'Объём двигателя', t: 'range', u: 'см³', s: 'tech', m: 1, w: { tr: ['moto'], kind: ['all', 'moto', 'scooter', 'atv', 'snow', 'buggy', 'allterrain', 'kart'] } },
+    { k: 'power', l: 'Мощность', t: 'range', u: 'л. с.', s: 'tech', w: { tr: ['cars', 'moto', 'truck', 'water'], kind: { water: ['motorboat', 'jetski', 'motor', 'yacht'] } } },
+    { k: 'gearbox', l: 'Коробка', t: 'multi', s: 'tech', m: 1, q: 1, h: 'gearbox', w: { tr: ['cars', 'rent'], kind: RENTCAR }, o: [['mt', 'Механика'], ['at', 'Автомат'], ['amt', 'Робот'], ['cvt', 'Вариатор']] },
+    { k: 'm_gearbox', l: 'Коробка', t: 'multi', s: 'tech', w: { tr: ['moto'] }, o: [['mt', 'Механика'], ['at', 'Автомат'], ['amt', 'Робот'], ['cvt', 'Вариатор']] },
+    { k: 't_gearbox', l: 'Коробка', t: 'multi', s: 'tech', w: { tr: ['truck'], kind: ['all', 'lcv', 'truck', 'tractor', 'bus'] }, o: [['mt', 'Механика'], ['at', 'Автомат'], ['semi', 'Полуавтомат'], ['amt', 'Робот']] },
+    { k: 'drive', l: 'Привод', t: 'multi', s: 'tech', m: 1, q: 1, w: { tr: ['cars'] }, o: [['fwd', 'Передний'], ['rwd', 'Задний'], ['awd', 'Полный']] },
+    { k: 'fuel_feed', l: 'Подача топлива', t: 'multi', s: 'tech', r: 1, w: { tr: ['moto'], kind: ['all', 'moto', 'scooter', 'atv', 'snow', 'buggy'] }, o: [['carb', 'Карбюратор'], ['inj', 'Инжектор']] },
+    { k: 'strokes', l: 'Число тактов', t: 'multi', s: 'tech', r: 1, w: { tr: ['moto', 'water'], kind: { moto: ['all', 'moto', 'scooter', 'atv', 'snow', 'kart'], water: ['motor'] } }, o: [['2', '2 такта'], ['4', '4 такта']] },
+    { k: 'eco', l: 'Экологический класс', t: 'multi', more: 4, s: 'tech', r: 1, h: 'eco', w: { tr: ['truck', 'cars'], kind: { truck: ['all', 'lcv', 'truck', 'tractor', 'bus'] } }, o: [['6', 'Евро 6'], ['5', 'Евро 5'], ['4', 'Евро 4'], ['3', 'Евро 3'], ['2', 'Евро 2'], ['1', 'Евро 1'], ['0', 'Евро 0']] },
+    { k: 'consumption', l: 'Расход на 100 км', t: 'range', u: 'л', step: 0.1, s: 'tech', r: 1, w: { tr: ['cars', 'truck'], kind: { truck: ['all', 'lcv', 'truck', 'tractor', 'bus'] } } },
+    { k: 'accel', l: 'Разгон до 100 км/ч', t: 'range', u: 'с', step: 0.1, s: 'tech', r: 1, w: { tr: ['cars'] } },
+    { k: 'tank', l: 'Объём бака', t: 'range', u: 'л', s: 'tech', r: 1, w: { tr: ['truck'], kind: ['all', 'truck', 'tractor'] } },
+
+    /* кузов и салон / корпус */
+    { k: 'body', l: 'Кузов', t: 'multi', more: 6, s: 'body', m: 1, q: 1, w: { tr: ['cars'] }, o: [['sedan', 'Седан'], ['suv5', 'Внедорожник 5 дв.'], ['wagon', 'Универсал'], ['hatch5', 'Хэтчбек 5 дв.'], ['liftback', 'Лифтбек'], ['suv3', 'Внедорожник 3 дв.'], ['hatch3', 'Хэтчбек 3 дв.'], ['coupe', 'Купе'], ['minivan', 'Минивэн'], ['pickup', 'Пикап'], ['cabrio', 'Кабриолет'], ['van', 'Фургон']] },
+    { k: 'seats', l: 'Мест', t: 'multi', s: 'body', r: 1, w: { tr: ['cars', 'rent'], kind: RENTCAR }, o: [['2', '2'], ['4', '4'], ['5', '5'], ['7', '7'], ['8', '8 и больше']] },
+    { k: 'trunk', l: 'Багажник', t: 'range', u: 'л', s: 'body', r: 1, w: { tr: ['cars'] } },
+    { k: 'clearance', l: 'Клиренс', t: 'range', u: 'мм', s: 'body', r: 1, w: { tr: ['cars'] } },
+    { k: 'wheel', l: 'Руль', t: 'one', s: 'body', w: { tr: ['cars', 'truck'], kind: { truck: ['all', 'lcv', 'truck', 'tractor', 'bus'] } }, o: [['left', 'Левый'], ['right', 'Правый']] },
+    { k: 'color', l: 'Цвет', t: 'colors', s: 'body', w: { tr: ['cars', 'moto', 'rent'], kind: RENTCAR } },
+    { k: 'options', l: 'Оснащение', t: 'opts', all: 1, s: 'body', h: 'options', w: { tr: ['cars'] }, g: [
+      ['Безопасность', [['abs', 'ABS'], ['esp', 'Система стабилизации'], ['airbags6', 'Шесть и больше подушек'], ['isofix', 'Крепления для детских кресел'], ['lane', 'Удержание в полосе'], ['bsm', 'Контроль слепых зон'], ['era', 'ЭРА-ГЛОНАСС']]],
+      ['Помощь водителю и обзор', [['camera', 'Камера заднего вида'], ['cam360', 'Камеры кругового обзора'], ['sensors', 'Датчики парковки'], ['cruise', 'Круиз-контроль'], ['acc', 'Адаптивный круиз'], ['park_auto', 'Автопарковка']]],
+      ['Комфорт', [['cond', 'Кондиционер'], ['climate', 'Климат-контроль'], ['keyless', 'Доступ без ключа'], ['start_btn', 'Запуск кнопкой'], ['leather', 'Кожаный салон'], ['sunroof', 'Люк или панорама'], ['el_seats', 'Электрорегулировка сидений'], ['el_trunk', 'Электропривод багажника']]],
+      ['Мультимедиа', [['nav', 'Навигация'], ['carplay', 'Подключение смартфона'], ['audio', 'Премиальная аудиосистема'], ['screen', 'Большой сенсорный экран'], ['usb', 'USB и беспроводная зарядка']]],
+      ['Обогрев', [['seat_heat', 'Подогрев передних сидений'], ['rear_heat', 'Подогрев задних сидений'], ['wheel_heat', 'Подогрев руля'], ['glass_heat', 'Обогрев лобового стекла'], ['heater', 'Предпусковой подогреватель']]],
+      ['Свет', [['led', 'Светодиодные фары'], ['fog', 'Противотуманные фары'], ['auto_light', 'Датчик света'], ['adaptive_light', 'Адаптивные фары']]],
+      ['Шины и диски', [['alloy', 'Легкосплавные диски'], ['r17', 'Диски R17 и больше'], ['tires2', 'Второй комплект шин']]],
+      ['Прочее', [['tow', 'Фаркоп'], ['rails', 'Рейлинги на крыше']]]
+    ] },
+    { k: 'hull', l: 'Материал корпуса', t: 'multi', s: 'body', w: { tr: ['water'], kind: ['all', 'boat', 'motorboat', 'yacht'] }, o: [['pvc', 'ПВХ'], ['alu', 'Алюминий'], ['glass', 'Стеклопластик'], ['steel', 'Сталь'], ['wood', 'Дерево']] },
+    { k: 'length', l: 'Длина', t: 'range', u: 'м', step: 0.1, s: 'body', m: 1, w: { tr: ['water'], kind: ['all', 'boat', 'motorboat', 'yacht'] } },
+    { k: 'capacity', l: 'Вместимость, человек', t: 'range', s: 'body', w: { tr: ['water'], kind: ['all', 'boat', 'motorboat', 'yacht', 'jetski'] } },
+    { k: 'berths', l: 'Спальных мест', t: 'range', s: 'body', w: { tr: ['water'], kind: ['yacht'] } },
+    { k: 'with_motor', l: 'Мотор в комплекте', t: 'tri', s: 'body', w: { tr: ['water'], kind: ['boat', 'motorboat'] }, o: [['', 'Неважно'], ['no', 'Без мотора'], ['only', 'С мотором']] },
+    { k: 'trailer_incl', l: 'С прицепом для перевозки', t: 'bool', s: 'body', w: { tr: ['water'], kind: ['all', 'boat', 'motorboat', 'jetski'] } },
+    { k: 'shaft', l: 'Длина дейдвуда', t: 'multi', s: 'body', h: 'shaft', w: { tr: ['water'], kind: ['motor'] }, o: [['s', 'S — короткий'], ['l', 'L — длинный'], ['x', 'X — сверхдлинный']] },
+
+    /* параметры техники (грузовая, спецтехника) */
+    { k: 'wheel_f', l: 'Колёсная формула', t: 'multi', more: 5, s: 'spec', h: 'wheel_f', w: { tr: ['truck'], kind: ['all', 'lcv', 'truck', 'tractor', 'communal'] }, o: [['4x2', '4×2'], ['4x4', '4×4'], ['6x4', '6×4'], ['6x6', '6×6'], ['8x4', '8×4'], ['6x2', '6×2'], ['8x8', '8×8'], ['10x4', '10×4'], ['10x10', '10×10']] },
+    { k: 'gvw', l: 'Разрешённая максимальная масса', t: 'range', u: 'т', step: 0.1, s: 'spec', h: 'gvw', w: { tr: ['truck'], kind: ['all', 'lcv', 'truck', 'tractor', 'trailer'] } },
+    { k: 'payload', l: 'Грузоподъёмность', t: 'range', u: 'т', step: 0.1, s: 'spec', m: 1, w: { tr: ['truck'], kind: ['all', 'lcv', 'truck', 'trailer', 'loader', 'build'] } },
+    { k: 'cab_susp', l: 'Подвеска кабины', t: 'multi', s: 'spec', r: 1, w: { tr: ['truck'], kind: ['all', 'truck', 'tractor'] }, o: [['mech', 'Механическая'], ['spring', 'Рессорная'], ['air', 'Пневматическая']] },
+    { k: 'bus_seats', l: 'Мест для пассажиров', t: 'range', s: 'spec', m: 1, w: { tr: ['truck'], kind: ['bus'] } },
+    { k: 'axles', l: 'Осей', t: 'multi', s: 'spec', w: { tr: ['truck'], kind: ['trailer'] }, o: [['1', '1'], ['2', '2'], ['3', '3 и больше']] },
+    { k: 'lift_h', l: 'Высота подъёма', t: 'range', u: 'м', step: 0.1, s: 'spec', w: { tr: ['truck'], kind: ['loader'] } },
+
+    /* продавец и объявление */
+    { k: 'radius', l: 'Где искать', t: 'one', cmp: 'max', s: 'seller', m: 1, h: 'radius', w: { tr: ALL }, o: [['0', 'Только в городе'], ['50', 'До 50 км'], ['100', 'До 100 км'], ['200', 'До 200 км'], ['500', 'До 500 км']] },
+    { k: 'seller', l: 'Продавец', lt: { rent: 'Кто сдаёт' }, t: 'multi', s: 'seller', m: 1, q: 1, h: 'partner', w: { tr: ALL }, o: [['private', 'Частное лицо'], ['company', 'Компания'], ['dealer', 'Официальный дилер'], ['partner', 'Проверенный партнёр']] },
+    { k: 'rating', l: 'Рейтинг продавца от 4,7', t: 'bool', s: 'seller', w: { tr: ALL } },
+    { k: 'avail', l: 'Наличие', t: 'one', s: 'seller', w: { tr: ['cars', 'truck'] }, o: [['stock', 'В наличии'], ['order', 'Под заказ']] },
+    { k: 'delivery', l: 'С доставкой', t: 'bool', s: 'seller', w: { tr: ['moto', 'truck', 'water'] } },
+    { k: 'checked', l: 'Проверено ВикСейл', t: 'bool', s: 'seller', h: 'verified', w: { tr: ALL } },
+    { k: 'video', l: 'С видео', t: 'bool', s: 'seller', w: { tr: ALL } },
+    { k: 'date', l: 'Опубликовано', t: 'one', cmp: 'max', s: 'seller', w: { tr: ALL }, o: [['1', 'За сутки'], ['7', 'За неделю'], ['30', 'За месяц']] },
+    { k: 'photo', l: 'Есть фото', t: 'bool', s: 'seller', r: 1, w: { tr: ALL } },
+    { k: 'words', l: 'Слова в описании', t: 'text', s: 'seller', ph: 'например: зимняя резина', w: { tr: ALL } },
+    { k: 'exclude', l: 'Исключить слова', t: 'text', s: 'seller', r: 1, ph: 'например: такси', w: { tr: ALL } },
+    { k: 'ad_id', l: 'Номер объявления', t: 'text', s: 'seller', r: 1, ph: 'например: 20117', num: 1, w: { tr: ALL } }
+  ];
+
+  /* ---------- подсказки «?» ---------- */
+  var HN = {
+    mod: ['Модификация', 'Конкретная версия поколения: объём, коробка, мощность. Появляется, когда выбрано одно поколение. Подставляет параметры из каталога автомобилей.'],
+    mprice: ['Цена относительно рынка', 'Сравниваем с похожими объявлениями ВикСейл: та же модель, год, пробег. Это ориентир, а не оценка автомобиля.'],
+    history: ['Отчёт об истории', 'Продавец приложил отчёт о пробеге, ДТП и ограничениях. Включается в админке, когда подключён поставщик отчётов.'],
+    gearbox: ['Коробка передач', 'Автомат, робот и вариатор переключают передачи сами. Механика — педаль сцепления и ручка.'],
+    hours: ['Моточасы', 'Сколько часов работал двигатель. Для спецтехники и катеров это важнее пробега.'],
+    eco: ['Экологический класс', 'Евро 5 и Евро 6 — новее и чище. От класса зависит въезд в некоторые зоны городов.'],
+    nds: ['Продажа с НДС', 'Продавец выставит счёт с НДС. Важно для компаний, которые возвращают налог.'],
+    wheel_f: ['Колёсная формула', 'Первая цифра — сколько всего колёс (по осям ×2), вторая — сколько из них ведущие. 6×4 — три оси, две ведущие.'],
+    gvw: ['Разрешённая максимальная масса', 'Масса машины с грузом по документам. От неё зависит категория прав: до 3,5 т — категория B.'],
+    shaft: ['Длина дейдвуда', 'Высота «ноги» мотора. Подбирается под высоту транца лодки: S — около 38 см, L — 51 см, X — 64 см.'],
+    r_class: ['Класс автомобиля', 'Эконом — небольшие недорогие машины. Комфорт и бизнес — просторнее и тише. Премиум — дорогие марки.'],
+    r_term: ['Срок аренды', 'На неделю и месяц сутки обычно дешевле. Долгосрочная аренда — от трёх месяцев.'],
+    deposit: ['Залог', 'Сумма, которую возвращают после сдачи машины без повреждений. Покажем варианты с залогом не больше выбранного.'],
+    min_age: ['Мой возраст', 'Укажите свой возраст — покажем, где вам уже можно арендовать.'],
+    min_exp: ['Мой стаж вождения', 'Укажите свой стаж — покажем варианты, где такой стаж подходит.'],
+    km_limit: ['Пробег в сутки', 'Сколько можно проехать за сутки без доплаты. «Без ограничения» — без лимита.'],
+    deliver_car: ['Привезут к вам', 'Машину привезут по адресу и заберут обратно. Условия и цену уточняйте у арендодателя.'],
+    vin: ['VIN проверен', 'Модератор сверил VIN с документами. Полный номер видят только модераторы.'],
+    credit: ['Можно в кредит', 'Продавец готов продать через банк. Решение по кредиту принимает банк.'],
+    vin_mask: ['VIN', 'Показываем первые 4 и последние 2 знака. Полный VIN — у продавца по запросу и в отчёте «Проверка истории». На сайте он хранится полностью, но наружу не передаётся.'],
+    plate_mask: ['Госномер', 'Продавец сам решил показать номер — частично. Полный номер — у продавца.'],
+    dtp: ['ДТП и ремонты', 'Со слов продавца. Проверить можно в отчёте «Проверка истории» и на осмотре в сервисе.'],
+    warranty: ['Гарантия', 'Гарантия производителя или продавца ещё действует. Условия — в сервисной книжке.']
+  };
+  for (var hk in HN) C.hints[hk] = HN[hk];
+
+  /* ---------- тексты (используют движок и интерфейс) ---------- */
+  function fld(k) { for (var i = 0; i < A.fields.length; i++) if (A.fields[i].k === k) return A.fields[i]; }
+  A.fld = fld;
+  function lb(k, c) { var f = fld(k); var o = (f && f.o) || []; for (var i = 0; i < o.length; i++) if (String(o[i][0]) === String(c)) return o[i][1]; return c == null ? '' : String(c); }
+  A.lb = lb;
+  function nf(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
+  var GB = { mt: 'MT', at: 'AT', amt: 'AMT', cvt: 'CVT' };
+  A.title = function (L) {
+    var t = L.brand_n + ' ' + L.model_n;
+    if (L.tr === 'cars') { if (L.engine !== 'electric') t += ' ' + L.volume.toFixed(1); t += ' ' + GB[L.gearbox] + ', ' + L.year; if (L.kind !== 'new') t += ', ' + nf(L.mileage) + ' км'; return t; }
+    if (L.tr === 'rent') return t + ', ' + L.year;
+    if (L.tr === 'truck' && L.t_body) return t + ' ' + lb('t_body', L.t_body).toLowerCase() + ', ' + L.year;
+    if (L.tr === 'water' && L.kind === 'boat' && L.with_motor) return t + ' с мотором, ' + L.year;
+    return t + ', ' + L.year;
+  };
+  A.params = function (L) {
+    var p = [];
+    if (L.tr === 'cars') {
+      if (L.kind !== 'new') p.push(nf(L.mileage) + ' км');
+      p.push((L.engine === 'electric' ? '' : L.volume.toFixed(1) + ' ') + GB[L.gearbox] + ' (' + L.power + ' л. с.)', lb('body', L.body).toLowerCase(), lb('drive', L.drive).toLowerCase(), lb('engine', L.engine).toLowerCase());
+    } else if (L.tr === 'moto') {
+      if (L.mileage != null) p.push(nf(L.mileage) + ' км'); if (L.m_volume) p.push(nf(L.m_volume) + ' см³'); if (L.power) p.push(L.power + ' л. с.'); p.push(lb('cond', L.cond).toLowerCase());
+    } else if (L.tr === 'truck') {
+      if (L.mileage != null) p.push(nf(L.mileage) + ' км'); if (L.hours != null) p.push(nf(L.hours) + ' моточасов'); if (L.power) p.push(L.power + ' л. с.'); if (L.payload) p.push('груз. ' + String(L.payload).replace('.', ',') + ' т'); if (L.wheel_f) p.push(L.wheel_f.replace('x', '×')); p.push(lb('cond', L.cond).toLowerCase());
+    } else if (L.tr === 'water') {
+      if (L.length) p.push(String(L.length).replace('.', ',') + ' м'); if (L.capacity) p.push(L.capacity + ' чел.'); if (L.power) p.push(L.power + ' л. с.'); if (L.hours != null) p.push(nf(L.hours) + ' моточасов'); p.push(lb('cond', L.cond).toLowerCase());
+    } else {
+      if (L.r_class) p.push(lb('r_class', L.r_class).toLowerCase()); if (L.gearbox) p.push(lb('gearbox', L.gearbox).toLowerCase());
+      p.push(L.driver === 'yes' ? 'с водителем' : 'без водителя'); p.push(L.deposit ? 'залог ' + nf(L.deposit) + ' ₽' : 'без залога');
+      if (L.km_limit && L.km_limit < 9999) p.push('до ' + L.km_limit + ' км в сутки');
+    }
+    return p.filter(Boolean).join(' · ');
+  };
+  A.priceLine = function (L) {
+    if (L.tr === 'rent') return [nf(L.price) + ' ₽ за сутки', L.r_term && L.r_term.indexOf('month') >= 0 ? 'на месяц дешевле — уточняйте' : ''];
+    return [nf(L.price) + ' ₽', ''];
+  };
+
+  /* ---------- демо-объявления транспорта (детерминированно) ---------- */
+  var seed = 73013;
+  function rnd() { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; }
+  function pick(a) { return a[Math.floor(rnd() * a.length)]; }
+  function between(a, b, st) { var v = a + rnd() * (b - a); st = st || 1; return +(Math.round(v / st) * st).toFixed(st < 1 ? 1 : 0); }
+  function codes(k) { return fld(k).o.map(function (x) { return x[0]; }); }
+  function some(a, min, max) { var r = a.filter(function () { return rnd() < 0.4; }); while (r.length < min) { var p = pick(a); if (r.indexOf(p) < 0) r.push(p); } return r.slice(0, max || a.length); }
+  var NAMES = ['Андрей', 'Мария', 'Сергей', 'Ольга', 'Дмитрий', 'Наталья', 'Алексей', 'Ирина', 'Павел', 'Елена', 'Михаил', 'Татьяна'];
+  var COMP = { cars: ['Автоцентр «Северный»', 'Автодвор на Обводном', 'Автомир Приморский'], moto: ['Мотодвор', 'Мотоцентр «Колесо»'], truck: ['ТехЛизинг Нева', 'Грузовой двор', 'СпецТехЦентр'], water: ['Катера и моторы', 'Лодочная станция «Причал»'], rent: ['Прокат «Дорога»', 'Аренда «Колесо»', 'Прокат «Невский»'] };
+  var DIST = C.districts, METRO = C.metro;
+  var all = [], id;
+
+  function common(o, tr) {
+    var company = rnd() < (tr === 'rent' ? 0.6 : 0.4);
+    o.v = 'auto'; o.tr = tr;
+    o.seller = company ? pick(tr === 'rent' ? ['company', 'company', 'partner'] : ['company', 'dealer', 'partner']) : 'private';
+    o.s_name = company ? pick(COMP[tr]) : pick(NAMES);
+    o.s_rate = +(3.9 + rnd() * 1.1).toFixed(1); if (o.s_rate > 5) o.s_rate = 5; o.rating = o.s_rate >= 4.7;
+    o.s_reviews = company ? between(12, 260) : between(0, 24); o.s_since = between(2015, 2026); o.s_reply = pick(['обычно отвечает в течение часа', 'обычно отвечает за несколько часов', 'обычно отвечает в течение дня']);
+    o.district = pick(DIST)[0]; o.metro = rnd() < 0.6 ? pick(METRO)[0] : null;
+    o.age = between(0, 40); o.photo = rnd() < 0.94; o.photos = o.photo ? between(3, 22) : 0; o.video = rnd() < 0.28; o.checked = rnd() < 0.33;
+    o.radius = pick([0, 0, 0, 0, 30, 70, 150, 320]); o.x = 0.08 + rnd() * 0.84; o.y = 0.1 + rnd() * 0.8;
+    o.delivery = tr !== 'cars' && rnd() < 0.3; o.views = between(20, 900);
+    return o;
+  }
+  function brandFor(tr, kind) { var l = A.cat[tr].filter(function (b) { return b.m.some(function (m) { return !kind || m.k === kind; }); }); var pop = l.filter(function (b) { return b.p; }); return rnd() < 0.7 && pop.length ? pick(pop) : pick(l); }
+  function modelFor(b, kind) { var l = b.m.filter(function (m) { return !kind || m.k === kind; }); return pick(l.length ? l : b.m); }
+  var DESC = {
+    cars: ['Обслуживался по регламенту, все чеки на руках', 'Зимняя резина в подарок', 'Не курили в салоне, гаражное хранение', 'Два ключа, свежее ТО', 'Кузов без коррозии, по железу без вложений', 'Новые тормозные диски и колодки', 'Один хозяин в семье, ездили на дачу', 'Покажу в удобное время, торг у машины'],
+    moto: ['Хранился в тёплом гараже', 'Свежее масло и фильтры', 'Без падений, пластик целый', 'Новая резина', 'Готов к сезону'],
+    truck: ['Работал на одной компании', 'Обслуживание у дилера', 'Резина 70 %, новый аккумулятор', 'Все документы в порядке, лизинг закрыт', 'Без простоя, готов к работе'],
+    water: ['Хранилась под навесом', 'Мотор обкатан, обслужен', 'Весь комплект: вёсла, насос, сумка', 'Подходит для рыбалки и прогулок'],
+    rent: ['Машины свежие, ТО по регламенту', 'Подача по городу', 'Без скрытых доплат, договор на месте', 'Детское кресло по запросу', 'Можно продлить онлайн']
+  };
+  function desc(tr) { var a = some(DESC[tr], 2, 3); return a.join('. ') + '.'; }
+
+  /* легковые: модификации генерируются из поколения (на сайте — vs_auto_modifications каталога 37) */
+  var BODYMAP = { sedan: 'sedan', hatchback: 'hatch5', wagon: 'wagon', suv: 'suv5', coupe: 'coupe', cabrio: 'cabrio', minivan: 'minivan', pickup: 'pickup', van: 'van', liftback: 'liftback' };
+  function mods(b, m, g) {
+    var h = 0, key = b.s + m.s + g[0]; for (var i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) % 9973;
+    var prem = ['bmw', 'mercedes-benz', 'audi', 'lexus', 'porsche', 'land-rover', 'volvo', 'infiniti'].indexOf(b.s) >= 0, suv = /suv|pickup|minivan/.test(g[4] || '');
+    var vols = prem ? [2.0, 2.0, 3.0, 2.5] : b.s === 'lada' || b.s === 'uaz' || b.s === 'gaz' || b.s === 'moskvich' ? [1.6, 1.6, 1.8, 2.7] : suv ? [1.5, 2.0, 2.0, 2.5] : [1.4, 1.6, 1.6, 2.0], out = [], n = 2 + h % 3;
+    for (i = 0; i < n; i++) {
+      var v = vols[(h + i * 2) % vols.length], gb = ['mt', 'at', 'cvt', 'amt'][(h + i) % 4], pw = Math.round(v * (prem ? 95 : 68) + ((h + i * 7) % 30));
+      var dr = (g[4] || '').indexOf('suv') >= 0 && i % 2 ? 'awd' : (b.s === 'bmw' || b.s === 'mercedes-benz' ? 'rwd' : 'fwd');
+      out.push({ s: String(v).replace('.', '-') + '-' + gb + '-' + pw, n: v.toFixed(1) + ' ' + GB[gb] + ' (' + pw + ' л. с.)' + (dr === 'awd' ? ', полный привод' : ''), v: v, gb: gb, pw: pw, dr: dr });
+    }
+    return out;
+  }
+  A.mods = function (bs, ms, gs) {
+    var b = A.cat.cars.filter(function (x) { return x.s === bs; })[0], m = b && b.m.filter(function (x) { return x.s === ms; })[0], g = m && m.g.filter(function (x) { return x[0] === gs; })[0];
+    return g ? mods(b, m, g) : [];
+  };
+  /* ---------- реалистичные демо-данные для объявления (VIN — только маска: полный на сайте наружу не уходит) ---------- */
+  var WMI = { ru: ['XTA', 'X7L', 'XTT', 'Z8N'], kr: ['KNA', 'Z94', 'KMH'], cn: ['LVV', 'LB3', 'LGW', 'XZG'], jp: ['JTD', 'JMB', 'JN1', 'JF1'], eu: ['WVW', 'XW8', 'WBA', 'WDD', 'VF1', 'TMB'], us: ['1FA', 'XUU', 'KL1'], by: ['Y3M'], other: ['2HG'] };
+  var VCH = 'ABCDEFGHJKLMNPRSTUVWXYZ0123456789';
+  function vinMask(country) { var w = pick(WMI[country] || WMI.other); return w + VCH.charAt(Math.floor(rnd() * 33)) + '***********' + String(Math.floor(rnd() * 90) + 10); }
+  A.vinMask = vinMask;
+  var PL = 'АВЕКМНОРСТУХ';
+  function plateMask() { return PL.charAt(Math.floor(rnd() * 12)) + '***' + PL.charAt(Math.floor(rnd() * 12)) + PL.charAt(Math.floor(rnd() * 12)) + ' ' + pick(['78', '178', '98', '198', '47', '147']); }
+  var TRIMS = ['Comfort', 'Luxe', 'Prestige', 'Style', 'Active', 'Elegance', 'Top', 'Base', 'Classic', 'Lifestyle'];
+  var DIMS = { sedan: [4620, 1800, 1470], liftback: [4700, 1830, 1440], hatch5: [4300, 1780, 1460], hatch3: [4100, 1750, 1440], wagon: [4650, 1800, 1500], suv5: [4600, 1860, 1680], suv3: [4200, 1800, 1700], coupe: [4550, 1820, 1380], cabrio: [4500, 1800, 1390], minivan: [4900, 1900, 1780], pickup: [5300, 1900, 1800], van: [4900, 1950, 1980] };
+  var MONTH = ['январе', 'феврале', 'марте', 'апреле', 'мае', 'июне', 'июле', 'августе', 'сентябре'];
+  function optN(c) { var f = fld('options'); for (var i = 0; i < f.g.length; i++) for (var j = 0; j < f.g[i][1].length; j++) if (f.g[i][1][j][0] === c) return f.g[i][1][j][1]; return c; }
+  function nf2(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
+  function enrichCar(o) {
+    var isNew = o.kind === 'new', age = 2026 - o.year, dd = DIMS[o.body] || DIMS.sedan;
+    if (!isNew) { o.mileage = between(Math.max(6000, age * 9000), age * 24000 + 20000, 500); o.owners = Math.max(1, Math.min(o.owners, 1 + Math.floor(age / 3))); }
+    o.vin_mask = vinMask(o.country); o.plate_mask = !isNew && rnd() < 0.45 ? plateMask() : null;
+    o.customs = rnd() < 0.97 ? 'yes' : 'no'; o.warranty = isNew || (age <= 2 && rnd() < 0.7); o.warranty_until = o.warranty ? o.year + (isNew ? 5 : 3) : null;
+    o.trim = pick(TRIMS); o.dims = [dd[0] + between(-120, 120, 10), dd[1] + between(-30, 30, 10), dd[2] + between(-30, 30, 10)];
+    o.dtp = isNew ? 'none' : o.state === 'broken' ? 'yes' : pick(['none', 'none', 'none', 'minor', 'repaired']); o.eco = o.year >= 2014 ? pick(['5', '5', '6']) : '4';
+    o.keys = isNew ? 2 : pick([1, 2, 2, 2]); o.service = isNew ? 'dealer' : o.seller === 'private' ? pick(['dealer', 'book', 'book', 'own']) : pick(['dealer', 'book']);
+    var BASIC = ['isofix', 'fog', 'alloy', 'usb', 'seat_heat', 'tires2', 'tow', 'rails', 'heater', 'camera', 'sensors', 'cruise', 'carplay'], MID = ['climate', 'keyless', 'start_btn', 'nav', 'airbags6', 'led', 'auto_light', 'glass_heat', 'wheel_heat', 'rear_heat', 'r17', 'screen', 'el_seats'], PREM = ['cam360', 'acc', 'lane', 'bsm', 'park_auto', 'leather', 'sunroof', 'audio', 'el_trunk', 'adaptive_light'];
+    var pm = o.price >= 1200000 || o.year >= 2020 ? 0.5 : 0.15, pp = o.price >= 2500000 && o.year >= 2016 ? 0.45 : o.price >= 1500000 ? 0.15 : 0.03;
+    o.options = ['abs', 'cond'].concat(o.year >= 2012 ? ['esp'] : [], o.year >= 2017 ? ['era'] : [], BASIC.filter(function (c) { return (c !== 'camera' || o.year >= 2014) && (c !== 'carplay' || o.year >= 2016) && rnd() < 0.5; }), MID.filter(function () { return rnd() < pm; }), PREM.filter(function () { return rnd() < pp; }));
+    if (o.options.indexOf('climate') >= 0) o.options = o.options.filter(function (c) { return c !== 'cond'; }).concat(['cond']);
+    var nm = o.brand_n + ' ' + o.model_n, s = [], hi = o.options.filter(function (c) { return ['abs', 'esp', 'cond', 'era', 'usb'].indexOf(c) < 0; }).slice(0, 5).map(function (c) { return optN(c).toLowerCase(); });
+    if (isNew) {
+      s.push(o.s_name + ' предлагает новый ' + nm + ' ' + o.year + ' года в комплектации ' + o.trim + '.');
+      s.push(o.avail === 'order' ? 'Автомобиль под заказ: поставка 2–4 недели, цену фиксируем в договоре.' : 'Автомобиль в наличии в салоне, можно посмотреть и проехать в день обращения.');
+      s.push('Гарантия производителя до ' + o.warranty_until + ' года, электронный ПТС, один собственник — салон.');
+      if (hi.length) s.push('В комплектации: ' + hi.join(', ') + '.');
+      if (o.credit) s.push('Возможна покупка в кредит через банки-партнёры, решение принимает банк.');
+      if (o.gift) s.push('Комплект зимних шин и коврики — в подарок при покупке.');
+    } else {
+      s.push((o.seller === 'private' ? 'Продаю свой ' + nm + ' ' + o.year + ' года' : o.s_name + ' продаёт ' + nm + ' ' + o.year + ' года') + (o.owners === 1 ? ', я первый и единственный владелец.' : ', ' + o.owners + ' ' + (o.owners < 5 ? 'владельца' : 'владельцев') + ' по ПТС.'));
+      s.push(o.service === 'dealer' ? 'Обслуживание у официального дилера, пробег ' + nf2(o.mileage) + ' км подтверждён историей сервиса.' : o.service === 'book' ? 'Пробег ' + nf2(o.mileage) + ' км, обслуживание по сервисной книжке, последнее ТО — в ' + pick(MONTH) + '.' : 'Пробег ' + nf2(o.mileage) + ' км, масло и фильтры меняю каждые 8–10 тысяч, все чеки сохранены.');
+      if (o.dtp !== 'yes') s.push(o.dtp === 'none' ? 'В ДТП не была, кузов без коррозии, по железу вложений не требует.' : o.dtp === 'minor' ? 'Было небольшое ДТП: заменён задний бампер, силовые элементы не пострадали, подушки целые.' : 'Был кузовной ремонт переднего крыла после парковки, окрас в сервисе, есть заказ-наряд.');
+      if (o.state === 'repair') s.push('Требует внимания: стучит стойка стабилизатора, цена с этим учтена.');
+      if (o.state === 'broken') s.push('После ДТП не на ходу: повреждена передняя часть, двигатель и салон целые. Продаётся как есть, документы в порядке.');
+      if (hi.length) s.push('Из оснащения: ' + hi.join(', ') + '.');
+      s.push(o.options.indexOf('tires2') >= 0 ? 'Два комплекта резины: летняя на литых дисках и зимняя шипованная.' : 'Резина по сезону, состояние хорошее.');
+      s.push((o.keys === 2 ? 'Два комплекта ключей, ' : 'Один ключ, ') + (o.pts === 'epts' ? 'электронный ПТС.' : o.pts === 'dup' ? 'ПТС — дубликат (утеря), все записи на месте.' : 'оригинальный ПТС.'));
+      s.push('Покажу в удобное время, можно проверить на подъёмнике в любом сервисе.' + (o.exchange ? ' Рассмотрю обмен на автомобиль дешевле.' : '') + (o.seller === 'private' ? ' Небольшой торг у машины.' : ''));
+    }
+    if (o.id % 13 === 0) s.push('Номер кузова для проверки: ' + o.vin_mask.slice(0, 4) + 'AB123456789' + o.vin_mask.slice(-2) + ' (демо: в тексте продавца VIN тоже скрывается).');
+    o.desc = s.join(' ');
+  }
+  function richDesc(o) {
+    var nm = o.brand_n + ' ' + o.model_n, s = [], tr = o.tr;
+    s.push((o.seller === 'private' ? 'Продаю ' : o.s_name + ' продаёт ') + nm + ' ' + o.year + ' года.');
+    if (tr === 'moto') { s.push(o.mileage != null ? 'Пробег ' + nf2(o.mileage) + ' км, хранился в тёплом гараже, на зиму консервировал.' : 'Состояние хорошее, хранился в помещении.'); s.push(pick(['Свежее масло и фильтры, новая цепь и звёзды.', 'Резина прошлого сезона, тормоза обслужены.', 'Без падений, пластик целый, ничего не варилось.'])); if (o.cond === 'parts') s.push('Продаётся на запчасти: двигатель живой, рама целая.'); s.push(pick(['В комплекте шлем и чехол.', 'Документы в порядке, на учёте.', 'Есть кофры и защитные дуги.'])); }
+    if (tr === 'truck') { s.push(o.mileage != null ? 'Пробег ' + nf2(o.mileage) + ' км, работал на одной компании, обслуживание по регламенту у дилера.' : 'Наработка ' + nf2(o.hours || 0) + ' моточасов, обслуживание по регламенту.'); s.push(pick(['Резина 70 %, новый аккумулятор, кабина без коррозии.', 'Гидравлика сухая, рукава заменены в прошлом году.', 'Лизинг закрыт, один владелец.'])); s.push(o.nds ? 'Продажа с НДС, полный пакет документов для бухгалтерии.' : 'Продажа без НДС.'); s.push('Готов к работе, можно проверить в работе на нашей площадке.'); }
+    if (tr === 'water') { s.push(pick(['Хранилась под навесом на прицепе.', 'Зимовала в ангаре, дно без пробоин.', 'Сезон отходила на озере, без камней.'])); if (o.with_motor) s.push('Мотор в комплекте, обслужен перед сезоном, заводится с пол-оборота.'); s.push(pick(['В комплекте вёсла, насос, сумка.', 'Есть тент и чехол.', 'Эхолот и держатели удочек в подарок.'])); s.push('Подходит для рыбалки и прогулок.'); }
+    if (tr === 'rent') { s.push(pick(['Машины свежие, ТО по регламенту, мойка перед выдачей.', 'Подача по городу и в аэропорт.', 'Договор на месте, без скрытых доплат.'])); s.push('Залог ' + (o.deposit ? nf2(o.deposit) + ' ₽, возвращаем при сдаче.' : 'не нужен.')); s.push(o.driver === 'yes' ? 'Работаем с водителем — опыт от 5 лет.' : 'Требования: возраст от ' + o.min_age + ' лет, стаж от ' + o.min_exp + ' ' + (o.min_exp === 1 ? 'года' : 'лет') + '.'); s.push(pick(['Детское кресло по запросу.', 'Продление аренды онлайн.', 'Можно взять с последующим выкупом.'])); }
+    return s.join(' ');
+  }
+  /* Параметры своего типа для каждой подкатегории (на сайте — поля подачи 29 этой подкатегории; в фильтр не входят, показываются в объявлении) */
+  function X2(l, v, ic) { return [l, String(v), ic || 'info']; }
+  function extras(o) {
+    var k = o.kind, t = o.tr, e = [], r = function (a, b, st) { return between(a, b, st); };
+    if (t === 'rent') {
+      if (k === 'car') e.push(X2('Минимальный срок', pick(['1 сутки', '2 суток', '3 суток']), 'cal'), X2('Детское кресло', pick(['бесплатно', '300 ₽ в сутки']), 'user'), X2('Выдача и возврат', pick(['круглосуточно', 'с 8:00 до 22:00']), 'clock'));
+      if (k === 'moto') e.push(X2('Объём двигателя', r(125, 1200, 25) + ' см³', 'engine'), X2('Экипировка', pick(['шлем и перчатки в комплекте', 'шлем — 300 ₽ в сутки']), 'shield'), X2('Права', 'категория A', 'doc'), X2('Минимальный срок', '1 сутки', 'cal'));
+      if (k === 'cargo') e.push(X2('Тип кузова', pick(['цельнометаллический фургон', 'тент', 'изотермический фургон', 'бортовой']), 'truck'), X2('Грузоподъёмность', pick(['1,5 т', '2 т', '3,5 т']), 'truck'), X2('Объём кузова', r(9, 22) + ' м³', 'ruler'), X2('Права', pick(['категория B', 'категория C']), 'doc'), X2('Грузчики', pick(['по запросу', 'нет']), 'people'));
+      if (k === 'special') e.push(X2('Вид техники', pick(['экскаватор-погрузчик', 'мини-экскаватор', 'автокран 25 т', 'фронтальный погрузчик']), 'truck'), X2('Оператор', 'в комплекте', 'user'), X2('Минимальный заказ', 'смена 8 часов', 'clock'), X2('Доставка на объект', pick(['тралом, от 6 000 ₽', 'своим ходом по городу']), 'pin'), X2('Оплата', pick(['почасовая', 'за смену']), 'tag'), X2('Объём ковша', pick(['0,3 м³', '1 м³', '1,5 м³']), 'ruler'));
+      if (k === 'water') e.push(X2('Вместимость', r(4, 10) + ' человек', 'people'), X2('Капитан', pick(['в комплекте', 'по запросу']), 'user'), X2('Минимальный срок', pick(['1 час', '2 часа']), 'clock'), X2('Причал', pick(['Петровская коса', 'Крестовский остров', 'Новая Голландия']), 'pin'));
+      return e;
+    }
+    if (t === 'moto') {
+      if (k === 'moto') e.push(X2('Охлаждение', pick(['жидкостное', 'воздушное']), 'engine'), X2('Цилиндров', pick([1, 2, 2, 4])), X2('Объём бака', r(11, 22) + ' л'), X2('Сухой вес', r(140, 260) + ' кг'));
+      if (k === 'scooter') e.push(X2('Охлаждение', pick(['воздушное', 'жидкостное'])), X2('Максимальная скорость', r(50, 140, 5) + ' км/ч', 'gauge'), X2('Вес', r(80, 190) + ' кг'));
+      if (k === 'atv') e.push(X2('Привод', pick(['4×4 с блокировкой', '4×4', '2×4']), 'drive'), X2('Лебёдка', pick(['есть', 'есть, 1,5 т'])), X2('Диски', pick(['R12', 'R14'])), X2('Вес', r(250, 420) + ' кг'));
+      if (k === 'snow') e.push(X2('Ширина гусеницы', pick([380, 500, 600]) + ' мм', 'ruler'), X2('Длина гусеницы', pick([3070, 3480, 3920]) + ' мм', 'ruler'), X2('Задний ход', 'есть'), X2('Мест', pick([1, 2])));
+      if (k === 'buggy') e.push(X2('Мест', pick([2, 4]), 'people'), X2('Привод', '4×4', 'drive'), X2('Ход подвески', r(300, 520, 10) + ' мм'));
+      if (k === 'allterrain') e.push(X2('Мест', r(4, 9), 'people'), X2('Шины', 'низкого давления'), X2('Плавает', 'да', 'boat'), X2('Колёсная формула', pick(['4×4', '6×6', '8×8']), 'drive'), X2('Запас хода', r(300, 700, 50) + ' км'));
+      if (k === 'kart') e.push(X2('Класс', pick(['прокатный', 'спортивный', 'детский']), 'tag'), X2('Рама', pick(['30 мм', '32 мм'])), X2('Сцепление', 'центробежное'), X2('Вес', r(70, 110) + ' кг'));
+      if (k === 'electro') e.push(X2('Запас хода', r(20, 120, 5) + ' км', 'gauge'), X2('Максимальная скорость', r(25, 90, 5) + ' км/ч', 'gauge'), X2('Батарея', r(300, 2500, 50) + ' Вт·ч', 'engine'), X2('Зарядка', r(3, 8) + ' ч', 'clock'), X2('Вес', r(12, 80) + ' кг'));
+      return e;
+    }
+    if (t === 'truck') {
+      if (k === 'lcv' || k === 'truck' || k === 'tractor') e.push(X2('Кабина', pick(['со спальным местом', 'без спального места', 'двухрядная']), 'truck'), X2('Подвеска', pick(['рессорная', 'пневматическая', 'рессора / пневмо']), 'drive'));
+      if (k === 'lcv' || k === 'truck') e.push(X2('Размер кузова', r(3, 9) + ',' + r(1, 9) + ' × 2,' + r(1, 5) + ' м', 'ruler'));
+      if (k === 'tractor') e.push(X2('Седло', pick(['низкое', 'стандартное']), 'truck'), X2('Гидравлика для самосвала', pick(['есть', 'нет — без опции'])));
+      if (k === 'bus') e.push(X2('Двери', pick([1, 2, 3])), X2('Сидячих мест', r(18, 50), 'people'), X2('Кондиционер', pick(['есть', 'в салоне и у водителя'])), X2('Пандус', pick(['есть', 'нет'])));
+      if (k === 'trailer') e.push(X2('Объём кузова', r(30, 110) + ' м³', 'ruler'), X2('Длина кузова', r(12, 14) + ',' + r(0, 9) + ' м', 'ruler'), X2('Подвеска', pick(['пневматическая', 'рессорная']), 'drive'), X2('Тормоза', pick(['дисковые', 'барабанные'])), X2('Ворота', pick(['распашные', 'шторка с боков'])), X2('Пол', pick(['фанера', 'металл'])));
+      if (k === 'build') e.push(X2('Эксплуатационная масса', r(8, 35) + ' т', 'truck'), X2('Объём ковша', r(3, 18) / 10 + ' м³', 'ruler'), X2('Глубина копания', r(4, 7) + ' м'));
+      if (k === 'agri') e.push(X2('Ходовая', pick(['колёсная', 'гусеничная']), 'drive'), X2('Ширина захвата', r(3, 9) + ' м', 'ruler'), X2('Кабина', 'с кондиционером'));
+      if (k === 'loader') e.push(X2('Шины', pick(['пневматические', 'суперэластик'])), X2('Боковое смещение каретки', pick(['есть', 'нет'])), X2('Свободный ход', pick(['есть', 'нет'])));
+      if (k === 'communal') e.push(X2('Объём кузова', r(8, 22) + ' м³', 'ruler'), X2('Ширина уборки', r(2, 4) + ' м'), X2('Навесное', pick(['плуг и щётка', 'пескоразбрасыватель'])));
+      if (k === 'attach') e.push(X2('Подходит к', pick(['экскаваторам 18–25 т', 'экскаваторам-погрузчикам', 'фронтальным погрузчикам']), 'truck'), X2('Масса', r(250, 1900, 10) + ' кг'), X2(o.at_type === 'hammer' ? 'Энергия удара' : 'Ширина', o.at_type === 'hammer' ? r(1000, 4000, 100) + ' Дж' : r(10, 24) / 10 + ' м', 'ruler'), X2('Крепление', pick(['быстросъём', 'под палец'])), X2('Наработка', pick(['новое', 'до 500 часов', 'около 1 000 часов']), 'clock'));
+      return e;
+    }
+    if (t === 'water') {
+      if (k === 'boat') e.push(X2('Масса', r(20, 160) + ' кг'), X2('Максимальная мощность мотора', pick([5, 9.9, 15, 30, 40]) + ' л. с.', 'engine'), X2('Грузоподъёмность', r(250, 600, 10) + ' кг'));
+      if (k === 'motorboat') e.push(X2('Тип мотора', pick(['подвесной', 'стационарный']), 'engine'), X2('Тент', pick(['ходовой', 'стояночный и ходовой'])), X2('Электроника', pick(['эхолот', 'эхолот и навигатор'])));
+      if (k === 'yacht') e.push(X2('Каюты', r(2, 4)), X2('Гальюн', r(1, 2)), X2('Двигатель', pick(['дизель 40 л. с.', 'дизель 2 × 300 л. с.']), 'engine'), X2('Осадка', r(13, 22) / 10 + ' м', 'ruler'));
+      if (k === 'jetski') e.push(X2('Двигатель', pick(['с наддувом', 'атмосферный']), 'engine'), X2('Объём бака', r(40, 70) + ' л'), X2('Вес', r(200, 400) + ' кг'));
+      if (k === 'motor') e.push(X2('Вес', r(25, 230) + ' кг'), X2('Объём', r(100, 2800, 10) + ' см³', 'engine'), X2('Управление', pick(['румпель', 'дистанционное']), 'wheel'), X2('Запуск', pick(['ручной', 'электростартер'])), X2('Охлаждение', 'водяное'));
+      return e;
+    }
+    return e;
+  }
+  var cars = A.cat.cars, pop = cars.filter(function (b) { return b.p; });
+  id = 20100;
+  for (var i = 0; i < 96; i++) {
+    var b = i < 40 ? cars[i % cars.length] : (rnd() < 0.75 ? pick(pop) : pick(cars)), mdl = pick(b.m), g = pick(mdl.g);
+    var yTo = Math.min(g[3] || 2026, 2026), year = between(g[2], yTo), body = BODYMAP[pick((g[4] || 'sedan').split(','))] || 'sedan';
+    if (body === 'hatch5' && rnd() < 0.2) body = 'hatch3'; if (body === 'suv5' && rnd() < 0.15) body = 'suv3';
+    var isNew = year >= 2025 && rnd() < 0.6, md = pick(mods(b, mdl, g)), engine = rnd() < 0.08 ? 'electric' : pick(['petrol', 'petrol', 'petrol', 'petrol', 'diesel', 'hybrid', 'gas']);
+    var o = common({ id: ++id, brand: b.s, brand_n: b.n, model: mdl.s, model_n: mdl.n, gen: g[0], gen_n: g[1], mod: md.s, mod_n: md.n, country: A.countryOf[b.c] || 'other', year: year, kind: isNew ? 'new' : 'used',
+      mileage: isNew ? between(0, 30) : between(8000, 260000, 500), engine: engine, turbo: engine !== 'electric' && rnd() < 0.45, volume: engine === 'electric' ? 0 : md.v, power: md.pw, gearbox: md.gb,
+      drive: body.indexOf('suv') === 0 || body === 'pickup' ? (md.dr === 'awd' || rnd() < 0.6 ? 'awd' : 'fwd') : md.dr, consumption: engine === 'electric' ? 0 : between(45, 130) / 10, accel: between(55, 150) / 10, body: body,
+      seats: body === 'minivan' ? pick(['7', '8']) : body === 'coupe' || body === 'cabrio' ? pick(['2', '4']) : pick(['5', '5', '5', '7']), trunk: between(250, 700, 10), clearance: between(140, 230), wheel: rnd() < 0.08 ? 'right' : 'left',
+      color: pick(['white', 'black', 'black', 'gray', 'silver', 'silver', 'blue', 'red', 'green', 'brown', 'beige', 'other']), options: some([].concat.apply([], fld('options').g.map(function (x) { return x[1].map(function (y) { return y[0]; }); })), 4, 12),
+      owners: isNew ? 1 : between(1, 4), pts: pick(['orig', 'orig', 'epts', 'dup']), registered: isNew ? 'no' : (rnd() < 0.9 ? 'yes' : 'no'), state: isNew ? 'ok' : pick(['ok', 'ok', 'ok', 'ok', 'repair', 'broken']),
+      vin_checked: rnd() < 0.55, credit: rnd() < 0.45, exchange: rnd() < 0.35, discount: rnd() < 0.15, gift: rnd() < 0.1, avail: isNew && rnd() < 0.3 ? 'order' : 'stock', history: rnd() < 0.4 }, 'cars');
+    if (isNew && o.seller === 'private') o.seller = 'dealer';
+    var bp = { ru: 900000, cn: 2300000, kr: 1900000, jp: 2100000, eu: 2600000, us: 2900000, by: 1000000, other: 2500000 }[o.country];
+    o.price = Math.max(150000, Math.round(bp * Math.pow(0.9, 2026 - year) * (0.7 + rnd() * 0.8) / 10000) * 10000);
+    o.mprice = pick(['good', 'fair', 'fair', 'high']); o.old_price = o.discount ? Math.round(o.price * 1.07 / 10000) * 10000 : null;
+    o.shape = body; enrichCar(o); o.nice = [o.desc];
+    all.push(o);
+  }
+
+  /* мототехника */
+  var MSHAPE = { moto: 'moto', scooter: 'scooter', atv: 'atv', snow: 'snow', buggy: 'buggy', allterrain: 'allterrain', kart: 'kart', electro: 'electro' };
+  var MKINDS = ['moto', 'moto', 'moto', 'moto', 'scooter', 'scooter', 'atv', 'atv', 'snow', 'snow', 'buggy', 'allterrain', 'kart', 'electro', 'electro'];
+  id = 21100;
+  for (i = 0; i < 40; i++) {
+    var k = MKINDS[i % MKINDS.length]; b = brandFor('moto', k); mdl = modelFor(b, k); k = mdl.k;
+    var cond = pick(['used', 'used', 'used', 'new', 'parts']);
+    o = common({ id: ++id, brand: b.s, brand_n: b.n, model: mdl.s, model_n: mdl.n, kind: k, country: A.countryOf[b.c] || 'other', year: between(2008, 2026), cond: cond,
+      m_engine: k === 'electro' ? 'electric' : 'petrol', power: k === 'electro' ? between(1, 12) : between(8, 160), m_gearbox: k === 'scooter' || k === 'electro' ? 'cvt' : k === 'atv' || k === 'buggy' ? pick(['cvt', 'at']) : pick(['mt', 'mt', 'amt']),
+      fuel_feed: k === 'electro' || k === 'allterrain' ? null : pick(['carb', 'inj', 'inj']), strokes: k === 'electro' || k === 'allterrain' ? null : pick(['2', '4', '4']), color: pick(['black', 'red', 'blue', 'white', 'gray', 'yellow', 'orange', 'green']),
+      owners: cond === 'new' ? 1 : between(1, 3), pts: k === 'electro' || k === 'kart' ? null : pick(['orig', 'epts', 'dup']), registered: pick(['yes', 'no']), vin_checked: rnd() < 0.4, credit: rnd() < 0.3, exchange: rnd() < 0.4, discount: rnd() < 0.1 }, 'moto');
+    o.m_volume = k === 'electro' ? null : k === 'scooter' ? pick([50, 110, 125, 150]) : k === 'kart' ? pick([125, 200]) : between(125, 1250, 25);
+    o.mileage = k === 'kart' || k === 'electro' ? null : cond === 'new' ? 0 : between(500, 60000, 100);
+    if (k === 'moto') o.m_type = pick(codes('m_type')); if (k === 'scooter') o.sc_type = pick(codes('sc_type')); if (k === 'atv') o.atv_type = pick(codes('atv_type')); if (k === 'snow') o.snow_type = pick(codes('snow_type')); if (k === 'electro') o.e_type = pick(codes('e_type'));
+    if (k === 'electro' && (o.e_type === 'kick' || o.e_type === 'mono' || o.e_type === 'bike')) o.pts = null;
+    o.price = Math.round({ moto: 600000, scooter: 90000, atv: 700000, snow: 900000, buggy: 1500000, allterrain: 3500000, kart: 250000, electro: 60000 }[k] * (0.4 + rnd() * 1.2) / 1000) * 1000;
+    o.shape = MSHAPE[k]; if (o.pts) o.vin_mask = vinMask(o.country); o.customs = 'yes'; o.desc = richDesc(o); o.nice = [o.desc];
+    all.push(o);
+  }
+
+  /* грузовики и спецтехника */
+  var TKINDS = ['lcv', 'lcv', 'lcv', 'truck', 'truck', 'truck', 'tractor', 'tractor', 'bus', 'trailer', 'trailer', 'build', 'build', 'agri', 'agri', 'loader', 'communal', 'attach'];
+  var TSHAPE = { lcv: 'van', truck: 'truck', tractor: 'semi', bus: 'bus', trailer: 'trailer', build: 'excavator', agri: 'agri', loader: 'forklift', communal: 'communal', attach: 'attach' };
+  id = 22100;
+  for (i = 0; i < 46; i++) {
+    k = TKINDS[i % TKINDS.length]; b = brandFor('truck', k); mdl = modelFor(b, k); k = mdl.k;
+    cond = pick(['used', 'used', 'used', 'new']);
+    var road = ['lcv', 'truck', 'tractor', 'bus'].indexOf(k) >= 0, hrs = ['build', 'agri', 'loader', 'communal'].indexOf(k) >= 0;
+    o = common({ id: ++id, brand: b.s, brand_n: b.n, model: mdl.s, model_n: mdl.n, kind: k, country: A.countryOf[b.c] || 'other', year: between(2006, 2026), cond: cond,
+      avail: cond === 'new' && rnd() < 0.35 ? 'order' : 'stock', nds: rnd() < 0.5, credit: rnd() < 0.4, exchange: rnd() < 0.3, discount: rnd() < 0.1, vin_checked: rnd() < 0.4,
+      owners: cond === 'new' ? 1 : between(1, 3), pts: k === 'attach' ? null : pick(['orig', 'epts', 'dup']), registered: pick(['yes', 'yes', 'no']), color: pick(['white', 'blue', 'red', 'orange', 'yellow', 'gray']) }, 'truck');
+    if (k !== 'trailer' && k !== 'attach') { o.t_engine = k === 'lcv' ? pick(['petrol', 'diesel', 'cngp', 'lpg', 'electric']) : pick(['diesel', 'diesel', 'diesel', 'cng', 'hybrid']); o.power = k === 'lcv' ? between(105, 180) : between(110, 620); }
+    if (road) { o.mileage = cond === 'new' ? between(0, 50) : between(20000, 900000, 1000); o.volume = k === 'lcv' ? pick([2.0, 2.7, 2.8]) : pick([4.5, 6.7, 11.0, 12.0, 13.0]); o.t_gearbox = pick(['mt', 'mt', 'at', 'semi', 'amt']); o.eco = pick(['3', '4', '5', '5', '6']); o.consumption = k === 'lcv' ? between(10, 15) : between(22, 40); o.wheel = 'left'; }
+    if (k === 'truck' || k === 'tractor') { o.tank = pick([250, 400, 600, 800]); o.cab_susp = pick(['mech', 'spring', 'air']); }
+    if (k === 'lcv' || k === 'truck') o.t_body = k === 'lcv' ? pick(['board', 'tent', 'box', 'iso', 'minibus']) : pick(['board', 'tent', 'box', 'iso', 'ref', 'dump', 'tank', 'tow', 'crane', 'chassis', 'carrier', 'timber', 'container']);
+    if (k === 'lcv' || k === 'truck' || k === 'tractor' || k === 'communal') o.wheel_f = k === 'lcv' ? pick(['4x2', '4x4']) : k === 'tractor' ? pick(['4x2', '6x4', '6x2']) : pick(['4x2', '6x4', '6x6', '8x4', '8x8', '10x4']);
+    if (k === 'lcv' || k === 'truck' || k === 'tractor' || k === 'trailer') o.gvw = k === 'lcv' ? pick([3.5, 3.5, 4.6]) : k === 'trailer' ? pick([34, 39, 42]) : between(12, 44);
+    if (k === 'lcv' || k === 'truck' || k === 'trailer' || k === 'loader' || k === 'build') o.payload = k === 'lcv' ? between(8, 20) / 10 : k === 'loader' ? between(15, 50) / 10 : k === 'build' ? between(10, 50) / 10 : between(5, 30);
+    if (hrs) o.hours = cond === 'new' ? between(0, 30) : between(800, 18000, 50);
+    if (k === 'bus') { o.bus_type = pick(codes('bus_type')); o.bus_seats = between(18, 110); }
+    if (k === 'trailer') { o.tr_type = pick(codes('tr_type')); o.axles = pick(['1', '2', '3', '3']); }
+    if (k === 'build') o.b_type = pick(codes('b_type')); if (k === 'agri') o.a_type = pick(codes('a_type')); if (k === 'loader') { o.l_type = pick(codes('l_type')); o.lift_h = between(30, 70) / 10; }
+    if (k === 'communal') o.cm_type = pick(codes('cm_type')); if (k === 'attach') o.at_type = b.s === 'rammer' ? 'hammer' : pick(codes('at_type'));
+    o.price = Math.round({ lcv: 1800000, truck: 5500000, tractor: 7500000, bus: 6000000, trailer: 2500000, build: 8000000, agri: 6000000, loader: 1800000, communal: 6500000, attach: 350000 }[k] * (0.35 + rnd() * 1.1) / 10000) * 10000;
+    o.shape = TSHAPE[k] === 'van' && o.t_body === 'board' ? 'lcvboard' : TSHAPE[k]; if (o.pts) { o.vin_mask = vinMask(o.country); o.plate_mask = o.cond === 'used' && rnd() < 0.4 ? plateMask() : null; } o.customs = 'yes'; o.warranty = o.cond === 'new'; o.warranty_until = o.warranty ? o.year + 2 : null; o.desc = richDesc(o); o.nice = [o.desc];
+    all.push(o);
+  }
+
+  /* водный транспорт */
+  var WKINDS = ['boat', 'boat', 'boat', 'motorboat', 'motorboat', 'yacht', 'jetski', 'jetski', 'motor', 'motor'];
+  var WSHAPE = { boat: 'boat', motorboat: 'motorboat', yacht: 'yacht', jetski: 'jetski', motor: 'outboard' };
+  id = 23100;
+  for (i = 0; i < 26; i++) {
+    k = WKINDS[i % WKINDS.length]; b = brandFor('water', k); mdl = modelFor(b, k); k = mdl.k;
+    cond = pick(['used', 'used', 'new']);
+    o = common({ id: ++id, brand: b.s, brand_n: b.n, model: mdl.s, model_n: mdl.n, kind: k, country: A.countryOf[b.c] || 'other', year: between(1990, 2026), cond: cond, credit: rnd() < 0.2, exchange: rnd() < 0.3 }, 'water');
+    if (k === 'boat') { o.boat_type = b.s === 'riviera' || b.s === 'solar' ? 'pvc' : pick(['alu', 'alu', 'plastic', 'row', 'rib']); o.hull = o.boat_type === 'pvc' || o.boat_type === 'rib' ? 'pvc' : o.boat_type === 'alu' ? 'alu' : 'glass'; o.length = between(26, 52) / 10; o.capacity = between(2, 6); o.with_motor = rnd() < 0.5; o.trailer_incl = rnd() < 0.4; }
+    if (k === 'motorboat') { o.mb_type = pick(codes('mb_type')); o.hull = pick(['alu', 'glass', 'glass']); o.length = between(48, 85) / 10; o.capacity = between(4, 10); o.with_motor = rnd() < 0.85; o.power = between(40, 350); o.hours = between(10, 1500); o.trailer_incl = rnd() < 0.6; }
+    if (k === 'yacht') { o.y_type = pick(codes('y_type')); o.hull = 'glass'; o.length = between(90, 180) / 10; o.capacity = between(6, 12); o.berths = between(4, 10); o.power = between(30, 900); o.hours = between(50, 3000); }
+    if (k === 'jetski') { o.js_type = pick(['sit', 'sit', 'stand']); o.capacity = pick([1, 2, 3]); o.power = between(60, 310); o.hours = between(5, 400); o.trailer_incl = rnd() < 0.5; }
+    if (k === 'motor') { o.motor_type = pick(['out', 'out', 'out', 'el']); o.power = o.motor_type === 'el' ? between(1, 6) : pick([5, 9.9, 15, 30, 60, 115, 150]); o.strokes = o.motor_type === 'el' ? null : pick(['2', '4', '4']); o.shaft = pick(['s', 'l', 'x']); o.hours = between(0, 600); }
+    o.price = Math.round({ boat: 120000, motorboat: 2200000, yacht: 18000000, jetski: 1200000, motor: 350000 }[k] * (0.3 + rnd() * 1.4) / 1000) * 1000;
+    o.color = pick(['white', 'white', 'gray', 'blue', 'green', 'red']); o.shape = WSHAPE[k]; o.customs = 'yes'; o.desc = richDesc(o); o.nice = [o.desc];
+    all.push(o);
+  }
+
+  /* аренда */
+  var RKINDS = ['car', 'car', 'car', 'car', 'car', 'car', 'moto', 'cargo', 'cargo', 'special', 'water'];
+  var RFROM = { car: ['cars', null], moto: ['moto', 'moto'], cargo: ['truck', 'lcv'], special: ['truck', 'build'], water: ['water', 'motorboat'] };
+  id = 24100;
+  for (i = 0; i < 36; i++) {
+    k = RKINDS[i % RKINDS.length]; var src = RFROM[k], bb = src[0] === 'cars' ? (rnd() < 0.8 ? pick(pop) : pick(cars)) : brandFor(src[0], src[1]), mm = src[0] === 'cars' ? pick(bb.m) : modelFor(bb, src[1]);
+    o = common({ id: ++id, brand: bb.s, brand_n: bb.n, model: mm.s, model_n: mm.n, kind: k, year: between(2016, 2026), r_term: some(['day', 'week', 'month', 'long'], 1, 3), driver: k === 'special' || (k === 'car' && rnd() < 0.15) ? 'yes' : 'no',
+      deposit: pick([0, 0, 5000, 10000, 15000, 30000, 50000]), min_age: pick([18, 21, 21, 23, 25]), min_exp: pick([0, 1, 2, 2, 3, 5]), km_limit: k === 'special' || k === 'water' ? null : pick([200, 250, 300, 9999, 9999]),
+      r_purpose: some(k === 'car' ? ['taxi', 'delivery', 'buyout', 'event', 'trip'] : k === 'cargo' ? ['delivery', 'buyout'] : ['trip', 'event'], 1, 2), deliver_car: rnd() < 0.45, insurance: rnd() < 0.6 }, 'rent');
+    if (k === 'car') { var gg = pick(mm.g.filter(function (x) { return !x[3] || x[3] >= 2017; }).concat([])) || pick(mm.g); o.year = between(Math.max(gg[2], 2016), Math.min(gg[3] || 2026, 2026)); o.gen = gg[0]; o.gen_n = gg[1]; o.body = BODYMAP[pick((gg[4] || 'sedan').split(','))] || 'sedan'; o.r_class = o.body === 'suv5' ? 'suv' : o.body === 'minivan' ? 'minivan' : o.body === 'cabrio' ? 'cabrio' : pick(['eco', 'eco', 'comfort', 'business', 'premium']); o.gearbox = pick(['at', 'at', 'cvt', 'mt']); o.engine = o.r_class === 'ev' ? 'electric' : pick(['petrol', 'petrol', 'hybrid']); o.seats = o.body === 'minivan' ? '7' : '5'; o.color = pick(['white', 'black', 'gray', 'silver', 'blue']); }
+    if (o.driver === 'yes') { o.min_age = 0; o.min_exp = 0; }
+    o.price = Math.round({ car: 3200, moto: 3500, cargo: 4500, special: 18000, water: 15000 }[k] * (0.6 + rnd() * 1.4) / 100) * 100;
+    if (o.r_class === 'premium' || o.r_class === 'business') o.price *= 2;
+    o.shape = k === 'car' ? o.body : k === 'moto' ? 'moto' : k === 'cargo' ? 'van' : k === 'special' ? 'excavator' : 'motorboat';
+    if (o.seller === 'dealer') o.seller = 'company';
+    o.desc = richDesc(o); o.nice = [o.desc]; all.push(o);
+  }
+
+  /* телефон: показываем ТОЛЬКО если продавец разрешил (настройка в кабинете); в данных выдачи — лишь маска с 2 последними цифрами, полного номера нет */
+  all.forEach(function (o) { o.phone_show = rnd() < 0.6; o.phone_mask = o.phone_show ? '+7 9•• •••-••-' + String(10 + Math.floor(rnd() * 90)) : null; });
+  all.forEach(function (o) { if (o.tr !== 'cars') o.extra = extras(o); if (o.tr === 'rent' && o.kind === 'special') o.photo = o.photo || true, o.photos = o.photos || 8; });
+  C.listings = C.listings.filter(function (L) { return L.v !== 'auto'; }).concat(all);
+})();

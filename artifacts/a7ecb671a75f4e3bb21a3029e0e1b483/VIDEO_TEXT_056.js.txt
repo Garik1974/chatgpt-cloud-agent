@@ -1,0 +1,896 @@
+(function(){
+'use strict';
+var V=window.VSF,U=V.ui,S=V.S,D=V.D,h=V.h,A=D.auto,X={};
+V.auto=X;
+var mq=window.matchMedia('(max-width: 899px)'),hover=window.matchMedia('(hover: hover)');
+var openSec={car:1,type:1,price:1,rent:1,main:1},moreOpen=false,shown=20,lastSig='',sheet=null,pop=null,xm=null;
+var fav=V.store('vsf_fav')||[],cmp=V.store('vsf_cmp')||[];
+var nf=V.fmt;
+var IC={
+car:'M5 16l1.5-5A2 2 0 018.4 9.6h7.2a2 2 0 011.9 1.4L19 16M4 16h16v3H4zM7 19v2M17 19v2',
+moto:'M5 17a3 3 0 100-.01M19 17a3 3 0 100-.01M5 17l4-6h5l2 3h3M9 11l-1-3h3M14 11l2-4h2',
+truck:'M2 7h11v9H2zM13 10h4l3 3v3h-7zM6 18a2 2 0 100-.01M17 18a2 2 0 100-.01',
+boat:'M3 15h18l-2 4H5zM6 15V9h8l3 6M10 9V4',
+key:'M15 7a4 4 0 11-3.5 6L4 20.5V17h3v-3h3l1.5-1.5A4 4 0 0115 7zM16 9h.01',
+list:'M4 6h16M4 12h16M4 18h16',grid:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
+map:'M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14',filter:'M4 5h16l-6 8v6l-4-2v-4z',
+heart:'M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z',cmp:'M7 4v16M17 4v16M3 8h8M13 16h8',
+chat:'M4 5h16v11H9l-5 4z',phone:'M6 3h4l2 5-3 2a11 11 0 005 5l2-3 5 2v4a2 2 0 01-2 2A17 17 0 014 5a2 2 0 012-2z',
+star:'M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z',cal:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
+gauge:'M4 16a8 8 0 1116 0M12 16l4-5M8 20h8',engine:'M4 10h3l2-3h6v3h3v6h-3v3H9l-2-3H4z',gear:'M6 5v14M12 5v14M18 5v7H6',
+drive:'M6 4a2 2 0 100 .01M18 4a2 2 0 100 .01M6 20a2 2 0 100-.01M18 20a2 2 0 100-.01M6 6v12M18 6v12M6 12h12',
+doc:'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7',shield:'M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z',
+wheel:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 9a3 3 0 100 6 3 3 0 000-6zM3.5 10.5L9 12M20.5 10.5L15 12M12 15v6',
+palette:'M12 3a9 9 0 100 18c1 0 1.5-.8 1.2-1.7-.4-1 .3-2 1.4-2H17a4 4 0 004-4c0-5-4-10.3-9-10.3zM7.5 11h.01M10 7h.01M14.5 7h.01M17 11h.01',
+pin:'M12 21s-7-6.2-7-11.5A7 7 0 0119 9.5C19 14.8 12 21 12 21zM12 7a2.5 2.5 0 100 5 2.5 2.5 0 000-5z',x:'M6 6l12 12M18 6L6 18',
+chev:'M6 9l6 6 6-6',left:'M15 6l-6 6 6 6',right:'M9 6l6 6-6 6',check:'M5 12l5 5L20 7',cam:'M4 8h4l2-2h4l2 2h4v11H4zM12 10a3 3 0 100 6 3 3 0 000-6z',
+play:'M8 5l11 7-11 7z',bell:'M6 16V11a6 6 0 1112 0v5l2 2H4zM10 20a2 2 0 004 0',share:'M16 6l-8 5 8 5M18 4a2 2 0 100 4 2 2 0 000-4zM18 16a2 2 0 100 4 2 2 0 000-4zM6 10a2 2 0 100 4 2 2 0 000-4z',
+user:'M12 4a4 4 0 100 8 4 4 0 000-8zM4 20a8 8 0 0116 0',clock:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3 2',ruler:'M3 17L17 3l4 4L7 21zM7 13l2 2M10 10l2 2M13 7l2 2',
+people:'M9 8a3 3 0 100-.01M17 9a2.5 2.5 0 100-.01M3 20a6 6 0 0112 0M15 14a5 5 0 016 6',tag:'M3 12V4h8l10 10-8 8zM7.5 8h.01',info:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 11v6M12 7h.01'
+};
+function ic(n,cls){var s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');s.setAttribute('class','vsf-ic ' +(cls||''));var p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',IC[n]||'');s.appendChild(p);return s;}
+X.ic=ic;
+var DK='#2b2f39',RIM='#aab2bd',GL='#36475a';
+function W(cx,cy,r){return '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="' + DK + '"/><circle cx="' + cx + '" cy="' + cy + '" r="' +(r * 0.56).toFixed(1)+ '" fill="' + RIM + '"/><circle cx="' + cx + '" cy="' + cy + '" r="' +(r * 0.18).toFixed(1)+ '" fill="' + DK + '"/>';}
+function P(d,f,extra){return '<path d="' + d + '" fill="' + f + '" stroke="rgba(0,0,0,.28)" stroke-width="1.4" stroke-linejoin="round"' +(extra||'')+ '/>';}
+function G(d){return P(d,GL,' opacity=".9"');}
+function lights(fx,rx,y){return '<rect x="' + fx + '" y="' + y + '" width="10" height="7" rx="2" fill="#efe3bb"/><rect x="' + rx + '" y="' + y + '" width="8" height="7" rx="2" fill="#b9473f"/>';}
+var SH={
+sedan:function(c){return P('M28 178L30 150Q34 138 60 134L118 128L160 98Q172 90 192 90L262 90Q284 90 300 104L326 128L360 134Q374 138 374 156L374 178Z',c)+ G('M128 128L166 102Q174 97 190 97L226 97L226 128Z')+ G('M234 97L262 97Q280 97 292 108L314 128L234 128Z')+ lights(362,30,142)+ W(102,180,26)+ W(300,180,26);},
+liftback:function(c){return P('M28 178L30 148Q34 138 60 134L96 130L150 96Q162 90 182 90L262 90Q284 90 300 104L326 128L360 134Q374 138 374 156L374 178Z',c)+ G('M110 128L152 100Q160 96 176 96L226 96L226 128Z')+ G('M234 96L262 96Q280 96 292 108L314 128L234 128Z')+ lights(362,30,142)+ W(102,180,26)+ W(300,180,26);},
+hatch5:function(c){return P('M44 178L44 128Q46 96 76 92L250 90Q272 90 288 104L318 128L356 134Q370 138 370 156L370 178Z',c)+ G('M60 124L60 108Q62 100 80 98L140 98L140 126Z')+ G('M148 98L200 98L200 126L148 126Z')+ G('M208 98L248 98Q266 98 278 108L300 126L208 126Z')+ lights(358,44,140)+ W(102,180,26)+ W(296,180,26);},
+hatch3:function(c){return P('M60 178L60 128Q62 98 90 94L246 92Q268 92 284 106L312 128L350 134Q364 138 364 156L364 178Z',c)+ G('M76 124L76 110Q78 102 94 100L170 100L170 126Z')+ G('M178 100L244 100Q262 100 274 110L294 126L178 126Z')+ lights(352,60,140)+ W(116,180,26)+ W(292,180,26);},
+wagon:function(c){return P('M28 178L28 126Q30 96 60 92L262 90Q284 90 300 104L326 128L362 134Q374 138 374 156L374 178Z',c)+ G('M42 124L44 104Q46 98 62 98L120 98L120 126Z')+ G('M128 98L190 98L190 126L128 126Z')+ G('M198 98L258 98Q276 98 288 108L308 126L198 126Z')+ lights(362,28,140)+ W(96,180,26)+ W(302,180,26);},
+suv5:function(c){return P('M30 184L30 128Q32 92 62 86L260 84Q280 84 296 100L320 124L360 130Q374 134 374 152L374 184Z',c)+ G('M46 122L48 98Q50 92 66 92L124 92L124 122Z')+ G('M132 92L196 92L196 122L132 122Z')+ G('M204 92L256 92Q272 92 284 104L302 122L204 122Z')+ '<path d="M70 80L250 78" stroke="' + DK + '" stroke-width="4"/>' + lights(362,30,136)+ W(100,186,30)+ W(300,186,30);},
+suv3:function(c){return P('M50 184L50 128Q52 92 82 86L250 84Q270 84 286 100L310 124L356 130Q370 134 370 152L370 184Z',c)+ G('M66 122L68 98Q70 92 86 92L176 92L176 122Z')+ G('M184 92L246 92Q262 92 274 104L292 122L184 122Z')+ lights(358,50,136)+ W(118,186,30)+ W(296,186,30);},
+coupe:function(c){return P('M30 178L32 152Q36 142 66 138L120 132L176 102Q188 96 208 96L246 96Q268 98 290 114L330 132Q370 138 372 158L372 178Z',c)+ G('M134 132L180 106Q188 102 204 102L244 102Q262 104 278 116L294 132Z')+ lights(360,32,146)+ W(104,180,25)+ W(302,180,25);},
+cabrio:function(c){return P('M30 178L32 150Q36 140 66 136L330 132Q370 138 372 158L372 178Z',c)+ G('M246 133L266 104L273 104L257 133Z')+ '<rect x="150" y="116" width="16" height="18" rx="5" fill="' + DK + '"/><rect x="196" y="116" width="16" height="18" rx="5" fill="' + DK + '"/>' + lights(360,32,146)+ W(104,180,25)+ W(302,180,25);},
+minivan:function(c){return P('M30 182L30 112Q32 76 68 72L270 70Q290 70 304 90L330 122L362 128Q374 132 374 150L374 182Z',c)+ G('M46 110L48 86Q50 80 70 80L130 80L130 112Z')+ G('M138 80L210 80L210 112L138 112Z')+ G('M218 80L268 80Q284 80 294 94L312 116L218 116Z')+ lights(362,30,134)+ W(100,184,28)+ W(300,184,28);},
+pickup:function(c){return P('M28 182L28 128L170 128L170 92Q172 84 186 84L262 84Q280 84 294 100L318 124L360 130Q374 134 374 152L374 182Z',c)+ G('M180 92L258 92Q272 92 284 104L300 122L180 122Z')+ '<path d="M28 128L170 128" stroke="' + DK + '" stroke-width="3"/>' + lights(362,28,138)+ W(92,184,30)+ W(300,184,30);},
+van:function(c){return P('M26 182L26 74Q28 64 40 64L262 64Q280 64 290 80L320 116L360 124Q374 128 374 148L374 182Z',c)+ G('M270 76Q280 76 288 88L310 116L270 116Z')+ '<path d="M30 130L370 130" stroke="rgba(0,0,0,.18)" stroke-width="3"/>' + lights(362,26,140)+ W(90,184,27)+ W(300,184,27);},
+lcvboard:function(c){return '<rect x="22" y="110" width="214" height="44" rx="3" fill="#8d949e" stroke="rgba(0,0,0,.28)"/>' + P('M240 182L240 76Q242 66 254 66L290 66Q304 66 312 82L336 120L362 126Q374 130 374 150L374 182Z',c)+ G('M252 78L288 78Q298 78 304 90L322 118L252 118Z')+ '<rect x="22" y="154" width="352" height="10" fill="' + DK + '"/>' + W(80,184,27)+ W(300,184,27);},
+truck:function(c){return '<rect x="20" y="52" width="254" height="118" rx="4" fill="#e3e6ea" stroke="rgba(0,0,0,.28)"/><rect x="20" y="170" width="354" height="10" fill="#3a3f4a"/>' + P('M280 186L280 86Q282 72 298 72L340 72Q360 72 366 92L374 140L374 186Z',c)+ G('M292 82L338 82Q352 82 356 96L362 124L292 124Z')+ W(70,192,24)+ W(130,192,24)+ W(326,192,24);},
+semi:function(c){return '<rect x="40" y="160" width="170" height="12" fill="#3a3f4a"/><rect x="70" y="150" width="70" height="10" fill="#59606b"/><rect x="192" y="28" width="6" height="64" fill="#59606b"/>' + P('M200 186L200 60Q202 46 220 46L300 46Q328 46 336 72L352 140L362 146L362 186Z',c)+ G('M214 60L296 60Q314 60 320 78L330 116L214 116Z')+ W(90,192,26)+ W(150,192,26)+ W(306,192,26);},
+bus:function(c){var w='';for(var i=0;i<6;i++)w +='<rect x="' +(40 + i * 50)+ '" y="72" width="42" height="48" rx="4" fill="' + GL + '" opacity=".9"/>';return P('M20 184L20 70Q22 56 38 56L356 56Q374 56 376 76L380 184Z',c)+ w + '<rect x="346" y="72" width="26" height="70" rx="4" fill="' + GL + '"/><rect x="300" y="128" width="30" height="50" fill="rgba(0,0,0,.15)"/>' + W(82,188,24)+ W(316,188,24);},
+trailer:function(c){return P('M30 60L360 60L360 166L30 166Z',c)+ '<rect x="30" y="166" width="330" height="10" fill="#3a3f4a"/><rect x="90" y="176" width="6" height="22" fill="#59606b"/>' + W(250,192,22)+ W(296,192,22)+ W(342,192,22);},
+excavator:function(c){return '<rect x="70" y="168" width="200" height="34" rx="17" fill="#3a3f4a"/>' +[96,132,168,204,240].map(function(x){return '<circle cx="' + x + '" cy="185" r="9" fill="#7a818c"/>';}).join('')+ P('M100 120L250 120L250 168L100 168Z',c)+ P('M110 70L180 70L180 122L110 122Z',c)+ '<rect x="118" y="78" width="54" height="34" fill="' + GL + '"/>' + P('M230 130L300 60L314 70L250 142Z',c)+ P('M300 60L352 120L340 130L290 72Z',c)+ '<path d="M334 120L374 130L362 170L326 152Z" fill="#4a4f5a"/>';},
+agri:function(c){return P('M80 160L80 118Q82 108 94 108L220 108L220 160Z',c)+ '<path d="M206 108L214 40L300 40L304 108" fill="' + GL + '" opacity=".75" stroke="' + DK + '" stroke-width="6"/><rect x="120" y="70" width="6" height="40" fill="#59606b"/>' + W(110,182,30)+ W(270,160,52);},
+forklift:function(c){return '<path d="M140 110L150 50L250 50L250 140" fill="none" stroke="' + DK + '" stroke-width="6"/>' + P('M110 186L110 120Q112 110 124 110L230 110L250 140L250 186Z',c)+ '<rect x="98" y="140" width="22" height="46" fill="#4a4f5a"/><rect x="262" y="40" width="10" height="150" fill="#4a4f5a"/><rect x="278" y="40" width="10" height="150" fill="#4a4f5a"/><rect x="262" y="184" width="92" height="6" fill="#59606b"/>' + W(150,190,22)+ W(232,190,22);},
+communal:function(c){return '<rect x="24" y="66" width="252" height="104" rx="50" fill="#d9dde2" stroke="rgba(0,0,0,.28)"/><rect x="20" y="170" width="354" height="10" fill="#3a3f4a"/>' + P('M280 186L280 86Q282 72 298 72L340 72Q360 72 366 92L374 140L374 186Z',c)+ G('M292 82L338 82Q352 82 356 96L362 124L292 124Z')+ W(80,192,24)+ W(326,192,24);},
+attach:function(c){return P('M90 70L300 70L340 140Q320 196 220 196L90 196Z','#5d6470')+[0,1,2,3].map(function(i){return '<path d="M' +(120 + i * 50)+ ' 196l14 18 14-18z" fill="#4a4f5a"/>';}).join('')+ '<circle cx="140" cy="70" r="14" fill="' + c + '"/><circle cx="250" cy="70" r="14" fill="' + c + '"/>';},
+boat:function(c){return P('M40 150L360 150Q350 186 300 194L100 194Q56 184 40 150Z',c)+ '<path d="M40 150L360 150" stroke="' + DK + '" stroke-width="4"/><rect x="140" y="140" width="40" height="10" fill="#7a818c"/><rect x="230" y="140" width="40" height="10" fill="#7a818c"/>';},
+motorboat:function(c){return P('M30 150L350 140Q372 140 370 156Q350 192 290 196L70 196Q40 186 30 150Z',c)+ G('M200 142L216 110L262 110L272 142Z')+ '<rect x="16" y="118" width="24" height="44" rx="4" fill="' + DK + '"/>';},
+yacht:function(c){return '<path d="M200 24L200 152" stroke="' + DK + '" stroke-width="4"/><path d="M206 30L206 146L320 146Z" fill="#f1f2f4" opacity=".95"/><path d="M194 40L194 146L100 146Z" fill="#e3e6ea"/>' + P('M60 168L340 168Q330 196 290 200L110 200Q76 194 60 168Z',c)+ P('M140 168L150 150L260 150L272 168Z','#eef0f3');},
+jetski:function(c){return P('M60 176Q80 150 150 146L250 136L300 140Q350 150 350 176Q300 190 200 190L80 188Z',c)+ '<path d="M150 146Q190 128 240 134L246 142L150 152Z" fill="' + DK + '"/><path d="M262 132L290 110" stroke="' + DK + '" stroke-width="6"/>';},
+outboard:function(c){return '<rect x="150" y="80" width="20" height="40" fill="#59606b"/>' + P('M160 30Q160 16 186 16L250 16Q276 18 276 48L276 96L160 96Z',c)+ '<rect x="196" y="96" width="40" height="30" fill="#3a3f4a"/><rect x="206" y="126" width="20" height="52" fill="#4a4f5a"/><path d="M186 176L252 176L262 196L176 196Z" fill="#3a3f4a"/><path d="M262 186L292 170L294 202Z" fill="#59606b"/>';},
+moto:function(c){return W(110,178,34)+ W(296,178,34)+ '<path d="M110 178L170 128L246 124L296 178" fill="none" stroke="#3a3f4a" stroke-width="7"/><rect x="160" y="132" width="64" height="38" rx="6" fill="#4a4f5a"/>' + P('M80 150Q100 130 140 132L130 140Q104 140 92 152Z',c)+ P('M168 120Q196 92 240 102L250 120Z',c)+ '<path d="M118 118L176 112L170 122L120 128Z" fill="' + DK + '"/><path d="M296 178L268 96" stroke="#9aa3ad" stroke-width="6"/><path d="M262 92L284 86" stroke="' + DK + '" stroke-width="5"/><circle cx="276" cy="106" r="8" fill="#efe3bb"/>';},
+scooter:function(c){return W(110,186,24)+ W(290,186,24)+ P('M90 172Q96 140 140 140L230 150Q250 150 252 132L262 80L280 80L276 140Q300 150 310 176L90 176Z',c)+ '<path d="M110 136L186 132Q190 124 180 120L116 124Z" fill="' + DK + '"/><path d="M256 78L292 72" stroke="' + DK + '" stroke-width="5"/>';},
+atv:function(c){return W(108,170,36)+ W(296,170,36)+ P('M64 150Q70 112 130 110L270 110Q330 112 340 150L330 158L72 158Z',c)+ '<path d="M160 110Q200 92 240 106Z" fill="' + DK + '"/><path d="M248 96L270 82L292 88" fill="none" stroke="' + DK + '" stroke-width="5"/>';},
+snow:function(c){return '<rect x="60" y="156" width="230" height="34" rx="17" fill="#3a3f4a"/><path d="M250 196L350 196Q378 194 380 176" fill="none" stroke="#59606b" stroke-width="6"/>' + P('M70 156Q90 104 190 104L300 118Q350 130 356 160L300 168L70 166Z',c)+ G('M260 112L280 84L298 92L288 120Z')+ '<path d="M110 112Q160 96 214 104L214 112L110 120Z" fill="' + DK + '"/>';},
+buggy:function(c){return W(110,172,36)+ W(296,172,36)+ P('M70 160L90 130L320 130L340 160Z',c)+ '<path d="M120 130L150 64L262 64L290 130M150 64L176 130" fill="none" stroke="#3a3f4a" stroke-width="7"/>';},
+allterrain:function(c){return W(110,160,50)+ W(292,160,50)+ P('M60 140L60 80Q62 64 80 64L320 64Q340 64 344 84L350 140Z',c)+ G('M80 78L170 78L170 112L80 112Z')+ G('M180 78L330 78L336 112L180 112Z');},
+kart:function(c){return W(110,196,18)+ W(290,196,18)+ '<path d="M80 196L320 196" stroke="#3a3f4a" stroke-width="6"/>' + P('M120 190L150 166L250 166L300 190Z',c)+ '<path d="M170 166L176 140L200 140L196 166Z" fill="' + DK + '"/>';},
+electro:function(c){return W(100,192,20)+ W(300,192,20)+ '<rect x="100" y="176" width="180" height="12" rx="6" fill="' + c + '" stroke="rgba(0,0,0,.28)"/><path d="M300 192L280 70" stroke="#3a3f4a" stroke-width="7"/><path d="M262 68L300 62" stroke="' + DK + '" stroke-width="6"/>';}
+};
+var WATER={boat:1,motorboat:1,yacht:1,jetski:1};
+var TONES=[['#c9d1db','#a4aebb','#8f99a6'],['#d3cdc3','#ada597','#958d80'],['#c6d0c8','#9fada3','#87958b'],['#cbc8d8','#a6a2b8','#8d89a0']];
+var imgCache={};
+function colHex(c){var x=A.colors.filter(function(z){return z[0]===c;})[0];return x&&x[2].charAt(0)==='#'?x[2]:'#8a7a5c';}
+function svgPhoto(shape,color,i,seed){
+var key=shape + '|' + color + '|' + i + '|' +(seed % 4);if(imgCache[key])return imgCache[key];
+var t=TONES[(i + seed)% 4],body=(SH[shape]||SH.sedan)(colHex(color)),v=i % 5,tr='';
+if(v===1)tr='translate(400 0) scale(-1 1)';else if(v===2)tr='translate(-150 -70) scale(1.6)';else if(v===3)tr='translate(-20 -60) scale(1.45)';else if(v===4)tr='translate(420 -40) scale(-1.25 1.25)';
+var water=WATER[shape];
+var s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + t[0]+ '"/><stop offset="1" stop-color="' + t[1]+ '"/></linearGradient></defs>' +
+'<rect width="400" height="300" fill="url(#g)"/>' +(water?'<rect y="226" width="400" height="74" fill="#7f9bb0"/><path d="M0 232q20-6 40 0t40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0" fill="none" stroke="#c9d6df" stroke-width="2" opacity=".7"/>':'<rect y="236" width="400" height="64" fill="' + t[2]+ '"/><ellipse cx="200" cy="238" rx="170" ry="9" fill="rgba(0,0,0,.18)"/>')+
+'<g transform="' + tr + '"><g transform="translate(0 30)">' + body + '</g></g></svg>';
+return(imgCache[key]='data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s));
+}
+function noPhoto(){return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="#b6bcc6"/><text x="200" y="160" font-family="Arial" font-size="20" fill="#4a505b" text-anchor="middle">Фото пока нет</text></svg>');}
+X.photoUrl=function(L,i){return L.photo?svgPhoto(L.shape,L.color||'white',i,L.id):noPhoto();};
+function lab(f){return(f.lt&&f.lt[S.tr])||f.l;}
+function withLab(f){return f.lt&&f.lt[S.tr]?Object.assign({},f,{l:f.lt[S.tr]}):f;}
+function secLab(k){var o=A.secLabel[S.tr];if(o&&o[k])return o[k];for(var i=0;i<A.sections.length;i++)if(A.sections[i][0]===k)return A.sections[i][1];return k;}
+function plN(n){return V.plural(n,'объявление','объявления','объявлений');}
+function catalog(){return V.cat();}
+function brandObj(s){return catalog().filter(function(b){return b.s===s;})[0];}
+function modelObj(c){var p=c.split(':'),b=brandObj(p[0]);return b&&b.m.filter(function(m){return m.s===p[1];})[0];}
+function trName(t){return V.lbl({o:A.trs},t||S.tr);}
+function kindName(k,t){return V.lbl({o:A.kinds[t||S.tr]},k);}
+function toast(t){U.toast(t);}
+function store(k,v){V.store(k,v);}
+function monthly(price){var P=price * 0.8,r=0.199 / 12,n=60;return Math.round(P * r /(1 - Math.pow(1 + r,-n))/ 100)* 100;}
+X.monthly=monthly;
+function xmodal(title,body,actions,cls){
+xclose();
+var back=h('div',{class:'vsf-modal-back vsa-xback'}),prev=document.activeElement;
+var box=h('div',{class:'vsf-modal vsa-xm ' +(cls||''),role:'dialog','aria-modal':'true','aria-label':title},[
+h('div',{class:'vsf-modal__head'},[h('h2',{class:'vsf-h2',text:title}),h('button',{class:'vsf-iconbtn',type:'button','aria-label':'Закрыть окно','data-fid':'xm:x',text:'×',onclick:function(){xclose();}})]),
+h('div',{class:'vsf-modal__body'},[body]),actions?h('div',{class:'vsf-modal__foot'},actions):null]);
+back.appendChild(box);document.body.appendChild(back);document.body.classList.add('vsf-noscroll');
+back.addEventListener('click',function(e){if(e.target===back)xclose();});
+xm={back:back,prev:prev,box:box};
+var fb=box.querySelector('input,button');if(fb)fb.focus();
+return box;
+}
+function xclose(){if(!xm)return;var p=xm.prev;xm.back.remove();xm=null;if(!document.querySelector('.vsf-sheet-back,.vsf-modal-back'))document.body.classList.remove('vsf-noscroll');if(p&&p.focus&&document.body.contains(p))p.focus();}
+document.addEventListener('keydown',function(e){if(e.key !=='Escape')return;if(dd){closeDD();e.stopImmediatePropagation();return;}if(pop){closePop();e.stopImmediatePropagation();return;}if(xm){xclose();e.stopImmediatePropagation();}},true);
+var dd=null;
+function closeDD(){if(dd){dd.el.remove();if(dd.btn)dd.btn.setAttribute('aria-expanded','false');dd=null;}}
+document.addEventListener('click',function(e){if(dd&&!dd.el.contains(e.target)&&e.target !==dd.btn&&!(dd.btn&&dd.btn.contains(e.target)))closeDD();if(pop&&!pop.el.contains(e.target)&&!(pop.anchor&&pop.anchor.contains(e.target)))closePop();});
+function cascadeOpts(f){
+var fc=V.facet(f),cur=S.f[f.k]||[],out=[];
+if(f.t==='brand')catalog().forEach(function(b){var n=fc[b.s]||0;if(n||cur.indexOf(b.s)>=0)out.push({c:b.s,t:b.n,n:n,p:b.p});});
+else if(f.t==='model')(S.f.brand||[]).forEach(function(bs){var b=brandObj(bs);if(b)b.m.forEach(function(m){var c=bs + ':' + m.s,n=fc[c]||0;if(n||cur.indexOf(c)>=0)out.push({c:c,t:((S.f.brand||[]).length>1?b.n + ' ':'')+ m.n,n:n});});});
+else if(f.t==='gen'){var mc=(S.f.model||[])[0],m=mc&&modelObj(mc);(m&&m.g||[]).forEach(function(g){var c=mc + ':' + g[0],n=fc[c]||0;if(n||cur.indexOf(c)>=0)out.push({c:c,t:g[1].replace(m.n,'').trim()||g[1],sub:g[2]+ '–' +(g[3]||'н. в.'),n:n});});}
+else if(f.t==='mod'){var gc=(S.f.gen||[])[0];if(gc){var p=gc.split(':');A.mods(p[0],p[1],p[2]).forEach(function(x){var c=gc + ':' + x.s,n=fc[c]||0;if(n||cur.indexOf(c)>=0)out.push({c:c,t:x.n,n:n});});}}
+if(f.t !=='gen')out.sort(function(a,b){return a.t.localeCompare(b.t,'ru');});
+return out;
+}
+var ANY={brand:'Любая марка',model:'Любая модель',gen:'Любое поколение',mod:'Любая модификация'};
+function ddList(f,done){
+var opts=cascadeOpts(f),cur=S.f[f.k]||[],q='',act=-1;
+var box=h('div',{class:'vsa-dd__in'});
+var inp=h('input',{class:'vsf-input',type:'search',placeholder:f.t==='brand'?'Найти марку':f.t==='model'?'Найти модель':'Найти','aria-label':'Поиск: ' + lab(f),autocomplete:'off','data-fid':'dd:q:' + f.k});
+var ul=h('div',{class:'vsa-dd__list',role:'listbox','aria-label':lab(f)});
+function choose(c){if(c)V.set(f.k,[c]);else V.clear(f.k);if(done)done();}
+function row(o,i){
+var on=cur.indexOf(o.c)>=0;
+return h('button',{class:'vsa-dd__o' +(on?' is-on':'')+(i===act?' is-act':''),type:'button',role:'option','aria-selected':on?'true':'false','data-fid':'dd:' + f.k + ':' + o.c,onclick:function(){choose(o.c);}},
+[h('span',{text:o.t}),o.sub?h('small',{class:'vsa-dd__sub',text:o.sub}):null,h('small',{class:'vsa-dd__n',text:nf(o.n)})]);
+}
+function draw(){
+ul.textContent='';var ql=q.trim().toLowerCase(),list=opts.filter(function(o){return !ql||o.t.toLowerCase().indexOf(ql)>=0;});
+if(!ql)ul.appendChild(h('button',{class:'vsa-dd__o vsa-dd__any' +(!cur.length?' is-on':''),type:'button',role:'option','aria-selected':!cur.length?'true':'false','data-fid':'dd:' + f.k + ':any',onclick:function(){choose(null);}},[h('span',{text:ANY[f.t]})]));
+if(f.t==='brand'&&!ql&&opts.length>12){
+var top=opts.slice().sort(function(a,b){return b.n - a.n;}).slice(0,8);
+ul.appendChild(h('div',{class:'vsa-dd__h',text:'Популярные'}));top.forEach(function(o){ul.appendChild(row(o,-2));});
+ul.appendChild(h('div',{class:'vsa-dd__h',text:'Все марки по алфавиту'}));
+}
+list.forEach(function(o,i){ul.appendChild(row(o,i));});
+if(!list.length)ul.appendChild(h('p',{class:'vsf-note vsa-dd__none',text:'Ничего не нашлось. Попробуйте другое написание.'}));
+ul._list=list;
+}
+inp.addEventListener('input',function(){q=inp.value;act=-1;draw();});
+inp.addEventListener('keydown',function(e){
+var l=ul._list||[];if(e.key==='ArrowDown'){act=Math.min(l.length - 1,act + 1);draw();e.preventDefault();}else if(e.key==='ArrowUp'){act=Math.max(0,act - 1);draw();e.preventDefault();}
+else if(e.key==='Enter'){var o=l[act>=0?act:0];if(o)choose(o.c);e.preventDefault();}
+});
+if(opts.length>7)box.appendChild(inp);
+box.appendChild(ul);draw();
+return{el:box,focus:function(){(opts.length>7?inp:ul.querySelector('button')||inp).focus();}};
+}
+function combo(f,disabledText){
+if(window.VsVehField&&!disabledText)return window.VsVehField(f,{lab:lab(f)});
+var cur=S.f[f.k]||[],wrap=h('div',{class:'vsf-fld vsa-combo','data-k':f.k});
+var opts=disabledText?[]:cascadeOpts(f),dis=!!disabledText||!opts.length;
+wrap.appendChild(h('div',{class:'vsf-fld__h'},[h('span',{class:'vsf-fld__l',text:lab(f)}),U.q(f.h),cur.length?h('button',{class:'vsf-mini',type:'button','data-fid':f.k + ':clr',text:'Сбросить','aria-label':'Сбросить «' + lab(f)+ '»',onclick:function(){V.clear(f.k);}}):null]));
+var txt=cur.length?V.valText(f):disabledText||(opts.length?ANY[f.t]:'Нет вариантов');
+var btn=h('button',{class:'vsa-combo__btn' +(cur.length?' is-set':''),type:'button','aria-haspopup':'listbox','aria-expanded':'false','data-fid':'combo:' + f.k,disabled:dis?true:null},[h('span',{text:txt}),ic('chev')]);
+btn.addEventListener('click',function(e){
+e.stopPropagation();if(dd&&dd.btn===btn){closeDD();return;}closeDD();
+var l=ddList(f,closeDD),el=h('div',{class:'vsa-dd'},[l.el]);
+el.addEventListener('click',function(ev){ev.stopPropagation();});
+wrap.appendChild(el);dd={el:el,btn:btn};btn.setAttribute('aria-expanded','true');l.focus();
+});
+wrap.appendChild(btn);
+return wrap;
+}
+var openedMore={};
+function chipsCtl(f){
+var fc=V.facet(f),cur=S.f[f.k],arr=cur==null?[]:Array.isArray(cur)?cur:[cur],one=f.t==='one'||f.t==='tri';
+var list=f.t==='colors'?A.colors:f.o,vis=list.filter(function(o){return o[0]===''||arr.indexOf(String(o[0]))>=0||fc[o[0]]>0;});
+if(!vis.filter(function(o){return o[0]!=='';}).length)return null;
+var box=h('div',{class:'vsf-fld vsf-fld--' + f.t,'data-k':f.k});
+box.appendChild(h('div',{class:'vsf-fld__h'},[h('span',{class:'vsf-fld__l',text:lab(f)}),U.q(f.h),V.isSet(f,cur)?h('button',{class:'vsf-mini',type:'button','data-fid':f.k + ':clr',text:'Сбросить',onclick:function(){V.clear(f.k);}}):null]));
+var row=h('div',{class:'vsf-chips' +(f.t==='colors'?' vsa-colors':'')+(one?' vsf-chips--one':''),role:one?'radiogroup':'group','aria-label':lab(f)});
+if(f.t==='one')vis=[['','Неважно']].concat(vis);
+var lim=f.more&&!openedMore[f.k]?f.more:999,hidden=0;
+vis.forEach(function(o,i){
+var code=String(o[0]),on=one?(code===''?!cur:String(cur)===code):arr.indexOf(code)>=0;
+if(i>=lim&&!on){hidden++;return;}
+var n=code===''?null:fc[o[0]];
+var b;
+if(f.t==='colors'){
+b=h('button',{class:'vsa-color' +(on?' is-on':''),type:'button','aria-pressed':on?'true':'false','aria-label':o[1]+(n?', ' + n:''),title:o[1]+(n?' · ' + n:''),'data-fid':f.k + ':' + code,style:'background:' + o[2],onclick:function(){V.toggle(f.k,code);}},[on?ic('check'):null]);
+}else{
+b=h('button',{class:'vsf-chip' +(on?' is-on':''),type:'button','data-fid':f.k + ':' + code,onclick:function(){if(one)V.set(f.k,code);else V.toggle(f.k,code);}},[h('span',{text:o[1]}),n !=null&&!on?h('small',{text:nf(n)}):null]);
+if(one){b.setAttribute('role','radio');b.setAttribute('aria-checked',on?'true':'false');}else b.setAttribute('aria-pressed',on?'true':'false');
+}
+row.appendChild(b);
+});
+if(hidden)row.appendChild(h('button',{class:'vsf-linkbtn',type:'button','data-fid':f.k + ':more',text:'Ещё ' + hidden,onclick:function(){openedMore[f.k]=1;X.redraw();}}));
+if(window.VsChipsFind&&f.t !=='one'&&f.t !=='tri'&&list.length>8)box.appendChild(window.VsChipsFind(withLab(f),list,arr,fc,function(ids){if(ids.length)V.set(f.k,ids);else V.clear(f.k);}));
+box.appendChild(row);
+if(f.all&&arr.length>1)box.appendChild(h('p',{class:'vsf-note',text:'Покажем, где есть всё отмеченное сразу.'}));
+return box;
+}
+function boolCtl(f){
+var on=!!S.f[f.k],n=on?null:V.countIf(f.k,true);
+if(!on&&!n)return null;
+var inp=h('input',{type:'checkbox',role:'switch','aria-label':lab(f),'data-fid':f.k + ':sw'});inp.checked=on;
+inp.addEventListener('change',function(){V.set(f.k,inp.checked);});
+return h('div',{class:'vsf-fld vsf-fld--bool','data-k':f.k},[h('div',{class:'vsf-boolrow'},[h('span',{class:'vsf-fld__l',text:lab(f)}),U.q(f.h),n?h('small',{class:'vsf-cnt',text:nf(n)}):null,h('label',{class:'vsl-switch'},[inp,h('i')])])]);
+}
+function optsCtl(f){
+var cur=S.f[f.k]||[],box=h('div',{class:'vsf-fld','data-k':f.k});
+box.appendChild(h('div',{class:'vsf-fld__h'},[h('span',{class:'vsf-fld__l',text:lab(f)}),U.q(f.h),cur.length?h('button',{class:'vsf-mini',type:'button','data-fid':f.k + ':clr',text:'Сбросить',onclick:function(){V.clear(f.k);}}):null]));
+if(cur.length){var t=h('div',{class:'vsf-chips'});cur.forEach(function(c){t.appendChild(h('button',{class:'vsf-chip is-on',type:'button','aria-label':'Убрать: ' + optName(f,c),onclick:function(){V.toggle(f.k,c);}},[h('span',{text:optName(f,c)}),ic('x')]));});box.appendChild(t);}
+box.appendChild(h('button',{class:'vsf-btn vsa-optbtn',type:'button','data-fid':f.k + ':open',onclick:function(){optsModal(f);}},[h('span',{text:cur.length?'Изменить оснащение':'Выбрать оснащение'}),h('small',{class:'vsf-cnt',text:V.optCodes(f).length + ' пунктов'})]));
+return box;
+}
+function optName(f,c){for(var i=0;i<f.g.length;i++)for(var j=0;j<f.g[i][1].length;j++)if(f.g[i][1][j][0]===c)return f.g[i][1][j][1];return c;}
+function optsModal(f){
+var q='',body=h('div',{class:'vsa-opts'}),list=h('div');
+var inp=h('input',{class:'vsf-input',type:'search',placeholder:'Найти: подогрев, камера…','aria-label':'Найти пункт оснащения',autocomplete:'off'});
+var foot=h('button',{class:'vsf-btn vsf-btn--main',type:'button','data-fid':'opts:ok',onclick:function(){xclose();}});
+function draw(){
+list.textContent='';var fc=V.facet(f),cur=S.f[f.k]||[],ql=q.trim().toLowerCase();
+f.g.forEach(function(g){
+var items=g[1].filter(function(o){return(!ql||o[1].toLowerCase().indexOf(ql)>=0)&&(fc[o[0]]>0||cur.indexOf(o[0])>=0);});
+if(!items.length)return;
+var row=h('div',{class:'vsf-chips'});
+items.forEach(function(o){var on=cur.indexOf(o[0])>=0;row.appendChild(h('button',{class:'vsf-chip' +(on?' is-on':''),type:'button','aria-pressed':on?'true':'false','data-fid':'opt:' + o[0],onclick:function(){V.toggle(f.k,o[0]);draw();}},[h('span',{text:o[1]}),!on?h('small',{text:nf(fc[o[0]])}):null]));});
+list.appendChild(h('div',{class:'vsa-opts__g'},[h('h3',{class:'vsf-h3',text:g[0]}),row]));
+});
+if(!list.childNodes.length)list.appendChild(h('p',{class:'vsf-muted',text:'Ничего не нашлось.'}));
+var n=V.total();foot.textContent=n?'Показать ' + nf(n)+ ' ' + plN(n):'Ничего не найдено';
+}
+inp.addEventListener('input',function(){q=inp.value;draw();});
+body.appendChild(inp);body.appendChild(h('p',{class:'vsf-note',text:'Покажем машины, где есть всё отмеченное сразу.'}));body.appendChild(list);draw();
+xmodal('Оснащение',body,[foot,h('button',{class:'vsf-btn vsf-btn--ghost',type:'button',text:'Сбросить оснащение',onclick:function(){V.clear(f.k);draw();}})],'vsa-xm--opts');
+}
+function ctl(f){
+if(f.t==='brand'||f.t==='model'||f.t==='gen'||f.t==='mod')return combo(f);
+if(f.t==='multi'||f.t==='one'||f.t==='tri'||f.t==='colors')return chipsCtl(f);
+if(f.t==='bool')return boolCtl(f);
+if(f.t==='opts')return optsCtl(f);
+return U.control(withLab(f));
+}
+X.ctl=ctl;
+function carSection(){
+var b=h('div',{}),vis=V.fields('car').map(function(f){return f.k;});
+var cars=S.tr==='cars'||S.tr==='rent';
+b.appendChild(combo(V.field('brand')));
+b.appendChild(vis.indexOf('model')>=0?combo(V.field('model')):combo(V.field('model'),'Сначала выберите марку'));
+if(cars){
+var gm=(S.f.model||[]).length===1&&modelObj(S.f.model[0]),hasGen=gm&&gm.g&&gm.g.length;
+if(vis.indexOf('gen')>=0&&hasGen)b.appendChild(combo(V.field('gen')));else if(S.tr==='cars')b.appendChild(combo(V.field('gen'),'Сначала выберите модель'));
+if(S.tr==='cars')b.appendChild(vis.indexOf('mod')>=0?combo(V.field('mod')):combo(V.field('mod'),'Сначала выберите поколение'));
+}
+if(vis.indexOf('country')>=0){var c=ctl(V.field('country'));if(c)b.appendChild(c);}
+return b;
+}
+function panel(inSheet){
+var p=h('div',{class:'vsa-panel'}),rare=[];
+A.sections.forEach(function(s){
+var fl=V.fields(s[0]);if(!fl.length)return;
+var main=fl.filter(function(f){return !f.r;});fl.forEach(function(f){if(f.r)rare.push(f);});
+if(!main.length)return;
+var n=V.activeIn(s[0]),open=!!openSec[s[0]];
+var sec=h('section',{class:'vsa-sec' +(open?' is-open':'')});
+sec.appendChild(h('button',{class:'vsa-sec__h',type:'button','aria-expanded':open?'true':'false','data-fid':'sec:' + s[0],onclick:function(){openSec[s[0]]=!openSec[s[0]];X.redraw();}},
+[h('span',{text:secLab(s[0])}),n?h('span',{class:'vsa-n',text:String(n)}):null,ic('chev','vsa-arr')]));
+if(open){
+var body=s[0]==='car'?carSection():h('div');
+if(s[0]!=='car')main.forEach(function(f){var c=ctl(f);if(c)body.appendChild(c);});
+if(!body.childNodes.length)body.appendChild(h('p',{class:'vsf-note',text:'Для этих условий вариантов нет.'}));
+body.className='vsa-sec__b';sec.appendChild(body);
+}
+p.appendChild(sec);
+});
+if(rare.length){
+var rn=rare.filter(function(f){return V.isSet(f,S.f[f.k]);}).length;
+var ms=h('section',{class:'vsa-sec vsa-sec--more' +(moreOpen?' is-open':'')});
+ms.appendChild(h('button',{class:'vsa-sec__h',type:'button','aria-expanded':moreOpen?'true':'false','data-fid':'sec:more',onclick:function(){moreOpen=!moreOpen;X.redraw();}},
+[h('span',{text:'Ещё фильтры'}),rn?h('span',{class:'vsa-n',text:String(rn)}):h('small',{class:'vsf-cnt',text:String(rare.length)}),ic('chev','vsa-arr')]));
+if(moreOpen){
+var mb=h('div',{class:'vsa-sec__b'}),lastS='';
+rare.forEach(function(f){var c=ctl(f);if(!c)return;if(f.s !==lastS){lastS=f.s;mb.appendChild(h('div',{class:'vsf-sub',text:secLab(f.s)}));}mb.appendChild(c);});
+ms.appendChild(mb);
+}
+p.appendChild(ms);
+}
+if(!inSheet)p.appendChild(h('div',{class:'vsa-panel__foot'},[h('span',{class:'vsf-found','aria-live':'polite',text:U.fmtN(V.total())}),h('button',{class:'vsf-linkbtn',type:'button','data-fid':'reset',text:'Сбросить',onclick:function(){V.reset();toast('Фильтры сброшены');}})]));
+return p;
+}
+function seg(label,opts,cur,on,cls){
+var el=h('div',{class:'vsf-seg ' +(cls||''),role:'group','aria-label':label},opts.map(function(o){
+return h('button',{type:'button',class:'vsf-seg__b','aria-pressed':cur===o[0]?'true':'false','data-fid':label + ':' + o[0],onclick:function(){on(o[0]);}},[o[2]?ic(o[2]):null,h('span',{text:o[1]})]);
+}));
+requestAnimationFrame(function(){var b=el.querySelector('[aria-pressed=true]');if(b&&el.scrollWidth>el.clientWidth)el.scrollLeft=Math.max(0,b.offsetLeft - 12);});
+return el;
+}
+function trBar(){
+return h('div',{class:'vsa-trbar'},[
+seg('Раздел транспорта',A.trs,S.tr,function(x){if(x !==S.tr){shown=20;V.setCtx({tr:x});}},'vsa-seg-tr'),
+seg('Подраздел',A.kinds[S.tr].map(function(k){return[k[0],k[1]];}),S.kind,function(x){if(x !==S.kind){var n=V.setCtx({kind:x});if(n)toast('Часть фильтров не подходит для нового раздела и снята: ' + n);}},'vsf-seg--sm vsa-seg-kind')
+]);
+}
+function crumbs(){
+var items=[['Транспорт',function(){V.setCtx({tr:'cars',kind:'all'});}],[trName(),function(){V.setCtx({kind:'all'});V.clear('brand');}]];
+if(S.kind !=='all')items.push([kindName(S.kind),function(){V.clear('brand');}]);
+var b=S.f.brand||[],m=S.f.model||[],g=S.f.gen||[];
+if(b.length===1)items.push([V.brandName(b[0]),function(){V.clear('model');}]);
+if(m.length===1)items.push([V.modelName(m[0]),function(){V.clear('gen');}]);
+if(g.length===1)items.push([V.genName(g[0]).replace(V.modelName(m[0]||''),'').trim(),function(){V.clear('mod');}]);
+var ol=h('ol',{class:'vsa-crumbs__l'});
+items.forEach(function(it,i){var last=i===items.length - 1;ol.appendChild(h('li',{},[last?h('span',{'aria-current':'page',text:it[0]}):h('a',{href:'#','data-fid':'crumb:' + i,text:it[0],onclick:function(e){e.preventDefault();it[1]();}})]));});
+return h('nav',{class:'vsa-crumbs','aria-label':'Хлебные крошки'},[ol]);
+}
+function byN(a,z){return(z.n>0)-(a.n>0)||(a.n>0?z.n - a.n:(z.p||0)-(a.p||0))||a.t.localeCompare(z.t,'ru');}
+var gridOpen={};
+function brandBlock(){
+var b=S.f.brand||[],m=S.f.model||[],g=S.f.gen||[],items=[],title,all=null,f;
+if(!b.length){
+f=V.field('brand');var fc=V.facet(f);
+items=catalog().map(function(x){return{c:x.s,t:x.n,n:fc[x.s]||0};}).filter(function(x){return x.n>0;});
+var total=items.length;items.sort(function(a,z){return z.n - a.n||a.t.localeCompare(z.t,'ru');});items=items.slice(0,mq.matches?10:15);
+items.sort(function(a,z){return a.t.localeCompare(z.t,'ru');});
+title=S.tr==='cars'?'Популярные марки':S.tr==='rent'?'Популярные марки в аренду':'Популярные марки: ' +(S.kind==='all'?trName():kindName(S.kind)).toLowerCase();
+if(total>items.length)all=h('button',{class:'vsf-linkbtn',type:'button','data-fid':'brands:all',text:'Все марки (' + total + ')',onclick:allBrands});
+return grid(title,items,function(c){shown=20;V.set('brand',[c]);},all,'brands');
+}
+if(b.length===1&&!m.length){
+f=V.field('model');var fm=V.facet(f),bo=brandObj(b[0]);
+items=(bo?bo.m:[]).map(function(x){var c=b[0]+ ':' + x.s;return{c:c,t:x.n,n:fm[c]||0,p:x.p||0};}).sort(byN);
+if(!items.length)return null;
+return grid('Модели ' +(bo?bo.n:''),items,function(c){shown=20;V.set('model',[c]);},h('button',{class:'vsf-linkbtn',type:'button','data-fid':'brands:change',text:'Другая марка',onclick:allBrands}),'models');
+}
+if(m.length===1&&!g.length&&V.field('gen')&&V.visible(V.field('gen'))){
+var mo=modelObj(m[0]);if(!mo||!mo.g||!mo.g.length)return null;
+var fg=V.facet(V.field('gen'));
+items=mo.g.map(function(x){var c=m[0]+ ':' + x[0];return{c:c,t:x[1],sub:(x[2]||'')+ '–' +(x[3]||'н. в.'),n:fg[c]||0};}).sort(function(a,z){return(z.n>0)-(a.n>0);});
+if(!items.length)return null;
+return grid('Поколения ' + V.brandName(b[0])+ ' ' + mo.n,items,function(c){shown=20;V.set('gen',[c]);},null,'gens');
+}
+if(g.length===1&&!(S.f.mod||[]).length&&V.field('mod')&&V.visible(V.field('mod'))){
+var fd=V.facet(V.field('mod')),p=g[0].split(':');
+items=A.mods(p[0],p[1],p[2]).map(function(x){var c=g[0]+ ':' + x.s;return{c:c,t:x.n,n:fd[c]||0};}).sort(function(a,z){return(z.n>0)-(a.n>0);});
+if(items.length<2)return null;
+return grid('Модификации',items,function(c){V.set('mod',[c]);},null,'mods');
+}
+return null;
+}
+function grid(title,items,onPick,link,kind){
+if(!items.length)return null;
+var lim=mq.matches?10:15,full=items.length,more=null;
+if(kind !=='brands'&&full>lim&&!gridOpen[kind +(S.f.brand||[]).join()+(S.f.model||[]).join()]){
+var key=kind +(S.f.brand||[]).join()+(S.f.model||[]).join();
+items=items.slice(0,Math.max(lim,items.filter(function(x){return x.n>0;}).length));
+if(full>items.length)more=h('button',{class:'vsf-linkbtn vsa-bgrid__more',type:'button','data-fid':kind + ':all',text:'Показать все (' + full + ')',onclick:function(){gridOpen[key]=1;X.redraw();}});
+}
+var g=h('div',{class:'vsa-bgrid vsa-bgrid--' + kind});
+items.forEach(function(it){g.appendChild(h('button',{class:'vsa-bitem' +(it.n?'':' vsa-bitem--zero'),type:'button',title:it.n?null:'Объявлений пока нет','data-fid':kind + ':' + it.c,onclick:function(){onPick(it.c);}},[h('span',{class:'vsa-bitem__t',text:it.t}),it.sub?h('small',{class:'vsa-bitem__s',text:it.sub}):null,h('small',{class:'vsa-bitem__n',text:nf(it.n)})]));});
+return h('section',{class:'vsa-brands','aria-label':title},[h('div',{class:'vsa-brands__h'},[h('h2',{class:'vsf-h2',text:title}),link]),g,more]);
+}
+function allBrands(){
+var f=V.field('brand'),fc=V.facet(f),list=catalog().map(function(x){return{c:x.s,t:x.n,n:fc[x.s]||0};}).sort(function(a,z){return a.t.localeCompare(z.t,'ru');});
+var q='',body=h('div',{class:'vsa-allb'}),idx=h('nav',{class:'vsa-letters','aria-label':'Буквенный указатель'}),cols=h('div',{class:'vsa-allb__cols'});
+var inp=h('input',{class:'vsf-input',type:'search',placeholder:'Найти марку','aria-label':'Найти марку',autocomplete:'off','data-fid':'allb:q'});
+function letter(t){return t.charAt(0).toUpperCase();}
+function draw(){
+cols.textContent='';idx.textContent='';var ql=q.trim().toLowerCase(),groups={},order=[];
+list.forEach(function(x){if(ql&&x.t.toLowerCase().indexOf(ql)<0)return;var L=letter(x.t);if(!groups[L]){groups[L]=[];order.push(L);}groups[L].push(x);});
+order.forEach(function(L){
+idx.appendChild(h('button',{class:'vsa-letter',type:'button',text:L,'aria-label':'К букве ' + L,onclick:function(){var t=cols.querySelector('[data-l="' + L + '"]');if(t)t.scrollIntoView({block:'start',behavior:'smooth'});}}));
+var grp=h('div',{class:'vsa-allb__g','data-l':L},[h('b',{class:'vsa-allb__L',text:L})]);
+groups[L].forEach(function(x){grp.appendChild(h('button',{class:'vsa-allb__o' +(x.n?'':' vsa-bitem--zero'),type:'button',title:x.n?null:'Объявлений пока нет','data-fid':'allb:' + x.c,onclick:function(){xclose();shown=20;V.set('brand',[x.c]);window.scrollTo(0,0);}},[h('span',{text:x.t}),h('small',{text:nf(x.n)})]));});
+cols.appendChild(grp);
+});
+if(!order.length)cols.appendChild(h('p',{class:'vsf-muted',text:'Такой марки нет среди объявлений. Сохраните поиск — сообщим, когда появится.'}));
+}
+inp.addEventListener('input',function(){q=inp.value;draw();});
+body.appendChild(inp);body.appendChild(idx);body.appendChild(cols);draw();
+xmodal('Все марки — ' +(S.kind==='all'?trName():kindName(S.kind)).toLowerCase(),body,null,'vsa-xm--brands');
+}
+function photo(L,i0,big){
+var n=L.photos||0,zones=Math.min(5,n),cur=0;
+var img=h('img',{class:'vsa-ph__img',src:X.photoUrl(L,0),alt:L.photo?V.title(L)+ ', фото 1':'Фото пока нет',width:'400',height:'300',loading:i0<2?'eager':'lazy',decoding:'async'});
+var dots=h('div',{class:'vsa-ph__dots','aria-hidden':'true'}),more=h('div',{class:'vsa-ph__more',hidden:true});
+for(var i=0;i<zones&&zones>1;i++)dots.appendChild(h('i',{class:i===0?'is-on':''}));
+var badges=h('div',{class:'vsa-ph__badges'});
+if(L.checked)badges.appendChild(h('span',{class:'vsa-badge vsa-badge--ok',text:'Проверено ВикСейл'}));
+if(L.video)badges.appendChild(h('span',{class:'vsa-badge'},[ic('play'),h('span',{text:'Видео'})]));
+var box=h('div',{class:'vsa-ph' +(big?' vsa-ph--big':''),'data-fid':'ph:' + L.id},[img,badges,dots,more,n?h('span',{class:'vsa-ph__cnt'},[ic('cam'),h('span',{text:String(n)})]):null]);
+function set(k){if(k===cur)return;cur=k;img.src=X.photoUrl(L,k);img.alt=V.title(L)+ ', фото ' +(k + 1);dots.querySelectorAll('i').forEach(function(d,j){d.className=j===k?'is-on':'';});more.hidden=!(k===zones - 1&&n>zones);if(!more.hidden)more.textContent='Ещё ' +(n - zones)+ ' фото';}
+if(zones>1){
+box.addEventListener('mousemove',function(e){if(!hover.matches)return;var r=box.getBoundingClientRect();set(Math.min(zones - 1,Math.max(0,Math.floor((e.clientX - r.left)/ r.width * zones))));});
+box.addEventListener('mouseleave',function(){set(0);});
+}
+box.addEventListener('click',function(){X.quick(L);});
+return box;
+}
+function labels(L,max){
+var out=[];
+if(L.id % 7===0)out.push(['Продвинуто','']);
+if(L.kind==='new'||L.cond==='new')out.push(['Новый','']);
+if(L.checked)out.push(['Проверено ВикСейл','ok']);
+if(L.credit&&L.tr !=='rent')out.push(['Можно в кредит','']);
+if(L.avail==='order')out.push(['Под заказ','']);else if(L.avail==='stock'&&(L.kind==='new'||L.cond==='new'))out.push(['В наличии','']);
+if(L.video)out.push(['Видео','']);
+if(L.exchange)out.push(['Обмен','']);
+if(L.nds)out.push(['С НДС','']);
+if(L.delivery)out.push(['С доставкой','']);
+if(L.deliver_car)out.push(['Привезут к вам','']);
+if(L.driver==='yes')out.push(['С водителем','']);
+var box=h('div',{class:'vsa-labels'});
+out.slice(0,max||4).forEach(function(x){box.appendChild(h('span',{class:'vsa-lab' +(x[1]?' vsa-lab--' + x[1]:''),text:x[0]}));});
+return box;
+}
+function priceBox(L,big){
+var pl=V.priceLine(L),sub=null;
+if(L.old_price&&L.discount)sub=h('span',{class:'vsa-price__old'},[h('s',{text:nf(L.old_price)+ ' ₽'}),h('span',{text:' без скидки'})]);
+else if(V.flags.auto_credit_from&&L.credit&&L.tr !=='rent')sub=h('span',{class:'vsa-price__sub'},[h('span',{text:'от ' + nf(monthly(L.price))+ ' ₽/мес'}),U.q('credit_from')]);
+else if(pl[1])sub=h('span',{class:'vsa-price__sub',text:pl[1]});
+var mk=V.flags.auto_market_price&&L.tr==='cars'&&L.mprice==='good'?h('span',{class:'vsa-mk'},[h('span',{text:'Ниже рынка'}),U.q('mprice')]):null;
+return h('div',{class:'vsa-price' +(big?' vsa-price--big':'')},[h('b',{text:pl[0]}),sub,mk]);
+}
+function whenText(L){return L.age===0?'сегодня':L.age===1?'вчера':L.age + ' ' + V.plural(L.age,'день','дня','дней')+ ' назад';}
+function geo(L){var d=V.lbl({o:D.districts},L.district)+ ' район';return(L.metro?'м. ' + V.lbl({o:D.metro},L.metro)+ ' · ':'')+ d;}
+function stars(r){return h('span',{class:'vsa-stars','aria-label':'Рейтинг ' + String(r).replace('.',',')+ ' из 5'},[ic('star'),h('b',{text:String(r).replace('.',',')})]);}
+function sellerKind(L){return L.seller==='dealer'?'Официальный дилер':L.seller==='partner'?'Проверенный партнёр':L.seller==='company'?'Компания':'Частное лицо';}
+var auth=V.store('vsf_auth')===true,subs=V.store('vsf_subs')||[],phones={};
+function xtoast(text,label,fn){
+var box=document.querySelector('.vsf-toasts')||document.body.appendChild(h('div',{class:'vsf-toasts',role:'status','aria-live':'polite'}));
+var el=h('div',{class:'vsf-toast vsa-toast'},[h('span',{text:text}),label?h('button',{class:'vsf-linkbtn vsa-toast__a',type:'button','data-fid':'toast:act',text:label,onclick:function(){el.remove();fn();}}):null]);
+box.appendChild(el);setTimeout(function(){el.classList.add('is-out');setTimeout(function(){el.remove();},300);},5000);
+}
+X.toast=xtoast;
+function needLogin(why,then){
+if(auth){then();return;}
+var go=function(){auth=true;store('vsf_auth',true);xclose();toast('Вы вошли (демо). На сайте — вход и возврат на эту же страницу');then();X.syncAll();};
+xmodal('Войдите на ВикСейл',h('div',{class:'vsa-login'},[ic('user'),h('p',{text:'Чтобы ' + why + ', войдите или зарегистрируйтесь. Это займёт минуту — потом вернём вас сюда и сразу выполним действие.'}),h('p',{class:'vsf-note',text:'На сайте: /login/?return=<эта страница>&do=<действие>. Вход — по номеру телефона (пакет 47).'})]),
+[h('button',{class:'vsf-btn vsf-btn--main',type:'button','data-fid':'login:go',text:'Войти',onclick:go}),h('button',{class:'vsf-btn',type:'button','data-fid':'login:reg',text:'Зарегистрироваться',onclick:go}),h('button',{class:'vsf-btn vsf-btn--ghost',type:'button','data-fid':'login:cancel',text:'Не сейчас',onclick:xclose})],'vsa-xm--login');
+}
+function isFav(L){return fav.indexOf(L.id)>=0;}
+function toggleFav(L){
+if(isFav(L)){fav.splice(fav.indexOf(L.id),1);store('vsf_fav',fav);syncBtns(L);xtoast('Убрано из избранного','Вернуть',function(){toggleFav(L);});return;}
+needLogin('сохранить объявление в избранное',function(){if(!isFav(L))fav.push(L.id);store('vsf_fav',fav);syncBtns(L);xtoast('Добавлено в избранное','Открыть',favModal);});
+}
+function favModal(){
+var list=fav.map(byId).filter(function(x){return x&&x.v==='auto';}),body=h('div',{class:'vsa-favs'});
+if(!list.length)body.appendChild(h('p',{class:'vsf-muted',text:'В избранном пока пусто. Нажмите «В избранное» на карточке — объявление сохранится здесь и в кабинете.'}));
+list.forEach(function(L){
+body.appendChild(h('div',{class:'vsa-favrow'},[h('img',{src:X.photoUrl(L,0),alt:'',width:'96',height:'72'}),
+h('div',{class:'vsa-favrow__t'},[h('button',{class:'vsa-linkt',type:'button',text:V.title(L),onclick:function(){xclose();X.quick(L);}}),h('b',{text:V.priceLine(L)[0]})]),
+h('button',{class:'vsf-btn vsf-btn--ghost',type:'button','data-fid':'favrm:' + L.id,text:'Убрать',onclick:function(){fav.splice(fav.indexOf(L.id),1);store('vsf_fav',fav);syncBtns(L);favModal();}})]));
+});
+xmodal('Избранное' +(list.length?' (' + list.length + ')':''),body,[h('button',{class:'vsf-btn',type:'button','data-fid':'fav:lk',text:'Всё избранное в кабинете',onclick:function(){xclose();toast('Откроется кабинет → «Избранное» (/account/favorites/, пакет 07)');}}),h('button',{class:'vsf-btn vsf-btn--ghost',type:'button',text:'Закрыть',onclick:xclose})]);
+}
+X.favModal=favModal;
+function inCmp(L){return cmp.indexOf(L.id)>=0;}
+function toggleCmp(L){
+var i=cmp.indexOf(L.id);
+if(i>=0){cmp.splice(i,1);store('vsf_cmp',cmp);cmpBar();syncBtns(L);toast('Убрано из сравнения');return;}
+var same=cmp.map(byId).filter(Boolean).filter(function(x){return x.tr===L.tr;});
+if(same.length !==cmp.length){cmp=same.map(function(x){return x.id;});toast('Сравнивать можно объявления одного раздела — прежний список очищен');}
+if(cmp.length>=4){xtoast('В сравнении уже 4 объявления. Уберите одно, чтобы добавить это.','Открыть',cmpModal);return;}
+cmp.push(L.id);store('vsf_cmp',cmp);cmpBar();syncBtns(L);
+xtoast('Добавлено к сравнению: ' + cmp.length + ' из 4',cmp.length>1?'Открыть':null,cmpModal);
+}
+function byId(id){for(var i=0;i<D.listings.length;i++)if(D.listings[i].id===id)return D.listings[i];return null;}
+function favBtnState(b,on){b.classList.toggle('is-on',on);b.setAttribute('aria-pressed',on?'true':'false');b.title=on?'Убрать из избранного':'Добавить в избранное';var t=b.querySelector('span');if(t)t.textContent=on?'В избранном':'В избранное';}
+function cmpBtnState(b,on){b.classList.toggle('is-on',on);b.setAttribute('aria-pressed',on?'true':'false');b.title=on?'Убрать из сравнения':'Добавить к сравнению (до 4)';var t=b.querySelector('span');if(t)t.textContent=on?'В сравнении ✓':'Сравнить';}
+function syncBtns(L){
+document.querySelectorAll('[data-fid="fav:' + L.id + '"]').forEach(function(b){favBtnState(b,isFav(L));});
+document.querySelectorAll('[data-fid="cmp:' + L.id + '"]').forEach(function(b){cmpBtnState(b,inCmp(L));});
+var fb=document.querySelector('[data-fid="favs"]');if(fb)fb.querySelector('span').textContent='Избранное' +(fav.length?' (' + fav.length + ')':'');
+}
+X.syncAll=function(){document.querySelectorAll('[data-fid^="fav:"],[data-fid^="cmp:"]').forEach(function(b){var id=+b.getAttribute('data-fid').split(':')[1],L=id&&byId(id);if(L)syncBtns(L);});};
+function iconBtns(L){
+var hb=h('button',{class:'vsa-ibtn vsa-ibtn--txt vs-fav',type:'button','data-fav-own':'1','data-fid':'fav:' + L.id},[ic('heart'),h('span')]);
+favBtnState(hb,isFav(L));
+hb.addEventListener('click',function(e){e.stopPropagation();toggleFav(L);});
+var cb=null;
+if(V.flags.auto_compare){cb=h('button',{class:'vsa-ibtn vsa-ibtn--txt',type:'button','data-fid':'cmp:' + L.id},[ic('cmp'),h('span')]);cmpBtnState(cb,inCmp(L));cb.addEventListener('click',function(e){e.stopPropagation();toggleCmp(L);});}
+return h('div',{class:'vsa-ibtns'},[hb,cb]);
+}
+function chatModal(L,text){
+needLogin('написать продавцу',function(){
+var ta=h('textarea',{class:'vsf-input vsa-chat__ta',rows:'4',maxlength:'1000','aria-label':'Текст сообщения','data-fid':'chat:text'});ta.value=text||'Здравствуйте! ';
+var err=h('p',{class:'vsf-note vsa-err',hidden:true});
+xmodal('Сообщение продавцу',h('div',{class:'vsa-chat'},[h('p',{class:'vsf-muted',text:V.title(L)+ ' · ' + V.priceLine(L)[0]}),ta,err,h('p',{class:'vsf-note',text:'Переписка сохранится в разделе «Сообщения». Не переводите предоплату незнакомым людям.'})]),
+[h('button',{class:'vsf-btn vsf-btn--main',type:'button','data-fid':'chat:send',text:'Отправить',onclick:function(){var t=ta.value.trim();if(t.length<2){err.hidden=false;err.textContent='Напишите хотя бы пару слов.';ta.focus();return;}xclose();xtoast('Сообщение отправлено. Ответ придёт в «Сообщения»','Открыть',function(){toast('Откроется кабинет → «Сообщения» (/account/messages/, пакет 08)');});}}),
+h('button',{class:'vsf-btn vsf-btn--ghost',type:'button',text:'Отмена',onclick:xclose})],'vsa-xm--chat');
+setTimeout(function(){ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length);},30);
+});
+}
+var PH_LIMIT=20;
+['phone_virtual','call'].forEach(function(k){try{var f0=JSON.parse(localStorage.getItem('vsf_flags')||'null');if(f0&&typeof f0[k]==='boolean')V.flags[k]=f0[k];}catch(e){}if(typeof V.flags[k]!=='boolean')V.flags[k]=false;});
+function phLeft(){var t=new Date().toISOString().slice(0,10),x=V.store('vsf_ph')||{};if(x.d !==t)x={d:t,n:0};return x;}
+var CALL_API={
+reveal:function(id){
+var L=byId(id),x=phLeft();
+if(x.n>=PH_LIMIT)return Promise.reject(new Error('На сегодня открыто ' + PH_LIMIT + ' номеров — это предел. Попросите перезвонить или напишите продавцу.'));
+x.n++;store('vsf_ph',x);
+return Promise.resolve({phone:'+7 (9' + String(10 + id % 89)+ ') ' + String(100 +(id * 7)% 900)+ '-' + String(10 +(id * 3)% 89)+ '-' + L.phone_mask.slice(-2),left:PH_LIMIT - x.n});
+},
+virtual:function(id){return Promise.resolve({phone:'+7 (800) 555-' + String(10 + id % 89)+ '-' + String(10 +(id * 7)% 89)});},
+protected:function(){return Promise.resolve({ok:true});},
+callback:function(){return Promise.resolve({ok:true,demoSeenMs:4000});}
+};
+function callMode(L){return window.vsCallButton?window.vsCallButton.mode(L.phone_show,{phone_virtual:V.flags.phone_virtual,call:V.flags.call}):'callback';}
+function phoneBtn(L,extraCls){
+if(!window.vsCallButton)return h('button',{class:'vsf-btn' +(extraCls||''),type:'button','data-fid':'phone:' + L.id,onclick:function(){toast('Кнопка «Позвонить» — общий компонент ядра vs-call.js (не подключён)');}},[ic('phone'),h('span',{text:'Позвонить'})]);
+return window.vsCallButton.create({id:L.id,fid:'phone:' + L.id,title:V.title(L),seller:L.s_name,mode:callMode(L),mask:L.phone_mask,cls:'vsf-btn' +(extraCls||''),
+auth:function(){return auth;},login:needLogin,toast:toast,onWrite:function(){chatModal(L,'');},api:CALL_API});
+}
+function contactBtns(L,main){
+return h('div',{class:'vsa-contact'},[
+h('button',{class:'vsf-btn' +(main?' vsf-btn--main':''),type:'button','data-fid':'write:' + L.id,onclick:function(e){e.stopPropagation();chatModal(L,'');}},[ic('chat'),h('span',{text:'Написать'})]),
+phoneBtn(L)
+]);
+}
+function sellerBox(L,full){
+var kids=[h('div',{class:'vsa-seller__n'},[ic('user'),h('b',{text:L.s_name})]),h('div',{class:'vsa-seller__k',text:sellerKind(L)})];
+kids.push(h('div',{class:'vsa-seller__r'},[stars(L.s_rate),h('span',{text:L.s_reviews?nf(L.s_reviews)+ ' ' + V.plural(L.s_reviews,'отзыв','отзыва','отзывов'):'пока без отзывов'})]));
+if(L.seller==='partner'||L.seller==='dealer')kids.push(h('span',{class:'vsa-lab vsa-lab--ok',text:L.seller==='dealer'?'Официальный дилер':'Проверенный партнёр'}));
+if(full){
+kids.push(h('div',{class:'vsf-note',text:'На ВикСейл с ' + L.s_since + ' года · ' + L.s_reply}));
+var key=L.s_name,on=subs.indexOf(key)>=0;
+var sb=h('button',{class:'vsf-btn vsf-btn--ghost' +(on?' is-on':''),type:'button','aria-pressed':on?'true':'false','data-fid':'sub:' + L.id},[ic('bell'),h('span',{text:on?'Вы подписаны ✓':'Подписаться на продавца'})]);
+sb.addEventListener('click',function(){
+if(subs.indexOf(key)>=0){subs.splice(subs.indexOf(key),1);store('vsf_subs',subs);sb.classList.remove('is-on');sb.setAttribute('aria-pressed','false');sb.querySelector('span').textContent='Подписаться на продавца';toast('Подписка отменена');return;}
+needLogin('подписаться на продавца',function(){subs.push(key);store('vsf_subs',subs);sb.classList.add('is-on');sb.setAttribute('aria-pressed','true');sb.querySelector('span').textContent='Вы подписаны ✓';toast('Новые объявления продавца придут в «Уведомления»');});
+});
+kids.push(sb);
+kids.push(h('button',{class:'vsf-linkbtn',type:'button','data-fid':'seller:all:' + L.id,text:'Все объявления продавца',onclick:function(){toast('Откроется страница продавца со всеми объявлениями (/user/<id>/)');}}));
+}
+return h('div',{class:'vsa-seller'},kids);
+}
+X.card=function(L,mode,i){
+var title=h('a',{class:'vsa-card__t',href:'#ad-' + L.id,'data-fid':'title:' + L.id,text:V.title(L)});
+title.addEventListener('click',function(e){if(e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();X.quick(L);});
+var body=h('div',{class:'vsa-card__main'},[title,priceBox(L),labels(L,mode==='tile'?3:4),h('p',{class:'vsa-card__p',text:V.params(L)}),h('p',{class:'vsa-card__geo'},[ic('pin'),h('span',{text:geo(L)+ ' · ' + whenText(L)})]),mode==='list'?h('p',{class:'vsa-card__d',text:scrub(L.desc)}):null]);
+var side=h('div',{class:'vsa-card__side'},[sellerBox(L),contactBtns(L),iconBtns(L)]);
+return h('article',{class:'vsa-card vsa-card--' + mode,'data-id':L.id},[photo(L,i),body,side]);
+};
+function results(){
+if(S.view==='map')return U.map();
+var r=V.results();if(!r.length)return U.empty();
+var box=h('div',{class:'vsa-cards vsa-cards--' +(S.view==='tile'?'tile':'list')});
+r.slice(0,shown).forEach(function(L,i){box.appendChild(X.card(L,S.view==='tile'?'tile':'list',i));});
+var wrap=h('div',{},[box]);
+if(r.length>shown)wrap.appendChild(h('div',{class:'vsa-moreres'},[h('span',{class:'vsf-muted',text:'Показано ' + nf(shown)+ ' из ' + nf(r.length)}),h('button',{class:'vsf-btn',type:'button','data-fid':'more',text:'Показать ещё ' + Math.min(20,r.length - shown),onclick:function(){shown +=20;X.redraw(true);}})]));
+return wrap;
+}
+function sortSel(){
+var s=h('select',{class:'vsf-select','aria-label':'Сортировка','data-fid':'sort'});
+A.sorts.forEach(function(o){if(o[0]==='mileage'&&(S.tr==='water'||S.tr==='rent'))return;var op=h('option',{value:o[0],text:o[1]});if(S.sort===o[0])op.selected=true;s.appendChild(op);});
+s.addEventListener('change',function(){V.setSort(s.value);});return s;
+}
+function viewSeg(){return seg('Вид выдачи',[['list','Списком','list'],['tile','Плиткой','grid'],['map','На карте','map']],S.view,function(x){V.setView(x);},'vsf-seg--sm vsa-view');}
+function resHead(mob){
+return h('div',{class:'vsf-reshead vsa-reshead'},[h('span',{class:'vsf-found','aria-live':'polite','data-found':'1',text:U.fmtN(V.total())}),mob?null:sortSel(),mob?null:viewSeg(),h('span',{class:'vsf-top__sp'}),U.saveBtns(),h('button',{class:'vsf-btn vsf-btn--ghost',type:'button','data-fid':'favs',onclick:favModal},[ic('heart'),h('span',{text:'Избранное' +(fav.length?' (' + fav.length + ')':'')})])]);
+}
+function mobBar(opt){
+var n=V.active().length;
+return h('div',{class:'vsa-mbar'},[h('button',{class:'vsf-btn',type:'button','data-fid':'mfilters',onclick:openSheet},[ic('filter'),h('span',{text:'Фильтры' +(n?' · ' + n:'')})]),sortSel(),viewSeg()]);
+}
+function openSheet(){
+closePop();
+sheet=U.sheet('Фильтры: ' +(S.kind==='all'?trName():kindName(S.kind)).toLowerCase(),function(){return panel(true);},function(){sheet=null;X.redraw();});
+if(X._opt&&X._opt.layout==='top')sheet.el.classList.add('v2-drawer');
+}
+function tagsBox(){var t=U.tags();return h('div',{class:'vsa-tags'},t?[t]:[]);}
+function presetsRow(list){
+var row=h('nav',{class:'vsa-presets','aria-label':'Готовые подборы'},[h('span',{class:'vsf-muted',text:'Готовый подбор:'})]);
+list.forEach(function(p,i){
+if(p[2].tr !==S.tr)return;
+var n=V.countFor(Object.assign({v:'auto'},p[2]),p[3]);if(!n)return;
+row.appendChild(h('button',{class:'vsa-preset',type:'button','data-fid':'apreset:' + i,title:p[1],onclick:function(){shown=20;V.applyPreset(Object.assign({v:'auto'},p[2]),p[3]);toast('Подбор «' + p[0]+ '» — можно уточнить слева');}},[h('span',{text:p[0]}),h('small',{text:nf(n)})]));
+});
+return row.childNodes.length>1?row:null;
+}
+function closePop(){if(pop){pop.el.remove();if(pop.anchor)pop.anchor.setAttribute('aria-expanded','false');pop=null;}}
+function fillPop(){
+if(!pop)return;var f=V.field(pop.k);if(!f||!V.visible(f)){closePop();return;}
+U.keepFocus(function(){
+pop.el.textContent='';
+var inner=f.t==='brand'||f.t==='model'||f.t==='gen'||f.t==='mod'?ddList(f,function(){closePop();}).el:(ctl(f)||h('p',{class:'vsf-muted',text:'Для этих условий вариантов нет.'}));
+var n=V.total();
+pop.el.appendChild(h('div',{class:'vsa-pop__b'},[inner]));
+pop.el.appendChild(h('div',{class:'vsa-pop__f'},[h('button',{class:'vsf-linkbtn',type:'button',text:'Сбросить',onclick:function(){V.clear(f.k);}}),h('button',{class:'vsf-btn vsf-btn--main',type:'button','data-fid':'pop:ok',text:n?'Показать ' + nf(n):'Ничего не найдено',onclick:closePop})]));
+});
+}
+function openPop(f,anchor){
+closePop();closeDD();
+if(mq.matches){sheet=U.sheet(lab(f),function(){return ctl(f)||h('p',{class:'vsf-muted',text:'Вариантов нет.'});},function(){sheet=null;X.redraw();});return;}
+var el=h('div',{class:'vsa-pop',role:'dialog','aria-label':lab(f)});el.addEventListener('click',function(e){e.stopPropagation();});
+document.body.appendChild(el);pop={k:f.k,el:el,anchor:anchor};anchor.setAttribute('aria-expanded','true');fillPop();place();
+var fi=el.querySelector('input,button');if(fi)fi.focus();
+}
+function place(){if(!pop)return;var a=document.querySelector('[data-fid="q:' + pop.k + '"]')||pop.anchor;pop.anchor=a;var r=a.getBoundingClientRect(),w=Math.min(380,window.innerWidth - 32);pop.el.style.width=w + 'px';pop.el.style.left=Math.max(16,Math.min(r.left + scrollX,scrollX + innerWidth - w - 16))+ 'px';pop.el.style.top=(function(e,r,g){var h=e.offsetHeight,H=innerHeight,t=r.bottom+g;if(t+h>H-8)t=r.top-g-h>=8?r.top-g-h:Math.max(8,H-h-8);return t+scrollY})(pop.el,r,8)+'px'/*18.10 окно целиком на экране*/;}
+function quickBar(){
+var row=h('div',{class:'vsa-quick',role:'toolbar','aria-label':'Быстрые фильтры'}),n=V.active().length;
+row.appendChild(h('button',{class:'vsf-btn vsa-allbtn',type:'button','data-fid':'allf',onclick:openSheet},[ic('filter'),h('span',{text:'Все фильтры'}),n?h('span',{class:'vsa-n',text:String(n)}):null]));
+V.fields().filter(function(f){return f.q;}).forEach(function(f){
+var on=V.isSet(f,S.f[f.k]);
+if(f.t==='bool'&&!on&&!V.countIf(f.k,true))return;
+if((f.t==='multi')&&!on&&!f.o.some(function(o){return V.facet(f)[o[0]]>0;}))return;
+var b=h('button',{class:'vsf-chip vsa-q' +(on?' is-on':''),type:'button','aria-haspopup':f.t==='bool'?null:'dialog','aria-expanded':'false','aria-pressed':f.t==='bool'?(on?'true':'false'):null,'data-fid':'q:' + f.k},[h('span',{text:on?V.valText(f):lab(f)}),f.t==='bool'?null:ic('chev')]);
+b.addEventListener('click',function(e){e.stopPropagation();if(f.t==='bool'){V.set(f.k,!S.f[f.k]);return;}if(pop&&pop.k===f.k){closePop();return;}openPop(f,b);});
+row.appendChild(b);
+});
+return row;
+}
+window.addEventListener('resize',function(){if(pop)place();});
+function cmpBar(){
+var old=document.querySelector('.vsa-cmpbar');if(old)old.remove();document.body.classList.toggle('vsa-has-cmp',!!(V.flags.auto_compare&&S.v==='auto'&&cmp.length));
+if(!V.flags.auto_compare||S.v !=='auto')return;
+var list=cmp.map(byId).filter(Boolean);if(!list.length)return;
+document.body.appendChild(h('div',{class:'vsa-cmpbar',role:'region','aria-label':'Сравнение'},[ic('cmp'),h('span',{text:'Сравнение: ' + list.length + ' из 4'}),
+h('button',{class:'vsf-btn vsf-btn--warm',type:'button','data-fid':'cmp:open',text:'Открыть',onclick:cmpModal}),
+h('button',{class:'vsf-linkbtn',type:'button','data-fid':'cmp:clr',text:'Очистить',onclick:function(){var was=cmp.slice();cmp=[];store('vsf_cmp',cmp);cmpBar();was.forEach(function(id){var L=byId(id);if(L)syncBtns(L);});toast('Сравнение очищено');}})]));
+}
+function cmpModal(){
+var list=cmp.map(byId).filter(Boolean);if(!list.length)return;
+var rows=[['Цена',function(L){return V.priceLine(L)[0];}],['Год',function(L){return String(L.year);}],['Пробег',function(L){return L.mileage !=null&&L.kind !=='new'?nf(L.mileage)+ ' км':'';}],['Моточасы',function(L){return L.hours !=null?nf(L.hours)+ ' ч':'';}],
+['Двигатель',function(L){return L.tr==='cars'?(L.engine==='electric'?'':L.volume.toFixed(1)+ ' л, ')+ L.power + ' л. с., ' + A.lb('engine',L.engine).toLowerCase():L.power?L.power + ' л. с.':'';}],['Коробка',function(L){return L.gearbox?A.lb('gearbox',L.gearbox):L.m_gearbox?A.lb('m_gearbox',L.m_gearbox):L.t_gearbox?A.lb('t_gearbox',L.t_gearbox):'';}],
+['Привод',function(L){return L.drive?A.lb('drive',L.drive):'';}],['Кузов',function(L){return L.body?A.lb('body',L.body):L.t_body?A.lb('t_body',L.t_body):'';}],['Владельцев',function(L){return L.owners?String(L.owners):'';}],
+['Состояние',function(L){return L.state?A.lb('state',L.state):L.cond?A.lb('cond',L.cond):'';}],['Продавец',function(L){return sellerKind(L)+ ', ' + String(L.s_rate).replace('.',',');}]];
+var tb=h('table',{class:'vsa-cmp'}),hr=h('tr',{},[h('th',{text:''})]);
+list.forEach(function(L){hr.appendChild(h('th',{scope:'col'},[h('img',{src:X.photoUrl(L,0),alt:'',width:'120',height:'90'}),h('a',{href:'#ad-' + L.id,'data-fid':'cmpgo:' + L.id,text:V.title(L),onclick:function(){xclose();}}),h('button',{class:'vsf-linkbtn',type:'button','data-fid':'cmprm:' + L.id,text:'Убрать',onclick:function(){toggleCmp(L);xclose();if(cmp.length)cmpModal();}})]));});
+tb.appendChild(h('thead',{},[hr]));var tbd=h('tbody');
+rows.forEach(function(r){var vals=list.map(r[1]);if(!vals.some(Boolean))return;var tr=h('tr',{},[h('th',{scope:'row',text:r[0]})]);vals.forEach(function(v){tr.appendChild(h('td',{text:v||'—'}));});tbd.appendChild(tr);});
+tb.appendChild(tbd);
+xmodal('Сравнение',h('div',{class:'vsa-cmpwrap'},[tb]),[h('button',{class:'vsf-btn',type:'button',text:'Закрыть',onclick:xclose})],'vsa-xm--wide');
+}
+var SKIP={price:1,radius:1,date:1,photo:1,video:1,rating:1,seller:1,checked:1,words:1,exclude:1,ad_id:1,brand:1,model:1,gen:1,mod:1,history:1,vin_checked:1,mprice:1,options:1};
+var CONDS={credit:'Можно в кредит',exchange:'Рассмотрю обмен',discount:'Со скидкой',gift:'С подарком',nds:'Продажа с НДС',delivery:'Доставка',deliver_car:'Привезут к вам',insurance:'Страховка включена',trailer_incl:'Прицеп в комплекте'};
+var ADLAB={min_age:'Возраст водителя',min_exp:'Стаж водителя',deposit:'Залог',r_purpose:'Подходит под задачи',radius:'Где'};
+function adLab(f){return ADLAB[f.k]||f.l;}
+function fieldsFor(L){return A.fields.filter(function(f){var w=f.w||{};if(w.tr&&w.tr.indexOf(L.tr)<0)return false;if(w.kind){var kk=Array.isArray(w.kind)?w.kind:w.kind[L.tr];if(kk&&kk.indexOf(L.kind)<0&&kk.indexOf('all')<0)return false;}return true;});}
+function valOf(f,L){
+var x=L[f.k];if(x==null||x===''||x===false||(Array.isArray(x)&&!x.length))return '';
+if(f.t==='bool'||CONDS[f.k])return '';
+if(f.t==='tri')return f.k==='turbo'?'есть':f.k==='with_motor'?'в комплекте':'';
+if(f.k==='owners')return String(x);if(f.k==='deposit')return x?nf(x)+ ' ₽':'без залога';
+if(f.k==='min_age')return x?'от ' + x + ' ' + V.plural(x,'года','лет','лет'):'';if(f.k==='min_exp')return x?'от ' + x + ' ' + V.plural(x,'года','лет','лет'):(L.driver==='yes'?'':'не требуется');
+if(f.k==='km_limit')return x>=9999?'без ограничения':'до ' + x + ' км в сутки';
+if(f.t==='range'){if(f.k==='year')return String(x);if(f.k==='volume'&&!x)return '';if(f.k==='consumption'&&!x)return '';return(f.step?String(x).replace('.',','):nf(x))+(f.u?' ' + f.u:'');}
+if(f.t==='colors')return V.lbl({o:A.colors},x);
+if(Array.isArray(x))return x.map(function(c){return V.lbl(f,c);}).join(', ');
+return V.lbl(f,x);
+}
+var TILE_KEYS={cars:['year','mileage','engine','gearbox','drive','body','pts','state','wheel','color'],moto:['m_type','sc_type','atv_type','snow_type','e_type','year','mileage','m_volume','power','m_gearbox','cond','pts','color'],truck:['t_body','bus_type','tr_type','b_type','a_type','l_type','cm_type','at_type','year','mileage','hours','t_engine','power','t_gearbox','wheel_f','payload','gvw','axles','bus_seats','cond'],water:['boat_type','mb_type','y_type','js_type','motor_type','year','length','capacity','power','hours','hull','shaft','strokes','cond'],rent:['r_class','year','gearbox','driver','deposit','min_age','min_exp','km_limit','r_term']};
+var TILE_IC={year:'cal',mileage:'gauge',hours:'clock',engine:'engine',t_engine:'engine',m_volume:'engine',power:'engine',gearbox:'gear',m_gearbox:'gear',t_gearbox:'gear',drive:'drive',wheel_f:'drive',body:'car',m_type:'moto',pts:'doc',state:'shield',cond:'shield',wheel:'wheel',color:'palette',payload:'truck',length:'ruler',capacity:'people',hull:'boat',r_class:'car',driver:'user',deposit:'tag',min_age:'user',min_exp:'user',km_limit:'gauge',r_term:'cal'};
+function tiles(L){
+var box=h('div',{class:'vsa-tiles'});
+(TILE_KEYS[L.tr]||[]).forEach(function(k){
+var f=A.fld(k);if(!f)return;var v=valOf(f,L),l=adLab(f);
+if(L.tr==='cars'&&k==='mileage'&&L.kind==='new')v='новый';
+if(k==='engine')v=(L.engine==='electric'?'':L.volume.toFixed(1)+ ' л, ')+ L.power + ' л. с., ' + A.lb('engine',L.engine).toLowerCase();
+if(k==='pts'&&L.pts){l='ПТС и владельцы';v=A.lb('pts',L.pts)+ ', ' + L.owners + ' ' + V.plural(L.owners,'владелец','владельца','владельцев');}
+if(!v)return;
+if(box.childNodes.length>=10)return;
+box.appendChild(h('div',{class:'vsa-tile'},[ic(TILE_IC[k]||'info'),h('span',{class:'vsa-tile__l',text:l}),h('b',{class:'vsa-tile__v',text:v})]));
+});
+(L.extra||[]).forEach(function(x){if(box.childNodes.length<8)box.appendChild(h('div',{class:'vsa-tile'},[ic(x[2]||'info'),h('span',{class:'vsa-tile__l',text:x[0]}),h('b',{class:'vsa-tile__v',text:x[1]})]));});
+return box;
+}
+var VIN_RE=/\b(?=[A-HJ-NPR-Z0-9]*\d)(?=[A-HJ-NPR-Z0-9]*[A-HJ-NPR-Z])([A-HJ-NPR-Z0-9]{4})[A-HJ-NPR-Z0-9]{11}([A-HJ-NPR-Z0-9]{2})\b/g;
+var PLATE_RE=/([АВЕКМНОРСТУХABEKMHOPCTYX])\d{3}([АВЕКМНОРСТУХABEKMHOPCTYX]{2})\s?(\d{2,3})/g;
+var PHONE_RE=/(\+7|\b8)[\s(-]*9\d{2}[\s)-]*\d{3}[\s-]*\d{2}[\s-]*(\d{2})\b/g;
+function scrub(t){return String(t||'').replace(VIN_RE,'$1***********$2').replace(PLATE_RE,'$1***$2 $3').replace(PHONE_RE,'+7 9•• •••-••-$2');}
+X.scrub=scrub;
+function genYears(L){var b=(A.cat.cars||[]).filter(function(x){return x.s===L.brand;})[0],m=b&&b.m.filter(function(x){return x.s===L.model;})[0],g=m&&m.g&&m.g.filter(function(x){return x[0]===L.gen;})[0];return g?g[1]+ ' (' + g[2]+ '–' +(g[3]||'н. в.')+ ')':L.gen_n;}
+var DTP={none:'не было (со слов продавца)',minor:'мелкое ДТП, восстановлен (со слов продавца)',repaired:'был кузовной ремонт (со слов продавца)',yes:'был в ДТП, не на ходу (со слов продавца)'};
+var SERV={dealer:'у официального дилера',book:'по сервисной книжке',own:'самостоятельно, чеки сохранены'};
+function row(l,v,extra){return v?[l,v,extra||null]:null;}
+function swatch(c){var x=A.colors.filter(function(z){return z[0]===c;})[0];return x?h('i',{class:'vsa-sw',style:'background:' + x[2],'aria-hidden':'true'}):null;}
+function vinRows(L){return[row('VIN',L.vin_mask,[U.q('vin_mask'),L.vin_checked?h('span',{class:'vsa-lab vsa-lab--ok',text:'проверен модератором'}):null]),row('Госномер',L.plate_mask,[U.q('plate_mask')])];}
+function mainRows(L){
+var lb=A.lb,r=[];
+if(L.tr==='cars'){
+r=[row('Год выпуска',String(L.year)),row('Поколение',genYears(L)),row('Пробег',L.kind==='new'?'новый автомобиль':nf(L.mileage)+ ' км'),row('ПТС',lb('pts',L.pts)),row('Владельцев по ПТС',String(L.owners)),
+row('Состояние',lb('state',L.state)),row('Модификация',L.mod_n +(L.drive==='awd'&&L.mod_n.indexOf('полный')<0?', полный привод':'')),row('Объём двигателя',L.engine==='electric'?'':L.volume.toFixed(1).replace('.',',')+ ' л'),
+row('Тип двигателя',lb('engine',L.engine)+(L.turbo?', турбо':'')),row('Мощность',L.power + ' л. с.'),row('Коробка',lb('gearbox',L.gearbox)),row('Привод',lb('drive',L.drive)),row('Комплектация',L.trim),
+row('Тип кузова',lb('body',L.body)),row('Цвет',V.lbl({o:A.colors},L.color),[swatch(L.color)]),row('Руль',lb('wheel',L.wheel))].concat(vinRows(L),[
+row('Обмен',L.exchange?'возможен':''),row('Регистрация в ГИБДД',L.registered==='yes'?'на учёте':L.registered==='no'&&L.kind !=='new'?'снят с учёта':''),row('Растаможен',L.customs==='yes'?'да':L.customs==='no'?'нет таможенного оформления':''),
+row('Гарантия',L.warranty_until?'до ' + L.warranty_until + ' года':'',[U.q('warranty')])]);
+}else{
+fieldsFor(L).forEach(function(f){if(SKIP[f.k]||f.s==='car'||f.s==='seller'||f.s==='price')return;var v=valOf(f,L);if(v)r.push([adLab(f),v,f.k==='color'?[swatch(L.color)]:null]);});
+r=r.concat((L.extra||[]).map(function(x){return[x[0],x[1],null];}),vinRows(L),[row('Растаможен',L.customs==='yes'&&L.tr !=='rent'?'да':''),row('Обмен',L.exchange?'возможен':''),row('Гарантия',L.warranty_until?'до ' + L.warranty_until + ' года':'')]);
+}
+return r.filter(Boolean);
+}
+function specList(rows,cls){
+var dl=h('dl',{class:'vsa-spec' +(cls?' ' + cls:'')});
+rows.forEach(function(x){dl.appendChild(h('div',{class:'vsa-spec__r'},[h('dt',{text:x[0]}),h('dd',{},[h('span',{text:x[1]})].concat(x[2]||[]))]));});
+return dl;
+}
+function allSpecs(L){
+var wrap=h('div',{class:'vsa-specs'}),groups=[];
+if(L.tr==='cars'){
+var lb=A.lb;
+groups.push(['Двигатель и трансмиссия',[row('Модификация',L.mod_n),row('Объём',L.engine==='electric'?'':L.volume.toFixed(1).replace('.',',')+ ' л'),row('Мощность',L.power + ' л. с.'),row('Тип двигателя',lb('engine',L.engine)),row('Турбина',L.turbo?'есть':''),
+row('Коробка',lb('gearbox',L.gearbox)),row('Привод',lb('drive',L.drive)),row('Расход',L.consumption?String(L.consumption).replace('.',',')+ ' л на 100 км':''),row('Разгон до 100 км/ч',String(L.accel).replace('.',',')+ ' с'),row('Экологический класс',L.eco?'Евро ' + L.eco:'')]]);
+groups.push(['Кузов и размеры',[row('Тип кузова',lb('body',L.body)),row('Мест',L.seats==='8'?'8 и больше':L.seats),row('Багажник',nf(L.trunk)+ ' л'),row('Клиренс',L.clearance + ' мм'),
+row('Длина × ширина × высота',L.dims?L.dims.map(nf).join(' × ')+ ' мм':''),row('Руль',lb('wheel',L.wheel)),row('Цвет',V.lbl({o:A.colors},L.color),[swatch(L.color)])]]);
+groups.push(['История и документы',[row('Год выпуска',String(L.year)),row('Поколение',genYears(L)),row('Пробег',L.kind==='new'?'новый':nf(L.mileage)+ ' км'),row('ПТС',lb('pts',L.pts)),row('Владельцев по ПТС',String(L.owners)),
+row('Регистрация в ГИБДД',L.registered==='yes'?'на учёте':''),row('Растаможен',L.customs==='yes'?'да':''),row('Гарантия',L.warranty_until?'до ' + L.warranty_until + ' года':'')].concat(vinRows(L),[
+row('ДТП и ремонты',DTP[L.dtp],[U.q('dtp')]),row('Обслуживание',SERV[L.service]),row('Ключей',L.keys?String(L.keys):'')])]);
+}else{
+var by={};
+fieldsFor(L).forEach(function(f){if(SKIP[f.k])return;var v=valOf(f,L);if(!v)return;(by[f.s]=by[f.s]||[]).push([adLab(f),v,null]);});
+if(L.extra&&L.extra.length)groups.push(['Параметры: ' + kindName(L.kind,L.tr).toLowerCase(),L.extra.map(function(x){return[x[0],x[1],null];})]);
+[['tech','Двигатель и трансмиссия'],['body',L.tr==='water'?'Корпус и вместимость':'Кузов'],['spec','Параметры техники'],['type','Тип'],['main','История и документы'],['rent','Условия аренды']].forEach(function(g){if(by[g[0]])groups.push([g[1],by[g[0]].concat(g[0]==='main'?vinRows(L):[])]);});
+if(!by.main&&(L.vin_mask||L.plate_mask))groups.push(['Документы',vinRows(L)]);
+}
+groups.forEach(function(g){var rows=g[1].filter(Boolean);if(rows.length)wrap.appendChild(h('div',{class:'vsa-specs__g'},[h('h3',{class:'vsf-h3',text:g[0]}),specList(rows,'vsa-spec--one')]));});
+if(L.options&&L.options.length){
+var of=A.fld('options'),box=h('div',{class:'vsa-specs__g vsa-specs__g--wide'},[h('h3',{class:'vsf-h3',text:'Комплектация и оснащение' +(L.trim?' · ' + L.trim:'')})]);
+of.g.forEach(function(grp){var it=grp[1].filter(function(o){return L.options.indexOf(o[0])>=0;});if(!it.length)return;var cc=h('div',{class:'vsf-chips'});it.forEach(function(o){cc.appendChild(h('span',{class:'vsa-lab',text:o[1]}));});box.appendChild(h('div',{class:'vsa-optg'},[h('span',{class:'vsa-optg__h',text:grp[0]}),cc]));});
+wrap.appendChild(box);
+}
+var conds=Object.keys(CONDS).filter(function(k){return L[k];});
+if(conds.length){var cc2=h('div',{class:'vsf-chips'});conds.forEach(function(k){cc2.appendChild(h('span',{class:'vsa-lab',text:CONDS[k]}));});wrap.appendChild(h('div',{class:'vsa-specs__g vsa-specs__g--wide'},[h('h3',{class:'vsf-h3',text:'Условия'}),cc2]));}
+return wrap;
+}
+function adBlocks(L,inModal){
+var specsOpen=false,specsBox=h('div'),fid=inModal?'qv:specs':'page:specs';
+var sbtn=h('button',{class:'vsf-btn vsf-btn--ghost',type:'button','aria-expanded':'false','data-fid':fid,onclick:function(){specsOpen=!specsOpen;sbtn.setAttribute('aria-expanded',specsOpen?'true':'false');sbtn.querySelector('span').textContent=specsOpen?'Свернуть':'Все характеристики';specsBox.textContent='';if(specsOpen)specsBox.appendChild(allSpecs(L));}},[h('span',{text:'Все характеристики'}),ic('chev')]);
+return[gallery(L),block('Главное',[tiles(L)]),block('Характеристики',[specList(mainRows(L)),sbtn,specsBox]),block('Описание',[h('p',{class:'vsa-desc',text:scrub(L.desc)})]),mapBlock(L),historyBlock(L),costBlock(L),creditBlock(L),similar(L,inModal)];
+}
+var VIDEO_DEMO='../common/demo-video.mp4';
+function galItems(L){
+var n=Math.max(1,L.photos||0),items=[];
+for(var k=0;k<n;k++)items.push({type:'image',src:X.photoUrl(L,k),thumb:X.photoUrl(L,k),alt:V.title(L)+ ', фото ' +(k + 1)});
+if(L.video)items.splice(Math.min(1,items.length),0,{type:'video',src:L.video_url||VIDEO_DEMO,poster:X.photoUrl(L,0)});
+return items;
+}
+function openFull(L,fullIndex){
+if(!window.vsGallery){toast('Полноэкранный просмотр — общий компонент ядра vs-gallery.js (не подключён)');return;}
+window.vsGallery.open(galItems(L),fullIndex,{title:V.title(L)});
+}
+function gallery(L){
+var n=Math.max(1,L.photos||0),cur=0,vid=L.video?1:0;
+var full=function(k){return vid&&k>=1?k + 1:k;};
+var img=h('img',{class:'vsa-gal__img',src:X.photoUrl(L,0),alt:V.title(L)+ ', фото 1',width:'800',height:'600',fetchpriority:'high'});
+var cnt=h('span',{class:'vsa-gal__cnt',text:'1 / ' + n +(vid?' · есть видео':'')}),th=h('div',{class:'vsa-gal__th',role:'list'});
+function set(k){cur=(k + n)% n;img.src=X.photoUrl(L,cur);img.alt=V.title(L)+ ', фото ' +(cur + 1);cnt.textContent=(cur + 1)+ ' / ' + n +(vid?' · есть видео':'');th.querySelectorAll('.vsa-gal__t:not(.vsa-gal__t--v)').forEach(function(b,j){b.classList.toggle('is-on',j===cur);b.setAttribute('aria-current',j===cur?'true':'false');});}
+for(var i=0;i<Math.min(n,14);i++){
+(function(k){th.appendChild(h('button',{class:'vsa-gal__t' +(k===0?' is-on':''),type:'button',role:'listitem','aria-label':'Фото ' +(k + 1),onclick:function(){set(k);}},[h('img',{src:X.photoUrl(L,k),alt:'',width:'96',height:'72',loading:'lazy'})]));})(i);
+if(i===0&&vid)th.appendChild(h('button',{class:'vsa-gal__t vsa-gal__t--v',type:'button',role:'listitem','aria-label':'Смотреть видео','data-fid':'gal:video',onclick:function(){openFull(L,1);}},[h('img',{src:X.photoUrl(L,0),alt:'',width:'96',height:'72',loading:'lazy'}),ic('play')]));
+}
+var main=h('div',{class:'vsa-gal__main',tabindex:'0',role:'button','aria-label':'Открыть фото во весь экран. Стрелки влево и вправо — листать','data-fid':'gal:full'},[img,cnt,
+h('button',{class:'vsa-gal__fs',type:'button','aria-label':'Во весь экран',title:'Во весь экран','data-fid':'gal:fs',onclick:function(e){e.stopPropagation();openFull(L,full(cur));}},[ic('grid'),h('span',{text:'Во весь экран'})]),
+n>1?h('button',{class:'vsa-gal__nav vsa-gal__nav--l',type:'button','aria-label':'Предыдущее фото',onclick:function(e){e.stopPropagation();set(cur - 1);}},[ic('left')]):null,
+n>1?h('button',{class:'vsa-gal__nav vsa-gal__nav--r',type:'button','aria-label':'Следующее фото',onclick:function(e){e.stopPropagation();set(cur + 1);}},[ic('right')]):null]);
+main.addEventListener('click',function(){openFull(L,full(cur));});
+main.addEventListener('keydown',function(e){if(e.key==='ArrowLeft')set(cur - 1);if(e.key==='ArrowRight')set(cur + 1);if(e.key==='Enter'||e.key===' '){e.preventDefault();openFull(L,full(cur));}});
+var sx=null,swiped=false;main.addEventListener('touchstart',function(e){sx=e.touches[0].clientX;swiped=false;},{passive:true});main.addEventListener('touchend',function(e){if(sx==null)return;var dx=e.changedTouches[0].clientX - sx;if(Math.abs(dx)>40){swiped=true;set(cur +(dx<0?1:-1));e.preventDefault();}sx=null;});
+return h('div',{class:'vsa-gal'},[main,n>1||vid?th:null]);
+}
+function askBox(L){
+var qs=L.tr==='rent'?['Свободно на мои даты?','Какие документы нужны?','Можно продлить аренду?','Есть ли доставка?']:['Ещё продаётся?','Торг уместен?','Когда можно посмотреть?',L.tr==='cars'?'Можно проверить в сервисе?':'Какое состояние на самом деле?'];
+var row=h('div',{class:'vsf-chips'});qs.forEach(function(q){row.appendChild(h('button',{class:'vsf-chip',type:'button','data-fid':'ask:' + q,text:q,onclick:function(){chatModal(L,q);}}));});
+return h('div',{class:'vsa-ask'},[h('h3',{class:'vsf-h3',text:L.tr==='rent'?'Спросите у арендодателя':'Спросите у продавца'}),row]);
+}
+function rightCol(L,inPage){
+var col=h('div',{class:'vsa-right'},[priceBox(L,true)]);
+if(V.flags.auto_credit_from&&L.credit&&L.tr !=='rent')col.appendChild(h('p',{class:'vsf-note',text:'Пример расчёта: первый взнос 20 %, 5 лет. Решение принимает банк.'}));
+col.appendChild(labels(L,5));
+col.appendChild(h('div',{class:'vsa-contact vsa-contact--col'},[
+h('button',{class:'vsf-btn vsf-btn--main',type:'button','data-fid':'write:' + L.id,onclick:function(){chatModal(L,'');}},[ic('chat'),h('span',{text:'Написать сообщение'})]),
+phoneBtn(L),
+h('p',{class:'vsf-note',text:L.s_name + ' ' + L.s_reply})]));
+col.appendChild(sellerBox(L,true));
+col.appendChild(askBox(L));
+if(!inPage)col.appendChild(iconBtns(L));
+return col;
+}
+X.quick=function(L){
+var body=h('div',{class:'vsa-qv'},[h('div',{class:'vsa-qv__l'},adBlocks(L,true)),h('div',{class:'vsa-qv__r'},[rightCol(L)])]);
+xmodal(V.title(L),body,[h('a',{class:'vsf-btn',href:'#ad-' + L.id,'data-fid':'qv:page',onclick:function(){xclose();}},[h('span',{text:'Открыть страницу объявления'})]),h('button',{class:'vsf-btn vsf-btn--ghost',type:'button',text:'Закрыть',onclick:xclose})],'vsa-xm--qv');
+};
+U.open=(function(old){return function(L){if(L.v==='auto')X.quick(L);else old(L);};})(U.open);
+function block(title,kids,id){return h('section',{class:'vsa-block',id:id||null},[h('h2',{class:'vsf-h2',text:title})].concat(kids));}
+function historyBlock(L){
+if(['cars','moto','truck'].indexOf(L.tr)<0)return null;
+if(!V.flags.auto_history)return block('Проверка истории',[h('div',{class:'vsa-soon'},[ic('shield'),h('div',{},[h('b',{class:'vs-soon',text:'Проверка истории готовится'}),h('p',{class:'vsf-muted',text:'Здесь появится отчёт: пробег по данным обслуживания, ограничения на регистрацию, залог, участие в ДТП. Сообщим, когда заработает.'})]),
+h('button',{class:'vsf-btn vsf-btn--ghost',type:'button','data-fid':'hist:notify',onclick:function(){needLogin('получить уведомление',function(){toast('Сообщим в «Уведомлениях», когда проверка истории заработает');});}},[ic('bell'),h('span',{text:'Сообщить мне'})])])]);
+var items=[['Пробег по данным обслуживания','в отчёте'],['Ограничения на регистрацию','в отчёте'],['Залог','в отчёте'],['Участие в ДТП','в отчёте'],['Число владельцев по ПТС',String(L.owners||'—')]];
+var dl=h('dl',{class:'vsf-dl'});items.forEach(function(x){dl.appendChild(h('dt',{text:x[0]}));dl.appendChild(h('dd',{text:x[1]}));});
+return block('Проверка истории',[dl,h('button',{class:'vsf-btn vsf-btn--warm',type:'button','data-fid':'hist:buy',onclick:function(){needLogin('получить отчёт',function(){pay({product_type:'auto_history',product_code:'report',listing_id:L.id,return_to:location.pathname + '#ad-' + L.id});});}},[ic('doc'),h('span',{text:'Получить отчёт'})]),h('p',{class:'vsf-note',text:'Цена отчёта и поставщик — в админке. Оплата через кассу сайта, ВикКойнами можно оплатить часть.'})]);
+}
+function pay(o){if(window.VS7Pay&&window.VS7Pay.open)window.VS7Pay.open(o);else xtoast('Откроется касса сайта (пакет 26): /account/pay/?product_type=' + o.product_type + '&listing_id=' + o.listing_id + '. После оплаты — возврат сюда, отчёт появится в этом блоке.');}
+var TAX=[[100,24],[150,35],[200,50],[250,75],[1e9,150]];
+function costBlock(L){
+if(!V.flags.auto_owning_cost||['cars','moto','truck'].indexOf(L.tr)<0||!L.power)return null;
+var rate=TAX.filter(function(t){return L.power<=t[0];})[0][1],tax=L.power * rate;
+var rows=[['Транспортный налог в год',nf(tax)+ ' ₽',L.power + ' л. с. × ' + rate + ' ₽ — ставка региона из админки']];
+if(L.tr==='cars')rows.push(['ОСАГО в год, примерно','6 000 – 12 000 ₽','зависит от стажа, возраста и региона; точную цену назовёт страховая']);
+if(L.tr==='cars'&&L.consumption)rows.push(['Топливо на 1 000 км, примерно',nf(L.consumption * 10 * 62)+ ' ₽',L.consumption.toFixed(1).replace('.',',')+ ' л на 100 км × цена топлива из админки']);
+var box=h('div',{class:'vsa-cost'});rows.forEach(function(r){box.appendChild(h('div',{class:'vsa-cost__r'},[h('span',{text:r[0]}),h('b',{text:r[1]}),h('small',{class:'vsf-note',text:r[2]})]));});
+return block('Стоимость владения',[box,h('p',{class:'vsf-note',text:'Это ориентир для планирования, не расчёт налоговой или страховой.'})]);
+}
+function creditBlock(L){
+if(!V.flags.auto_credit_calc||L.tr==='rent'||!L.credit)return null;
+var first=20,term=60,rate=19.9,out=h('div',{class:'vsa-calc__out'});
+var r1=h('input',{type:'range',min:'0',max:'90',step:'5',value:String(first),'aria-label':'Первый взнос, процентов','data-fid':'calc:first'});
+var tsel=h('select',{class:'vsf-select','aria-label':'Срок кредита','data-fid':'calc:term'});[12,24,36,48,60,72,84].forEach(function(m){var o=h('option',{value:String(m),text:m / 12 + ' ' + V.plural(m / 12,'год','года','лет')});if(m===term)o.selected=true;tsel.appendChild(o);});
+var fl=h('span',{class:'vsf-fld__l'});
+function calc(){first=+r1.value;term=+tsel.value;var P=L.price *(1 - first / 100),r=rate / 1200,m=P?P * r /(1 - Math.pow(1 + r,-term)):0;fl.textContent='Первый взнос: ' + first + ' % — ' + nf(L.price * first / 100)+ ' ₽';out.textContent='';out.appendChild(h('b',{text:nf(Math.round(m / 100)* 100)+ ' ₽ в месяц'}));out.appendChild(h('span',{class:'vsf-note',text:'Сумма кредита ' + nf(P)+ ' ₽ · ставка ' + String(rate).replace('.',',')+ ' % (пример из админки)'}));}
+r1.addEventListener('input',calc);tsel.addEventListener('change',calc);calc();
+return block('Кредит-калькулятор',[h('div',{class:'vsa-calc'},[fl,r1,h('div',{class:'vsf-row'},[h('span',{class:'vsf-fld__l',text:'Срок'}),tsel]),out,
+h('button',{class:'vsf-btn',type:'button','data-fid':'calc:send',onclick:function(){needLogin('отправить заявку в банк',function(){xtoast('Заявка принята и уйдёт в банк-партнёр из настроек админки. Решение принимает банк; ответ придёт в «Уведомления».');});}},[h('span',{text:'Отправить заявку в банк'})])]),h('p',{class:'vsf-note',text:'Расчёт примерный. Мы не выдаём кредиты и не обещаем одобрение.'})]);
+}
+function mapBlock(L){
+return block('Расположение',[h('p',{class:'vsf-muted'},[ic('pin'),h('span',{text:' ' + geo(L)})]),h('div',{class:'vsa-minimap',role:'img','aria-label':'Карта-заглушка: ' + geo(L)},[h('span',{class:'vsa-minimap__pin',style:'left:' +(L.x * 100).toFixed(1)+ '%;top:' +(L.y * 100).toFixed(1)+ '%'},[ic('pin')]),h('span',{class:'vsa-minimap__n',text:'Карта — сервис карт из админки; точка округлена до квартала'})])]);
+}
+function similar(L,inModal){
+var r=D.listings.filter(function(x){return x.v==='auto'&&x.tr===L.tr&&x.id !==L.id&&(x.brand===L.brand||(L.body&&x.body===L.body)||x.kind===L.kind);});
+r.sort(function(a,b){return(b.brand===L.brand)-(a.brand===L.brand)||Math.abs(a.price - L.price)- Math.abs(b.price - L.price);});
+if(!r.length)return null;var g=h('div',{class:'vsa-cards vsa-cards--tile vsa-similar'});r.slice(0,3).forEach(function(x,i){g.appendChild(X.card(x,'tile',9 + i));});
+return block('Похожие объявления',[g]);
+}
+function page(L){
+var bc=h('nav',{class:'vsa-crumbs','aria-label':'Хлебные крошки'},[h('ol',{class:'vsa-crumbs__l'},[
+h('li',{},[h('a',{href:'#',text:'Транспорт',onclick:function(e){e.preventDefault();back();}})]),h('li',{},[h('a',{href:'#',text:trName(L.tr),onclick:function(e){e.preventDefault();back();}})]),
+h('li',{},[h('a',{href:'#',text:L.brand_n,onclick:function(e){e.preventDefault();back(function(){V.setCtx({tr:L.tr});V.set('brand',[L.brand]);});}})]),h('li',{},[h('span',{'aria-current':'page',text:L.model_n})])])]);
+var top=h('div',{class:'vsa-ptop'},[h('button',{class:'vsf-btn vsf-btn--ghost',type:'button','data-fid':'page:back',onclick:function(){back();}},[ic('left'),h('span',{text:'К выдаче'})]),bc]);
+var meta=h('div',{class:'vsa-pmeta'},[h('span',{class:'vsf-muted',text:'№ ' + L.id + ' · ' + whenText(L)+ ' · ' + nf(L.views)+ ' ' + V.plural(L.views,'просмотр','просмотра','просмотров')}),h('span',{class:'vsf-top__sp'}),iconBtns(L),
+h('button',{class:'vsa-ibtn',type:'button','aria-label':'Поделиться ссылкой',title:'Поделиться',onclick:function(){try{navigator.clipboard.writeText(location.href).then(function(){toast('Ссылка скопирована');},function(){toast('Скопируйте адрес из строки браузера');});}catch(e){toast('Скопируйте адрес из строки браузера');}}},[ic('share')])]);
+var left=h('div',{class:'vsa-page__l'},adBlocks(L,false));
+var right=h('aside',{class:'vsa-page__r'},[rightCol(L,true)]);
+return h('div',{class:'vsa vsa-page'},[top,h('h1',{class:'vsf-h1',text:V.title(L)}),meta,h('div',{class:'vsa-page__grid'},[left,right]),U.seoBox(),flagsBox()]);
+}
+function back(then){history.replaceState(null,'',location.pathname + '?' + V.encode());if(then)then();X.redraw();window.scrollTo(0,0);}
+function adFromHash(){var m=/^#ad-(\d{4,7})$/.exec(location.hash||'');if(!m)return null;var L=byId(+m[1]);return L&&L.v==='auto'?L:null;}
+window.addEventListener('hashchange',function(){if(S.v==='auto'||adFromHash()){if(adFromHash()&&S.v !=='auto'){var L=adFromHash();S.v='auto';S.tr=L.tr;}X.redraw();window.scrollTo(0,0);}});
+var FLAGS=[['phone_virtual','Звонок через подменный номер (Манго, пакеты 42/25), если продавец скрыл телефон'],['call','Звонок через ВикСейл: «сначала позвоним вам, затем продавцу» (пакет 08, call)'],['auto_history','Проверка истории авто (заглушка «готовится», пока выключено)'],['auto_owning_cost','Стоимость владения на странице объявления'],['auto_credit_calc','Кредит-калькулятор'],['auto_credit_from','«от N ₽/мес» в карточке'],['auto_market_price','Метка «Ниже рынка» и фильтр по рыночной цене'],['auto_compare','Сравнение объявлений']];
+function flagsBox(){
+var box=h('details',{class:'vsf-seo vsa-flags'},[h('summary',{text:'Для разработчика: выключатели админки (демо)'})]);
+FLAGS.forEach(function(fl){
+var inp=h('input',{type:'checkbox',role:'switch','aria-label':fl[1],'data-fid':'flag:' + fl[0]});inp.checked=!!V.flags[fl[0]];
+inp.addEventListener('change',function(){V.setFlag(fl[0],inp.checked);toast(inp.checked?'Включено: ' + fl[1]:'Выключено: ' + fl[1]);});
+box.appendChild(h('div',{class:'vsf-boolrow'},[h('span',{text:fl[1]+ ' — ' + fl[0]}),h('label',{class:'vsl-switch'},[inp,h('i')])]));
+});
+var la=h('input',{type:'checkbox',role:'switch','aria-label':'Демо: пользователь вошёл','data-fid':'flag:auth'});la.checked=auth;
+la.addEventListener('change',function(){auth=la.checked;store('vsf_auth',auth);toast(auth?'Демо: вы вошли':'Демо: вы вышли — избранное, сообщения и телефон попросят войти');});
+box.appendChild(h('div',{class:'vsf-boolrow'},[h('span',{text:'Демо: пользователь вошёл (без входа — окно входа с возвратом)'}),h('label',{class:'vsl-switch'},[la,h('i')])]));
+return box;
+}
+function layout(opt){
+var mob=mq.matches,top=opt.layout==='top';
+var root=h('div',{class:'vsa vsa--' +(top?'top':'side')});
+var head=h('div',{class:'vsa-head'},[trBar(),top?quickBar():null]);
+root.appendChild(head);
+root.appendChild(crumbs());
+root.appendChild(h('h1',{class:'vsf-h1 vsa-h1',text:V.seo().h1}));
+var main=h('section',{class:'vsa-main','aria-label':'Объявления'},[brandBlock(),opt.presets?presetsRow(opt.presets):null,resHead(mob),mob&&!top?mobBar(opt):null,mob&&top?h('div',{class:'vsa-mbar'},[sortSel(),viewSeg()]):null,tagsBox(),h('div',{class:'vsa-list'},[results()]),U.seoBox(),flagsBox()]);
+root.appendChild(h('div',{class:'vsa-grid' +(top||mob?' vsa-grid--one':'')},[top||mob?null:h('aside',{class:'vsa-side','aria-label':'Фильтры'},[panel(false)]),main]));
+return root;
+}
+function soft(app){
+var l=app.querySelector('.vsa-list');if(!l)return false;
+U.keepFocus(function(){
+l.textContent='';l.appendChild(results());
+app.querySelectorAll('.vsf-found').forEach(function(e){e.textContent=U.fmtN(V.total());});
+var tg=app.querySelector('.vsa-tags');if(tg){tg.textContent='';var t=U.tags();if(t)tg.appendChild(t);}
+});
+if(sheet){var sb=sheet.el.querySelector('[data-fid="show"]');if(sb)sb.replaceWith(U.showBtn(sheet.close));}
+if(pop){var ok=pop.el.querySelector('[data-fid="pop:ok"]');if(ok)ok.textContent=V.total()?'Показать ' + nf(V.total()):'Ничего не найдено';}
+return true;
+}
+X.render=function(app,opt,isSoft){
+X._app=app;X._opt=opt||{layout:'side'};
+var L=adFromHash();
+if(L){if(S.tr !==L.tr)S.tr=L.tr;closePop();U.keepFocus(function(){app.textContent='';app.appendChild(page(L));});cmpBar();return;}
+var sig=V.encode();if(sig !==lastSig){if(lastSig.split('&sort=')[0].split('&view=')[0]!==sig.split('&sort=')[0].split('&view=')[0])shown=Math.min(shown,20);lastSig=sig;}
+if(isSoft&&soft(app))return;
+closeDD();
+U.keepFocus(function(){app.textContent='';app.appendChild(layout(X._opt));});
+if(sheet)sheet.draw();
+if(pop){fillPop();place();}
+cmpBar();
+};
+X.redraw=function(isSoft){if(X._app){if(isSoft){soft(X._app);return;}X.render(X._app,X._opt);}};
+mq.addEventListener('change',function(){if(S.v !=='auto')return;if(sheet&&!mq.matches)sheet.close();closePop();X.redraw();});
+window.addEventListener('pageshow',function(){cmpBar();});
+D.hints.credit_from=['Пример платежа','Первый взнос 20 %, срок 5 лет, ставка — пример из настроек админки. Точные условия и решение — у банка.'];
+D.hints.verified=D.hints.verified||['Проверено ВикСейл','Модератор сверил документы с объявлением. Это не гарантия сделки.'];
+})();

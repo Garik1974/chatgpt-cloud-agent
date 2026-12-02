@@ -1,0 +1,32 @@
+(function(){'use strict';var W=400,H=300,ZMIN=58,PAL=9;var LV=[{id:'d1',name:'Разминка',k:3,fill:7},{id:'d2',name:'Внимательный',k:5,fill:9},{id:'d3',name:'Зоркий',k:7,fill:11}];var T={window:[90,100,0,[0,0,100,100],0],clock:[40,40,0,0,1],picture:[60,42,1,[0,0,100,100],1],books:[34,34,1,[0,0,100,45],1],vase:[22,36,0,0,1],cactus:[26,36,0,0,1],alarm:[30,32,0,0,1],bike:[92,58,1,[66,0,100,40],1],dresser:[80,70,0,[0,30,100,70],1],chair:[44,60,1,0,1],sofa:[150,78,0,[12,14,40,58],0],lamp:[40,130,1,[0,0,100,28],1],plant:[46,100,1,[40,15,100,50],1],table:[110,40,0,0,0],phone:[16,28,0,0,1],mug:[28,24,1,0,1],laptop:[44,28,0,0,1],bowl:[36,22,0,0,1],boxes:[60,50,1,[0,0,100,55],1],ball:[28,28,0,[0,0,100,100],1],bag:[36,34,0,[0,0,100,100],1]};var SH=['books','vase','cactus','alarm'],TB=['phone','mug','laptop','bowl'],FL=['boxes','plant','bag','chair'];var S=[[69,128,['window'],0],[190,72,['clock'],1],[210,146,['picture'],1],[288,88,SH,1],[324,88,SH,1],[360,88,SH,1],[70,236,['bike','dresser','chair'],1],[200,236,['sofa'],0],[338,236,['lamp','plant'],1],[200,292,['table'],0],[176,254,TB,1],[226,254,TB,1],[52,292,FL,1],[114,292,['ball','bag'],1],[354,292,FL,1]];var CW=[0,1,2,3,3,4,5,5,6,6,7,7,8,8];var KINDS=['color','gone','new','size','flip','detail'];function box(it){var t=T[it.t],w=Math.floor(t[0]*it.s/100),h=Math.floor(t[1]*it.s/100),hw=Math.floor(w/2);return[it.x-hw,it.y-h,it.x-hw+w,it.y]}
+function detBox(it){var b=box(it),d=T[it.t][3],w=b[2]-b[0],h=b[3]-b[1],x0=d[0],x1=d[2];if(it.f){x0=100-d[2];x1=100-d[0]}
+return[b[0]+Math.floor(w*x0/100),b[1]+Math.floor(h*d[1]/100),b[0]+Math.floor(w*x1/100),b[1]+Math.floor(h*d[3]/100)]}
+function uni(a,b){return[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[2],b[2]),Math.max(a[3],b[3])]}
+function fit(a0,a1,m){var e;a0-=4;a1+=4;if(a1-a0<ZMIN){e=ZMIN-(a1-a0);a0-=Math.floor(e/2);a1=a0+ZMIN}
+if(a0<0){a1-=a0;a0=0}if(a1>m){a0-=a1-m;a1=m}return[a0,a1]}
+function pad(b){var x=fit(b[0],b[2],W),y=fit(b[1],b[3],H);return[x[0],y[0],x[1],y[1]]}
+function apart(a,b){return a[2]+2<=b[0]||b[2]+2<=a[0]||a[3]+2<=b[1]||b[3]+2<=a[1]}
+function cp(o){return o?{t:o.t,x:o.x,y:o.y,s:o.s,c:o.c,f:o.f,d:o.d}:null}
+function generate(seed,li){var L=LV[li],r=VGL.rng(seed),mir=r.int(2),i,j,q;function mk(i){var s=S[i],t=r.pick(s[2]),ty=T[t];return{t:t,x:mir?W-s[0]:s[0],y:s[1],s:100,c:r.pick(CW),f:ty[2]?r.int(2):0,d:ty[3]&&t!=='window'&&r.int(10)<3?1:0}}
+var bg={wall:r.int(3),floor:r.int(2),rug:r.pick([0,3,5,6,7,8]),mir:mir};var opt=[];for(i=0;i<S.length;i++)if(S[i][3])opt.push(i);r.shuffle(opt);var on={};for(i=0;i<L.fill;i++)on[opt[i]]=1;var A=[],B=[];for(i=0;i<S.length;i++){A.push(!S[i][3]||on[i]?mk(i):null)}
+for(i=0;i<S.length;i++)B.push(cp(A[i]));var Z=[],used={},kinds=r.shuffle(KINDS.slice());function can(kind,i){var a=A[i];if(used[i])return false;if(kind==='new')return!a&&S[i][3];if(!a)return false;var t=T[a.t];if(kind==='color')return true;if(kind==='gone')return!!S[i][3];if(kind==='size')return!!t[4];if(kind==='flip')return!!t[2];return!!t[3]}
+function tryKind(kind){var c=[],k,i,a,b,z,mx,ok;for(i=0;i<S.length;i++)if(can(kind,i))c.push(i);r.shuffle(c);for(k=0;k<c.length;k++){i=c[k];a=A[i];b=cp(a);if(kind==='color'){b.c=(a.c+3+r.int(4))%PAL;z=box(a)}
+else if(kind==='gone'){b=null;z=box(a)}
+else if(kind==='new'){b=mk(i);b.d=0;z=box(b)}
+else if(kind==='size'){mx=Math.max(T[a.t][0],T[a.t][1]);b.s=mx<40?160:(mx>80?70:140);z=uni(box(a),box(b))}
+else if(kind==='flip'){b.f=1-a.f;z=box(a)}
+else{b.d=1-a.d;z=detBox(a)}
+z=pad(z);ok=true;for(var n=0;n<Z.length;n++)if(!apart(z,Z[n].slice(0,4)))ok=false;if(ok){B[i]=b;used[i]=1;Z.push([z[0],z[1],z[2],z[3],kind]);return true}}
+return false;}
+for(j=0;j<L.k;j++){var got=false;for(q=0;q<KINDS.length&&!got;q++)got=tryKind(kinds[(j+q)%KINDS.length]);if(!got)break}
+if(Z.length<L.k)return generate(seed%2147483646+1,li);function pack(X){var o=[];for(var i=0;i<X.length;i++)if(X[i])o.push(X[i]);return o}
+return{w:W,h:H,k:L.k,bg:bg,sceneA:pack(A),sceneB:pack(B),_diffs:Z};}
+function hit(pz,x,y){for(var i=0;i<pz._diffs.length;i++){var z=pz._diffs[i];if(x>=z[0]&&x<=z[2]&&y>=z[1]&&y<=z[3])return i}return-1}
+function isPt(p){return Array.isArray(p)&&p.length===2&&typeof p[0]==='number'&&typeof p[1]==='number'&&p[0]%1===0&&p[1]%1===0&&p[0]>=0&&p[0]<=W&&p[1]>=0&&p[1]<=H}
+function guess(pz,v,s){var K=pz._diffs.length,i,n=0,z;s.dc=s.dc||[];s.fd=s.fd||[];s.hints=s.hints||0;for(i=0;i<K;i++)if(s.fd[i])n++;if(v==='h'){for(i=0;i<K;i++)if(!s.fd[i])break;if(i>=K||s.hints>=K)return{hint:null};s.hints++;z=pz._diffs[i];return{hint:[Math.floor((z[0]+z[2])/2)+(i*37+s.hints*11)%41-20,Math.floor((z[1]+z[3])/2)+(i*23+s.hints*7)%31-15,72],hints:s.hints}}
+var m=/^c:(\d{1,3}),(\d{1,3})$/.exec(v);if(!m)return{valid:false};var p=[+m[1],+m[2]];if(!isPt(p))return{valid:false};if(s.dc.length>=K+15)return{over:true,found:n,k:K};s.dc.push(p);i=hit(pz,p[0],p[1]);if(i>=0&&!s.fd[i]){s.fd[i]=1;z=pz._diffs[i];return{hit:i,box:[z[0],z[1],z[2],z[3]],found:n+1,k:K}}
+return{hit:-1,found:n,k:K,left:K+15-s.dc.length};}
+function verify(pz,sol,s){var K=pz._diffs.length,c=sol&&sol.clicks,i,f=[],n=0,miss=0;if(!Array.isArray(c)||c.length<K)return{ok:false,msg:'Найдены не все отличия'};if(c.length>K+15)return{ok:false,msg:'Слишком много нажатий'};if(s&&s.dc){if(s.dc.length!==c.length)return{ok:false,msg:'Нажатия не совпали с записанными'};for(i=0;i<c.length;i++)if(!isPt(c[i])||c[i][0]!==s.dc[i][0]||c[i][1]!==s.dc[i][1])return{ok:false,msg:'Нажатия не совпали с записанными'}}
+for(i=0;i<c.length;i++){if(!isPt(c[i]))return{ok:false,msg:'Неверное нажатие №'+(i+1)};var h=hit(pz,c[i][0],c[i][1]);if(h>=0&&!f[h]){f[h]=1;n++}else miss++}
+if(n<K)return{ok:false,msg:'Найдены не все отличия'};var hn=Math.floor(+(sol.hints)||0);if(s&&s.hints>hn)hn=s.hints;if(hn<0)hn=0;if(hn>K)hn=K;var st=miss===0?3:(miss<=4?2:1);st=Math.max(1,st-hn);return{ok:true,stars:st,info:'отличий '+K+', промахов '+miss+', подсказок '+hn};}
+VGL.games.diff={levels:LV,generate:generate,verify:verify,guess:guess,hit:hit,types:T};})();

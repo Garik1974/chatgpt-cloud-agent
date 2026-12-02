@@ -1,0 +1,378 @@
+/* ВикСейл — пакет 48. Общие элементы интерфейса фильтров (одинаковые во всех трёх вариантах):
+   поля фильтров всех типов, подсказки «?», карточки, окно объявления, карта-заглушка, сохранённые поиски,
+   строка выбранного, пустая выдача, SEO-блок для разработчика, тема. Варианты отличаются только раскладкой. */
+(function () {
+  'use strict';
+  var V = window.VSF, D = V.D, S = V.S, h = V.h, U = {}, opened = {};
+  V.ui = U;
+
+  /* ---------- тост ---------- */
+  U.toast = function (t) {
+    var box = document.querySelector('.vsf-toasts') || document.body.appendChild(h('div', { class: 'vsf-toasts', role: 'status', 'aria-live': 'polite' }));
+    var el = box.appendChild(h('div', { class: 'vsf-toast', text: t }));
+    setTimeout(function () { el.classList.add('is-out'); setTimeout(function () { el.remove(); }, 300); }, 2600);
+  };
+
+  /* ---------- подсказки «?»: наведение + держится на окне, телефон — нажатие, Esc ---------- */
+  var pop = null, popT = 0, popOwner = null;
+  function closePop() { if (pop) { pop.remove(); pop = null; if (popOwner) popOwner.setAttribute('aria-expanded', 'false'); popOwner = null; } }
+  function openPop(btn, key) {
+    clearTimeout(popT); if (popOwner === btn) return; closePop();
+    var hnt = D.hints[key] || ['Подсказка', ''];
+    pop = h('div', { class: 'vsf-pop', role: 'dialog', 'aria-label': hnt[0] }, [
+      h('button', { class: 'vsf-pop__x', type: 'button', 'aria-label': 'Закрыть', text: '×', onclick: closePop }),
+      h('b', { text: hnt[0] }), h('p', { text: hnt[1] }),
+      h('button', { class: 'vsf-linkbtn', type: 'button', text: 'Подробнее', onclick: function () { U.toast('Откроется страница помощи «Как пользоваться фильтрами» (/pages/help-center/filters/)'); } })
+    ]);
+    pop.addEventListener('mouseenter', function () { clearTimeout(popT); });
+    pop.addEventListener('mouseleave', function () { popT = setTimeout(closePop, 200); });
+    document.body.appendChild(pop); popOwner = btn; btn.setAttribute('aria-expanded', 'true');
+    var r = btn.getBoundingClientRect(), w = Math.min(300, window.innerWidth - 24);
+    pop.style.width = w + 'px';
+    pop.style.left = Math.max(12, Math.min(r.left + window.scrollX - 20, window.scrollX + window.innerWidth - w - 12)) + 'px';
+    pop.style.top=(function(e,r,g){var h=e.offsetHeight,H=innerHeight,t=r.bottom+g;if(t+h>H-8)t=r.top-g-h>=8?r.top-g-h:Math.max(8,H-h-8);return t+scrollY})(pop,r,8)+'px'/*18.10 окно целиком на экране*/;
+  }
+  U.q = function (key) {
+    if (!key || !D.hints[key]) return null;
+    var b = h('button', { class: 'vsf-q', type: 'button', 'aria-label': 'Подсказка: ' + D.hints[key][0], 'aria-expanded': 'false', text: '?' });
+    var fine = window.matchMedia && window.matchMedia('(hover: hover)').matches;
+    b.addEventListener('mouseenter', function () { if (fine) openPop(b, key); });
+    b.addEventListener('mouseleave', function () { if (fine) popT = setTimeout(closePop, 200); });
+    b.addEventListener('focus', function () { openPop(b, key); });
+    b.addEventListener('blur', function () { popT = setTimeout(function () { if (pop && !pop.contains(document.activeElement)) closePop(); }, 200); });
+    b.addEventListener('click', function (e) { e.stopPropagation(); if (popOwner === b && !fine) closePop(); else openPop(b, key); });
+    return b;
+  };
+  document.addEventListener('click', function (e) { if (pop && !pop.contains(e.target)) closePop(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { if (pop) closePop(); else if (U._modalClose) U._modalClose(); } });
+
+  /* ---------- окно ---------- */
+  U.modal = function (title, body, actions, cls) {
+    if (U._modalClose) U._modalClose();
+    var back = h('div', { class: 'vsf-modal-back' }), prev = document.activeElement;
+    var box = h('div', { class: 'vsf-modal ' + (cls || ''), role: 'dialog', 'aria-modal': 'true', 'aria-label': title }, [
+      h('div', { class: 'vsf-modal__head' }, [h('h2', { class: 'vsf-h2', text: title }), h('button', { class: 'vsf-iconbtn', type: 'button', 'aria-label': 'Закрыть окно', text: '×', onclick: function () { close(); } })]),
+      h('div', { class: 'vsf-modal__body' }, [body]),
+      actions ? h('div', { class: 'vsf-modal__foot' }, actions) : null
+    ]);
+    back.appendChild(box); document.body.appendChild(back); document.body.classList.add('vsf-noscroll');
+    back.addEventListener('click', function (e) { if (e.target === back) close(); });
+    function close() { back.remove(); document.body.classList.remove('vsf-noscroll'); U._modalClose = null; if (prev && prev.focus) prev.focus(); }
+    U._modalClose = close; var fb = box.querySelector('input,button'); if (fb) fb.focus();
+    return close;
+  };
+
+  /* ---------- поля фильтров ---------- */
+  function head(f, extra) {
+    var act = V.isSet(f, S.f[f.k]);
+    return h('div', { class: 'vsf-fld__h' }, [
+      h('span', { class: 'vsf-fld__l', text: f.l + (f.u && f.t === 'range' ? ', ' + (f.k === 'price' && S.f.price_unit === 'm2' ? '₽ за м²' : f.u) : '') }),
+      U.q(f.h), extra || null,
+      act ? h('button', { class: 'vsf-mini', type: 'button', 'data-fid': f.k + ':clr', 'aria-label': 'Сбросить «' + f.l + '»', text: 'Сбросить', onclick: function () { V.clear(f.k); } }) : null
+    ]);
+  }
+  function chip(text, on, n, onclick, fid, dis, sw) {
+    var b = h('button', { class: 'vsf-chip' + (on ? ' is-on' : ''), type: 'button', 'aria-pressed': on ? 'true' : 'false', 'data-fid': fid, disabled: !on && dis ? true : null, onclick: onclick }, [
+      sw ? h('i', { class: 'vsf-sw', style: 'background:' + sw }) : null, h('span', { text: text }), n != null && !on ? h('small', { text: String(n) }) : null]);
+    return b;
+  }
+  function numInput(f, part, ph) {
+    var v = S.f[f.k] || {}, val = v[part];
+    var inp = h('input', { class: 'vsf-input', type: 'text', inputmode: f.step ? 'decimal' : 'numeric', placeholder: ph, 'aria-label': f.l + ' ' + ph, 'data-fid': f.k + ':' + part, value: val != null ? V.fmt(val).replace(/ /g, ' ') : '', autocomplete: 'off' });
+    if (f.step && val != null) inp.value = String(val).replace('.', ',');
+    function read() { var raw = inp.value.replace(/\s/g, '').replace(',', '.'); var n = raw === '' || isNaN(+raw) ? null : Math.max(0, +raw); var cur = Object.assign({ a: null, b: null }, S.f[f.k] || {}); cur[part] = n; return cur; }
+    inp.addEventListener('input', function () { V.set(f.k, read(), true); });
+    inp.addEventListener('change', function () { var r = read(); if (r.a != null && r.b != null && r.a > r.b) { var t = r.a; r.a = r.b; r.b = t; U.toast('Поменяли местами «от» и «до»'); } V.set(f.k, r); });
+    return inp;
+  }
+  U.control = function (f, opt) {
+    opt = opt || {};
+    var box = h('div', { class: 'vsf-fld vsf-fld--' + f.t, 'data-k': f.k }), v = S.f[f.k], body;
+    box.appendChild(head(f));
+    if (f.t === 'range') {
+      body = h('div', { class: 'vsf-range' }, [numInput(f, 'a', 'от'), h('span', { class: 'vsf-dash', text: '—' }), numInput(f, 'b', 'до')]);
+      if (f.k === 'price' && S.v === 'realty' && S.deal === 'sale' && V.visible(V.field('price_unit'))) {
+        var pu = S.f.price_unit || 'all';
+        body = h('div', {}, [body, h('div', { class: 'vsf-seg vsf-seg--sm', role: 'group', 'aria-label': 'Цена указана' }, V.field('price_unit').o.map(function (o) {
+          return h('button', { type: 'button', class: 'vsf-seg__b', 'aria-pressed': pu === o[0] ? 'true' : 'false', 'data-fid': 'pu:' + o[0], text: o[1], onclick: function () { V.set('price_unit', o[0]); } });
+        }))]);
+      }
+    } else if (f.t === 'multi' || f.t === 'colors') {
+      var fc = V.facet(f), list = f.t === 'colors' ? D.auto.colors : f.o, cur = v || [];
+      var lim = f.more && !opened[f.k] ? f.more : 999;
+      body = h('div', { class: 'vsf-chips' + (f.t === 'colors' ? ' vsf-chips--colors' : '') });
+      list.forEach(function (o, i) {
+        var on = cur.indexOf(String(o[0])) >= 0; if (i >= lim && !on) return;
+        body.appendChild(chip(o[1], on, fc[o[0]], function () { V.toggle(f.k, String(o[0])); }, f.k + ':' + o[0], !fc[o[0]], f.t === 'colors' ? o[2] : null));
+      });
+      if (list.length > lim) body.appendChild(h('button', { class: 'vsf-linkbtn', type: 'button', 'data-fid': f.k + ':more', text: 'Показать все (' + list.length + ')', onclick: function () { opened[f.k] = 1; V.set(f.k, S.f[f.k] || []); } }));
+      if (window.VsChipsFind && (list.length > 8 || f.list)) box.appendChild(window.VsChipsFind(f, list, cur, fc, function (ids) { if (ids.length) V.set(f.k, ids); else V.clear(f.k); }));   /* «Найти…» с помощником ядра, 18.10 */
+      if (f.all && cur.length > 1) box.appendChild(h('p', { class: 'vsf-note', text: 'Покажем, где есть всё отмеченное сразу.' }));
+    } else if (f.t === 'one' || f.t === 'tri') {
+      var fo = V.facet(f), cv = v || '';
+      var opts = f.t === 'tri' || f.noAny ? f.o : [['', 'Неважно']].concat(f.o);
+      body = h('div', { class: 'vsf-chips vsf-chips--one', role: 'radiogroup', 'aria-label': f.l });
+      opts.forEach(function (o) {
+        var on = String(o[0]) === String(cv) || (f.noAny && !cv && o === opts[0]);
+        var b = chip(o[1], on, o[0] === '' ? null : fo[o[0]], function () { V.set(f.k, String(o[0])); }, f.k + ':' + o[0], o[0] !== '' && !fo[o[0]]);
+        b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', on ? 'true' : 'false'); b.removeAttribute('aria-pressed'); body.appendChild(b);
+      });
+    } else if (f.t === 'bool') {
+      box.textContent = '';
+      var on = !!v, n = on ? null : V.countIf(f.k, true);
+      var inp = h('input', { type: 'checkbox', role: 'switch', 'aria-label': f.l, 'data-fid': f.k + ':sw' }); inp.checked = on;
+      inp.addEventListener('change', function () { V.set(f.k, inp.checked); });
+      body = h('div', { class: 'vsf-boolrow' }, [h('span', { class: 'vsf-fld__l', text: f.l }), U.q(f.h), n != null ? h('small', { class: 'vsf-cnt', text: String(n) }) : null, h('label', { class: 'vsl-switch' }, [inp, h('i')])]);
+    } else if (f.t === 'text') {
+      var ti = h('input', { class: 'vsf-input', type: 'text', maxlength: '80', placeholder: f.ph || '', 'aria-label': f.l, 'data-fid': f.k + ':t', value: v || '', inputmode: f.num ? 'numeric' : null, autocomplete: 'off' });
+      ti.addEventListener('input', function () { V.set(f.k, ti.value.slice(0, 80), true); });
+      ti.addEventListener('change', function () { V.set(f.k, ti.value.trim().slice(0, 80)); });
+      body = ti;
+    } else if (f.t === 'dates') {
+      var d = v || {}, t0 = new Date(); var iso = function (x) { return x.toISOString().slice(0, 10); };
+      var di = h('input', { class: 'vsf-input', type: 'date', min: iso(t0), 'aria-label': 'Заезд', 'data-fid': 'dates:in', value: d.in || '' });
+      var dout = h('input', { class: 'vsf-input', type: 'date', min: iso(t0), 'aria-label': 'Выезд', 'data-fid': 'dates:out', value: d.out || '' });
+      var upd = function () { if (di.value && dout.value && dout.value <= di.value) { U.toast('Дата выезда должна быть позже заезда'); return; } V.set('dates', { in: di.value, out: dout.value }); };
+      di.addEventListener('change', upd); dout.addEventListener('change', upd);
+      body = h('div', { class: 'vsf-range' }, [di, h('span', { class: 'vsf-dash', text: '—' }), dout]);
+    } else if (f.t === 'brand') body = brandCtl(f);
+    else if (f.t === 'model') body = modelCtl(f);
+    else if (f.t === 'gen') body = genCtl(f);
+    box.appendChild(body);
+    return box;
+  };
+  var brandQ = '';
+  function brandCtl(f) {
+    var fc = V.facet(f), cur = S.f.brand || [], cat = window.VSF_CATALOG || [];
+    var wrap = h('div', { class: 'vsf-brand' });
+    var inp = h('input', { class: 'vsf-input', type: 'search', placeholder: 'Найти марку', 'aria-label': 'Найти марку', 'data-fid': 'brand:q', value: brandQ, autocomplete: 'off' });
+    var list = h('div', { class: 'vsf-chips' });
+    function draw() {
+      list.textContent = ''; var q = brandQ.trim().toLowerCase();
+      var all = opened.brand || q;
+      cat.forEach(function (b) {
+        var on = cur.indexOf(b.s) >= 0;
+        if (q && b.n.toLowerCase().indexOf(q) < 0 && !on) return;
+        if (!all && !b.p && !on) return;
+        list.appendChild(chip(b.n, on, fc[b.s] || 0, function () { V.toggle('brand', b.s); }, 'brand:' + b.s, !fc[b.s]));
+      });
+      if (!list.childNodes.length) list.appendChild(h('p', { class: 'vsf-note', text: 'Такой марки нет в каталоге. Попробуйте другое написание.' }));
+      if (!all) list.appendChild(h('button', { class: 'vsf-linkbtn', type: 'button', 'data-fid': 'brand:all', text: 'Все марки (' + cat.length + ')', onclick: function () { opened.brand = 1; draw(); } }));
+    }
+    inp.addEventListener('input', function () { brandQ = inp.value; draw(); });
+    draw(); wrap.appendChild(inp); wrap.appendChild(list);
+    return wrap;
+  }
+  function modelCtl(f) {
+    var fc = V.facet(f), cur = S.f.model || [], wrap = h('div', { class: 'vsf-brand' });
+    (S.f.brand || []).forEach(function (bs) {
+      var b = (window.VSF_CATALOG || []).filter(function (x) { return x.s === bs; })[0]; if (!b) return;
+      if ((S.f.brand || []).length > 1) wrap.appendChild(h('div', { class: 'vsf-sub', text: b.n }));
+      var row = h('div', { class: 'vsf-chips' });
+      b.m.forEach(function (m) { var c = bs + ':' + m.s, on = cur.indexOf(c) >= 0; row.appendChild(chip(m.n, on, fc[c] || 0, function () { V.toggle('model', c); }, 'model:' + c, !fc[c])); });
+      wrap.appendChild(row);
+    });
+    return wrap;
+  }
+  function genCtl(f) {
+    var fc = V.facet(f), cur = S.f.gen || [], mc = (S.f.model || [])[0].split(':');
+    var b = (window.VSF_CATALOG || []).filter(function (x) { return x.s === mc[0]; })[0], m = b && b.m.filter(function (x) { return x.s === mc[1]; })[0];
+    var row = h('div', { class: 'vsf-chips' });
+    (m ? m.g : []).forEach(function (g) { var c = mc[0] + ':' + mc[1] + ':' + g[0], on = cur.indexOf(c) >= 0; row.appendChild(chip(g[1] + ' · ' + g[2] + '–' + (g[3] || 'н. в.'), on, fc[c] || 0, function () { V.toggle('gen', c); }, 'gen:' + c, !fc[c])); });
+    row.appendChild(h('button', { class: 'vsf-linkbtn', type: 'button', text: 'О поколении в каталоге', onclick: function () { U.toast('Откроется каталог автомобилей: /catalog/auto/' + mc[0] + '/' + mc[1] + '/'); } }));
+    return row;
+  }
+
+  /* сохранить фокус при перерисовке */
+  U.keepFocus = function (fn) {
+    var a = document.activeElement, fid = a && a.getAttribute && a.getAttribute('data-fid'), pos = a && a.selectionStart;
+    fn();
+    if (fid) { var n = document.querySelector('[data-fid="' + fid.replace(/"/g, '') + '"]'); if (n) { n.focus({ preventScroll: true }); try { if (pos != null && n.setSelectionRange) n.setSelectionRange(pos, pos); } catch (e) {} } }
+  };
+
+  /* ---------- переключатели режима ---------- */
+  function seg(label, opts, cur, on, cls) {
+    var el = h('div', { class: 'vsf-seg ' + (cls || ''), role: 'group', 'aria-label': label }, opts.map(function (o) {
+      return h('button', { type: 'button', class: 'vsf-seg__b', 'aria-pressed': cur === o[0] ? 'true' : 'false', 'data-fid': label + ':' + o[0], onclick: function () { on(o[0]); } }, [o[2] ? icon(o[2]) : null, h('span', { text: o[1] })]);
+    }));
+    /* выбранная кнопка всегда видна, даже если ряд прокручивается вбок (телефон) */
+    requestAnimationFrame(function () { var b = el.querySelector('[aria-pressed=true]'); if (b && el.scrollWidth > el.clientWidth && b.offsetLeft + b.offsetWidth > el.clientWidth) el.scrollLeft = b.offsetLeft - 12; });
+    return el;
+  }
+  U.seg = seg;
+  function ctxChange(o) { var n = V.setCtx(o); if (n) U.toast('Часть фильтров не подходит для нового выбора и снята: ' + n); }
+  U.vert = function () { return seg('Раздел', [['realty', 'Недвижимость', 'home'], ['auto', 'Авто и транспорт', 'car']], S.v, function (x) { if (x !== S.v) ctxChange({ v: x }); }, 'vsf-seg--vert'); };
+  U.ctx = function () {
+    var wrap = h('div', { class: 'vsf-ctx' });
+    if (S.v === 'realty') {
+      wrap.appendChild(seg('Сделка', D.realty.deals, S.deal, function (x) { ctxChange({ deal: x }); }));
+      var al = D.realty.allowed[S.deal];
+      wrap.appendChild(seg('Что ищете', D.realty.types.filter(function (t) { return !al || al.indexOf(t[0]) >= 0; }), S.type, function (x) { ctxChange({ type: x }); }, 'vsf-seg--wrap'));
+      if (S.deal === 'sale' && S.type === 'flat') wrap.appendChild(seg('Рынок', D.realty.markets, S.market, function (x) { ctxChange({ market: x }); }));
+    } else wrap.appendChild(seg('Подраздел', D.auto.kinds[S.tr], S.kind, function (x) { ctxChange({ kind: x }); }));
+    return wrap;
+  };
+
+  /* ---------- значки (свои, простые) ---------- */
+  var IC = { home: 'M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z', car: 'M5 16l1.5-5A2 2 0 018.4 9.6h7.2a2 2 0 011.9 1.4L19 16M4 16h16v3H4zM7 19v2M17 19v2', map: 'M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14', list: 'M4 6h16M4 12h16M4 18h16', bell: 'M6 16V11a6 6 0 1112 0v5l2 2H4zM10 20a2 2 0 004 0', sun: 'M12 4V2M12 22v-2M4 12H2M22 12h-2M5.6 5.6L4.2 4.2M19.8 19.8l-1.4-1.4M5.6 18.4l-1.4 1.4M19.8 4.2l-1.4 1.4M12 8a4 4 0 100 8 4 4 0 000-8z', filter: 'M4 5h16l-6 8v6l-4-2v-4z', star: 'M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z', x: 'M6 6l12 12M18 6L6 18' };
+  function icon(n) { var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); s.setAttribute('class', 'vsf-ic'); var p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', IC[n] || ''); s.appendChild(p); return s; }
+  U.icon = icon;
+
+  /* ---------- выдача ---------- */
+  U.count = function () { var n = V.total(); return fmtN(n); };
+  function fmtN(n) { return n ? 'Найдено ' + V.fmt(n) + ' ' + V.plural(n, 'объявление', 'объявления', 'объявлений') : 'Ничего не найдено'; }
+  U.fmtN = fmtN;
+  U.showBtn = function (onclick) { var n = V.total(); return h('button', { class: 'vsf-btn vsf-btn--main', type: 'button', 'data-fid': 'show', disabled: n ? null : true, onclick: onclick, text: n ? 'Показать ' + V.fmt(n) + ' ' + V.plural(n, 'объявление', 'объявления', 'объявлений') : 'Ничего не найдено' }); };
+  U.sortSel = function () {
+    var s = h('select', { class: 'vsf-select', 'aria-label': 'Сортировка', 'data-fid': 'sort' });
+    V.cfg().sorts.forEach(function (o) { if (o[0] === 'm2' && S.v === 'realty' && S.type === 'garage') return; var op = h('option', { value: o[0], text: o[1] }); if (S.sort === o[0]) op.selected = true; s.appendChild(op); });
+    s.addEventListener('change', function () { V.setSort(s.value); }); return s;
+  };
+  U.viewSeg = function () { return seg('Вид выдачи', [['list', 'Списком', 'list'], ['map', 'На карте', 'map']], S.view, function (x) { V.setView(x); }, 'vsf-seg--sm'); };
+  U.tags = function () {
+    var act = V.active(); if (!act.length) return null;
+    var row = h('div', { class: 'vsf-tags', 'aria-label': 'Выбранные фильтры' });
+    act.forEach(function (f) { row.appendChild(h('button', { class: 'vsf-tag', type: 'button', 'data-fid': 'tag:' + f.k, 'aria-label': 'Убрать: ' + V.valText(f), onclick: function () { V.clear(f.k); } }, [h('span', { text: V.valText(f) }), icon('x')])); });
+    row.appendChild(h('button', { class: 'vsf-linkbtn', type: 'button', 'data-fid': 'tag:reset', text: 'Сбросить всё', onclick: function () { V.reset(); U.toast('Фильтры сброшены'); } }));
+    return row;
+  };
+  U.empty = function () {
+    var act = V.active(), sug = act.map(function (f) { return [f, V.countWithout(f.k)]; });
+    sug.sort(function (a, b) { return b[1] - a[1]; });
+    var box = h('div', { class: 'vsf-empty' }, [h('h3', { class: 'vsf-h3', text: 'По этим условиям объявлений нет' }), h('p', { class: 'vsf-muted', text: act.length ? 'Попробуйте убрать одно из условий — рядом видно, сколько станет объявлений.' : 'В этом разделе пока нет объявлений в демо-данных.' })]);
+    sug.slice(0, 3).forEach(function (s) { if (s[1]) box.appendChild(h('button', { class: 'vsf-btn vsf-btn--ghost', type: 'button', onclick: function () { V.clear(s[0].k); } , text: 'Убрать «' + V.valText(s[0]) + '» → ' + s[1] })); });
+    if (act.length) box.appendChild(h('button', { class: 'vsf-btn', type: 'button', text: 'Сбросить все фильтры', onclick: function () { V.reset(); } }));
+    box.appendChild(h('button', { class: 'vsf-btn vsf-btn--ghost', type: 'button', text: 'Сохранить поиск и ждать новые', onclick: function () { U.saveSearch(); } }));
+    return box;
+  };
+  function cover(L) {
+    var hue = (L.id * 47) % 360;
+    var c = h('div', { class: 'vsf-cover', style: '--hue:' + hue }, [icon(L.v === 'auto' || L.type === 'garage' ? 'car' : L.type === 'land' ? 'map' : 'home')]);
+    var badges = h('div', { class: 'vsf-badges' });
+    if (L.verified || L.checked) badges.appendChild(h('span', { class: 'vsf-badge vsf-badge--ok', text: 'Проверено' }));
+    if (L.video) badges.appendChild(h('span', { class: 'vsf-badge', text: 'Видео' }));
+    if (!L.photo) badges.appendChild(h('span', { class: 'vsf-badge', text: 'Без фото' }));
+    c.appendChild(badges); return c;
+  }
+  U.card = function (L) {
+    var pl = V.priceLine(L);
+    var who = L.v === 'auto' ? V.lbl(V.D.auto.fields.filter(function (f) { return f.k === 'seller'; })[0], L.seller) : V.lbl(V.D.realty.fields.filter(function (f) { return f.k === 'seller'; })[0], L.seller);
+    var card = h('article', { class: 'vsf-card', 'data-id': L.id }, [
+      cover(L),
+      h('div', { class: 'vsf-card__b' }, [
+        h('button', { class: 'vsf-card__t', type: 'button', text: V.title(L), onclick: function () { U.open(L); } }),
+        h('div', { class: 'vsf-price' }, [h('b', { text: pl[0] }), pl[1] ? h('span', { text: pl[1] }) : null]),
+        h('p', { class: 'vsf-card__p', text: V.params(L) }),
+        h('p', { class: 'vsf-card__m', text: who + ' · ' + (L.age === 0 ? 'сегодня' : L.age === 1 ? 'вчера' : L.age + ' ' + V.plural(L.age, 'день', 'дня', 'дней') + ' назад') + ' · № ' + L.id })
+      ])
+    ]);
+    card.querySelector('.vsf-cover').addEventListener('click', function () { U.open(L); });
+    return card;
+  };
+  U.open = function (L) {
+    var list = h('dl', { class: 'vsf-dl' }), F = (L.v === 'auto' ? D.auto : D.realty).fields;
+    F.forEach(function (f) {
+      var x = L[f.k]; if (x == null || x === '' || f.t === 'text' || f.k === 'price' || (Array.isArray(x) && !x.length)) return;
+      var t = f.t === 'bool' || f.t === 'tri' ? (x ? 'да' : 'нет') : f.t === 'range' ? V.fmt(x) + (f.u ? ' ' + f.u : '') : f.t === 'brand' ? L.brand_n : f.t === 'model' ? L.model_n : f.t === 'gen' ? L.gen_n : f.t === 'colors' ? V.lbl({ o: D.auto.colors }, x) : f.k === 'radius' ? (x ? x + ' км от города' : 'в городе') : f.k === 'date' ? '' : Array.isArray(x) ? x.map(function (c) { return V.lbl(f, c); }).join(', ') : f.cmp ? String(x) : V.lbl(f, x);
+      if (!t) return; list.appendChild(h('dt', { text: f.l })); list.appendChild(h('dd', { text: t }));
+    });
+    var pl = V.priceLine(L);
+    var body = h('div', {}, [cover(L), h('div', { class: 'vsf-price vsf-price--big' }, [h('b', { text: pl[0] }), pl[1] ? h('span', { text: pl[1] }) : null]), h('p', { class: 'vsf-muted', text: V.params(L) + (L.street && L.v === 'realty' ? ' · ' + L.street : '') }), h('p', { text: 'Из описания: ' + (L.nice || []).join(', ') + '.' }), list]);
+    U.modal(V.title(L), body, [
+      h('button', { class: 'vsf-btn vsf-btn--main', type: 'button', text: 'Написать продавцу', onclick: function () { U.toast('Откроется чат по объявлению № ' + L.id + ' (раздел «Сообщения»)'); } }),
+      h('button', { class: 'vsf-btn', type: 'button', text: 'Открыть страницу объявления', onclick: function () { U.toast('Переход на /ad/' + L.id + '/'); } })
+    ], 'vsf-modal--ad');
+  };
+  U.list = function () {
+    var r = V.results(); if (!r.length) return U.empty();
+    var box = h('div', { class: 'vsf-cards' }); r.forEach(function (L) { box.appendChild(U.card(L)); }); return box;
+  };
+  U.map = function () {
+    var r = V.results(), m = h('div', { class: 'vsf-map', role: 'region', 'aria-label': 'Карта' }, [h('div', { class: 'vsf-map__note', text: 'Точка показана до дома — без номера квартиры.' })]);
+    r.forEach(function (L) {
+      m.appendChild(h('button', { class: 'vsf-pin', type: 'button', style: 'left:' + (L.x * 100).toFixed(1) + '%;top:' + (L.y * 100).toFixed(1) + '%', 'aria-label': V.title(L) + ', ' + V.priceLine(L)[0], text: V.money(L.price), onclick: function () { U.open(L); } }));
+    });
+    if (!r.length) m.appendChild(h('p', { class: 'vsf-map__empty', text: 'Нет объявлений на карте по этим условиям' }));
+    return m;
+  };
+  U.results = function () { return S.view === 'map' ? U.map() : U.list(); };
+
+  /* ---------- сохранённые поиски ---------- */
+  U.saveSearch = function () {
+    var name = h('input', { class: 'vsf-input', type: 'text', maxlength: '80', value: V.summary(), 'aria-label': 'Название поиска' });
+    var sw = h('input', { type: 'checkbox', role: 'switch', 'aria-label': 'Сообщать о новых объявлениях' }); sw.checked = true;
+    var fq = h('select', { class: 'vsf-select', 'aria-label': 'Как часто' }, [h('option', { value: 'instant', text: 'Сразу, как появятся' }), h('option', { value: 'daily', text: 'Раз в день, подборкой' })]);
+    var body = h('div', { class: 'vsf-form' }, [
+      h('label', { class: 'vsf-fld__l', text: 'Название' }), name,
+      h('div', { class: 'vsf-boolrow' }, [h('span', { class: 'vsf-fld__l', text: 'Сообщать о новых объявлениях' }), h('label', { class: 'vsl-switch' }, [sw, h('i')])]),
+      fq, h('p', { class: 'vsf-muted', text: 'Уведомления придут в раздел «Уведомления» и в приложение, если оно установлено. Отключить можно в любой момент в «Сохранённых поисках».' })
+    ]);
+    var close = U.modal('Сохранить поиск', body, [
+      h('button', { class: 'vsf-btn vsf-btn--main', type: 'button', text: 'Сохранить', onclick: function () { var it = V.saved.add(name.value.trim() || V.summary()); V.saved.upd(it.id, { notify: sw.checked, freq: fq.value }); close(); U.toast('Поиск сохранён' + (sw.checked ? '. Сообщим о новых объявлениях' : '')); if (U.onSaved) U.onSaved(); } }),
+      h('button', { class: 'vsf-btn', type: 'button', text: 'Отмена', onclick: function () { close(); } })
+    ]);
+  };
+  U.savedList = function () {
+    var l = V.saved.list(), box = h('div', { class: 'vsf-saved' });
+    if (!l.length) { box.appendChild(h('p', { class: 'vsf-muted', text: 'Сохранённых поисков пока нет. Настройте фильтры и нажмите «Сохранить поиск» — пришлём новые объявления.' })); return box; }
+    l.forEach(function (it) {
+      var sw = h('input', { type: 'checkbox', role: 'switch', 'aria-label': 'Уведомления: ' + it.name }); sw.checked = !!it.notify;
+      sw.addEventListener('change', function () { V.saved.upd(it.id, { notify: sw.checked }); U.toast(sw.checked ? 'Уведомления включены' : 'Уведомления выключены'); });
+      box.appendChild(h('div', { class: 'vsf-saved__row' }, [
+        h('button', { class: 'vsf-saved__t', type: 'button', text: it.name, onclick: function () { V.saved.apply(it); if (U._modalClose) U._modalClose(); U.toast('Поиск открыт'); } }),
+        h('span', { class: 'vsf-muted', text: (it.freq === 'daily' ? 'раз в день' : 'сразу') }),
+        h('label', { class: 'vsl-switch' }, [sw, h('i')]),
+        h('button', { class: 'vsf-iconbtn', type: 'button', 'aria-label': 'Удалить поиск «' + it.name + '»', text: '×', onclick: function () { V.saved.del(it.id); U.toast('Поиск удалён'); if (U._modalClose) U._modalClose(); U.openSaved(); } })
+      ]));
+    });
+    return box;
+  };
+  U.openSaved = function () { U.modal('Сохранённые поиски', U.savedList(), [h('button', { class: 'vsf-btn', type: 'button', text: 'Закрыть', onclick: function () { U._modalClose(); } })]); };
+  U.saveBtns = function () {
+    var n = V.saved.list().length;
+    return h('div', { class: 'vsf-row' }, [
+      h('button', { class: 'vsf-btn vsf-btn--warm', type: 'button', 'data-fid': 'save', onclick: U.saveSearch }, [icon('bell'), h('span', { text: 'Сохранить поиск' })]),
+      h('button', { class: 'vsf-btn vsf-btn--ghost', type: 'button', 'data-fid': 'saved', onclick: U.openSaved }, [icon('star'), h('span', { text: 'Мои поиски' + (n ? ' (' + n + ')' : '') })])
+    ]);
+  };
+
+  /* ---------- SEO-блок для разработчика ---------- */
+  U.seoBox = function () {
+    var s = V.seo();
+    return h('details', { class: 'vsf-seo' }, [h('summary', { text: 'Для разработчика: адрес и SEO этой выдачи' }), h('dl', { class: 'vsf-dl' }, [
+      h('dt', { text: 'ЧПУ' }), h('dd', { text: s.path }), h('dt', { text: 'title' }), h('dd', { text: s.title }), h('dt', { text: 'h1' }), h('dd', { text: s.h1 }),
+      h('dt', { text: 'robots' }), h('dd', { text: s.robots + ' — ' + s.why }), h('dt', { text: 'canonical' }), h('dd', { text: s.canonical || 'не выводим (noindex)' }),
+      h('dt', { text: 'Параметры' }), h('dd', { text: '?' + V.encode() })
+    ])]);
+  };
+
+  /* ---------- тема и подпись варианта ---------- */
+  function applyTheme(t) { document.body.classList.toggle('light-theme', t === 'light'); }
+  var th = V.store('vsf_theme') || (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'); applyTheme(th);
+  U.themeBtn = function () {
+    return h('button', { class: 'vsf-iconbtn vsf-theme', type: 'button', 'aria-label': 'Сменить тему: светлая или тёмная', title: 'Светлая / тёмная тема', onclick: function () { th = th === 'light' ? 'dark' : 'light'; applyTheme(th); V.store('vsf_theme', th); } }, [icon('sun')]);
+  };
+  U.label = function (n, name) { return h('div', { class: 'vsf-label', 'aria-hidden': 'true' }, [h('b', { text: 'ФИЛЬТРЫ — ВАРИАНТ ' + n }), h('span', { text: name })]); };
+
+  /* ---------- нижняя шторка (телефон) ---------- */
+  U.sheet = function (title, content, onClose) {
+    var back = h('div', { class: 'vsf-sheet-back' }), prev = document.activeElement;
+    var sh = h('div', { class: 'vsf-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': title });
+    back.appendChild(sh); document.body.appendChild(back); document.body.classList.add('vsf-noscroll');
+    function close() { back.remove(); document.body.classList.remove('vsf-noscroll'); U._modalClose = null; if (onClose) onClose(); if (prev && prev.focus) prev.focus(); }
+    back.addEventListener('click', function (e) { if (e.target === back) close(); });
+    U._modalClose = close;
+    function draw() {
+      U.keepFocus(function () {
+        sh.textContent = '';
+        sh.appendChild(h('div', { class: 'vsf-sheet__head' }, [h('span', { class: 'vsf-grip', 'aria-hidden': 'true' }), h('h2', { class: 'vsf-h2', text: title }),
+          h('button', { class: 'vsf-linkbtn', type: 'button', 'data-fid': 'sh:reset', text: 'Сбросить', onclick: function () { V.reset(); } }),
+          h('button', { class: 'vsf-iconbtn', type: 'button', 'aria-label': 'Закрыть', 'data-fid': 'sh:x', text: '×', onclick: close })]));
+        sh.appendChild(h('div', { class: 'vsf-sheet__body' }, [content()]));
+        sh.appendChild(h('div', { class: 'vsf-sheet__foot' }, [U.showBtn(close)]));
+      });
+    }
+    draw(); var x = sh.querySelector('[data-fid="sh:x"]'); if (x) x.focus();
+    return { draw: draw, close: close, el: back };
+  };
+})();

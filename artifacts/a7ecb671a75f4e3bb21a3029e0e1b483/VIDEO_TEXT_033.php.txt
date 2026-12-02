@@ -1,0 +1,54 @@
+<?php /* Страница игры «word» (пакет 45). Ставится в /games/word/index.php. <head> — через VsSeo (title, description, canonical, noindex для гостевых сессий не нужен — страница публичная).
+   ВАЖНО: demo-server.js НЕ подключать. csrf-token обязателен (game.js шлёт его в X-CSRF-Token).
+   word/logic.js (ответы) на сайт НЕ ставится — ответы только на сервере (lib/games/word.php + данные рядом), проверку делает API POST /api/v7/games/guess.
+ */ ?>
+<meta name="csrf-token" content="<?= htmlspecialchars(csrfToken() /* АДАПТЕР: функция сайта, пара к csrfCheck() */, ENT_QUOTES) ?>">
+<link rel="stylesheet" href="/games/_common/game.min.css">
+<link rel="stylesheet" href="/games/word/word.min.css">
+<body data-game="word" data-title="Слово дня" data-sub="Отгадайте товар по буквам. Три слова в день — из 4, 5 и 6 букв." data-back="/games/" data-base="/games/_common/">
+<div class="vsl"><div class="vg-wrap">
+<header id="vg-top"></header>
+<div class="vg-grid">
+  <main>
+    <section class="vsl-panel" aria-labelledby="t1">
+      <h2 class="vsl-h2" id="t1">Слово дня</h2>
+      <div class="wd-stage">
+        <div id="levels"></div>
+        <div class="wd-meta">
+          <span class="wd-chip" id="hintbox">Категория: <b id="hint">…</b></span><span id="hq"></span>
+          <span class="wd-chip wd-chip--n">Попыток: <b class="vg-num" id="left">6</b>&nbsp;из&nbsp;<b class="vg-num" id="tries">6</b></span>
+        </div>
+        <div class="wd-grid" id="grid" role="group" aria-label="Поле догадок"></div>
+        <p class="vg-muted" id="msg" role="status" aria-live="polite">Загружаем слово…</p>
+        <button type="button" class="vsl-btn vsl-btn--main" id="next" hidden></button>
+        <div class="wd-kb" id="kb" role="group" aria-label="Экранная клавиатура"></div>
+        <div class="wd-legend" id="legend"></div>
+      </div>
+    </section>
+  </main>
+  <aside>
+    <section class="vsl-panel"><h2 class="vsl-h2">Лимиты</h2><div id="vg-limit"></div></section>
+    <section class="vsl-panel">
+      <details class="vg-rules" open><summary>Правила</summary>
+        <ol>
+          <li>Каждый день — 3 слова: из 4, 5 и 6 букв. Слово одно для всех игроков в этот день.</li>
+          <li>Все слова — товары и разделы объявлений. Категория видна сразу: она бесплатная и одинаковая для всех.</li>
+          <li>Вводите обычное существительное нужной длины. Если такого слова нет в словаре игры, попытка не тратится. Ё и Е — одна буква.</li>
+          <li>После ввода буквы подсвечиваются: зелёный — на своём месте, жёлтый — есть в слове, но в другом месте, серый — такой буквы нет.</li>
+          <li>На заход — 6 попыток. Не хватило — начните заново: слово то же, а узнанные буквы останутся подсвеченными на клавиатуре.</li>
+          <li>Следующее слово открывается, когда отгадано предыдущее (сегодня).</li>
+          <li>Награда: 4 буквы +1, 5 букв +2, 6 букв +3 ВикКойна. Лимит игры — 6 в день. Первый месяц после регистрации награды и лимиты ×2.</li>
+          <li>Звёзды ★ — за число попыток: до 3 — ★★★, 4–5 — ★★, 6 — ★. Это честь, ВикКойнов они не дают.</li>
+          <li>Время не влияет — никакой спешки. Награда за слово — один раз в день.</li>
+        </ol>
+      </details>
+      <p class="vg-note vg-note--info" style="margin:10px 0 0">На сайте: сервер выдаёт слово дня и держит ответ у себя. Каждую догадку проверяет сервер и возвращает только подсветку букв — ответ в браузер не попадает.</p>
+    </section>
+  </aside>
+</div>
+</div></div>
+<script src="/games/_common/vgl.min.js" defer></script>
+<script src="/games/_common/game.min.js" defer></script>
+<script src="/games/word/word.min.js" defer></script>
+
+<?php /* 19.10: помощник Гарик/Ника (пакет 54 v1.3) — похвала после победы уровня; печатается только если помощники включены */ require $_SERVER['DOCUMENT_ROOT'] . '/templates/mascot-snippet.php'; ?>

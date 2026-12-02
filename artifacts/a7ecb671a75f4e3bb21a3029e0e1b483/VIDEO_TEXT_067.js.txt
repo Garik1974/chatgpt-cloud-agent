@@ -1,0 +1,239 @@
+/* ВикСейл — недвижимость. Страница объявления: якоря, H1, действия, галерея, ключевые плитки, описание, «Напишите автору»,
+   «О квартире / О доме», подписка на дом, карта с инфраструктурой, история цен и объявлений в доме, оценка, ипотека, блок ЖК,
+   правая липкая колонка (цена, слежение, своя цена, условия, телефон, автор), похожие. Телефон — нижняя панель.
+   Каждый необязательный блок — под выключателем R.flags (на сайте — feature('realty.*') из админки). */
+(function () {
+  'use strict';
+  var R = window.VSR, h = R.h, fmt = R.fmt, dec = R.dec, F = R.flags;
+  function sec(id, title, kids, extra) { return h('section', { class: 'vsr-sec', id: id, 'aria-labelledby': id + '-h' }, [h('h2', { class: 'vsr-h2', id: id + '-h' }, [h('span', { text: title }), extra || null])].concat(kids)); }
+  function soon(text) { return h('div', { class: 'vsr-soon' }, [R.ic('clock'), h('div', {}, [h('b', { text: 'Готовится' }), h('p', { text: text })])]); }
+
+  /* SEO в <head> (на сайте это делает PHP: VsSeo::set()/ld()/head() — см. templates/realty-ad.php) */
+  R.applySeo = function (L) {
+    var s = R.seo(L), hd = document.head;
+    document.title = s.title;
+    function meta(attr, k, v) { var m = hd.querySelector('meta[' + attr + '="' + k + '"]') || hd.appendChild(h('meta', (function () { var o = {}; o[attr] = k; return o; })())); m.setAttribute('content', v); }
+    meta('name', 'description', s.desc); meta('property', 'og:title', s.og.title); meta('property', 'og:description', s.desc); meta('property', 'og:url', s.canonical); meta('property', 'og:image', s.og.image); meta('property', 'og:type', 'product');
+    var c = hd.querySelector('link[rel=canonical]') || hd.appendChild(h('link', { rel: 'canonical' })); c.setAttribute('href', s.canonical);
+    hd.querySelectorAll('script[data-vsr-ld]').forEach(function (x) { x.remove(); });
+    s.ld.forEach(function (o) { hd.appendChild(h('script', { type: 'application/ld+json', 'data-vsr-ld': '1', text: JSON.stringify(o).replace(/</g, '\\u003c') })); });
+    return s;
+  };
+
+  R.page = function (L, root, o) {
+    o = o || {}; root.textContent = '';
+    var E = R.ext(L), seo = o.preview || L._site ? R.seo(L) : R.applySeo(L), isSale = L.deal === 'sale';
+    if (L._seo) { seo.h1 = L._seo.h1 || seo.h1; if (L._seo.crumbs) seo.crumbs = L._seo.crumbs; }   /* сайт: head уже напечатал PHP (VsSeo) */
+    var showMort = F.mortgage && isSale && ['flat', 'room', 'house', 'land'].indexOf(L.type) >= 0;
+    var hasNb = F.nb_block && E.nb;
+    /* --- якоря --- */
+    var anchors = [['photos', 'Фото (' + E.photos.length + ')'], ['desc', 'Описание'], ['params', 'Параметры'], hasNb ? ['nb', 'Жилой комплекс'] : null, ['map', 'Расположение'], F.price_history ? ['prices', 'Цены'] : null, showMort ? ['mort', 'Ипотека'] : null, ['author', 'Автор']].filter(Boolean);
+    var anch = h('nav', { class: 'vsr-anch', 'aria-label': 'Разделы объявления' }, [h('div', { class: 'vsr-anch__in' }, [
+      h('div', { class: 'vsr-anch__l' }, anchors.map(function (a) { return h('a', { href: '#' + a[0], text: a[1], onclick: function (e) { e.preventDefault(); var t = document.getElementById(a[0]); if (t) { t.scrollIntoView({ behavior: 'smooth', block: 'start' }); history.replaceState(null, '', '#' + a[0]); } } }); })),
+      h('div', { class: 'vsr-anch__r' }, [h('span', { class: 'vsr-anch__t', text: R.short(L) }), h('b', { class: 'vsr-anch__p', text: R.price(L) }), R.favBtn(L), h('button', { class: 'vsr-act', type: 'button', 'aria-label': 'Поделиться', title: 'Поделиться', onclick: function () { R.share(L); } }, [R.ic('share')])])
+    ])]);
+    /* --- крошки --- */
+    var crumbs = h('nav', { class: 'vsr-crumbs', 'aria-label': 'Хлебные крошки' }, [h('ol', {}, seo.crumbs.slice(0, -1).map(function (c) { return h('li', {}, [h('a', { href: c[1].replace('https://viksale.ru', ''), text: c[0], onclick: R.cfg.linkClick || null })]); }))]);
+    /* --- шапка --- */
+    var note = R.store('vsr_notes') || {}, noteBox = h('div', { class: 'vsr-mynote', hidden: !F.notes || !note[L.id] ? true : null }, [R.ic('note'), h('span', { text: note[L.id] || '' })]);
+    var tags = h('div', { class: 'vsr-tags' }); E.tags.forEach(function (t) { tags.appendChild(h('span', { class: 'vsr-tag', text: t })); });
+    var actions = h('div', { class: 'vsr-actions', role: 'toolbar', 'aria-label': 'Действия с объявлением' }, [
+      R.cmpBtn(L, true),
+      act('share', 'Поделиться', function () { R.share(L); }),
+      F.notes ? act('note', 'Заметка', function () { noteEdit(L, noteBox); }) : null,
+      F.pdf ? act('pdf', 'Скачать PDF', function () { R.toast('На сайте файл соберёт сервер (/api/v7/realty/pdf). В демо — окно печати: выберите «Сохранить как PDF»'); setTimeout(function () { window.print(); }, 400); }) : null,
+      act('print', 'Печать', function () { window.print(); }),
+      act('hide', 'Скрыть', function () { var on = R.toggle('vsr_hide', L.id); R.act('hide', { id: L.id, on: on }); R.toast('Объявление скрыто: в выдаче его больше не будет. Вернуть — в «Избранном» → «Скрытые»'); }),
+      act('flag', 'Пожаловаться', function () { R.complain(L); })
+    ]);
+    function act(ic, t, fn) { return h('button', { class: 'vsr-act vsr-act--t', type: 'button', onclick: fn }, [R.ic(ic), h('span', { text: t })]); }
+    var head = h('header', { class: 'vsr-phead' }, [
+      h('p', { class: 'vsr-meta' }, [h('span', { text: '№ ' + L.id }), h('span', { text: 'Обновлено ' + R.date(E.updated) }), h('span', {}, [R.ic('eye'), h('span', { text: ' ' + fmt(E.views) + ' ' + R.plural(E.views, 'просмотр', 'просмотра', 'просмотров') + ', ' + E.today + ' за сегодня' })])]),
+      h('h1', { class: 'vsr-h1', text: seo.h1 }),
+      E.complex ? h('a', { class: 'vsr-cx', href: R.listPath(L) + 'zhk-' + R.slug(E.complex.replace(/^(ЖК|посёлок)\s/, '')) + '/', text: E.complex, onclick: R.cfg.linkClick || null }) : null,
+      h('div', { class: 'vsr-row vsr-row--addr' }, [R.addrRow(L), h('a', { class: 'vsr-link', href: '#map', text: 'На карте', onclick: function (e) { e.preventDefault(); document.getElementById('map').scrollIntoView({ behavior: 'smooth' }); } })]),
+      R.metroRow(L, true), E.tags.length ? tags : null, noteBox, actions
+    ]);
+    /* --- галерея --- */
+    var thumbs = h('div', { class: 'vsr-thumbs vsr-thumbs--page' });
+    var g = R.gallery(L, { eager: true, counter: true, cls: 'vsr-gal--page', badges: L.type === 'flat' && L.market === 'new' ? [['Новостройка']] : [], onGo: function (i) { [].forEach.call(thumbs.children, function (t, k) { t.classList.toggle('is-on', k === i); }); } });
+    E.photos.forEach(function (p, k) { thumbs.appendChild(h('button', { type: 'button', class: 'vsr-thumb' + (k ? '' : ' is-on'), 'aria-label': 'Фото ' + (k + 1) + (p.k === 'plan' ? ', планировка' : ''), onclick: function () { g.go(k); } }, [h('img', { src: p.src, alt: '', width: '96', height: '72', loading: 'lazy' })])); });
+    if (L.video) {
+      var vb = h('button', { class: 'vsr-gal__video', type: 'button', onclick: function (e) { e.stopPropagation(); R.openGallery(L, R.galleryItems(L).length - 1); } }, [R.ic('play'), h('span', { text: 'Видео' })]);
+      g.appendChild(vb);
+    }
+    g.addEventListener('click', function (e) { if (!e.target.closest('button') && !(g._swiped && Date.now() - g._swiped < 400)) R.openGallery(L, g.idx()); });
+    var tiles = h('div', { class: 'vsr-ktiles' }); R.keyTiles(L).forEach(function (t) { tiles.appendChild(h('div', { class: 'vsr-ktile' }, [R.ic(t[0]), h('span', { text: t[1] }), h('b', { text: String(t[2]) })])); });
+    /* --- описание --- */
+    var dp = h('p', { class: 'vsr-desc is-clamp', text: E.desc });
+    var more = h('button', { class: 'vsr-linkbtn', type: 'button', 'aria-expanded': 'false', text: 'Показать полностью', onclick: function () { var on = dp.classList.toggle('is-clamp'); more.textContent = on ? 'Показать полностью' : 'Свернуть'; more.setAttribute('aria-expanded', on ? 'false' : 'true'); } });
+    var askChips = h('div', { class: 'vsr-chips' }); R.askChips(L).forEach(function (t) { askChips.appendChild(h('button', { class: 'vsr-chip', type: 'button', text: t, onclick: function () { R.write(L, t); } })); });
+    var ask = h('div', { class: 'vsr-ask' }, [h('h3', { class: 'vsr-h3', text: 'Напишите автору' }), h('p', { class: 'vsr-muted', text: 'Выберите вопрос — откроется сообщение, его можно дополнить.' }), askChips]);
+    /* --- параметры --- */
+    var ab = R.about(L);
+    function dl(rows) { var d = h('dl', { class: 'vsr-dl' }); rows.forEach(function (r) { d.appendChild(h('dt', { text: r[0] })); d.appendChild(h('dd', { text: r[1] })); }); return d; }
+    var subOn = R.has('vsr_subhouse', L.id);
+    var subBtn = F.subscribe_house && (L.type === 'flat' || L.type === 'room') ? h('button', { class: 'vsr-btn vsr-btn--ghost', type: 'button', 'aria-pressed': subOn ? 'true' : 'false', onclick: function () { var v = R.toggle('vsr_subhouse', L.id); R.act('subscribe-house', { id: L.id, on: v }); subBtn.setAttribute('aria-pressed', v ? 'true' : 'false'); subBtn.querySelector('span').textContent = v ? 'Вы подписаны на дом' : 'Подписаться на дом'; R.toast(v ? 'Сообщим о новых объявлениях в этом доме' : 'Подписка на дом отключена'); } }, [R.ic('bell'), h('span', { text: subOn ? 'Вы подписаны на дом' : 'Подписаться на дом' })]) : null;
+    var params = sec('params', 'Параметры', [h('div', { class: 'vsr-2col' }, [
+      ab.a.length ? h('div', {}, [h('h3', { class: 'vsr-h3', text: ab.aT }), dl(ab.a)]) : null,
+      ab.b.length ? h('div', {}, [h('h3', { class: 'vsr-h3', text: ab.bT }), dl(ab.b), subBtn ? h('div', { class: 'vsr-row' }, [subBtn, R.q('subhouse')]) : null]) : null
+    ])]);
+    /* --- ЖК --- */
+    var nb = null;
+    if (hasNb) {
+      var same = R.realty().filter(function (x) { return x.type === 'flat' && x.market === 'new' && x.deal === 'sale' && R.ext(x).complex === E.complex; }), byR = {};
+      same.forEach(function (x) { var k = x.rooms; (byR[k] = byR[k] || []).push(x.price); });
+      var mr = h('div', { class: 'vsr-nbrooms' }); ['studio', '1', '2', '3', '4', '5', '6', 'free'].forEach(function (k) { if (!byR[k]) return; var a = byR[k].slice().sort(function (x, y) { return x - y; });
+        mr.appendChild(h('a', { class: 'vsr-nbroom', href: R.listPath(L) + 'novostroyki/zhk-' + R.slug(E.complex.replace(/^ЖК\s/, '')) + '/', onclick: R.cfg.linkClick || null }, [h('b', { text: k === 'studio' ? 'Студии' : k === 'free' ? 'Своб. планировка' : k + '-комн.' }), h('span', { text: a.length > 1 ? 'от ' + R.money(a[0]) + ' до ' + R.money(a[a.length - 1]) : R.money(a[0]) }), h('small', { text: a.length + ' ' + R.plural(a.length, 'квартира', 'квартиры', 'квартир') })])); });
+      var promos = h('div', { class: 'vsr-chips' }); E.nb.promos.forEach(function (p) { promos.appendChild(h('span', { class: 'vsr-tag vsr-tag--warm', text: p })); });
+      nb = sec('nb', E.complex, [
+        dl([['Срок сдачи', L.deadline === 'done' ? 'Дом сдан' : L.deadline === 'later' ? 'После 2029' : (1 + L.id % 4) + ' квартал ' + L.deadline], ['Застройщик', E.nb.dev], ['Класс', E.nb.cls], ['Корпусов', String(E.nb.corp)], ['Тип дома', R.lbl('house_type', L.house_type)], ['Парковка', R.lbls('parking', L.parking).join(', ')], ['Отделка', R.lbl('finish', L.finish)], ['Договор', R.lbl('new_terms', L.new_terms)]]),
+        h('h3', { class: 'vsr-h3', text: 'Акции застройщика' }), promos, h('p', { class: 'vsr-note', text: 'Условия акций — у застройщика; ВикСейл их не устанавливает.' }),
+        F.nb_reliability ? h('div', { class: 'vsr-rel' }, [h('h3', { class: 'vsr-h3' }, [h('span', { text: 'Надёжность ' }), R.q('nbrel')]), h('ul', { class: 'vsr-checks' }, [
+          h('li', {}, [R.ic('check'), h('span', { text: 'Разрешение на строительство — документ показан модератору' })]),
+          h('li', {}, [R.ic('check'), h('span', { text: 'Проектная декларация опубликована' })]),
+          h('li', {}, [R.ic('check'), h('span', { text: 'Расчёты через эскроу-счёт ' }), R.q('escrow')])])]) : null,
+        mr.childNodes.length ? h('div', {}, [h('h3', { class: 'vsr-h3', text: 'Ещё квартиры в этом ЖК' }), mr]) : null
+      ]);
+    }
+    /* --- карта --- */
+    var INF = [['school', 'Школы', 'school'], ['kinder', 'Детские сады', 'home'], ['shop', 'Магазины', 'shop'], ['park', 'Парки', 'tree'], ['stop', 'Остановки', 'bus']];
+    var map = h('div', { class: 'vsr-map', role: 'img', 'aria-label': 'Карта: объект и инфраструктура рядом (заглушка)' }, [h('span', { class: 'vsr-map__pin', title: 'Объект' }, [R.ic('pin')]), h('span', { class: 'vsr-map__note', text: 'Карта-заглушка. На сайте — сервис карт из админки; точка — до дома, без квартиры.' })]);
+    var infra = h('div', { class: 'vsr-chips', role: 'group', 'aria-label': 'Показать на карте' });
+    if (F.map_infra) INF.forEach(function (it, k) { var b = h('button', { class: 'vsr-chip', type: 'button', 'aria-pressed': 'false', onclick: function () { var on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.classList.toggle('is-on', on);
+      map.querySelectorAll('.vsr-map__poi--' + it[0]).forEach(function (x) { x.remove(); }); if (on) for (var i = 0; i < 3; i++) map.appendChild(h('span', { class: 'vsr-map__poi vsr-map__poi--' + it[0], style: 'left:' + (12 + ((L.id * (k + 3) * (i + 7)) % 76)) + '%;top:' + (12 + ((L.id * (k + 5) * (i + 2)) % 70)) + '%', title: it[1] }, [R.ic(it[2])])); } }, [R.ic(it[2]), h('span', { text: it[1] })]); infra.appendChild(b); });
+    var mapSec = sec('map', 'Расположение', [R.addrRow(L), R.metroRow(L, true), F.map_infra ? infra : null, map, h('div', { class: 'vsr-row' }, [R.btn('Построить маршрут', 'ghost', function () { R.toast('Откроется сервис карт с маршрутом до дома (подключение — в админке)'); }, 'road')])]);
+    /* --- цены --- */
+    var prices = null;
+    if (F.price_history || F.house_history || F.valuation) {
+      var kids = [];
+      if (F.price_history) kids.push(h('div', { class: 'vsr-ph' }, [h('h3', { class: 'vsr-h3' }, [h('span', { text: 'История цены ' }), R.q('ph')]), phChart(L), phTable(L)]));
+      if (F.house_history && (L.type === 'flat' || L.type === 'room')) kids.push(houseHist(L));
+      if (L.deal === 'sale' && (L.type === 'flat' || L.type === 'room' || L.type === 'house')) kids.push(h('div', { class: 'vsr-val' }, [h('h3', { class: 'vsr-h3' }, [h('span', { text: 'Оценка цены ' }), R.q('val')]), F.valuation ? valuation(L) : soon('Оценка по похожим объявлениям рядом появится позже. Подпишитесь на цену — сообщим, когда будет готово.')]));
+      prices = sec('prices', 'Цены', kids);
+    }
+    var mort = showMort ? sec('mort', 'Ипотечный расчёт', [mortgage(L)], R.q('mort')) : null;
+    /* --- автор (внизу, особенно для телефона) --- */
+    var authorSec = sec('author', 'Автор объявления', [R.authorBox(L, { full: true, noBtns: true, cls: 'vsr-au--page' }), h('div', { class: 'vsr-row' }, [R.phoneBtn(L), R.writeBtn(L)]), R.contactNote(L), h('p', { class: 'vsr-note', text: 'Не переводите предоплату до осмотра и проверки документов. Если просят деньги заранее — пожалуйтесь на объявление.' })]);
+    /* --- похожие --- */
+    var sim = L._site ? [] : R.realty().filter(function (x) { return x.id !== L.id && x.deal === L.deal && x.type === L.type && (L.type !== 'flat' || L.deal !== 'sale' || x.market === L.market); })
+      .sort(function (a, b) { return Math.abs(a.price - L.price) - Math.abs(b.price - L.price); }).slice(0, 8);
+    var simSec = sim.length ? sec('similar', 'Похожие объявления', [h('div', { class: 'vsr-tiles' }, sim.map(function (x) { return R.card(x, 'tile'); }))]) : null;
+    if (L._site && !o.preview) R.get('similar?id=' + L.id).then(function (r) { var it = r.ok && r.data && r.data.items || []; if (!it.length) return; var s = sec('similar', 'Похожие объявления', [h('div', { class: 'vsr-tiles' }, it.map(function (p) { return R.card(R.fromPublic(p), 'tile'); }))]); var pg = root.querySelector('.vsr-pg'); if (pg) pg.after(s); });
+    /* --- правая колонка --- */
+    var side = h('aside', { class: 'vsr-side', 'aria-label': 'Цена и связь' }, [h('div', { class: 'vsr-side__in' }, [
+      h('div', { class: 'vsr-side__top' }, [R.priceBox(L, true), R.favBtn(L)]),
+      F.watch_price ? watchRow(L) : null,
+      F.offer_price && isSale ? offerRow(L) : null,
+      showMort ? h('a', { class: 'vsr-sideln', href: '#mort', onclick: function (e) { e.preventDefault(); document.getElementById('mort').scrollIntoView({ behavior: 'smooth' }); } }, [R.ic('calc'), h('span', { text: 'Ипотека: ' + mortShort(L) }), R.ic('right')]) : null,
+      R.dealTerms(L).length ? h('dl', { class: 'vsr-dl vsr-dl--side' }, [].concat.apply([], R.dealTerms(L).map(function (t) { return t[0] ? [h('dt', { text: t[0] }), h('dd', { text: t[1] })] : [h('dd', { class: 'vsr-dd1', text: t[1] })]; }))) : null,
+      h('div', { class: 'vsr-side__btns' }, [R.phoneBtn(L, true), R.writeBtn(L, R.hasCall(L) ? '' : 'main'), R.contactNote(L)]),
+      E.author.fast ? h('p', { class: 'vsr-note vsr-fast' }, [R.ic('clock'), h('span', { text: ' Быстро отвечает на сообщения' })]) : null,
+      R.authorBox(L, { noBtns: true, cls: 'vsr-au--side' })
+    ])]);
+    /* --- нижняя панель (телефон) --- */
+    var bar = h('div', { class: 'vsr-mbar', role: 'region', 'aria-label': 'Цена и связь' }, [h('div', { class: 'vsr-mbar__p' }, [h('b', { text: R.price(L) }), R.priceSub(L) ? h('small', { text: R.priceSub(L) }) : null]),
+      R.phoneBtn(L, true),
+      R.writeBtn(L, R.hasCall(L) ? '' : 'main')]);
+    var main = h('div', { class: 'vsr-pmain' }, [
+      h('section', { class: 'vsr-sec vsr-sec--gal', id: 'photos', 'aria-label': 'Фото' }, [g, thumbs]),
+      tiles,
+      sec('desc', 'Описание', [dp, more, ask]),
+      params, nb, mapSec, prices, mort, authorSec
+    ]);
+    var seoBox = o.preview ? null : h('details', { class: 'vsr-seo' }, [h('summary', { text: 'Для разработчика: SEO этой страницы' }), dl([['ЧПУ', seo.path], ['title (' + seo.title.length + ')', seo.title], ['description (' + seo.desc.length + ')', seo.desc], ['h1', seo.h1], ['canonical', seo.canonical], ['robots', seo.robots], ['JSON-LD', seo.ld.map(function (x) { return x['@type']; }).join(' + ') + ' (в <head>)']])]);
+    root.appendChild(h('div', { class: 'vsr-page' }, [anch, crumbs, head, h('div', { class: 'vsr-pg' }, [main, side]), simSec, seoBox, o.preview ? null : bar]));
+    if (!o.preview) {
+      var io = 'IntersectionObserver' in window ? new IntersectionObserver(function (en) { en.forEach(function (x) { if (x.isIntersecting) anch.querySelectorAll('.vsr-anch__l a').forEach(function (a) { a.classList.toggle('is-on', a.getAttribute('href') === '#' + x.target.id); }); }); }, { rootMargin: '-40% 0px -55% 0px' }) : null;
+      if (io) anchors.forEach(function (a) { var t = root.querySelector('#' + a[0]); if (t) io.observe(t); });
+      R.cmpBar();
+      if (L._site && F.price_history) R.get('price-history?id=' + L.id).then(function (r) { var it = r.ok && r.data && r.data.items || []; if (!it.length) return; E.ph = it.map(function (x) { return { d: new Date(x.date + 'T12:00:00'), p: +x.price }; }); var ph = root.querySelector('.vsr-ph'); if (ph) { ph.replaceChild(phChart(L), ph.children[1]); ph.replaceChild(phTable(L), ph.children[2]); } });
+    }
+  };
+  /* сайт: страница объявления сама собирается из JSON шаблона templates/realty-ad.php */
+
+
+  /* ---------- куски страницы ---------- */
+  function noteEdit(L, box) {
+    var all = R.store('vsr_notes') || {}, ta = h('textarea', { class: 'vsr-input', rows: '4', maxlength: '500', 'aria-label': 'Заметка', placeholder: 'Например: позвонить после 18:00, спросить про парковку' }); ta.value = all[L.id] || '';
+    var close = R.modal('Заметка к объявлению', h('div', { class: 'vsr-form' }, [ta, h('p', { class: 'vsr-note', text: 'Заметку видите только вы. Она хранится в вашем профиле.' })]), [
+      R.btn('Сохранить', 'main', function () { var v = ta.value.trim().slice(0, 500); R.act('note', { id: L.id, text: v }); if (v) all[L.id] = v; else delete all[L.id]; R.store('vsr_notes', all); box.querySelector('span').textContent = v; box.hidden = !v; close(); R.toast(v ? 'Заметка сохранена' : 'Заметка удалена'); }),
+      R.btn('Отмена', '', function () { close(); })
+    ]);
+  }
+  function watchRow(L) {
+    var on = R.has('vsr_watch', L.id);
+    var inp = h('input', { type: 'checkbox', role: 'switch', 'aria-label': 'Следить за изменением цены' }); inp.checked = on;
+    inp.addEventListener('change', function () { var v = R.toggle('vsr_watch', L.id); inp.checked = v; R.act('watch', { id: L.id, on: v }); R.toast(v ? 'Сообщим, если цена изменится' : 'Больше не следим за ценой'); });
+    return h('div', { class: 'vsr-boolrow' }, [R.ic('bell'), h('span', { text: 'Следить за изменением цены' }), R.q('watch'), h('label', { class: 'vsl-switch' }, [inp, h('i')])]);
+  }
+  function offerRow(L) {
+    var inp = h('input', { class: 'vsr-input', type: 'text', inputmode: 'numeric', placeholder: 'Ваша цена, ₽', 'aria-label': 'Предложите свою цену', maxlength: '13', autocomplete: 'off' });
+    inp.addEventListener('input', function () { var d = inp.value.replace(/\D/g, '').slice(0, 10); inp.value = d ? fmt(+d) : ''; });
+    function send() { var v = +inp.value.replace(/\D/g, ''); if (!v || v < L.price * .5 || v >= L.price) { R.toast(!v ? 'Введите сумму' : v >= L.price ? 'Предложение должно быть ниже цены автора' : 'Слишком низкая сумма — меньше половины цены'); inp.focus(); return; } R.act('offer', { id: L.id, amount: v }).then(function (r) { if (r.ok) { inp.value = ''; R.toast('Автор получит ваше предложение ' + fmt(v) + ' ₽ в «Сообщениях»'); } }); }
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); send(); } });
+    return h('div', { class: 'vsr-offer' }, [h('span', { class: 'vsr-offer__l' }, [h('span', { text: 'Предложите свою цену' }), R.q('offer')]), h('div', { class: 'vsr-offer__f' }, [inp, h('button', { class: 'vsr-iconbtn', type: 'button', 'aria-label': 'Отправить предложение', onclick: send }, [R.ic('right')])])]);
+  }
+  function phChart(L) {
+    var P = R.ext(L).ph; if (!P.length) return h('p', { class: 'vsr-muted', text: 'Цена не менялась с публикации' }); if (P.length < 2) return h('p', { class: 'vsr-muted', text: 'Цена не менялась с ' + R.date(P[0].d) });
+    var max = Math.max.apply(null, P.map(function (p) { return p.p; })), min = Math.min.apply(null, P.map(function (p) { return p.p; })), W = 560, H = 120, pad = 20;
+    var pts = P.map(function (p, i) { return [pad + i * (W - 2 * pad) / (P.length - 1), H - pad - (max === min ? .5 : (p.p - min) / (max - min)) * (H - 2 * pad)]; });
+    var s = h('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'vsr-chart', role: 'img', 'aria-label': 'График: цена снижена с ' + fmt(max) + ' до ' + fmt(min) + ' ₽' });
+    s.appendChild(h('path', { d: 'M' + pts.map(function (p) { return p[0].toFixed(1) + ' ' + p[1].toFixed(1); }).join(' L'), class: 'vsr-chart__l' }));
+    pts.forEach(function (p) { s.appendChild(h('circle', { cx: p[0].toFixed(1), cy: p[1].toFixed(1), r: '5', class: 'vsr-chart__p' })); });
+    return s;
+  }
+  function phTable(L) {
+    if (!R.ext(L).ph.length) return h('div', { class: 'vsr-tblwrap' });
+    var P = R.ext(L).ph, t = h('table', { class: 'vsr-tbl' }, [h('thead', {}, [h('tr', {}, [h('th', { text: 'Дата' }), h('th', { text: 'Цена' }), h('th', { text: 'Изменение' })])])]), b = h('tbody');
+    P.slice().reverse().forEach(function (p, i, a) { var prev = a[i + 1], d = prev ? p.p - prev.p : 0; b.appendChild(h('tr', {}, [h('td', { text: R.date(p.d) }), h('td', { text: fmt(p.p) + ' ₽' }), h('td', { class: d < 0 ? 'vsr-down' : d > 0 ? 'vsr-upc' : '', text: d ? (d > 0 ? '+' : '−') + fmt(Math.abs(d)) + ' ₽' : 'Публикация' })])); });
+    t.appendChild(b); return h('div', { class: 'vsr-tblwrap' }, [t]);
+  }
+  function houseHist(L) {
+    var rows = [], seed = L.id; function r() { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }
+    for (var i = 0; i < 4; i++) { var rm = 1 + Math.floor(r() * 3), ar = 28 + rm * 17 + Math.round(r() * 10), pr = Math.round(ar * (L.price / (L.area || 50)) * (.9 + r() * .2) / 10000) * 10000; rows.push([rm + '-комн., ' + ar + ' м², ' + (1 + Math.floor(r() * (L.floors || 9))) + ' эт.', fmt(pr) + ' ₽', 10 + Math.floor(r() * 120) + ' дн.', i === 0 ? 'В продаже' : 'Снято']); }
+    var t = h('table', { class: 'vsr-tbl' }, [h('thead', {}, [h('tr', {}, ['Квартира', 'Цена', 'На сайте', 'Статус'].map(function (x) { return h('th', { text: x }); }))])]), b = h('tbody');
+    rows.forEach(function (rw) { b.appendChild(h('tr', {}, rw.map(function (x) { return h('td', { text: x }); }))); }); t.appendChild(b);
+    return h('div', {}, [h('h3', { class: 'vsr-h3' }, [h('span', { text: 'Объявления в этом доме ' }), R.q('hh')]), h('div', { class: 'vsr-tblwrap' }, [t]), h('p', { class: 'vsr-note', text: 'Демо-строки. На сайте — объявления ВикСейл в этом доме за 2 года.' })]);
+  }
+  function valuation(L) {
+    var m = Math.round(L.price * 1.03 / 10000) * 10000;
+    return h('div', { class: 'vsr-valbox' }, [h('p', {}, [h('span', { text: 'Ориентир по похожим объявлениям рядом: ' }), h('b', { text: fmt(Math.round(m * .95 / 10000) * 10000) + ' – ' + fmt(Math.round(m * 1.05 / 10000) * 10000) + ' ₽' })]), h('p', { class: 'vsr-note', text: 'Расчёт по объявлениям ВикСейл. Не является оценкой для банка.' })]);
+  }
+  /* ипотека: банки — только подключения из админки; в демо «Банк-партнёр 1…» */
+  var PROG = [['base', 'Базовая', 20.9], ['family', 'Семейная', 6], ['it', 'Для IT-специалистов', 6]];
+  function pay(sum, rate, years) { var m = rate / 1200, n = years * 12; return m ? sum * m / (1 - Math.pow(1 + m, -n)) : sum / n; }
+  function mortShort(L) { return 'от ' + fmt(pay(L.price * .8, 6, 30)) + ' ₽/мес.'; }
+  function mortgage(L) {
+    var st = { price: L.price, first: 20, years: 20, prog: 'base' };
+    var out = h('div', { class: 'vsr-banks' }), sumL = h('b', {}), fl = h('span', { class: 'vsr-muted' }), banks = null;
+    if (L._site) R.get('mortgage').then(function (r) { if (r.ok && r.data && (r.data.banks || []).length) { banks = r.data.banks; calc(); } });
+    var pin = h('input', { class: 'vsr-input', type: 'text', inputmode: 'numeric', value: fmt(st.price), 'aria-label': 'Стоимость объекта, ₽' });
+    var fr = h('input', { type: 'range', min: '10', max: '90', step: '5', value: '20', class: 'vsr-range', 'aria-label': 'Первый взнос, процентов' });
+    var ys = h('select', { class: 'vsr-select', 'aria-label': 'Срок, лет' }); [5, 10, 15, 20, 25, 30].forEach(function (y) { var op = h('option', { value: String(y), text: y + ' лет' }); if (y === 20) op.selected = true; ys.appendChild(op); });
+    var pg = h('div', { class: 'vsr-seg', role: 'group', 'aria-label': 'Программа' }); PROG.forEach(function (p) { pg.appendChild(h('button', { type: 'button', class: 'vsr-seg__b', 'aria-pressed': p[0] === st.prog ? 'true' : 'false', text: p[1], onclick: function () { st.prog = p[0]; [].forEach.call(pg.children, function (b) { b.setAttribute('aria-pressed', b.textContent === p[1] ? 'true' : 'false'); }); calc(); } })); });
+    function calc() {
+      st.price = +pin.value.replace(/\D/g, '') || L.price; st.first = +fr.value; st.years = +ys.value;
+      var credit = st.price * (1 - st.first / 100), base = PROG.filter(function (p) { return p[0] === st.prog; })[0][2];
+      fl.textContent = 'Первый взнос ' + st.first + ' % — ' + fmt(st.price * st.first / 100) + ' ₽'; sumL.textContent = fmt(credit) + ' ₽';
+      out.textContent = '';
+      if (banks) { banks.forEach(function (b, i) { var rate = +(b.rates && b.rates[st.prog]) || base; out.appendChild(h('div', { class: 'vsr-bank' }, [h('span', { class: 'vsr-ava vsr-ava--bank', text: String(i + 1), 'aria-hidden': 'true' }), h('span', { text: b.title }), h('span', { class: 'vsr-muted', text: 'ставка от ' + dec(rate) + ' %' }), h('b', { text: fmt(pay(credit, rate, st.years)) + ' ₽/мес.' })])); }); return; }
+      [0, .4, .9].forEach(function (d, i) { var rate = Math.round((base + d) * 10) / 10; out.appendChild(h('div', { class: 'vsr-bank' }, [h('span', { class: 'vsr-ava vsr-ava--bank', text: String(i + 1), 'aria-hidden': 'true' }), h('span', { text: 'Банк-партнёр ' + (i + 1) }), h('span', { class: 'vsr-muted', text: 'ставка от ' + dec(rate) + ' %' }), h('b', { text: fmt(pay(credit, rate, st.years)) + ' ₽/мес.' })])); });
+    }
+    [pin, fr, ys].forEach(function (x) { x.addEventListener('input', function () { if (x === pin) { var d = pin.value.replace(/\D/g, '').slice(0, 11); pin.value = d ? fmt(+d) : ''; } calc(); }); });
+    calc();
+    return h('div', { class: 'vsr-mort' }, [
+      h('div', { class: 'vsr-mort__f' }, [h('label', { class: 'vsr-fl' }, [h('span', { text: 'Стоимость, ₽' }), pin]), h('label', { class: 'vsr-fl' }, [h('span', { text: 'Первый взнос' }), fr, fl]), h('label', { class: 'vsr-fl' }, [h('span', { text: 'Срок' }), ys]), h('div', { class: 'vsr-fl' }, [h('span', { text: 'Программа' }), pg])]),
+      h('p', {}, [h('span', { text: 'Сумма кредита: ' }), sumL]), out,
+      h('p', { class: 'vsr-note', text: 'Расчёт примерный. Ставки — примеры из админки; на сайте их присылают подключённые банки-партнёры. Решение о кредите принимает банк.' }),
+      R.btn('Отправить заявку в банки-партнёры', 'ghost', function () { R.toast('Заявка в банки откроется, когда банки-партнёры будут подключены в админке'); }, 'doc')
+    ]);
+  }
+  function boot() {
+    var pr = document.getElementById('vsrPage'), dj = document.getElementById('vsrAdData');
+    if (!pr || !dj) return;
+    R.cfg.api = pr.getAttribute('data-api') || '/api/v7/realty'; R.cfg.phoneVirtual = pr.getAttribute('data-phone-virtual') === '1';
+    try { R.page(R.fromPublic(JSON.parse(dj.textContent)), pr); } catch (e) { if (window.console) console.error('vsr: страница не собралась, осталась серверная разметка', e); }
+  }
+  boot();
+})();

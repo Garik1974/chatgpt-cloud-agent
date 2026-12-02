@@ -1,0 +1,3 @@
+(function(){'use strict';var M=2147483647;function rng(seed){var s=Math.abs(Math.floor(seed))%M;if(s<=0)s+=M-1;var r={next:function(){s=(s*48271)%M;return s},int:function(n){s=(s*48271)%M;return s%n},pick:function(a){return a[r.int(a.length)]},shuffle:function(a){for(var i=a.length-1;i>0;i--){var j=r.int(i+1),t=a[i];a[i]=a[j];a[j]=t}return a}};return r;}
+function dayHash(str){var h=7;for(var i=0;i<str.length;i++){h=(h*31+str.charCodeAt(i))%M}return h||1}
+window.VGL={rng:rng,dayHash:dayHash,games:{}};})();

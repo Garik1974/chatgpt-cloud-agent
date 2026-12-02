@@ -1,0 +1,62 @@
+<?php /* Страница игры «runner» (пакет 45). Ставится в /games/runner/index.php. <head> — через VsSeo (title, description, canonical, noindex для гостевых сессий не нужен — страница публичная).
+   ВАЖНО: demo-server.js НЕ подключать. csrf-token обязателен (game.js шлёт его в X-CSRF-Token).
+ */ ?>
+<meta name="csrf-token" content="<?= htmlspecialchars(csrfToken() /* АДАПТЕР: функция сайта, пара к csrfCheck() */, ENT_QUOTES) ?>">
+<link rel="stylesheet" href="/games/_common/game.min.css">
+<link rel="stylesheet" href="/games/runner/runner.min.css">
+<body data-game="runner" data-title="Бродилка ВикСейл" data-sub="Бегите по улицам, рынку, складу и парку. Прыжок — нажатие, пробел или ↑." data-back="/games/" data-base="/games/_common/">
+<div class="vsl"><div class="vg-wrap">
+<header id="vg-top"></header>
+<div class="vg-grid">
+  <main>
+    <section class="vsl-panel" aria-labelledby="t1">
+      <h2 class="vsl-h2" id="t1">Пробежка</h2>
+      <div id="levels" class="rn-lv"></div>
+      <div class="rn-bar">
+        <span class="rn-st" id="lvname">Уровень</span>
+        <span class="rn-st">Предметы: <b id="got">0</b> из <b id="all">0</b><span id="qi"></span></span>
+      </div>
+      <div class="rn-pg" aria-hidden="true"><i id="pg"></i></div>
+      <div class="rn-f th-street" id="field" role="application" aria-label="Игровое поле. Нажмите на поле, пробел или стрелку вверх — прыжок. Esc или P — пауза." tabindex="0">
+        <svg id="svg" viewBox="0 0 600 340" preserveAspectRatio="xMinYMin meet" aria-hidden="true">
+          <g id="far"></g><g id="mid"></g><g id="world"></g><g id="pl"></g>
+        </svg>
+        <div class="rn-ov" id="ov"><p>Загружаем уровень…</p></div>
+      </div>
+      <div class="rn-ctl">
+        <div class="vg-row">
+          <button type="button" class="vsl-btn vsl-btn--sm" id="pause" aria-pressed="false">Пауза</button>
+          <button type="button" class="vsl-btn vsl-btn--sm" id="restart">Начать уровень заново</button>
+        </div>
+        <div class="rn-m" id="masc" hidden></div>
+      </div>
+      <p class="vg-muted" id="msg" role="status" style="text-align:center;margin:10px 0 0"></p>
+    </section>
+  </main>
+  <aside>
+    <section class="vsl-panel"><h2 class="vsl-h2">Лимиты</h2><div id="vg-limit"></div></section>
+    <section class="vsl-panel">
+      <details class="vg-rules" open><summary>Правила</summary>
+        <ol>
+          <li>Персонаж бежит сам. Нажатие на поле, пробел или ↑ — прыжок. Перепрыгивайте коробки, конусы, лужи и ямы.</li>
+          <li>Посылки и звёздочки — игровые предметы, это не ВикКойны. За них — звёзды: ★ пройти, ★★ собрать 60 % предметов, ★★★ собрать всё.<span id="q1"></span></li>
+          <li>Задели препятствие — «Ой! Ещё раз?», уровень начинается сначала. Ни жизней, ни платы, ни таймера.</li>
+          <li>12 уровней открываются по порядку и остаются открытыми навсегда.</li>
+          <li>Награда: первое прохождение уровня +2 ВикКойна; ежедневная пробежка — любой уровень, один раз в день +2.<span id="q2"></span></li>
+          <li>Из этой игры — до 6 ВикКойнов в день. Первый месяц после регистрации награды и лимиты ×2.</li>
+          <li>Звёзды ★ — только честь, ВикКойнов не дают.</li>
+          <li>Пауза — кнопка, Esc или P. Время на награду не влияет.</li>
+        </ol>
+      </details>
+      <p class="vg-note vg-note--info" style="margin:10px 0 0">На сайте: сервер выдаёт уровень, принимает список нажатий и сам повторяет пробежку тик за тиком. Слишком быстрые результаты — на проверку.</p>
+    </section>
+  </aside>
+</div>
+</div></div>
+<script src="/games/_common/vgl.min.js" defer></script>
+<script src="/games/runner/logic.min.js" defer></script>
+<script src="/games/_common/game.min.js" defer></script>
+<script src="/games/_common/mascots.min.js" defer></script>
+<script src="/games/runner/runner.min.js" defer></script>
+
+<?php /* 19.10: помощник Гарик/Ника (пакет 54 v1.3) — похвала после победы уровня; печатается только если помощники включены */ require $_SERVER['DOCUMENT_ROOT'] . '/templates/mascot-snippet.php'; ?>

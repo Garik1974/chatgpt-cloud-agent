@@ -1,0 +1,130 @@
+/* ВикСейл — недвижимость. СХЕМА ПОДАЧИ (один источник для мастера, для realty_schemas.json пакета 29 и для таблицы
+   «поле подачи ↔ поле фильтра»). Ключи полей = ключи фильтра пакета 48. Варианты (options) берутся ИЗ ФИЛЬТРА (opt: 'ключ'),
+   поэтому подача и фильтр совпадают 1:1. Формат поля — как в пакете 29 (key, type, label, required, unit, hint, options, min, max,
+   step, maxlength, placeholder, depends_on, private, lte) + для мастера: st — шаг, g — группа (подзаголовок), k — виды объектов. */
+(function (root) {
+  'use strict';
+  var S = {};
+  /* виды объектов: flat (вторичка), new (новостройка), room, house, land, garage, comm */
+  var LIVE = ['flat', 'new', 'room', 'house'], FLATS = ['flat', 'new', 'room'], CITY = ['flat', 'new', 'room', 'comm', 'garage'];
+  S.cats = [
+    { id: 3101, c: 'flat', t: 'Квартира', g: 'live', kind: 'realty_flat', k: 'flat', type: 'flat', market: 'sec', deals: ['sale', 'rent', 'daily'], ic: 'home' },
+    { id: 3102, c: 'newflat', t: 'Квартира в новостройке', g: 'live', kind: 'realty_newflat', k: 'new', type: 'flat', market: 'new', deals: ['sale'], ic: 'cal' },
+    { id: 3103, c: 'room', t: 'Комната или доля', g: 'live', kind: 'realty_room', k: 'room', type: 'room', deals: ['sale', 'rent', 'daily'], ic: 'bed' },
+    { id: 3104, c: 'house', t: 'Дом, дача', g: 'live', kind: 'realty_house', k: 'house', type: 'house', deals: ['sale', 'rent', 'daily'], preset: { house_kind: ['house', 'dacha'] }, ic: 'home' },
+    { id: 3105, c: 'cottage', t: 'Коттедж', g: 'live', kind: 'realty_house', k: 'house', type: 'house', deals: ['sale', 'rent', 'daily'], preset: { house_kind: ['cottage'] }, ic: 'home' },
+    { id: 3106, c: 'townhouse', t: 'Таунхаус', g: 'live', kind: 'realty_house', k: 'house', type: 'house', deals: ['sale', 'rent', 'daily'], preset: { house_kind: ['townhouse'] }, ic: 'home' },
+    { id: 3107, c: 'part', t: 'Часть дома', g: 'live', kind: 'realty_house', k: 'house', type: 'house', deals: ['sale', 'rent'], preset: { house_kind: ['part'] }, ic: 'home' },
+    { id: 3108, c: 'land', t: 'Участок', g: 'live', kind: 'realty_land', k: 'land', type: 'land', deals: ['sale', 'rent'], preset: { land_status: ['izhs', 'snt', 'dnp', 'lph', 'farm'] }, ic: 'fence' },
+    { id: 3109, c: 'garage', t: 'Гараж, машиноместо', g: 'live', kind: 'realty_garage', k: 'garage', type: 'garage', deals: ['sale', 'rent'], ic: 'area' },
+    { id: 3201, c: 'office', t: 'Офис', g: 'comm', kind: 'realty_comm', k: 'comm', type: 'comm', deals: ['sale', 'rent'], preset: { c_type: ['office', 'cowork'] }, ic: 'doc' },
+    { id: 3202, c: 'building', t: 'Здание', g: 'comm', kind: 'realty_comm', k: 'comm', type: 'comm', deals: ['sale', 'rent'], preset: { c_type: ['building'] }, ic: 'home' },
+    { id: 3203, c: 'retail', t: 'Торговая площадь', g: 'comm', kind: 'realty_comm', k: 'comm', type: 'comm', deals: ['sale', 'rent'], preset: { c_type: ['retail', 'catering', 'autoservice'] }, ic: 'shop' },
+    { id: 3204, c: 'free', t: 'Помещение свободного назначения', g: 'comm', kind: 'realty_comm', k: 'comm', type: 'comm', deals: ['sale', 'rent'], preset: { c_type: ['free'] }, ic: 'area' },
+    { id: 3205, c: 'production', t: 'Производство', g: 'comm', kind: 'realty_comm', k: 'comm', type: 'comm', deals: ['sale', 'rent'], preset: { c_type: ['production'] }, ic: 'bolt' },
+    { id: 3206, c: 'warehouse', t: 'Склад', g: 'comm', kind: 'realty_comm', k: 'comm', type: 'comm', deals: ['sale', 'rent'], preset: { c_type: ['warehouse'] }, ic: 'doc' },
+    { id: 3207, c: 'business', t: 'Готовый бизнес', g: 'comm', kind: 'realty_comm', k: 'comm', type: 'comm', deals: ['sale'], preset: { c_type: ['gab'] }, ic: 'calc' },
+    { id: 3208, c: 'commland', t: 'Коммерческая земля', g: 'comm', kind: 'realty_commland', k: 'land', type: 'land', deals: ['sale', 'rent'], preset: { land_status: ['prom', 'farm'] }, ic: 'fence' }
+  ];
+  S.steps = [['loc', 'Расположение'], ['obj', 'Об объекте'], ['media', 'Фото и видео'], ['desc', 'Описание'], ['price', 'Цена и условия'], ['contact', 'Контакты'], ['place', 'Размещение']];
+  var Y = new Date().getFullYear();
+  S.fields = [
+    /* ---- Расположение ---- (адрес и точка — блок «Место на карте», пакет 27) */
+    { key: 'district', type: 'select', label: 'Район', opt: 'district', st: 'loc', g: 'geo', k: CITY, auto: 1, hint: 'Определяем по адресу. Если ошиблись — выберите сами.' },
+    { key: 'metro', type: 'select', label: 'Ближайшее метро', opt: 'metro', st: 'loc', g: 'geo', k: CITY, auto: 1 },
+    { key: 'metro_time', type: 'number', label: 'До метро', unit: 'мин', min: 1, max: 120, st: 'loc', g: 'geo', k: CITY, auto: 1, half: 1 },
+    { key: 'metro_how', type: 'select', label: 'Как добираться', opt: 'metro_how', st: 'loc', g: 'geo', k: CITY, auto: 1, half: 1 },
+    { key: 'dist_center', type: 'number', label: 'От города', unit: 'км', min: 0, max: 500, st: 'loc', g: 'geo', k: ['house', 'land'], auto: 1, hint: 'Считаем по метке на карте. Можно поправить.' },
+    { key: 'complex', type: 'text', label: 'Жилой комплекс', maxlength: 80, st: 'loc', g: 'geo', k: ['new'], required: true, placeholder: 'Начните вводить название', noFilter: 1 },
+    { key: 'floor', type: 'number', label: 'Этаж', min: -2, max: 120, lte: 'floors', st: 'loc', g: 'flat', k: ['flat', 'new', 'room', 'comm'], required: true, half: 1, hint: 'Цоколь — 0, подвал — минус 1.' },
+    { key: 'floors', type: 'number', label: 'Этажей в доме', min: 1, max: 120, st: 'loc', g: 'flat', k: ['flat', 'new', 'room', 'comm'], required: true, half: 1 },
+    { key: 'apt_no', type: 'text', label: 'Номер квартиры', maxlength: 8, private: true, st: 'loc', g: 'flat', k: FLATS, half: 1, placeholder: 'Например: 45', lock: 'Не покажем номер квартиры в объявлении', noFilter: 1, hint: 'Нужен модератору для проверки собственности. Покупатели его не увидят.' },
+    { key: 'built', type: 'year', label: 'Год постройки', min: 1700, max: Y + 1, st: 'loc', g: 'bld', k: ['flat', 'room', 'comm'], half: 1 },
+    { key: 'deadline', type: 'select', label: 'Срок сдачи дома', opt: 'deadline', st: 'loc', g: 'bld', k: ['new'], required: true },
+    { key: 'ceiling', type: 'number', label: 'Высота потолков', unit: 'м', min: 2, max: 12, step: 0.01, st: 'loc', g: 'bld', k: ['flat', 'new', 'room', 'comm'], half: 1 },
+    { key: 'house_type', type: 'select', label: 'Тип дома', opt: 'house_type', st: 'loc', g: 'bld', k: FLATS, required: true },
+    { key: 'lift', type: 'multiselect', label: 'Лифты', opt: 'lift', st: 'loc', g: 'bld', k: FLATS },
+    { key: 'access', type: 'multiselect', label: 'Доступная среда', opt: 'access', st: 'loc', g: 'bld', k: ['flat', 'new', 'room', 'comm'] },
+    { key: 'parking', type: 'multiselect', label: 'Парковка', opt: 'parking', st: 'loc', g: 'bld', k: ['flat', 'new', 'room', 'comm', 'garage'] },
+    /* ---- Об объекте ---- */
+    { key: 'rooms', type: 'select', label: 'Комнат', opt: 'rooms', st: 'obj', g: 'main', k: ['flat', 'new'], required: true },
+    { key: 'house_kind', type: 'select', label: 'Что это', opt: 'house_kind', st: 'obj', g: 'main', k: ['house'], required: true },
+    { key: 'c_type', type: 'select', label: 'Назначение', opt: 'c_type', st: 'obj', g: 'main', k: ['comm'], required: true },
+    { key: 'g_type', type: 'select', label: 'Что это', opt: 'g_type', st: 'obj', g: 'main', k: ['garage'], required: true },
+    { key: 'shares', type: 'bool', label: 'Продаётся доля, а не объект целиком', st: 'obj', g: 'main', k: ['room', 'flat', 'house'], deals: ['sale'], hint: 'Отметьте, если продаёте долю в праве собственности.' },
+    { key: 'area', type: 'number', label: 'Общая площадь', unit: 'м²', min: 1, max: 100000, step: 0.1, st: 'obj', g: 'main', k: ['flat', 'new', 'room', 'house', 'comm', 'garage'], required: true, half: 1 },
+    { key: 'area_living', type: 'number', label: 'Жилая площадь', unit: 'м²', min: 1, max: 1000, step: 0.1, lte: 'area', st: 'obj', g: 'main', k: ['flat', 'new'], half: 1 },
+    { key: 'area_kitchen', type: 'number', label: 'Площадь кухни', unit: 'м²', min: 1, max: 200, step: 0.1, lte: 'area', st: 'obj', g: 'main', k: ['flat', 'new'], half: 1 },
+    { key: 'land_area', type: 'number', label: 'Площадь участка', unit: 'сот.', min: 0.5, max: 100000, step: 0.1, st: 'obj', g: 'main', k: ['house', 'land'], required: true, half: 1, hint: '1 сотка = 100 м². 1 гектар = 100 соток.' },
+    { key: 'layout', type: 'select', label: 'Комнаты', opt: 'layout', st: 'obj', g: 'main', k: ['flat', 'new'], ui: 'rooms2' },
+    { key: 'apartments', type: 'bool', label: 'Это апартаменты', st: 'obj', g: 'main', k: ['flat', 'new'], deals: ['sale', 'rent'], hint: 'Помещение в нежилом фонде: постоянная регистрация не оформляется.' },
+    { key: 'bath', type: 'select', label: 'Санузел', opt: 'bath', st: 'obj', g: 'flat', k: FLATS },
+    { key: 'bath_kind', type: 'select', label: 'Ванна или душ', opt: 'bath_kind', st: 'obj', g: 'flat', k: LIVE, deals: ['rent', 'daily'] },
+    { key: 'balcony', type: 'multiselect', label: 'Балкон или лоджия', opt: 'balcony', st: 'obj', g: 'flat', k: FLATS },
+    { key: 'view', type: 'multiselect', label: 'Окна выходят', opt: 'view', st: 'obj', g: 'flat', k: LIVE },
+    { key: 'renovation', type: 'select', label: 'Ремонт', opt: 'renovation', st: 'obj', g: 'flat', k: ['flat', 'room', 'house'], required: true },
+    { key: 'finish', type: 'select', label: 'Отделка', opt: 'finish', st: 'obj', g: 'flat', k: ['new'], required: true },
+    { key: 'stove', type: 'select', label: 'Плита', opt: 'stove', st: 'obj', g: 'flat', k: FLATS, deals: ['rent', 'daily'] },
+    /* дом и участок */
+    { key: 'perm', type: 'bool', label: 'Можно жить круглый год', st: 'obj', g: 'house', k: ['house'] },
+    { key: 'land_status', type: 'select', label: 'Категория земли', opt: 'land_status', st: 'obj', g: 'house', k: ['house', 'land'], required: true },
+    { key: 'comms', type: 'multiselect', label: 'Коммуникации', opt: 'comms', st: 'obj', g: 'house', k: ['house', 'land'] },
+    { key: 'material', type: 'select', label: 'Материал стен', opt: 'material', st: 'obj', g: 'house', k: ['house'] },
+    { key: 'floors_h', type: 'select', label: 'Этажей в доме', opt: 'floors_h', st: 'obj', g: 'house', k: ['house'] },
+    { key: 'bedrooms', type: 'number', label: 'Спален', min: 0, max: 50, st: 'obj', g: 'house', k: ['house'], half: 1 },
+    { key: 'built', type: 'year', label: 'Год постройки', min: 1700, max: Y + 1, st: 'obj', g: 'house', k: ['house'], half: 1 },
+    { key: 'bath_inside', type: 'bool', label: 'Санузел в доме', st: 'obj', g: 'house', k: ['house'] },
+    { key: 'heating', type: 'select', label: 'Отопление', opt: 'heating', st: 'obj', g: 'house', k: ['house'] },
+    { key: 'extras', type: 'multiselect', label: 'На участке есть', opt: 'extras', st: 'obj', g: 'house', k: ['house'] },
+    /* коммерческая */
+    { key: 'c_class', type: 'select', label: 'Класс здания', opt: 'c_class', st: 'obj', g: 'comm', k: ['comm'] },
+    { key: 'c_building', type: 'select', label: 'Тип здания', opt: 'c_building', st: 'obj', g: 'comm', k: ['comm'] },
+    { key: 'c_state', type: 'select', label: 'Состояние', opt: 'c_state', st: 'obj', g: 'comm', k: ['comm'], required: true },
+    { key: 'c_furniture', type: 'select', label: 'Мебель', opt: 'c_furniture', st: 'obj', g: 'comm', k: ['comm'] },
+    { key: 'c_entrance', type: 'bool', label: 'Отдельный вход', st: 'obj', g: 'comm', k: ['comm'] },
+    { key: 'c_access', type: 'select', label: 'Вход в здание', opt: 'c_access', st: 'obj', g: 'comm', k: ['comm'] },
+    { key: 'c_power', type: 'number', label: 'Электрическая мощность', unit: 'кВт', min: 0, max: 100000, st: 'obj', g: 'comm', k: ['comm'], half: 1 },
+    { key: 'gab_income', type: 'number', label: 'Доход от арендатора в месяц', unit: '₽', min: 1, max: 999999999, st: 'obj', g: 'comm', k: ['comm'], deals: ['sale'], dep: { key: 'c_type', in: ['gab'] }, required: true, hint: 'Сколько платит арендатор сейчас. Покупатель попросит договор аренды.' },
+    { key: 'c_infra', type: 'multiselect', label: 'В здании есть', opt: 'c_infra', st: 'obj', g: 'comm', k: ['comm'] },
+    /* гараж */
+    { key: 'g_status', type: 'select', label: 'Оформление', opt: 'g_status', st: 'obj', g: 'garage', k: ['garage'] },
+    { key: 'g_comms', type: 'multiselect', label: 'Есть', opt: 'g_comms', st: 'obj', g: 'garage', k: ['garage'] },
+    /* удобства для аренды */
+    { key: 'furniture', type: 'multiselect', label: 'Мебель', opt: 'furniture', st: 'obj', g: 'rent', k: LIVE, deals: ['rent'] },
+    { key: 'amenities', type: 'multiselect', label: 'Техника и удобства', opt: 'amenities', st: 'obj', g: 'rent', k: LIVE, deals: ['rent', 'daily'] },
+    /* ---- Цена и условия ---- (сама цена и «торг» — блоки price/bargain пакета 29) */
+    { key: 'mortgage', type: 'bool', label: 'Подходит под ипотеку', st: 'price', g: 'deal', k: ['flat', 'new', 'room', 'house', 'land'], deals: ['sale'], hint: 'Вы готовы к сделке с ипотекой. Решение о кредите принимает банк.' },
+    { key: 'installment', type: 'bool', label: 'Рассрочка от продавца', st: 'price', g: 'deal', k: ['flat', 'new', 'room', 'house', 'land', 'comm', 'garage'], deals: ['sale'] },
+    { key: 'sale_terms', type: 'select', label: 'Тип продажи', opt: 'sale_terms', st: 'price', g: 'deal', k: ['flat', 'room', 'house'], deals: ['sale'], hint: 'Свободная — вы ничего не покупаете взамен. Альтернативная — одновременно покупаете другое жильё.' },
+    { key: 'new_terms', type: 'select', label: 'Договор', opt: 'new_terms', st: 'price', g: 'deal', k: ['new'], deals: ['sale'], required: true },
+    { key: 'auction', type: 'bool', label: 'Торги или залоговое имущество', st: 'price', g: 'deal', k: ['flat', 'new', 'room', 'house', 'land', 'comm', 'garage'], deals: ['sale'] },
+    { key: 'rent_term', type: 'select', label: 'Срок аренды', opt: 'rent_term', st: 'price', g: 'rent', k: ['flat', 'room', 'house', 'land', 'comm', 'garage'], deals: ['rent'] },
+    { key: 'commission', type: 'select', label: 'Комиссия посредника', options: [['0', 'Нет'], ['50', '50 %'], ['70', '70 %'], ['100', '100 %']], st: 'price', g: 'rent', k: ['flat', 'room', 'house', 'comm', 'garage', 'land'], deals: ['rent'], required: true, hint: 'Доля от месячной цены, которую посредник берёт за сделку. Собственник — «Нет».' },
+    { key: 'deposit', type: 'number', label: 'Залог', unit: '₽', min: 0, max: 99999999, st: 'price', g: 'rent', k: ['flat', 'room', 'house', 'comm', 'garage', 'land'], deals: ['rent', 'daily'], half: 1, hint: '0 — без залога.' },
+    { key: 'prepay', type: 'select', label: 'Предоплата', options: [['0', 'Нет'], ['1', 'За 1 месяц'], ['2', 'За 2 месяца'], ['3', 'За 3 месяца']], st: 'price', g: 'rent', k: ['flat', 'room', 'house', 'comm', 'garage', 'land'], deals: ['rent'], half: 1 },
+    { key: 'utilities', type: 'select', label: 'Коммунальные платежи', opt: 'utilities', st: 'price', g: 'rent', k: LIVE.concat('comm'), deals: ['rent'] },
+    { key: 'c_contract', type: 'select', label: 'Договор', opt: 'c_contract', st: 'price', g: 'rent', k: ['comm'], deals: ['rent'] },
+    { key: 'guests', type: 'number', label: 'Гостей не больше', min: 1, max: 50, st: 'price', g: 'rent', k: LIVE, deals: ['daily'], required: true, half: 1 },
+    { key: 'instant', type: 'bool', label: 'Бронь сразу, без подтверждения', st: 'price', g: 'rent', k: LIVE, deals: ['daily'], hint: 'Гость бронирует свободные даты без ожидания вашего ответа.' },
+    { key: 'kids', type: 'bool', label: 'Можно с детьми', st: 'price', g: 'rent', k: LIVE, deals: ['rent', 'daily'] },
+    { key: 'pets', type: 'bool', label: 'Можно с животными', st: 'price', g: 'rent', k: LIVE, deals: ['rent', 'daily'] },
+    /* ---- Контакты ---- (телефон и способ связи — пакет 42) */
+    { key: 'seller', type: 'select', label: 'Вы размещаете как', opt: 'seller', st: 'contact', g: 'who', k: ['flat', 'new', 'room', 'house', 'land', 'comm', 'garage'], required: true, hint: 'Застройщик — только для бизнес-профиля застройщика. Агент — посредник, работает по договору с владельцем.' },
+    { key: 'call_from', type: 'select', label: 'Звонить с', options: hours(), st: 'contact', g: 'who', k: ['flat', 'new', 'room', 'house', 'land', 'comm', 'garage'], half: 1, noFilter: 1 },
+    { key: 'call_to', type: 'select', label: 'до', options: hours(), st: 'contact', g: 'who', k: ['flat', 'new', 'room', 'house', 'land', 'comm', 'garage'], half: 1, noFilter: 1 },
+    /* служебное: ставит мастер (не видно человеку как поле) */
+    { key: 'deal', type: 'select', label: 'Сделка', options: [['sale', 'Продажа'], ['rent', 'Аренда надолго'], ['daily', 'Посуточно']], required: true, st: 'hidden', k: ['flat', 'new', 'room', 'house', 'land', 'comm', 'garage'] },
+    { key: 'plan', type: 'bool', label: 'Есть схема планировки', st: 'hidden', k: ['flat', 'new', 'room', 'house', 'comm'], hint: 'Ставит мастер, если загружена планировка.' }
+  ];
+  function hours() { var o = []; for (var i = 0; i < 24; i++) o.push([String(i), (i < 10 ? '0' : '') + i + ':00']); return o; }
+  S.groups = { geo: 'Метро и район', flat: 'Квартира в доме', bld: 'О здании', main: 'Главное', house: 'Дом и участок', comm: 'Помещение и здание', garage: 'Гараж', rent: 'Для арендатора', deal: 'Условия сделки', who: 'Кто размещает' };
+  /* поля фильтра, которые НЕ вводятся руками: как они заполняются */
+  S.derived = {
+    deal: 'шаг 0 мастера «Сделка»', price: 'блок «Цена» (пакет 29)', price_unit: 'только переключатель фильтра (цена за м² = цена ÷ площадь)', market: 'категория: «Квартира в новостройке» → new, «Квартира» → sec',
+    floor_flags: 'считается из «Этаж» и «Этажей в доме»: не первый / не последний / только последний', no_deposit: 'считается: «Залог» = 0', no_prepay: 'считается: «Предоплата» = Нет',
+    gab_payback: 'считается: цена ÷ (доход × 12), лет', c_floor: 'считается из «Этаж»: 1 → «только первый», ≥ 1 → «не цоколь и не подвал»', dates: 'календарь «Занятые даты» на шаге «Цена и условия» (посуточно)',
+    plan: 'ставится, если на шаге «Фото» отмечена планировка', photo: 'есть хотя бы одно фото', video: 'есть ролик RuTube/VK, одобренный модератором (пакет 43)', verified: 'отметка модератора',
+    date: 'дата публикации', words: 'ищется в названии и описании', exclude: 'ищется в названии и описании', ad_id: 'номер объявления', phone: 'номер из профиля, если автор его показывает (пакет 42)'
+  };
+  root.VSR_SCHEMA = S;
+})(typeof window !== 'undefined' ? window : globalThis);

@@ -1,0 +1,362 @@
+/* ВикСейл — пакет 48. Общий движок демо фильтров: состояние, зависимости, подбор, счётчики, адрес (URL),
+   SEO-адрес выдачи, сохранённые поиски, подсказки «?», карточки, карта-заглушка, тема.
+   Без библиотек, без внешних адресов. Все данные выводятся через textContent (никакого innerHTML из данных).
+   На сайте подбор и счётчики делает сервер (API /api/v7/search…), а этот файл показывает поведение интерфейса. */
+(function () {
+  'use strict';
+  var D = window.VSF_DATA, V = {}, subs = [], cache = {};
+  var S = { v: 'realty', deal: 'sale', type: 'flat', market: 'any', tr: 'cars', kind: 'all', f: {}, sort: 'def', view: 'list' };
+  /* выключатели админки (демо: память браузера; на сайте — config/tariffs_v7.php → flags) */
+  V.flags = (function () { var d = { auto_history: false, auto_owning_cost: true, auto_credit_calc: true, auto_credit_from: true, auto_market_price: true, auto_compare: true }; try { var x = JSON.parse(localStorage.getItem('vsf_flags') || 'null'); if (x) for (var k in d) if (typeof x[k] === 'boolean') d[k] = x[k]; } catch (e) {} return d; })();
+  V.setFlag = function (k, on) { V.flags[k] = !!on; try { localStorage.setItem('vsf_flags', JSON.stringify(V.flags)); } catch (e) {} emit(); };
+  V.S = S; V.D = D;
+
+  /* ---------- утилиты ---------- */
+  function h(tag, a, kids) {
+    var el = document.createElement(tag);
+    if (a) for (var k in a) {
+      var v = a[k]; if (v == null || v === false) continue;
+      if (k === 'text') el.textContent = v; else if (k === 'class') el.className = v;
+      else if (k.slice(0, 2) === 'on') el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v === true ? '' : v);
+    }
+    (kids || []).forEach(function (c) { if (c != null && c !== false) el.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
+    return el;
+  }
+  V.h = h;
+  function fmt(n) { if (n == null || isNaN(n)) return ''; return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
+  V.fmt = fmt;
+  function money(n) { if (n >= 1e6) { var m = n / 1e6; return (m >= 10 ? Math.round(m * 10) / 10 : Math.round(m * 100) / 100).toString().replace('.', ',') + ' млн'; } if (n >= 1e3) return Math.round(n / 1e3) + ' тыс.'; return fmt(n); }
+  V.money = money;
+  function plural(n, a, b, c) { n = Math.abs(n) % 100; var n1 = n % 10; if (n > 10 && n < 20) return c; if (n1 > 1 && n1 < 5) return b; if (n1 === 1) return a; return c; }
+  V.plural = plural;
+  function num(s) { if (s == null) return null; s = String(s).replace(/\s| /g, '').replace(',', '.'); if (s === '' || isNaN(+s)) return null; return +s; }
+  function store(key, val) { try { if (val === undefined) return JSON.parse(localStorage.getItem(key) || 'null'); localStorage.setItem(key, JSON.stringify(val)); } catch (e) { return null; } }
+  V.store = store;
+  function lbl(field, code) { var o = field.o || []; for (var i = 0; i < o.length; i++) if (String(o[i][0]) === String(code)) return o[i][1]; return String(code); }
+  V.lbl = lbl;
+  function optCodes(f) { return f.g ? [].concat.apply([], f.g.map(function (x) { return x[1].map(function (y) { return y[0]; }); })) : (f.o || []).map(function (o) { return String(o[0]); }); }
+  V.optCodes = optCodes;
+  function kindOk(tr, kind) { return ((D.auto.kinds || {})[tr] || []).some(function (x) { return x[0] === kind; }); }
+
+  /* ---------- схема и зависимости ---------- */
+  function cfg() { return S.v === 'realty' ? D.realty : D.auto; }
+  V.cfg = cfg;
+  function market() { return S.v === 'realty' && S.deal === 'sale' && S.type === 'flat' ? S.market : 'sec'; }
+  function visible(f) {
+    var w = f.w;
+    if (w) {
+      if (w.deal && w.deal.indexOf(S.deal) < 0) return false;
+      if (w.type && w.type.indexOf(S.type) < 0) return false;
+      if (w.market && w.market.indexOf(market()) < 0) return false;
+      if (w.tr && w.tr.indexOf(S.tr) < 0) return false;
+      if (w.kind) { var kk = Array.isArray(w.kind) ? w.kind : w.kind[S.tr]; if (kk && kk.indexOf(S.kind) < 0) return false; }
+    }
+    if (f.flag && !V.flags[f.flag]) return false;
+    if (f.wc) { var cur = S.f[f.wc.k] || []; if (!cur.some(function (x) { return f.wc.in.indexOf(x) >= 0; })) return false; }
+    if (f.t === 'model' && !(S.f.brand || []).length) return false;
+    if (f.t === 'gen' && (S.f.model || []).length !== 1) return false;
+    if (f.t === 'mod' && (S.f.gen || []).length !== 1) return false;
+    return true;
+  }
+  V.visible = visible;
+  V.fields = function (sec) { return cfg().fields.filter(function (f) { return visible(f) && (!sec || f.s === sec); }); };
+  V.field = function (k) { var l = cfg().fields; for (var i = 0; i < l.length; i++) if (l[i].k === k) return l[i]; };
+  V.sections = function () { return cfg().sections.filter(function (s) { return V.fields(s[0]).length; }); };
+  function isSet(f, v) {
+    if (v == null || f.mod) return false;
+    if (f.t === 'range') return v.a != null || v.b != null;
+    if (Array.isArray(v)) return v.length > 0;
+    if (f.t === 'dates') return !!(v.in && v.out);
+    return v !== '' && v !== false;
+  }
+  V.isSet = isSet;
+  V.active = function () { return cfg().fields.filter(function (f) { return f.k !== 'price_unit' && visible(f) && isSet(f, S.f[f.k]); }); };
+  V.activeIn = function (sec) { return V.active().filter(function (f) { return f.s === sec; }).length; };
+
+  /* ---------- подбор ---------- */
+  function ctxOk(L) {
+    if (L.v !== S.v) return false;
+    if (S.v === 'realty') { if (L.deal !== S.deal || L.type !== S.type) return false; if (market() !== 'sec' && S.market !== 'any' && L.market !== S.market) return false; if (S.type === 'flat' && S.deal === 'sale' && S.market === 'any') return true; return true; }
+    if (L.tr !== S.tr) return false;
+    return S.kind === 'all' || L.kind === S.kind;
+  }
+  function hay(L) { return (V.title(L) + ' ' + (L.nice || []).join(' ') + ' ' + (L.street || '')).toLowerCase(); }
+  function today0() { var d = new Date(); d.setHours(0, 0, 0, 0); return d; }
+  function test(f, L, v) {
+    var k = f.k, x = L[k];
+    switch (f.t) {
+      case 'range':
+        if (k === 'price' && S.v === 'realty' && S.f.price_unit === 'm2') x = L.area ? L.price / L.area : null;
+        if (x == null) return false; if (v.a != null && x < v.a) return false; if (v.b != null && x > v.b) return false; return true;
+      case 'brand': return v.indexOf(L.brand) >= 0;
+      case 'model': return v.indexOf(L.brand + ':' + L.model) >= 0;
+      case 'gen': return v.indexOf(L.brand + ':' + L.model + ':' + L.gen) >= 0;
+      case 'mod': return v.indexOf(L.brand + ':' + L.model + ':' + L.gen + ':' + L.mod) >= 0;
+      case 'multi': case 'colors': case 'opts':
+        if (k === 'country') return v.some(function (c) { return c === 'foreign' ? L.country !== 'ru' : L.country === c; });
+        var arr = Array.isArray(x) ? x.map(String) : x == null ? [] : [String(x)];
+        return f.all ? v.every(function (c) { return arr.indexOf(c) >= 0; }) : v.some(function (c) { return arr.indexOf(c) >= 0; });
+      case 'one':
+        if (k === 'date') return L.age <= +v;
+        if (x == null) return false;
+        if (f.cmp === 'min') return +x >= +v; if (f.cmp === 'max') return +x <= +v; return String(x) === v;
+      case 'tri': return v === 'no' ? !x : v === 'only' ? !!x : true;
+      case 'bool': return !!x;
+      case 'text':
+        var t = String(v).toLowerCase().trim(); if (!t) return true;
+        if (k === 'ad_id') return String(L.id).indexOf(t.replace(/\D/g, '')) >= 0;
+        if (k === 'phone') { var dg = t.replace(/\D/g, ''); return !dg || String(L.phone || '').replace(/\D/g, '').indexOf(dg) >= 0; }
+        var words = t.split(/[,;]+/).map(function (s) { return s.trim(); }).filter(Boolean), hs = hay(L);
+        return k === 'exclude' ? !words.some(function (w) { return hs.indexOf(w) >= 0; }) : words.every(function (w) { return hs.indexOf(w) >= 0; });
+      case 'dates':
+        var a = new Date(v.in), b = new Date(v.out), t0 = today0(); if (isNaN(a) || isNaN(b) || b <= a) return true;
+        for (var d = new Date(a); d < b; d.setDate(d.getDate() + 1)) { var off = Math.round((d - t0) / 864e5); if ((L.busy || []).indexOf(off) >= 0) return false; }
+        return true;
+    }
+    return true;
+  }
+  function match(L, skip) {
+    if (!ctxOk(L)) return false;
+    var act = cache.act || (cache.act = V.active());
+    for (var i = 0; i < act.length; i++) { var f = act[i]; if (f.k === skip) continue; if (!test(f, L, S.f[f.k])) return false; }
+    return true;
+  }
+  V.match = match;
+  V.results = function () {
+    if (cache.res) return cache.res;
+    var r = D.listings.filter(function (L) { return match(L); }), s = S.sort;
+    var by = { new: function (a, b) { return a.age - b.age; }, cheap: function (a, b) { return a.price - b.price; }, exp: function (a, b) { return b.price - a.price; },
+      m2: function (a, b) { return (a.price / (a.area || a.land_area || 1)) - (b.price / (b.area || b.land_area || 1)); }, area: function (a, b) { return (b.area || b.land_area) - (a.area || a.land_area); },
+      year: function (a, b) { return b.year - a.year; }, mileage: function (a, b) { return a.mileage - b.mileage; } }[s];
+    if (by) r.sort(by); else r.sort(function (a, b) { return (b.verified || b.checked ? 1 : 0) - (a.verified || a.checked ? 1 : 0) || a.age - b.age; });
+    return (cache.res = r);
+  };
+  V.total = function () { return V.results().length; };
+  /* счётчик у варианта (дизъюнктивно: свои выбранные значения поля не учитываются) */
+  V.facet = function (f) {
+    var key = 'fc_' + f.k; if (cache[key]) return cache[key];
+    var base = D.listings.filter(function (L) { return match(L, f.k); }), out = {};
+    if (f.t === 'brand') base.forEach(function (L) { out[L.brand] = (out[L.brand] || 0) + 1; });
+    else if (f.t === 'model') base.forEach(function (L) { var c = L.brand + ':' + L.model; out[c] = (out[c] || 0) + 1; });
+    else if (f.t === 'gen') base.forEach(function (L) { var c = L.brand + ':' + L.model + ':' + L.gen; out[c] = (out[c] || 0) + 1; });
+    else if (f.t === 'mod') base.forEach(function (L) { var c = L.brand + ':' + L.model + ':' + L.gen + ':' + L.mod; out[c] = (out[c] || 0) + 1; });
+    else if (f.t === 'opts') optCodes(f).forEach(function (c) { out[c] = base.filter(function (L) { return (L[f.k] || []).indexOf(c) >= 0; }).length; });
+    else if (f.t === 'colors') base.forEach(function (L) { out[L.color] = (out[L.color] || 0) + 1; });
+    else (f.o || []).forEach(function (o) {
+      var val = f.t === 'multi' ? [String(o[0])] : String(o[0]);
+      if (f.t === 'tri' && !o[0]) { out[''] = base.length; return; }
+      out[o[0]] = base.filter(function (L) { return test(f, L, val); }).length;
+    });
+    out._base = base.length;
+    return (cache[key] = out);
+  };
+  V.countIf = function (k, val) { /* сколько будет, если поставить значение */
+    var f = V.field(k), keep = S.f[k]; S.f[k] = val; cache = {}; var n = V.total(); S.f[k] = keep; cache = {}; return n;
+  };
+
+  V.countWithout = function (k) { var keep = S.f[k]; delete S.f[k]; cache = {}; var n = V.total(); S.f[k] = keep; cache = {}; return n; };
+
+  V.snap = function () { return JSON.parse(JSON.stringify({ v: S.v, deal: S.deal, type: S.type, market: S.market, tr: S.tr, kind: S.kind, f: S.f, sort: S.sort, view: S.view })); };
+  V.restore = function (o, silent) { for (var k in o) S[k] = o[k]; cache = {}; if (!silent) emit(); };
+  /* сколько объявлений даст набор «режим + фильтры» (для подборок и пресетов) — без изменения экрана */
+  V.countFor = function (ctx, f) { var keep = V.snap(); for (var k in ctx) S[k] = ctx[k]; S.f = JSON.parse(JSON.stringify(f || {})); cache = {}; var n = V.total(); V.restore(keep, true); return n; };
+  V.applyPreset = function (ctx, f) { for (var k in ctx) S[k] = ctx[k]; if (S.v === 'realty' && !(S.deal === 'sale' && S.type === 'flat')) S.market = 'any'; S.f = JSON.parse(JSON.stringify(f || {})); S.sort = 'def'; emit(); };
+  V.qsFor = function (ctx, f) { var keep = V.snap(); for (var k in ctx) S[k] = ctx[k]; S.f = JSON.parse(JSON.stringify(f || {})); var q = encode(); V.restore(keep, true); return q; };
+
+  /* ---------- изменения ---------- */
+  function emit(soft) { cache = {}; writeUrl(); subs.forEach(function (fn) { fn(soft); }); }
+  V.on = function (fn) { subs.push(fn); };
+  V.set = function (k, v, soft) {
+    var f = V.field(k);
+    if (f && !isSet(f, v) && k !== 'price_unit') delete S.f[k]; else S.f[k] = v;
+    if (k === 'brand') { /* каскад: снять модели и поколения убранных марок */
+      var b = S.f.brand || []; if (S.f.model) S.f.model = S.f.model.filter(function (m) { return b.indexOf(m.split(':')[0]) >= 0; });
+      if (S.f.gen) S.f.gen = S.f.gen.filter(function (g) { return (S.f.model || []).indexOf(g.split(':').slice(0, 2).join(':')) >= 0; });
+    }
+    if (k === 'model' && S.f.gen) { if ((S.f.model || []).length !== 1) delete S.f.gen; else S.f.gen = S.f.gen.filter(function (g) { return g.indexOf(S.f.model[0] + ':') === 0; }); }
+    if ((k === 'brand' || k === 'model' || k === 'gen') && S.f.mod) { if ((S.f.gen || []).length !== 1) delete S.f.mod; else S.f.mod = S.f.mod.filter(function (m) { return m.indexOf(S.f.gen[0] + ':') === 0; }); }
+    ['model', 'gen', 'mod'].forEach(function (x) { if (S.f[x] && !S.f[x].length) delete S.f[x]; });
+    emit(soft);
+  };
+  V.toggle = function (k, code) { var a = (S.f[k] || []).slice(), i = a.indexOf(code); if (i < 0) a.push(code); else a.splice(i, 1); V.set(k, a); };
+  V.clear = function (k) { delete S.f[k]; if (k === 'brand') { delete S.f.model; delete S.f.gen; delete S.f.mod; } if (k === 'model') { delete S.f.gen; delete S.f.mod; } if (k === 'gen') delete S.f.mod; emit(); };
+  V.reset = function () { var pu = S.f.price_unit; S.f = {}; if (pu) S.f.price_unit = pu; emit(); };
+  V.setCtx = function (o) {
+    var before = V.active().map(function (f) { return f.k; });
+    var trWas = S.tr;
+    for (var k in o) S[k] = o[k];
+    if (S.v === 'auto') { if (o.tr && o.tr !== trWas) { if (!o.kind) S.kind = 'all'; ['brand', 'model', 'gen', 'mod'].forEach(function (x) { delete S.f[x]; }); } if (!kindOk(S.tr, S.kind)) S.kind = 'all'; }
+    if (S.v === 'realty' && S.view === 'tile') S.view = 'list';
+    if (S.v === 'realty') { var al = D.realty.allowed[S.deal]; if (al && al.indexOf(S.type) < 0) S.type = al[0]; if (!(S.deal === 'sale' && S.type === 'flat')) S.market = 'any'; }
+    /* снимаем фильтры, которых нет в новом режиме (цена, район, продавец и т. п. остаются) */
+    var dropped = 0;
+    Object.keys(S.f).forEach(function (k) { var f = V.field(k); if (!f || !visible(f)) { delete S.f[k]; if (before.indexOf(k) >= 0) dropped++; } });
+    if (o.v) { S.f = {}; S.sort = 'def'; }
+    emit(); return dropped;
+  };
+  V.setSort = function (s) { S.sort = s; emit(); };
+  V.setView = function (s) { S.view = s; emit(); };
+
+  /* ---------- адрес страницы (?параметры) ---------- */
+  function encode() {
+    var p = new URLSearchParams(); p.set('v', S.v);
+    if (S.v === 'realty') { p.set('deal', S.deal); p.set('type', S.type); if (S.market !== 'any') p.set('market', S.market); } else { if (S.tr !== 'cars') p.set('tr', S.tr); if (S.kind !== 'all') p.set('kind', S.kind); }
+    cfg().fields.forEach(function (f) {
+      var v = S.f[f.k]; if (f.k === 'price_unit') { if (v === 'm2') p.set('price_unit', 'm2'); return; }
+      if (!visible(f) || !isSet(f, v)) return;
+      if (f.t === 'range') p.set(f.k, (v.a != null ? v.a : '') + '-' + (v.b != null ? v.b : ''));
+      else if (Array.isArray(v)) p.set(f.k, v.join(','));
+      else if (f.t === 'bool') p.set(f.k, '1');
+      else if (f.t === 'dates') p.set(f.k, v.in + '_' + v.out);
+      else p.set(f.k, v);
+    });
+    if (S.sort !== 'def') p.set('sort', S.sort); if (S.view !== 'list') p.set('view', S.view);
+    return p.toString();
+  }
+  V.encode = encode;
+  function writeUrl() { try { history.replaceState(null, '', location.pathname + '?' + encode() + (/^#ad-\d+$/.test(location.hash) ? location.hash : '')); } catch (e) { /* файл открыт без адреса — не страшно */ } }
+  function codesOf(f) { if (f.t === 'brand') return D.auto.brandCodes; if (f.t === 'colors') return D.auto.colors.map(function (c) { return c[0]; }); return optCodes(f); }
+  V.decode = function (qs) {
+    var p = new URLSearchParams(qs || location.search); if (![...p.keys()].length) return false;
+    S.f = {}; S.v = p.get('v') === 'auto' ? 'auto' : 'realty';
+    var okD = D.realty.deals.map(function (x) { return x[0]; }), okT = D.realty.types.map(function (x) { return x[0]; });
+    if (okD.indexOf(p.get('deal')) >= 0) S.deal = p.get('deal'); if (okT.indexOf(p.get('type')) >= 0) S.type = p.get('type');
+    S.market = ['new', 'sec'].indexOf(p.get('market')) >= 0 ? p.get('market') : 'any';
+    S.tr = (D.auto.trs || []).some(function (x) { return x[0] === p.get('tr'); }) ? p.get('tr') : 'cars'; S.kind = kindOk(S.tr, p.get('kind')) ? p.get('kind') : 'all';
+    var al = D.realty.allowed[S.deal]; if (al && al.indexOf(S.type) < 0) S.type = al[0];
+    cfg().fields.forEach(function (f) {
+      var raw = p.get(f.k); if (raw == null || raw.length > 300) return;  /* белые списки — как будет на сервере */
+      if (f.k === 'price_unit') { if (raw === 'm2') S.f.price_unit = 'm2'; return; }
+      if (f.t === 'range') { var ab = raw.split('-'); var a = num(ab[0]), b = num(ab[1]); if (a != null || b != null) S.f[f.k] = { a: a, b: b }; }
+      else if (f.t === 'bool') { if (raw === '1') S.f[f.k] = true; }
+      else if (f.t === 'text') S.f[f.k] = raw.slice(0, 80);
+      else if (f.t === 'dates') { var d = raw.split('_'); if (/^\d{4}-\d\d-\d\d$/.test(d[0]) && /^\d{4}-\d\d-\d\d$/.test(d[1] || '')) S.f[f.k] = { in: d[0], out: d[1] }; }
+      else if (f.t === 'model' || f.t === 'gen' || f.t === 'mod') S.f[f.k] = raw.split(',').filter(function (c) { return /^[a-z0-9:-]{1,120}$/.test(c); }).slice(0, 20);
+      else { var ok = codesOf(f); var vals = raw.split(',').filter(function (c) { return ok.indexOf(c) >= 0; }); if (f.t === 'one' || f.t === 'tri') { if (vals[0]) S.f[f.k] = vals[0]; } else if (vals.length) S.f[f.k] = vals; }
+    });
+    var srt = cfg().sorts.map(function (x) { return x[0]; }); S.sort = srt.indexOf(p.get('sort')) >= 0 ? p.get('sort') : 'def'; S.view = p.get('view') === 'map' ? 'map' : p.get('view') === 'tile' && S.v === 'auto' ? 'tile' : 'list';
+    cache = {}; return true;
+  };
+  if (!D.auto.brandCodes) D.auto.brandCodes = (window.VSF_CATALOG || []).map(function (b) { return b.s; });
+
+  /* ---------- SEO: адрес выдачи, заголовок, индексировать ли ---------- */
+  var SLUG_DEAL = { sale: 'prodazha', rent: 'arenda', daily: 'posutochno' }, SLUG_TYPE = { flat: 'kvartiry', room: 'komnaty', house: 'doma-i-dachi', land: 'uchastki', comm: 'kommercheskaya', garage: 'garazhi-i-mashinomesta' };
+  var ROOMS_SLUG = { studio: 'studii', free: 'svobodnaya-planirovka' }, TYPE_RU = { flat: 'квартиры', room: 'комнаты', house: 'дома и дачи', land: 'участки', comm: 'коммерческая недвижимость', garage: 'гаражи и машиноместа' };
+  var DEAL_RU = { sale: 'продажа', rent: 'аренда', daily: 'посуточно' }, TR = { 'а':'a','б':'b','в':'v','г':'g','д':'d','е':'e','ё':'e','ж':'zh','з':'z','и':'i','й':'y','к':'k','л':'l','м':'m','н':'n','о':'o','п':'p','р':'r','с':'s','т':'t','у':'u','ф':'f','х':'h','ц':'ts','ч':'ch','ш':'sh','щ':'sch','ы':'y','э':'e','ю':'yu','я':'ya','ь':'','ъ':'' };
+  function slug(s) { return String(s).toLowerCase().split('').map(function (c) { return TR[c] != null ? TR[c] : c; }).join('').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
+  var SEO_OK = { realty: ['rooms', 'district', 'metro', 'house_kind', 'land_status', 'c_type', 'g_type', 'kids', 'pets', 'mortgage'], auto: ['brand', 'model', 'gen', 'body', 'gearbox', 'drive', 'engine', 'm_type', 't_body', 'b_type', 'a_type', 'boat_type', 'r_class', 'r_purpose'] };
+  V.seo = function () {
+    var act = V.active(), n = V.total(), city = D.city, path, h1, extra = null, idx = true;
+    var one = act.filter(function (f) { return SEO_OK[S.v].indexOf(f.k) >= 0 && (Array.isArray(S.f[f.k]) ? S.f[f.k].length === 1 : true); });
+    if (S.v === 'realty') {
+      path = '/' + city.slug + '/nedvizhimost/' + SLUG_DEAL[S.deal] + '/' + SLUG_TYPE[S.type] + '/';
+      var what = TYPE_RU[S.type];
+      if (S.market === 'new' && S.type === 'flat' && S.deal === 'sale') { path += 'novostroyki/'; what = 'квартиры в новостройках'; }
+      if (S.market === 'sec' && S.type === 'flat' && S.deal === 'sale') { path += 'vtorichka/'; what = 'квартиры на вторичном рынке'; }
+      if (act.length === 1 && one.length === 1) {
+        extra = one[0]; var v = S.f[extra.k], c = Array.isArray(v) ? v[0] : v;
+        if (extra.k === 'rooms') { path += (ROOMS_SLUG[c] || c + '-komnatnye') + '/'; what = (c === 'studio' ? 'студии' : c === 'free' ? 'квартиры со свободной планировкой' : c + '-комнатные ' + what); }
+        else if (extra.k === 'district') { path += 'rayon-' + slug(lbl(extra, c)) + '/'; what += ' — ' + lbl(extra, c) + ' район'; }
+        else if (extra.k === 'metro') { path += 'metro-' + slug(lbl(extra, c)) + '/'; what += ' у метро «' + lbl(extra, c) + '»'; }
+        else if (extra.t === 'bool') { path += slug(extra.l) + '/'; what += ' — ' + extra.l.toLowerCase(); }
+        else { path += slug(lbl(extra, c)) + '/'; what = lbl(extra, c) + ' — ' + what; }
+      } else if (act.length) idx = false;
+      h1 = cap(what) + (S.deal === 'sale' ? ' — купить ' : S.deal === 'rent' ? ' в аренду ' : ' посуточно ') + city.in;
+    } else {
+      var A = D.auto, trS = A.trSlug[S.tr], parts = [], b = S.f.brand || [], m = S.f.model || [], g = S.f.gen || [];
+      path = '/' + city.slug + '/' + trS + '/' + (S.kind !== 'all' ? A.kindSlug[S.kind] + '/' : '');
+      var nonCar = act.filter(function (f) { return ['brand', 'model', 'gen', 'mod'].indexOf(f.k) < 0; });
+      if (b.length > 1 || m.length > 1 || g.length > 1 || (S.f.mod || []).length) idx = false;
+      if (b.length === 1) { path += b[0] + '/'; parts.push(brandName(b[0])); }
+      if (m.length === 1) { path += m[0].split(':')[1] + '/'; parts.push(modelName(m[0])); }
+      if (g.length === 1) { path += g[0].split(':')[2] + '/'; parts.push(genName(g[0]).replace(modelName(m[0] || ''), '').trim()); }
+      if (nonCar.length === 1 && one.indexOf(nonCar[0]) >= 0 && g.length === 0 && Array.isArray(S.f[nonCar[0].k])) { var ff = nonCar[0], cc = S.f[ff.k][0]; path += slug(lbl(ff, cc)) + '/'; parts.push(lbl(ff, cc).toLowerCase()); }
+      else if (nonCar.length) idx = false;
+      var kindRu = lbl({ o: A.kinds[S.tr] }, S.kind), trRu = { cars: 'автомобиль', moto: 'мототехнику', truck: 'грузовую и спецтехнику', water: 'водный транспорт', rent: 'транспорт' }[S.tr];
+      if (S.tr === 'rent') h1 = 'Аренда ' + (S.kind === 'all' ? 'транспорта' : kindRu.toLowerCase()) + (parts.length ? ' ' + parts.join(' ') : '') + ' ' + city.in;
+      else if (S.tr === 'cars') h1 = (parts.length ? 'Купить ' + parts.join(' ') : 'Купить автомобиль') + (S.kind === 'new' ? ' (новые)' : S.kind === 'used' ? ' с пробегом' : '') + ' ' + city.in;
+      else h1 = (S.kind === 'all' ? 'Купить ' + trRu : kindRu + ' — купить') + (parts.length ? ' ' + parts.join(' ') : '') + ' ' + city.in;
+    }
+    if (n < 3) idx = false;  /* тонкая выдача — не индексируем */
+    var title = h1 + ' — ' + fmt(n) + ' ' + plural(n, 'объявление', 'объявления', 'объявлений') + ' | ВикСейл';
+    return { path: path, h1: h1, title: title, robots: idx ? 'index, follow' : 'noindex, follow', canonical: idx ? 'https://viksale.ru' + path : null, why: idx ? 'популярная комбинация — отдельная страница в поиске' : (n < 3 ? 'мало объявлений — страница «тонкая»' : 'глубокая комбинация фильтров — не индексируем, ссылки внутри страницы работают') };
+  };
+  function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+  function catNow() { return S.v === 'auto' && D.auto.cat ? D.auto.cat[S.tr] : (window.VSF_CATALOG || []); }
+  V.cat = catNow;
+  function brandName(s) { var b = catNow().filter(function (x) { return x.s === s; })[0]; return b ? b.n : s; }
+  function modelName(c) { var p = c.split(':'), b = catNow().filter(function (x) { return x.s === p[0]; })[0]; var m = b && b.m.filter(function (x) { return x.s === p[1]; })[0]; return m ? m.n : (p[1] || ''); }
+  function modName(c) { var p = c.split(':'); var l = D.auto.mods ? D.auto.mods(p[0], p[1], p[2]) : []; var x = l.filter(function (y) { return y.s === p[3]; })[0]; return x ? x.n : (p[3] || ''); }
+  V.modName = modName;
+  function genName(c) { var p = c.split(':'), b = (S.v === 'auto' && D.auto.cat ? catNow() : (window.VSF_CATALOG || [])).filter(function (x) { return x.s === p[0]; })[0]; var m = b && b.m.filter(function (x) { return x.s === p[1]; })[0]; var g = m && m.g.filter(function (x) { return x[0] === p[2]; })[0]; return g ? g[1] + ' (' + g[2] + '–' + (g[3] || 'н. в.') + ')' : p[2]; }
+  V.brandName = brandName; V.modelName = modelName; V.genName = genName;
+
+  /* ---------- тексты ---------- */
+  var KIND = { house: 'Дом', dacha: 'Дача', cottage: 'Коттедж', townhouse: 'Таунхаус', part: 'Часть дома' };
+  V.title = function (L) {
+    if (L.v === 'auto') return D.auto.title(L);
+    var a = L.area ? String(L.area).replace('.', ',') + ' м²' : '';
+    if (L.type === 'flat') return (L.rooms === 'studio' ? 'Студия' : L.rooms === 'free' ? 'Квартира свободной планировки' : L.rooms + '-комн. квартира') + ', ' + a + ', ' + L.floor + '/' + L.floors + ' эт.';
+    if (L.type === 'room') return 'Комната, ' + a + ', ' + L.floor + '/' + L.floors + ' эт.';
+    if (L.type === 'house') return KIND[L.house_kind] + ', ' + a + ' на участке ' + L.land_area + ' сот.';
+    if (L.type === 'land') return 'Участок ' + L.land_area + ' сот. (' + lbl(fieldOf('realty', 'land_status'), L.land_status) + ')';
+    if (L.type === 'comm') return lbl(fieldOf('realty', 'c_type'), L.c_type) + ', ' + a;
+    return lbl(fieldOf('realty', 'g_type'), L.g_type) + ', ' + a;
+  };
+  function fieldOf(v, k) { var l = D[v].fields; for (var i = 0; i < l.length; i++) if (l[i].k === k) return l[i]; }
+  V.priceLine = function (L) {
+    var p = fmt(L.price) + ' ₽', sub = '';
+    if (L.v === 'realty') {
+      if (L.deal === 'rent') { p += ' в месяц'; if (L.type === 'comm' && L.area) sub = fmt(L.price / L.area) + ' ₽ за м² в месяц'; }
+      else if (L.deal === 'daily') p += ' за сутки';
+      else if (L.area) sub = fmt(L.price / L.area) + ' ₽ за м²'; else if (L.land_area) sub = fmt(L.price / L.land_area) + ' ₽ за сотку';
+    } else return D.auto.priceLine(L);
+    return [p, sub];
+  };
+  V.params = function (L) {
+    if (L.v === 'auto') return D.auto.params(L);
+    var out = [];
+    if (L.metro) out.push('м. ' + lbl(fieldOf('realty', 'metro'), L.metro) + ', ' + L.metro_time + ' мин ' + (L.metro_how === 'foot' ? 'пешком' : 'транспортом'));
+    if (L.dist_center != null) out.push(L.dist_center + ' км от города');
+    out.push(lbl(fieldOf('realty', 'district'), L.district) + ' район');
+    return out.join(' · ');
+  };
+  V.summary = function () {
+    var c = cfg(), out = [];
+    if (S.v === 'realty') { out.push(lbl({ o: c.deals }, S.deal), lbl({ o: c.types }, S.type)); if (S.market !== 'any' && S.type === 'flat' && S.deal === 'sale') out.push(lbl({ o: c.markets }, S.market)); }
+    else out.push(lbl({ o: c.trs }, S.tr) + (S.kind !== 'all' ? ', ' + lbl({ o: c.kinds[S.tr] }, S.kind).toLowerCase() : ''));
+    V.active().slice(0, 4).forEach(function (f) { out.push(V.valText(f)); });
+    if (V.active().length > 4) out.push('ещё ' + (V.active().length - 4));
+    return out.join(' · ');
+  };
+  V.valText = function (f) {
+    var v = S.f[f.k];
+    if (f.lt && f.lt[S.tr]) f = Object.assign({}, f, { l: f.lt[S.tr] });
+    if (f.t === 'range') { var u = f.u ? ' ' + f.u : ''; if (f.k === 'price' && S.f.price_unit === 'm2') u = ' ₽ за м²'; return f.l + ' ' + (v.a != null ? 'от ' + fmt(v.a) + ' ' : '') + (v.b != null ? 'до ' + fmt(v.b) : '') + u; }
+    if (f.t === 'bool') return f.l;
+    if (f.t === 'text') return f.l + ': ' + v;
+    if (f.t === 'dates') return v.in.split('-').reverse().slice(0, 2).join('.') + '–' + v.out.split('-').reverse().slice(0, 2).join('.');
+    if (f.t === 'brand') return v.map(brandName).join(', ');
+    if (f.t === 'model') return v.map(modelName).join(', ');
+    if (f.t === 'gen') return v.map(genName).join(', ');
+    if (f.t === 'mod') return v.map(modName).join(', ');
+    if (f.t === 'opts') return f.l + ': ' + v.length + ' ' + plural(v.length, 'пункт', 'пункта', 'пунктов');
+    if (f.t === 'colors') return 'Цвет: ' + v.map(function (c) { return lbl({ o: D.auto.colors }, c).toLowerCase(); }).join(', ');
+    var arr = Array.isArray(v) ? v : [v];
+    var t = arr.map(function (c) { return lbl(f, c); }).join(', ');
+    if (f.k === 'rooms') return t + ' комн.';
+    return (f.t === 'one' && !f.cmp) || f.t === 'tri' || f.k === 'state' ? t : f.l + ': ' + t.toLowerCase();
+  };
+
+  /* ---------- сохранённые поиски (на сайте — таблица vs_saved_search, здесь — память браузера) ---------- */
+  V.saved = {
+    list: function () { return store('vsf_saved') || []; },
+    add: function (name) { var l = V.saved.list(); var it = { id: Date.now(), name: (name || V.summary()).slice(0, 80), qs: encode(), notify: true, freq: 'instant', count: V.total() }; l.unshift(it); store('vsf_saved', l.slice(0, 20)); return it; },
+    upd: function (id, patch) { var l = V.saved.list().map(function (x) { if (x.id === id) for (var k in patch) x[k] = patch[k]; return x; }); store('vsf_saved', l); },
+    del: function (id) { store('vsf_saved', V.saved.list().filter(function (x) { return x.id !== id; })); },
+    apply: function (it) { V.decode(it.qs); emit(); }
+  };
+
+  window.VSF = V;
+})();

@@ -1,0 +1,144 @@
+/* ВикСейл — пакет 48 × ядро: «помощник выбора» в фильтрах ТРАНСПОРТА и НЕДВИЖИМОСТИ (18.10.2026, решение Игоря 17.10).
+   Ставится ПОСЛЕ vsf-auto.js / vsf-realty.js и ПОСЛЕ ядра: vs-suggest.min.js → vs-pick.min.js → vs-veh.min.js.
+   Что делает:
+   1) Марка → Модель → Поколение → Модификация — поля-комбобоксы ядра (VsPick) на полном справочнике ТС (VsVeh):
+      по клику — весь список (Популярные, затем по алфавиту, буквы-якоря справа), по набору — сужение («т» → Toyota, Tank…;
+      «тойота» → Toyota; «мерс» → Mercedes-Benz), счётчик объявлений справа (0 — приглушён), каскад: модель зависит от марки и т. д.
+      Справочник целиком НЕ грузится: сразу — только марки раздела, модели/поколения/модификации — по выбору марки (кэш 24 ч).
+   2) Поля-чипы с длинным списком (кузов, цвет, оснащение, метро, район, ЖК, застройщик…) — над чипами строка «Найти…» с тем же помощником
+      и множественным выбором (как и было в 48: можно отметить несколько).
+   3) Демо: объявления-примеры, сделанные по старому мини-каталогу 37, переводятся на поколения/модификации полного справочника
+      (по году выпуска), чтобы счётчики и выдача совпадали. На сайте объявления хранят коды справочника — перевод не нужен.
+   Безопасность: только textContent; коды — [a-z0-9:-]; данные проверяются в vs-veh.js; никаких внешних адресов. */
+(function () {
+  'use strict';
+  var W = window, V = W.VSF;
+  if (!V || !W.VsPick || !W.VsVeh || W.VsVehField) return;
+  var S = V.S, D = V.D, A = D.auto, h = V.h, U = V.ui, VV = W.VsVeh;
+  var ANY = { brand: 'Любая марка', model: 'Любая модель', gen: 'Любое поколение', mod: 'Любая модификация' };
+  var PH = { brand: 'Марка: начните вводить или выберите', model: 'Модель: начните вводить или выберите', gen: 'Поколение', mod: 'Модификация' };
+  var FUEL2 = { p: 'petrol', d: 'diesel', h: 'hybrid', ph: 'hybrid', e: 'electric', er: 'hybrid', g: 'gas' };
+
+  function vtr() { var t = S.tr; if (t !== 'rent') return t || 'cars'; var k = S.kind; return k === 'moto' ? 'moto' : k === 'cargo' || k === 'special' ? 'truck' : k === 'water' ? 'water' : 'cars'; }
+  function cat(tr) { return (A.cat && A.cat[tr || S.tr]) || []; }
+  function bObj(tr, s) { var c = cat(tr); for (var i = 0; i < c.length; i++) if (c[i].s === s) return c[i]; return null; }
+
+  /* ---------- справочник → каталог экрана (имена, поколения), перевод демо-объявлений ---------- */
+  var merged = {};
+  function ensureBrand(tr, it) { [tr, 'rent'].forEach(function (t) { if (A.cat[t] && !bObj(t, it.id)) A.cat[t].push({ s: it.id, n: it.n, c: it.c || '', p: it.p || 0, m: [] }); }); }
+  function mergeMake(tr, s, d) {
+    var key = tr + ':' + s; if (merged[key] || !d) return; merged[key] = 1;
+    [tr, 'rent'].forEach(function (t) {
+      var b = bObj(t, s); if (!b) return;
+      d.m.forEach(function (m) {
+        var mo = null; for (var i = 0; i < b.m.length; i++) if (b.m[i].s === m[0]) mo = b.m[i];
+        var g = (m[7] || []).map(function (x) { return [x[0], x[1], x[2] || null, x[3] || null, x[4]]; });
+        if (!mo) b.m.push({ s: m[0], n: m[1], k: m[6] || '', g: g, p: +m[3] || 0 }); else { mo.p = +m[3] || 0; if (g.length) mo.g = g; }
+      });
+    });
+    remap(tr, s, d);
+  }
+  function hash(n) { n = (n * 2654435761) >>> 0; return n; }
+  function remap(tr, s, d) {
+    D.listings.forEach(function (L) {
+      if (L.v !== 'auto' || L.brand !== s || L._vv) return;
+      var m = d._ix[s + ':' + L.model]; if (!m || !m[7] || !m[7].length) return;
+      var gs = m[7].filter(function (g) { return g[2] && L.year >= g[2] && L.year <= (g[3] || 2026); });
+      var g = gs.filter(function (x) { return !L.body || (x[4] || '').indexOf(String(L.body).replace(/[0-9]+$/, '').replace('hatch', 'hatchback')) >= 0; })[0] || gs[0];
+      if (!g) return;
+      L._vv = 1; L.gen = g[0]; L.gen_n = g[1];
+      var ms = g[5] || [];
+      if (ms.length) {
+        var x = ms[hash(L.id) % ms.length]; L.mod = x[0]; L.mod_n = VV.modName(x);
+        if (L.engine !== 'electric' || x[2] === 'e') { L.volume = x[1]; L.power = x[4] || L.power; L.gearbox = x[3] === 'e' ? 'at' : x[3]; L.drive = x[5]; L.engine = FUEL2[x[2]] || L.engine; }
+      } else { L.mod = ''; L.mod_n = ''; }
+    });
+  }
+  var oldMods = A.mods;
+  A.mods = function (bs, ms, gs) {   // модификации: из справочника, если часть марки уже загружена
+    var tr = vtr(), out = [];
+    VV.make(tr, bs, function (d) { var g = d && d._ix[bs + ':' + ms + ':' + gs]; if (g) out = (g[5] || []).map(function (x) { return { s: x[0], n: VV.modName(x) + ' · ' + VV.modSub(x), v: x[1], gb: x[3], pw: x[4], dr: x[5] }; }); else out = null; });
+    return out === null || (!out.length && !merged[tr + ':' + bs]) ? oldMods(bs, ms, gs) : out;
+  };
+  function withMake(s, fn) { var tr = vtr(); VV.make(tr, s, function (d) { mergeMake(tr, s, d); fn(d); }); }
+  function preload() {   // восстановленный из адреса выбор (?brand=…) — подгружаем марку и перерисовываем
+    if (S.v === 'auto') VV.makes(vtr(), function (l) { var n = cat().length; l.forEach(function (x) { ensureBrand(vtr(), x); }); if (cat().length !== n && V.auto && V.auto.redraw) V.auto.redraw(true); });   // «Все марки» и сетки — по всему справочнику
+    var b = S.f.brand || []; if (!b.length || S.v !== 'auto') return;
+    var left = b.length; b.forEach(function (s) { withMake(s, function () { if (!--left && V.auto && V.auto.redraw) V.auto.redraw(); }); });
+  }
+
+  /* ---------- поле каскада ---------- */
+  function okKind(k) { if (S.tr === 'cars' || S.tr === 'rent' || !S.kind || S.kind === 'all') return true; return !k || k === S.kind; }
+  function loader(f) {
+    return function (cb) {
+      var tr = vtr();
+      if (f.t === 'brand') {
+        VV.makes(tr, function (l) {
+          var have = {}, out = l.filter(function (x) { have[x.id] = 1; return S.tr === 'cars' || S.tr === 'rent' || !S.kind || S.kind === 'all' || !x.ks || ('' + x.ks).split(',').indexOf(S.kind) >= 0; });
+          cat().forEach(function (b) { if (!have[b.s]) out.push({ id: b.s, n: b.n, p: b.p ? 2 : 0 }); });   // марки демо-объявлений, которых нет в справочнике
+          l.forEach(function (x) { ensureBrand(tr, x); });
+          cb(out);
+        });
+      } else if (f.t === 'model') {
+        var bs = S.f.brand || [], all = [], left = bs.length; if (!left) { cb([]); return; }
+        bs.forEach(function (s) {
+          withMake(s, function () {
+            VV.models(tr, s, function (l) {
+              var b = bObj(tr, s) || bObj(null, s), have = {};
+              l.forEach(function (x) { if (!okKind(x.k)) return; have[x.id] = 1; if (bs.length > 1) x.n = (b ? b.n + ' ' : '') + x.n; all.push(x); });
+              (b ? b.m : []).forEach(function (m) { var id = s + ':' + m.s; if (!have[id] && okKind(m.k)) all.push({ id: id, n: (bs.length > 1 && b ? b.n + ' ' : '') + m.n, p: 1 }); });
+              if (!--left) cb(all);
+            });
+          });
+        });
+      } else if (f.t === 'gen') {
+        var mc = (S.f.model || [])[0]; if (!mc) { cb([]); return; }
+        withMake(mc.split(':')[0], function () { VV.gens(tr, mc, cb); });
+      } else {
+        var gc = (S.f.gen || [])[0]; if (!gc) { cb([]); return; }
+        var p = gc.split(':');
+        withMake(p[0], function () { VV.mods(tr, gc, function (l) { if (l.length) cb(l); else cb(oldMods(p[0], p[1], p[2]).map(function (x) { return { id: gc + ':' + x.s, n: x.n }; })); }); });
+      }
+    };
+  }
+  W.VsVehField = function (f, o) {
+    var cur = (S.f[f.k] || []).slice(), fc = V.facet(f);
+    var wrap = h('div', { class: 'vsf-fld vsa-combo vsa-pick', 'data-k': f.k });
+    wrap.appendChild(h('div', { class: 'vsf-fld__h' }, [h('span', { class: 'vsf-fld__l', text: o.lab }), U.q(f.h), cur.length ? h('button', { class: 'vsf-mini', type: 'button', 'data-fid': f.k + ':clr', text: 'Сбросить', 'aria-label': 'Сбросить «' + o.lab + '»', onclick: function () { V.clear(f.k); } }) : null]));
+    var inp = h('input', { class: 'vsf-input vsa-pick__in', type: 'text', 'aria-label': o.lab, placeholder: PH[f.t] || ANY[f.t], 'data-fid': 'pick:' + f.k, autocomplete: 'off' });
+    if (cur.length) inp.value = V.valText(f);
+    wrap.appendChild(inp);
+    W.VsPick.attach(inp, {
+      items: loader(f), value: cur, any: ANY[f.t], label: o.lab, order: f.t === 'gen' ? 'keep' : f.t === 'mod' ? 'keep' : 'alpha', popular: f.t === 'brand' ? 10 : f.t === 'model' ? 8 : 0,
+      count: function (id) { return fc[id] || 0; }, byCount: true, missSet: f.t === 'brand' || f.t === 'model' ? 'veh:' + vtr() : '',
+      empty: f.t === 'brand' ? 'такой марки нет — проверьте написание.' : 'проверьте написание или сотрите набранное — покажем весь список.',
+      onChange: function (ids) {
+        if (!ids.length) { V.clear(f.k); return; }
+        if (f.t === 'brand') withMake(ids[0], function () { V.set(f.k, ids); }); else V.set(f.k, ids);
+      }
+    });
+    return wrap;
+  };
+
+  /* ---------- «Найти…» над длинными чипами (кузов, цвет, оснащение, метро, район, ЖК…) ---------- */
+  var DICT_FOR = { metro: 'metro_spb', district: 'districts_spb' };   /* демо — Санкт-Петербург; на сайте — справочник города из выбора города (VsCity) */
+  W.VsChipsFind = function (f, list, cur, fc, on) {
+    var inp = h('input', { class: 'vsf-input vsa-pick__in vsa-pick__find', type: 'text', placeholder: 'Найти: ' + String(f.l || '').toLowerCase(), 'aria-label': 'Найти в списке «' + f.l + '»', autocomplete: 'off', 'data-fid': 'find:' + f.k });
+    var own = list.filter(function (x) { return x[0] !== ''; }).map(function (x) { return { id: String(x[0]), n: String(x[1]), syn: x[3] || '', p: fc[x[0]] > 0 ? 2 : 0 }; });
+    var dn = f.dict || DICT_FOR[f.k];
+    W.VsPick.attach(inp, {
+      items: !dn ? own : function (cb) {   // полный справочник ядра (по городу) + свои коды фильтра; одинаковые названия — один пункт с кодом фильтра
+        W.VsPick.dict(dn, function (l) {
+          var by = {}; own.forEach(function (o) { by[o.n.toLowerCase()] = 1; });
+          cb(own.concat(l.filter(function (x) { var k = String(x.n).toLowerCase(); if (by[k]) return false; by[k] = 1; return true; }).map(function (x) { return { id: String(x.id || x.n), n: x.n, syn: x.syn, sub: x.sub || x.g || '', p: 0 }; })));
+        });
+      }, multi: true, value: (cur || []).map(String),
+      label: f.l, popular: 0, count: function (id) { return fc[id] || 0; },
+      onChange: function (ids) { on(ids); }
+    });
+    return inp;
+  };
+
+  V.on(function () { var b = S.f.brand || []; b.forEach(function (s) { if (!merged[vtr() + ':' + s]) withMake(s, function () { if (V.auto && V.auto.redraw) V.auto.redraw(); }); }); });   // полная перерисовка — сетка моделей по всему справочнику
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', preload); else setTimeout(preload, 0);
+})();

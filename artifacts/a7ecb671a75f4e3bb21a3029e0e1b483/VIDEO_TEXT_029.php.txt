@@ -1,0 +1,56 @@
+<?php /* Страница игры «cube» (пакет 45). Ставится в /games/cube/index.php. <head> — через VsSeo (title, description, canonical, noindex для гостевых сессий не нужен — страница публичная).
+   ВАЖНО: demo-server.js НЕ подключать. csrf-token обязателен (game.js шлёт его в X-CSRF-Token).
+ */ ?>
+<meta name="csrf-token" content="<?= htmlspecialchars(csrfToken() /* АДАПТЕР: функция сайта, пара к csrfCheck() */, ENT_QUOTES) ?>">
+<link rel="stylesheet" href="/games/_common/game.min.css">
+<link rel="stylesheet" href="/games/cube/cube.min.css">
+<body data-game="cube" data-title="Кубик ВикСейл" data-sub="Соберите логотип из плиток. Три уровня в день — от разминки до гроссмейстера." data-back="/games/" data-base="/games/_common/">
+<div class="vsl"><div class="vg-wrap">
+<header id="vg-top"></header>
+<div class="vg-grid">
+  <main>
+    <section class="vsl-panel" aria-labelledby="t1">
+      <h2 class="vsl-h2" id="t1">Пазл дня</h2>
+      <div class="cb-stage">
+        <div id="levels"></div>
+        <div class="cb-board" id="board" aria-label="Игровое поле. Нажмите на плитку рядом с пустой клеткой или используйте стрелки"><div class="cb-peek" aria-hidden="true"></div><div class="cb-load" id="load">Загружаем пазл…</div></div>
+        <div class="cb-stats">
+          <div class="cb-stat"><b id="moves">0</b><span>ходов</span></div>
+          <div class="cb-stat"><b id="norm">—</b><span>норма на ★★★</span></div>
+          <div class="cb-stat"><b id="time">0:00</b><span>время (не влияет)</span></div>
+        </div>
+        <div class="vg-row" style="justify-content:center">
+          <button type="button" class="vsl-btn vsl-btn--sm" id="peek" aria-pressed="false">Подсмотреть картинку</button>
+          <button type="button" class="vsl-btn vsl-btn--sm" id="nums" aria-pressed="true">Цифры на плитках</button>
+          <button type="button" class="vsl-btn vsl-btn--sm" id="restart">Начать уровень заново</button>
+        </div>
+        <p class="vg-muted" id="msg" role="status" style="text-align:center"></p>
+      </div>
+    </section>
+  </main>
+  <aside>
+    <section class="vsl-panel"><h2 class="vsl-h2">Лимиты</h2><div id="vg-limit"></div></section>
+    <section class="vsl-panel">
+      <details class="vg-rules" open><summary>Правила</summary>
+        <ol>
+          <li>Каждый день — 3 пазла: «Разминка» 3×3, «Мастер» 4×4 и «Гроссмейстер» 5×5. Раскладка одна для всех игроков в этот день.</li>
+          <li>Следующий уровень открывается, когда собран предыдущий (сегодня).</li>
+          <li>Награда: Разминка +2, Мастер +3, Гроссмейстер +5 ВикКойнов, все три за день — ещё +2. Итого до 12 в день.</li>
+          <li>Звёзды ★ — за норму ходов. Они копятся в профиле игры и ВикКойнов не дают — только честь.</li>
+          <li>Время не влияет на награду — никакой спешки.</li>
+          <li>Пересобрать можно сколько угодно, награда за уровень — один раз в день.</li>
+          <li>Первый месяц после регистрации награды и лимиты ×2.</li>
+          <li>Картинка — официальный логотип ВикСейл, не изменённый.</li>
+        </ol>
+      </details>
+      <p class="vg-note vg-note--info" style="margin:10px 0 0">На сайте: сервер выдаёт раскладку дня, принимает список ходов и сам повторяет их. Слишком быстрые решения — на проверку.</p>
+    </section>
+  </aside>
+</div>
+</div></div>
+<script src="/games/_common/vgl.min.js" defer></script>
+<script src="/games/cube/logic.min.js" defer></script>
+<script src="/games/_common/game.min.js" defer></script>
+<script src="/games/cube/cube.min.js" defer></script>
+
+<?php /* 19.10: помощник Гарик/Ника (пакет 54 v1.3) — похвала после победы уровня; печатается только если помощники включены */ require $_SERVER['DOCUMENT_ROOT'] . '/templates/mascot-snippet.php'; ?>

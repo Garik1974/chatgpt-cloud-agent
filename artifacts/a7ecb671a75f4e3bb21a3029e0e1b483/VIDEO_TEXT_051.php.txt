@@ -1,0 +1,262 @@
+<?php
+/* ВикСейл · пакет 48 · ТРАНСПОРТ — API поиска (утверждено Игорем 16.10.2026).
+   Маршруты (через .htaccess → этот файл, параметр r):
+     GET  /api/v7/search/auto/schema?tr=&kind=            — поля, видимые в режиме (с учётом выключателей)
+     GET  /api/v7/search/auto/count?<фильтры>&facets=a,b  — total + счётчики вариантов (дизъюнктивно, ≤ 12 полей)
+     GET  /api/v7/search/auto?<фильтры>&sort=&page=&per=  — выдача (только публичные данные)
+     GET  /api/v7/search/auto/brands?level=brand|model|gen|mod&<фильтры> — марки/модели/поколения/модификации с числом > 0
+     GET  /api/v7/search/auto/card?id=                    — карточка объявления для быстрого просмотра и страницы
+     GET|POST /api/v7/search/auto/compare                 — сравнение пользователя (до 4 id одного раздела)
+     POST /api/v7/search/auto/subscribe {seller_listing_id, on} — подписка на продавца
+     GET|POST /api/v7/search/auto/callback {listing_id, when, note, cancel?} — «Попросить перезвонить» (номер скрыт, подмены и звонков 08 нет)
+     POST /api/v7/search/auto/phone {listing_id}         — номер по запросу: только вход + CSRF + лимит; только если продавец разрешил (phone_show);
+                                                           иначе — подменный номер (feature phone_virtual, пакет 42/25) или 403 NO_PHONE («только сообщения»)
+   Избранное — API пакета 07 (не дублировать), сообщения — API пакета 08, телефон — пакет 42 (подменный номер), касса — 26 (VS7Pay).
+   АДАПТЕРЫ (сверить на этапе 0): db() → PDO, vslInput(), vslId(), VslFail, vslUserId(), feature(), vslRate(действие, id, лимит, окно), vslRateIp(действие, лимит, окно). Если имена в _lk_common.php другие — заменить здесь, логику не менять. */
+declare(strict_types=1);
+require_once __DIR__ . '/_lk_common.php';
+require_once __DIR__ . '/search-auto-fields.php';
+
+header('X-Robots-Tag: noindex');
+
+/* VIN и госномер наружу — только маской. Полный VIN хранится в полях объявления (пакет 29) и в vs_search_auto НЕ копируется.
+   Последний рубеж: любая строка, похожая на VIN (17 знаков A–Z без I, O, Q + цифры) или на госномер, в ответе маскируется —
+   на случай, если продавец написал номер в описании или заголовке. Это же правило — в title/description/JSON-LD страницы (VsSeo) и в письмах. */
+function vsaMaskText(string $t, bool $phones = true): string {
+    if ($phones) $t = (string) preg_replace('/(\+7|\b8)[\s(-]*9\d{2}[\s)-]*\d{3}[\s-]*\d{2}[\s-]*(\d{2})\b/u', '+7 9•• •••-••-$2', $t); /* телефоны в тексте продавца */
+    $t = (string) preg_replace('/\b(?=[A-HJ-NPR-Z0-9]*\d)(?=[A-HJ-NPR-Z0-9]*[A-HJ-NPR-Z])([A-HJ-NPR-Z0-9]{4})[A-HJ-NPR-Z0-9]{11}([A-HJ-NPR-Z0-9]{2})\b/', '$1***********$2', $t);
+    return (string) preg_replace('/([АВЕКМНОРСТУХABEKMHOPCTYX])\d{3}([АВЕКМНОРСТУХABEKMHOPCTYX]{2})\s?(\d{2,3})/u', '$1***$2 $3', $t);
+}
+function vsaOut(array $d, int $code = 200): void { http_response_code($code); header('Content-Type: application/json; charset=utf-8'); echo vsaMaskText((string) json_encode($d, JSON_UNESCAPED_UNICODE)); exit; }
+function vsaFail(string $code, int $http = 400): void { vsaOut(['ok' => false, 'code' => $code], $http); }
+function vsaFlag(string $k): bool { return function_exists('feature') ? (bool) feature($k) : false; }
+
+/* ---------- разбор адреса по белым спискам (как V.decode в демо) ---------- */
+function vsaCtx(array $q): array {
+    $tr = in_array($q['tr'] ?? 'cars', VSA_TR, true) ? ($q['tr'] ?? 'cars') : 'cars';
+    $kind = in_array($q['kind'] ?? 'all', VSA_KINDS[$tr], true) ? ($q['kind'] ?? 'all') : 'all';
+    $city = isset($q['city']) && ctype_digit((string) $q['city']) ? (int) $q['city'] : 0;
+    return ['tr' => $tr, 'kind' => $kind, 'city' => $city];
+}
+function vsaVisible(array $f, array $ctx): bool {
+    if ($f['tr'] && !in_array($ctx['tr'], $f['tr'], true)) return false;
+    if ($f['kind'] !== null) {
+        $kk = array_is_list($f['kind']) ? $f['kind'] : ($f['kind'][$ctx['tr']] ?? null);
+        if ($kk !== null && !in_array($ctx['kind'], $kk, true)) return false;
+    }
+    if ($f['flag'] !== null && !vsaFlag($f['flag'])) return false;
+    return true;
+}
+function vsaNum(string $s, array $f): ?float {
+    $s = str_replace([' ', ','], ['', '.'], $s);
+    if ($s === '' || !is_numeric($s)) return null;
+    $v = (float) $s; if (!$f['dec']) $v = floor($v);
+    return max((float) $f['min'], min((float) $f['max'], $v));
+}
+/* Разбор одного параметра. Неизвестное/мусор — молча игнорируем (как в демо). */
+function vsaParse(array $q, array $ctx): array {
+    $out = [];
+    foreach (VSA_FIELDS as $k => $f) {
+        if (!isset($q[$k]) || !is_string($q[$k]) || strlen($q[$k]) > 300 || !vsaVisible($f, $ctx)) continue;
+        $raw = $q[$k];
+        switch ($f['t']) {
+            case 'range':
+                $ab = explode('-', $raw, 2); $a = vsaNum($ab[0], $f); $b = vsaNum($ab[1] ?? '', $f);
+                if ($a !== null && $b !== null && $a > $b) [$a, $b] = [$b, $a];
+                if ($a !== null || $b !== null) $out[$k] = [$a, $b];
+                break;
+            case 'bool': if ($raw === '1') $out[$k] = true; break;
+            case 'tri': if ($raw === 'no' || $raw === 'only') $out[$k] = $raw; break;
+            case 'text':
+                if ($k === 'ad_id') { $d = preg_replace('/\D/', '', $raw); if ($d !== '' && strlen($d) <= 12) $out[$k] = (int) $d; }
+                else { $t = trim(mb_substr(preg_replace('/[^\p{L}\p{N}\s,;]/u', ' ', $raw), 0, 80)); if ($t !== '') $out[$k] = $t; }
+                break;
+            case 'brand':
+                $v = array_values(array_filter(explode(',', $raw), fn($c) => (bool) preg_match('/^[a-z0-9-]{1,60}$/', $c))); if ($v) $out[$k] = array_slice($v, 0, 20); break;
+            case 'model': case 'gen': case 'mod':
+                $n = ['model' => 2, 'gen' => 3, 'mod' => 4][$f['t']];
+                $v = array_values(array_filter(explode(',', $raw), fn($c) => (bool) preg_match('/^[a-z0-9-]{1,60}(:[a-z0-9.-]{1,60}){' . ($n - 1) . '}$/', $c))); if ($v) $out[$k] = array_slice($v, 0, 20); break;
+            default: /* multi, one, set_any, set_all */
+                $v = array_values(array_intersect(explode(',', $raw), $f['o'] ?? []));
+                if (!$v) break;
+                $out[$k] = ($f['t'] === 'one') ? [$v[0]] : array_slice(array_unique($v), 0, 30);
+        }
+    }
+    return $out;
+}
+/* ---------- построитель WHERE: только подготовленные выражения, имена колонок — из карты полей ---------- */
+function vsaWhere(array $ctx, array $p, ?string $skip = null): array {
+    $w = ['`tr` = ?']; $a = [$ctx['tr']];
+    if ($ctx['kind'] !== 'all') { $w[] = '`kind` = ?'; $a[] = $ctx['kind']; }
+    if ($ctx['city']) { $w[] = '`city_id` = ?'; $a[] = $ctx['city']; }
+    foreach ($p as $k => $v) {
+        if ($k === $skip) continue;
+        $f = VSA_FIELDS[$k]; $c = '`' . $f['col'] . '`';
+        switch ($f['t']) {
+            case 'range':
+                if ($v[0] !== null) { $w[] = "$c >= ?"; $a[] = $v[0]; }
+                if ($v[1] !== null) { $w[] = "$c <= ?"; $a[] = $v[1]; }
+                break;
+            case 'bool': $w[] = "$c = 1"; break;
+            case 'tri': $w[] = $c . ($v === 'only' ? ' = 1' : ' = 0'); break;
+            case 'text':
+                if ($k === 'ad_id') { $w[] = '`listing_id` = ?'; $a[] = $v; break; }
+                $words = array_filter(preg_split('/[\s,;]+/u', $v));
+                if (!$words) break;
+                $bool = implode(' ', array_map(fn($x) => ($k === 'exclude' ? '-' : '+') . $x . '*', $words));
+                $w[] = $k === 'exclude' ? 'NOT MATCH(`title_text`,`body_text`) AGAINST (? IN BOOLEAN MODE)' : 'MATCH(`title_text`,`body_text`) AGAINST (? IN BOOLEAN MODE)';
+                $a[] = $k === 'exclude' ? implode(' ', array_map(fn($x) => $x . '*', $words)) : $bool;
+                break;
+            case 'brand': $w[] = '`brand` IN (' . implode(',', array_fill(0, count($v), '?')) . ')'; array_push($a, ...$v); break;
+            case 'model': case 'gen': case 'mod':
+                $cols = ['brand', 'model', 'gen', 'mod']; $or = [];
+                foreach ($v as $code) { $parts = explode(':', $code); $and = []; foreach ($parts as $i => $pt) { $and[] = '`' . $cols[$i] . '` = ?'; $a[] = $pt; } $or[] = '(' . implode(' AND ', $and) . ')'; }
+                $w[] = '(' . implode(' OR ', $or) . ')'; break;
+            case 'set_any': $w[] = '(' . implode(' OR ', array_fill(0, count($v), "FIND_IN_SET(?, $c) > 0")) . ')'; array_push($a, ...$v); break;
+            case 'set_all': foreach ($v as $x) { $w[] = "FIND_IN_SET(?, $c) > 0"; $a[] = $x; } break;
+            case 'one':
+                $x = $v[0];
+                if ($k === 'date') { $w[] = '`published_at` >= (NOW() - INTERVAL ? DAY)'; $a[] = (int) $x; }
+                elseif (($f['cmp'] ?? '') === 'max') { $w[] = "$c <= ?"; $a[] = (int) $x; }
+                elseif (($f['cmp'] ?? '') === 'min') { $w[] = "$c >= ?"; $a[] = (int) $x; }
+                else { $w[] = "$c = ?"; $a[] = $x; }
+                break;
+            default: /* multi */
+                if ($k === 'country' && in_array('foreign', $v, true)) {
+                    $rest = array_values(array_diff($v, ['foreign']));
+                    $w[] = '(`country` <> \'ru\'' . ($rest ? ' OR `country` IN (' . implode(',', array_fill(0, count($rest), '?')) . ')' : '') . ')'; array_push($a, ...$rest); break;
+                }
+                $w[] = "$c IN (" . implode(',', array_fill(0, count($v), '?')) . ')'; array_push($a, ...$v);
+        }
+    }
+    return [implode(' AND ', $w), $a];
+}
+function vsaQ(string $sql, array $a): PDOStatement { $st = db()->prepare($sql); $st->execute($a); return $st; }
+
+/* ---------- маршруты ---------- */
+try {
+    if (!vsaFlag('search_v2_auto')) vsaFail('OFF', 404);
+    $r = (string) ($_GET['r'] ?? 'search');
+    $ctx = vsaCtx($_GET);
+    $p = vsaParse($_GET, $ctx);
+    vslRateIp('search_auto_' . ($r === 'count' ? 'count' : 'main'), $r === 'count' ? 600 : 300, 60); /* ≈10/с и 5/с */
+
+    if ($r === 'schema') {
+        $f = []; foreach (VSA_FIELDS as $k => $x) if (vsaVisible($x, $ctx)) $f[] = $k;
+        vsaOut(['ok' => true, 'tr' => $ctx['tr'], 'kind' => $ctx['kind'], 'fields' => $f]);
+    }
+    if ($r === 'count') {
+        [$w, $a] = vsaWhere($ctx, $p);
+        $total = (int) vsaQ("SELECT COUNT(*) FROM vs_search_auto WHERE $w", $a)->fetchColumn();
+        $fac = [];
+        $want = array_slice(array_filter(explode(',', (string) ($_GET['facets'] ?? '')), fn($k) => isset(VSA_FIELDS[$k]) && vsaVisible(VSA_FIELDS[$k], $ctx)), 0, 12);
+        foreach ($want as $k) {
+            $f = VSA_FIELDS[$k]; if (!in_array($f['t'], ['multi', 'one', 'tri', 'set_any', 'set_all', 'bool'], true)) continue;
+            [$w2, $a2] = vsaWhere($ctx, $p, $k); $c = '`' . $f['col'] . '`';
+            if ($f['t'] === 'set_any' || $f['t'] === 'set_all') {
+                $sel = []; $sa = []; foreach ($f['o'] as $o) { $sel[] = "SUM(FIND_IN_SET(?, $c) > 0)"; $sa[] = $o; }
+                $row = vsaQ('SELECT ' . implode(',', $sel) . " FROM vs_search_auto WHERE $w2", array_merge($sa, $a2))->fetch(PDO::FETCH_NUM);
+                $fac[$k] = array_combine($f['o'], array_map('intval', $row ?: array_fill(0, count($f['o']), 0)));
+            } elseif ($f['t'] === 'bool') {
+                $fac[$k] = ['1' => (int) vsaQ("SELECT COUNT(*) FROM vs_search_auto WHERE $w2 AND $c = 1", $a2)->fetchColumn()];
+            } elseif (($f['cmp'] ?? '') !== '') {
+                $fac[$k] = []; foreach ($f['o'] as $o) $fac[$k][$o] = (int) vsaQ("SELECT COUNT(*) FROM vs_search_auto WHERE $w2 AND $c " . ($f['cmp'] === 'max' ? '<=' : '>=') . ' ?', array_merge($a2, [(int) $o]))->fetchColumn();
+            } else {
+                $rows = vsaQ("SELECT $c AS v, COUNT(*) AS n FROM vs_search_auto WHERE $w2 GROUP BY $c", $a2)->fetchAll(PDO::FETCH_KEY_PAIR);
+                $fac[$k] = array_filter(array_map('intval', $rows)); /* нули не отдаём — интерфейс их не показывает */
+            }
+        }
+        vsaOut(['ok' => true, 'total' => $total, 'facets' => $fac]);
+    }
+    if ($r === 'brands') {
+        $lvl = in_array($_GET['level'] ?? 'brand', ['brand', 'model', 'gen', 'mod'], true) ? $_GET['level'] : 'brand';
+        $cols = ['brand' => '`brand`', 'model' => '`brand`,`model`', 'gen' => '`brand`,`model`,`gen`', 'mod' => '`brand`,`model`,`gen`,`mod`'][$lvl];
+        [$w, $a] = vsaWhere($ctx, $p, $lvl);
+        $rows = vsaQ("SELECT CONCAT_WS(':', $cols) AS code, COUNT(*) AS n FROM vs_search_auto WHERE $w GROUP BY $cols HAVING n > 0 ORDER BY n DESC LIMIT 400", $a)->fetchAll(PDO::FETCH_KEY_PAIR);
+        vsaOut(['ok' => true, 'level' => $lvl, 'items' => array_map('intval', $rows)]); /* названия — из каталога 37 / vs_vehicle_* (кэш 1 ч) */
+    }
+    if ($r === 'search') {
+        [$w, $a] = vsaWhere($ctx, $p);
+        $sort = in_array($_GET['sort'] ?? 'def', VSA_SORTS, true) ? ($_GET['sort'] ?? 'def') : 'def';
+        $order = ['def' => '`promo_level` DESC, `checked` DESC, `bumped_at` DESC', 'new' => '`published_at` DESC', 'cheap' => '`price` ASC', 'exp' => '`price` DESC', 'year' => '`year` DESC', 'mileage' => '`mileage` ASC'][$sort];
+        $per = max(1, min(50, (int) ($_GET['per'] ?? 20))); $page = max(1, min(500, (int) ($_GET['page'] ?? 1)));
+        $total = (int) vsaQ("SELECT COUNT(*) FROM vs_search_auto WHERE $w", $a)->fetchColumn();
+        $st = vsaQ("SELECT listing_id, tr, kind, brand, model, gen, `mod`, price, year, mileage, hours, seller, rating, checked, photos_cnt, video, promo_level, credit, discount, avail, cond, title_text,
+                    ROUND(lat, 3) AS lat, ROUND(lng, 3) AS lng FROM vs_search_auto WHERE $w ORDER BY $order LIMIT $per OFFSET " . (($page - 1) * $per), $a);
+        vsaOut(['ok' => true, 'total' => $total, 'page' => $page, 'per' => $per, 'items' => $st->fetchAll(PDO::FETCH_ASSOC)]);
+        /* Полная карточка (заголовок, параметры, продавец, фото) собирается из объявления — см. протокол, этап 5.3. Телефонов, ФИО частников, точных адресов нет. */
+    }
+    if ($r === 'card') {
+        $id = vslId($_GET['id'] ?? 0);
+        $row = vsaQ('SELECT * FROM vs_search_auto WHERE listing_id = ?', [$id])->fetch(PDO::FETCH_ASSOC);
+        if (!$row) vsaFail('NOT_FOUND', 404);
+        $row['desc'] = vsaMaskText((string) ($row['body_text'] ?? '')); $row['title_text'] = vsaMaskText((string) $row['title_text']);
+        $row['extra'] = $row['extra_json'] ? json_decode((string) $row['extra_json'], true) : []; unset($row['extra_json']);
+        /* режим кнопки «Позвонить» (она есть всегда): direct | virtual | protected | callback — считает сервер */
+        $row['call_mode'] = (int) $row['phone_show'] === 1 ? 'direct' : (vsaFlag('phone_virtual') ? 'virtual' : (vsaFlag('call') ? 'protected' : 'callback'));
+        unset($row['user_id'], $row['body_text'], $row['vin'], $row['plate'], $row['phone']); /* владелец и полные номера наружу не уходят (в таблице их и нет — защита от будущих правок) */
+        $row['lat'] = $row['lat'] !== null ? round((float) $row['lat'], 3) : null; $row['lng'] = $row['lng'] !== null ? round((float) $row['lng'], 3) : null;
+        vsaOut(['ok' => true, 'card' => $row, 'flags' => ['auto_history' => vsaFlag('auto_history'), 'auto_owning_cost' => vsaFlag('auto_owning_cost'), 'auto_credit_calc' => vsaFlag('auto_credit_calc')]]);
+    }
+    if ($r === 'compare') {
+        $uid = vslUserId(); if (!$uid) vsaFail('AUTH', 401);
+        if ($_SERVER['REQUEST_METHOD'] === 'GET') { $row = vsaQ('SELECT tr, listing_ids FROM vs_compare WHERE user_id = ?', [$uid])->fetch(PDO::FETCH_ASSOC); vsaOut(['ok' => true, 'tr' => $row['tr'] ?? null, 'ids' => $row ? array_map('intval', array_filter(explode(',', $row['listing_ids']))) : []]); }
+        $in = vslInput(); /* метод + CSRF + JSON */
+        $ids = array_slice(array_values(array_unique(array_map('intval', (array) ($in['ids'] ?? [])))), 0, 4);
+        $ids = array_values(array_filter($ids, fn($x) => $x > 0));
+        $trs = [];
+        if ($ids) {
+            $trs = vsaQ('SELECT DISTINCT tr FROM vs_search_auto WHERE listing_id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')', $ids)->fetchAll(PDO::FETCH_COLUMN);
+            if (count($trs) !== 1) vsaFail('ONE_SECTION'); /* сравнение — только одного раздела */
+        }
+        vsaQ('INSERT INTO vs_compare (user_id, tr, listing_ids, updated_at) VALUES (?, ?, ?, NOW()) ON DUPLICATE KEY UPDATE tr = VALUES(tr), listing_ids = VALUES(listing_ids), updated_at = NOW()', [$uid, $trs[0] ?? 'cars', implode(',', $ids)]);
+        vsaOut(['ok' => true, 'ids' => $ids]);
+    }
+    if ($r === 'phone') {
+        $uid = vslUserId(); if (!$uid) vsaFail('AUTH', 401);
+        $in = vslInput(); $lid = vslId($in['listing_id'] ?? 0);
+        vslRate('phone_reveal', $uid, 20, 86400); vslRateIp('phone_reveal', 60, 86400); /* общий ключ с недвижимостью: 20 номеров в сутки на человека + 60 с одного IP */
+        $row = vsaQ('SELECT user_id, phone_show FROM vs_search_auto WHERE listing_id = ?', [$lid])->fetch(PDO::FETCH_ASSOC);
+        if (!$row) vsaFail('NOT_FOUND', 404);
+        if ((int) $row['phone_show'] === 1) {
+            $num = vsPhonePublicFor((int) $row['user_id'], $lid, $uid); /* АДАПТЕР пакета 42: номер продавца + запись в журнал показов */
+            $mode = 'direct';
+        } elseif (vsaFlag('phone_virtual')) {
+            $num = vsPhoneVirtualFor((int) $row['user_id'], $lid, $uid); /* АДАПТЕР пакета 42/25 (Манго): подменный номер на 15 минут */
+            $mode = 'virtual';
+        } else vsaFail('NO_PHONE', 403);
+        if (function_exists('vslAudit')) vslAudit('phone_reveal', ['listing_id' => $lid, 'mode' => $mode]);
+        http_response_code(200); header('Content-Type: application/json; charset=utf-8'); header('Cache-Control: no-store');
+        echo vsaMaskText((string) json_encode(['ok' => true, 'mode' => $mode, 'phone' => (string) $num], JSON_UNESCAPED_UNICODE), false); exit; /* единственный ответ с номером: VIN всё равно маскируется */
+    }
+    if ($r === 'callback') { /* «Попросить перезвонить» — когда номер скрыт и подмены/звонков нет. Продавцу — уведомление, покупателю — статус */
+        $uid = vslUserId(); if (!$uid) vsaFail('AUTH', 401);
+        if ($_SERVER['REQUEST_METHOD'] === 'GET') { $lid = vslId($_GET['listing_id'] ?? 0); $st = vsaQ("SELECT status, when_code FROM vs_call_requests WHERE listing_id = ? AND buyer_id = ? AND status <> 'cancel' ORDER BY id DESC LIMIT 1", [$lid, $uid])->fetch(PDO::FETCH_ASSOC); vsaOut(['ok' => true, 'request' => $st ?: null]); }
+        $in = vslInput(); $lid = vslId($in['listing_id'] ?? 0);
+        vslRate('call_request', $uid, 10, 86400); vslRateIp('call_request', 30, 86400); /* общий ключ с недвижимостью */
+        $whenOk = ['hour', 'today', 'evening', 'tomorrow']; $when = in_array($in['when'] ?? '', $whenOk, true) ? $in['when'] : 'hour';
+        $note = vsaMaskText(vslText($in['note'] ?? '', 200));
+        $seller = (int) vsaQ('SELECT user_id FROM vs_search_auto WHERE listing_id = ?', [$lid])->fetchColumn();
+        if (!$seller || $seller === $uid) vsaFail('BAD_PARAM');
+        if (!empty($in['cancel'])) { vsaQ("UPDATE vs_call_requests SET status = 'cancel' WHERE listing_id = ? AND buyer_id = ? AND status IN ('sent','seen')", [$lid, $uid]); vsaOut(['ok' => true, 'status' => 'cancel']); }
+        vsaQ("INSERT INTO vs_call_requests (listing_id, buyer_id, seller_id, when_code, note, status, created_at) VALUES (?, ?, ?, ?, ?, 'sent', NOW())", [$lid, $uid, $seller, $when, $note]);
+        vsNotifyCallRequest($seller, $lid, $when, $note); /* АДАПТЕР: раздел «Уведомления» + системное сообщение в чате 08 («Покупатель просит перезвонить через ВикСейл»); продавец звонит кнопкой 08/42 — номер покупателя не раскрывается */
+        vsaOut(['ok' => true, 'status' => 'sent']);
+    }
+    if ($r === 'subscribe') {
+        $uid = vslUserId(); if (!$uid) vsaFail('AUTH', 401);
+        $in = vslInput(); $lid = vslId($in['seller_listing_id'] ?? 0);
+        vslRate('seller_subscribe', $uid, 30, 3600);
+        $seller = (int) vsaQ('SELECT user_id FROM vs_search_auto WHERE listing_id = ?', [$lid])->fetchColumn();
+        if (!$seller || $seller === $uid) vsaFail('BAD_PARAM');
+        if (!empty($in['on'])) vsaQ('INSERT IGNORE INTO vs_seller_subscriptions (user_id, seller_id, created_at) VALUES (?, ?, NOW())', [$uid, $seller]);
+        else vsaQ('DELETE FROM vs_seller_subscriptions WHERE user_id = ? AND seller_id = ?', [$uid, $seller]);
+        vsaOut(['ok' => true, 'on' => !empty($in['on'])]);
+    }
+    vsaFail('BAD_ROUTE', 404);
+} catch (VslFail $e) {
+    throw $e; /* общий обработчик ядра отдаёт код и общий текст */
+} catch (Throwable $e) {
+    error_log('[search-auto] ' . get_class($e) . ' @' . $e->getLine()); /* без текста запроса и параметров */
+    vsaFail('SERVER', 500);
+}

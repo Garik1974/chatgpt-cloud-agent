@@ -1,0 +1,54 @@
+<?php /* Страница игры «golf» (пакет 45). Ставится в /games/golf/index.php. <head> — через VsSeo (title, description, canonical, noindex для гостевых сессий не нужен — страница публичная).
+   ВАЖНО: demo-server.js НЕ подключать. csrf-token обязателен (game.js шлёт его в X-CSRF-Token).
+ */ ?>
+<meta name="csrf-token" content="<?= htmlspecialchars(csrfToken() /* АДАПТЕР: функция сайта, пара к csrfCheck() */, ENT_QUOTES) ?>">
+<link rel="stylesheet" href="/games/_common/game.min.css">
+<link rel="stylesheet" href="/games/golf/golf.min.css">
+<body data-game="golf" data-title="Мини-гольф" data-sub="Оттяните мяч и отпустите — как из рогатки. Три лунки в день: прямая, поворот и лабиринт с водой." data-back="/games/" data-base="/games/_common/">
+<div class="vsl"><div class="vg-wrap">
+<header id="vg-top"></header>
+<div class="vg-grid">
+  <main>
+    <section class="vsl-panel gf-panel" aria-labelledby="t1">
+      <h2 class="vsl-h2" id="t1">Поле дня</h2>
+      <div class="gf-stage">
+        <div id="levels"></div>
+        <div class="gf-stats">
+          <div class="gf-stat"><b id="str">0</b><span>ударов</span></div>
+          <div class="gf-stat"><b id="par">—</b><span>пар<span id="q-par"></span></span></div>
+          <div class="gf-stat"><b id="pw">0 %</b><span>сила удара</span></div>
+        </div>
+        <div class="gf-field" id="field" tabindex="0" role="application" aria-label="Поле для гольфа. Потяните от мяча в обратную сторону и отпустите. Клавиши: стрелки влево-вправо — направление, вверх-вниз — сила, пробел — удар"><svg id="sv" viewBox="-14 -14 388 568"></svg><div class="gf-load" id="load">Стрижём газон…</div></div>
+        <div class="vg-row" style="justify-content:center">
+          <button type="button" class="vsl-btn vsl-btn--sm" id="restart">Начать лунку заново</button>
+          <button type="button" class="vsl-btn vsl-btn--sm" id="vib" aria-pressed="true">Вибрация</button>
+        </div>
+        <p class="vg-muted" id="msg" role="status" style="text-align:center;margin:0"></p>
+      </div>
+    </section>
+  </main>
+  <aside>
+    <section class="vsl-panel"><h2 class="vsl-h2">Лимиты</h2><div id="vg-limit"></div></section>
+    <section class="vsl-panel">
+      <details class="vg-rules" open><summary>Правила</summary>
+        <ol>
+          <li>Каждый день — 3 лунки: пар 2, 3 и 4. Поле одно для всех в этот день.</li>
+          <li>Нажмите на поле, потяните назад от направления удара и отпустите. Чем длиннее линия — тем сильнее удар.</li>
+          <li>Мяч отскакивает от бортиков, вязнет в песке. Попал в воду — возвращается на место удара, +1 штрафной удар.</li>
+          <li>Слишком быстрый мяч перескакивает лунку — бейте точнее и мягче. На лунку — до 10 ударов, не вышло — начните заново, ничего не теряется.</li>
+          <li>Награда: Лунка 1 +1, Лунка 2 +2, Лунка 3 +3 ВикКойна. Следующая лунка открывается после предыдущей (сегодня). Лимит игры — 6 в день.</li>
+          <li>Звёзды ★: в пар или лучше — ★★★, до пар+2 — ★★, больше — ★. Только честь.</li>
+          <li>Первый месяц после регистрации награды и лимиты ×2.</li>
+        </ol>
+      </details>
+      <p class="vg-note vg-note--info" style="margin:10px 0 0">На сайте: сервер выдаёт поле дня, принимает удары (направление и силу целыми числами) и сам повторяет полёт мяча той же физикой.</p>
+    </section>
+  </aside>
+</div>
+</div></div>
+<script src="/games/_common/vgl.min.js" defer></script>
+<script src="/games/golf/logic.min.js" defer></script>
+<script src="/games/_common/game.min.js" defer></script>
+<script src="/games/golf/golf.min.js" defer></script>
+
+<?php /* 19.10: помощник Гарик/Ника (пакет 54 v1.3) — похвала после победы уровня; печатается только если помощники включены */ require $_SERVER['DOCUMENT_ROOT'] . '/templates/mascot-snippet.php'; ?>

@@ -1,0 +1,323 @@
+/* ВикСейл — недвижимость. Модель объявления для карточки, окна и страницы: тексты, цены, адрес звеньями, метро, автор, SEO.
+   На сайте всё это приходит из API объявления (GET /api/v7/realty/ad?id=…, см. ПРОТОКОЛ пакета 51); в демо — достраивается
+   детерминированно из демо-объявлений пакета 48 (window.VSF_DATA). Поля объявления = поля фильтра 48 (одни и те же ключи). */
+(function () {
+  'use strict';
+  var R = window.VSR = window.VSR || {}, C = window.VSF_DATA || { realty: { fields: [] }, listings: [], city: { name: 'Санкт-Петербург', in: 'в Санкт-Петербурге', slug: 'sankt-peterburg' } };
+  R.C = C;
+  /* ---------- утилиты ---------- */
+  function h(tag, a, kids) {
+    var el = tag === 'svg' || tag === 'path' || tag === 'circle' ? document.createElementNS('http://www.w3.org/2000/svg', tag) : document.createElement(tag);
+    if (a) for (var k in a) {
+      var v = a[k]; if (v == null || v === false) continue;
+      if (k === 'text') el.textContent = v; else if (k === 'class') el.setAttribute('class', v);
+      else if (k.slice(0, 2) === 'on' && typeof v === 'function') el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v === true ? '' : v);
+    }
+    (kids || []).forEach(function (c) { if (c != null && c !== false) el.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
+    return el;
+  }
+  R.h = h;
+  function fmt(n) { if (n == null || isNaN(n)) return ''; return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
+  function dec(n) { if (n == null || n === '' || isNaN(n)) return ''; return String(Math.round(n * 10) / 10).replace('.', ','); }
+  function plural(n, a, b, c) { n = Math.abs(n) % 100; var n1 = n % 10; if (n > 10 && n < 20) return c; if (n1 > 1 && n1 < 5) return b; if (n1 === 1) return a; return c; }
+  function money(n) { if (n >= 1e6) return dec(n / 1e6 >= 10 ? Math.round(n / 1e5) / 10 : Math.round(n / 1e4) / 100).replace(/,0$/, '') + ' млн ₽'; return fmt(n) + ' ₽'; }
+  R.fmt = fmt; R.dec = dec; R.plural = plural; R.money = money;
+  function field(k) { var l = C.realty.fields; for (var i = 0; i < l.length; i++) if (l[i].k === k) return l[i]; var dc = window.VSR_DICT; return dc && dc[k] ? { k: k, o: dc[k] } : { o: [] }; }
+  function lbl(k, code) { var o = field(k).o || []; for (var i = 0; i < o.length; i++) if (String(o[i][0]) === String(code)) return o[i][1]; return code == null ? '' : String(code); }
+  function lbls(k, arr) { return (Array.isArray(arr) ? arr : arr == null || arr === '' ? [] : [arr]).map(function (c) { return lbl(k, c); }); }
+  R.field = field; R.lbl = lbl; R.lbls = lbls;
+  function rng(seed) { var s = (seed * 16807) % 2147483647; return function () { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; }
+  function pk(r, a) { return a[Math.floor(r() * a.length)]; }
+  R.store = function (key, val) { try { if (val === undefined) return JSON.parse(localStorage.getItem(key) || 'null'); localStorage.setItem(key, JSON.stringify(val)); } catch (e) { return null; } };
+  /** Выключатели страницы (на сайте — feature('realty.*') из админки «Недвижимость → Страница объявления»). В демо их можно менять панелью. */
+  R.flags = Object.assign({ price_history: true, house_history: false, valuation: false, mortgage: true, nb_block: true, nb_reliability: true, compare: true, pdf: true, offer_price: true, watch_price: true, subscribe_house: true, notes: true, quick_picks: true, tile_view: true, map_infra: true }, R.store('vsr_flags') || {});
+
+  /* ---------- справочники демо ---------- */
+  var LINE = { vosst: 1, grazh: 1, narv: 1, petro: 2, pion: 2, mosk: 2, kupch: 2, prosv: 2, zvezd: 2, vasil: 3, ladog: 4, stard: 5 };
+  var LCOL = { 1: '#D6083B', 2: '#0078C9', 3: '#009A49', 4: '#EA7125', 5: '#702785' };
+  var COMPLEX = ['Сиреневый двор', 'Речной квартал', 'Северный свет', 'Тихий парк', 'Зелёная линия', 'Новые горизонты'];
+  var DEV = ['СК «Северный квартал»', 'Группа «Город у залива»', 'СК «Новый берег»'];
+  var AGN = ['Агентство «Дом у Невы»', 'Агентство «Ключ и Ко»', 'Агентство «Ваш метр»'];
+  var OWN = ['Ирина', 'Сергей', 'Ольга', 'Андрей', 'Мария', 'Павел', 'Наталья', 'Дмитрий'];
+  var VIL = ['пос. Лесное', 'дер. Заречье', 'пос. Сосновка', 'дер. Ключи', 'пос. Светлый', 'дер. Луговая'];
+  var BC = ['БЦ «Литейный двор»', 'БЦ «Невский берег»', 'МФК «Северная точка»'];
+  var PROMO = ['Рассрочка от застройщика', 'Скидка при полной оплате', 'Кладовая со скидкой', 'Отделка в подарок — по условиям застройщика'];
+  var KIND = { house: 'Дом', dacha: 'Дача', cottage: 'Коттедж', townhouse: 'Таунхаус', part: 'Часть дома' };
+  R.line = function (code) { var n = LINE[code] || 1; return { n: n, color: LCOL[n] }; };
+
+  /* ---------- заголовки ---------- */
+  function areaTxt(a) { return a ? dec(a) + ' м²' : ''; }
+  R.what = function (L) { /* «2-комн. квартира» */
+    if (L.type === 'flat') return !L.rooms ? 'Квартира' : L.rooms === 'studio' ? 'Студия' : L.rooms === 'free' ? 'Квартира свободной планировки' : (L.rooms === '6' ? '6+' : L.rooms) + '-комн. квартира';
+    if (L.type === 'room') return L.shares ? 'Доля в квартире' : 'Комната';
+    if (L.type === 'house') return KIND[L.house_kind] || 'Дом';
+    if (L.type === 'land') return 'Участок';
+    if (L.type === 'comm') return { office: 'Офис', retail: 'Торговое помещение', warehouse: 'Склад', production: 'Производственное помещение', free: 'Помещение свободного назначения', catering: 'Помещение под общепит', autoservice: 'Помещение под автосервис', building: 'Здание', gab: 'Готовый арендный бизнес', cowork: 'Место в коворкинге' }[L.c_type] || lbl('c_type', L.c_type);
+    return lbl('g_type', L.g_type);
+  };
+  function fl(L) { return L.floor != null && L.floor !== '' && L.floors ? L.floor + '/' + L.floors + ' этаж' : ''; }
+  function join(a) { return a.filter(function (x) { return x; }).join(', '); }
+  R.title = function (L) {
+    var w = R.what(L);
+    if (L.type === 'flat' || L.type === 'room') return join([w, areaTxt(L.area), fl(L)]);
+    if (L.type === 'house') return join([w, areaTxt(L.area), L.land_area ? 'участок ' + dec(L.land_area) + ' сот.' : '']);
+    if (L.type === 'land') return join([w + (L.land_area ? ' ' + dec(L.land_area) + ' сот.' : ''), L.land_status ? lbl('land_status', L.land_status) : '']);
+    if (L.type === 'comm') return join([w, areaTxt(L.area), L.floor ? L.floor + ' этаж' : L.floor === 0 ? 'цоколь' : '']);
+    return join([w, areaTxt(L.area)]);
+  };
+  R.short = function (L) { /* для плитки */
+    var fe = L.floor != null && L.floor !== '' && L.floors ? L.floor + '/' + L.floors + ' эт.' : '';
+    function j(a) { return a.filter(function (x) { return x; }).join(' · '); }
+    if (L.type === 'flat') return j([!L.rooms ? 'Квартира' : L.rooms === 'studio' ? 'Студия' : L.rooms === 'free' ? 'Своб. планировка' : L.rooms + '-комн.', areaTxt(L.area), fe]);
+    if (L.type === 'room') return j([R.what(L), areaTxt(L.area), fe]);
+    if (L.type === 'house') return j([R.what(L), areaTxt(L.area), L.land_area ? dec(L.land_area) + ' сот.' : '']);
+    if (L.type === 'land') return j([L.land_area ? dec(L.land_area) + ' сот.' : 'Участок', L.land_status ? lbl('land_status', L.land_status) : '']);
+    return j([R.what(L), areaTxt(L.area)]);
+  };
+  R.verb = function (L) { return L.deal === 'sale' ? 'Продаётся' : L.deal === 'rent' ? 'Сдаётся' : 'Сдаётся посуточно'; };
+  R.h1 = function (L) { var t = R.title(L); return R.verb(L) + ' ' + t.charAt(0).toLowerCase() + t.slice(1); };
+
+  /* ---------- цена ---------- */
+  R.price = function (L) { if (!L.price) return 'Цена не указана'; return fmt(L.price) + ' ₽' + (L.deal === 'rent' ? ' в месяц' : L.deal === 'daily' ? ' за сутки' : ''); };
+  R.priceSub = function (L) {
+    if (!L.price) return '';
+    if (L.deal === 'sale') { if (L.area && L.type !== 'land') return fmt(L.price / L.area) + ' ₽/м²'; if (L.land_area) return fmt(L.price / L.land_area) + ' ₽ за сотку'; }
+    if (L.deal === 'rent' && L.type === 'comm' && L.area) return fmt(L.price / L.area) + ' ₽/м² в месяц';
+    return '';
+  };
+
+  /* ---------- достройка объявления (на сайте — из API) ---------- */
+  var cache = {};
+  R.ext = function (L) {
+    if (cache[L.id]) return cache[L.id];
+    var r = rng(L.id), E = {};
+    var st = String(L.street || 'Садовая ул., 1').split(', ');
+    E.city = C.city.name;
+    E.district = lbl('district', L.district) + ' район';
+    if (L.type === 'house' || L.type === 'land') { E.addr = ['Ленинградская обл.', pk(r, VIL), st[0], st[1]]; E.city = 'Ленинградская обл.'; }
+    else E.addr = [C.city.name, E.district, st[0], st[1]];
+    E.street = st.join(', ');
+    if (L.metro) { var ln = R.line(L.metro); E.metro = [{ code: L.metro, name: lbl('metro', L.metro), line: ln.n, color: ln.color, min: L.metro_time, how: L.metro_how }];
+      var others = Object.keys(LINE).filter(function (c) { return c !== L.metro; }); for (var i = 0; i < 2; i++) { var c2 = pk(r, others), l2 = R.line(c2); if (!E.metro.some(function (m) { return m.code === c2; })) E.metro.push({ code: c2, name: lbl('metro', c2), line: l2.n, color: l2.color, min: L.metro_time + 6 + Math.floor(r() * 12), how: 'transport' }); } }
+    if (L.type === 'flat' && L.market === 'new') E.complex = 'ЖК «' + COMPLEX[L.id % COMPLEX.length] + '»';
+    if (L.type === 'house' && ['cottage', 'townhouse'].indexOf(L.house_kind) >= 0) E.complex = 'посёлок «' + pk(r, ['Сосновый берег', 'Лесная поляна', 'Озёрный край']) + '»';
+    if (L.type === 'comm' && L.c_building === 'bc') E.complex = pk(r, BC);
+    /* автор: частному лицу — только имя (без фамилии), компаниям — название */
+    var a = { kind: L.seller };
+    a.kindL = L.seller === 'owner' ? 'Собственник' : L.seller === 'agent' ? 'Агентство недвижимости' : 'Застройщик';
+    a.name = L.seller === 'owner' ? pk(r, OWN) : L.seller === 'agent' ? pk(r, AGN) : pk(r, DEV);
+    a.initials = a.name.replace(/[«»"]/g, '').split(/\s+/).filter(function (w) { return /^[А-ЯЁA-Z]/.test(w); }).slice(-2).map(function (w) { return w[0]; }).join('') || a.name[0];
+    a.verified = !!L.verified || L.seller === 'developer'; a.objects = L.seller === 'owner' ? 1 + Math.floor(r() * 2) : 20 + Math.floor(r() * 400);
+    a.years = 1 + Math.floor(r() * 7); a.fast = r() < .6; a.phone = L.phone || '';
+    a.phoneMask = '+7 9•• •••-••-••';   /* маска без цифр номера: номер приходит только по нажатию (пакет 42) */
+    E.author = a;
+    E.views = 30 + Math.floor(r() * 1800); E.today = Math.floor(r() * 25);
+    var d = new Date(); d.setHours(10, 0, 0, 0); d.setDate(d.getDate() - (L.age || 0)); E.updated = d; E.hours = L.age ? 0 : 1 + Math.floor(r() * 9);
+    /* скидка и история цены (честно: старая цена = прошлая цена этого объявления) */
+    E.ph = [];
+    if (L.deal === 'sale' && r() < .3) { var pct = 3 + Math.floor(r() * 7); E.old = Math.round(L.price / (1 - pct / 100) / 10000) * 10000; E.pct = Math.round((E.old - L.price) / E.old * 100);
+      var d0 = new Date(d); d0.setDate(d0.getDate() - 20 - Math.floor(r() * 60)); E.ph.push({ d: d0, p: E.old }); }
+    var d1 = new Date(d); d1.setDate(d1.getDate() - 3); E.ph.push({ d: E.ph.length ? d1 : d, p: L.price });
+    /* метки */
+    var t = [];
+    if (L.type === 'flat' && L.market === 'new') t.push(L.deadline === 'done' ? 'Дом сдан' : L.deadline === 'later' ? 'Сдача после 2029' : 'Сдача ' + (1 + L.id % 4) + ' кв. ' + L.deadline);
+    if (L.finish && L.finish !== 'none') t.push(L.finish === 'furn' ? 'С отделкой и мебелью' : 'С отделкой');
+    if (L.renovation === 'design' || L.renovation === 'euro') t.push(lbl('renovation', L.renovation));
+    if (L.deal === 'rent' && L.furniture && L.furniture.indexOf('none') < 0) t.push('С мебелью');
+    if (L.deal !== 'sale' && L.kids) t.push('Можно с детьми');
+    if (L.deal !== 'sale' && L.pets) t.push('Можно с животными');
+    if (L.deal === 'rent' && !L.commission) t.push('Без комиссии');
+    if (L.instant) t.push('Бронь сразу');
+    if (L.mortgage && L.deal === 'sale') t.push('Подходит под ипотеку');
+    if (L.c_entrance) t.push('Отдельный вход');
+    E.tags = t.slice(0, 4);
+    /* условия аренды */
+    if (L.deal !== 'sale') { E.deposit = L.no_deposit ? 0 : Math.round(L.price * (L.deal === 'daily' ? 1 : .5 + r() * .5) / 1000) * 1000; E.prepay = L.no_prepay ? 0 : 1 + Math.floor(r() * 2); }
+    /* фото (в демо — иллюстрации) */
+    var P = [];
+    if (L.type === 'flat') P = L.market === 'new' ? ['complex', 'living', 'kitchen', 'bedroom', 'view', 'bath', 'facade'] : ['living', 'kitchen', 'bedroom', 'bath', 'view', 'facade'];
+    else if (L.type === 'room') P = ['bedroom', 'kitchen', 'bath', 'facade'];
+    else if (L.type === 'house') P = ['house', 'living', 'kitchen', 'bedroom', 'land', 'bath'];
+    else if (L.type === 'land') P = ['land', 'view', 'land'];
+    else if (L.type === 'comm') P = (/office|cowork|gab/.test(L.c_type) ? ['office', 'office', 'facade'] : /warehouse|production/.test(L.c_type) ? ['warehouse', 'warehouse', 'facade'] : L.c_type === 'building' ? ['facade', 'office', 'retail'] : ['retail', 'office', 'facade']);
+    else P = ['garage', 'garage'];
+    if (L.id % 3 === 0) P = P.slice(1).concat(P[0]);
+    var ttl = R.title(L), WH = { living: 'Комната', kitchen: 'Кухня', bedroom: 'Спальня', bath: 'Санузел', view: 'Вид из окна', facade: 'Дом снаружи', complex: 'Жилой комплекс', house: 'Дом', land: 'Участок', office: 'Помещение', warehouse: 'Помещение', retail: 'Помещение', garage: 'Гараж', plan: 'Планировка' };
+    E.photos = L.photo === false ? [] : P.map(function (k, i) { return { k: k, src: R.art(k, L.id * 10 + i), alt: WH[k] + ' — ' + ttl }; });
+    if (L.plan && L.type !== 'land' && L.type !== 'garage') E.photos.splice(Math.min(2, E.photos.length), 0, { k: 'plan', src: R.art('plan', L.id, { rooms: L.rooms || (L.type === 'house' ? '3' : '1'), area: L.area }), alt: 'Планировка — ' + ttl });
+    E.noPhoto = { src: R.art(P[0], L.id), alt: '' };
+    /* дом (вторичка) */
+    if (L.type === 'flat' || L.type === 'room') {
+      E.house = { series: L.house_type === 'panel' ? pk(r, ['серия 137', 'серия 504', 'серия 600.11']) : '', overlap: L.house_type === 'wood' ? 'Деревянные' : L.house_type === 'stalin' ? 'Смешанные' : 'Железобетонные', entrances: 1 + Math.floor(r() * 8),
+        heating: 'Центральное', emergency: 'Нет', gas: L.stove === 'gas' ? 'Есть' : 'Нет', chute: L.floors > 9 && r() < .6 ? 'Есть' : '' };
+    }
+    if (E.complex && L.type === 'flat') {
+      E.nb = { dev: L.seller === 'developer' ? a.name : DEV[L.id % DEV.length], cls: pk(r, ['Комфорт', 'Комфорт', 'Бизнес', 'Стандарт']), corp: 2 + Math.floor(r() * 7), promos: [PROMO[L.id % 4], PROMO[(L.id + 1) % 4]] };
+    }
+    E.desc = R.descText(L, E, r);
+    /* черновик из мастера подачи: свои фото, текст, адрес и автор */
+    if (L._photos) E.photos = L._photos.slice();
+    if (L._desc != null) E.desc = L._desc;
+    if (L._author) Object.assign(E.author, L._author);
+    if (L._complex !== undefined) E.complex = L._complex || null;
+    if (L._addr) { E.addr = L._addr.slice(); E.street = L._addr.slice(2).join(', '); }
+    if (L._site) {   /* сайт: только то, что прислал сервер (vsRealtyPublic), ничего не придумываем */
+      E.metro = (L._metro || []).map(function (m) { return { code: m.code, name: m.name, line: m.line, color: /^#[0-9a-f]{3,6}$/i.test(String(m.color)) ? m.color : R.line(m.code).color, min: m.min, how: m.how }; }); if (!E.metro.length) E.metro = null;
+      E.views = L._views || 0; E.today = L._today || 0; E.updated = L._updated ? new Date(String(L._updated).replace(' ', 'T')) : new Date(); E.hours = 0;
+      E.ph = L._ph || []; E.old = null; E.pct = 0; E.house = null; E.nb = L._nb || null; E.deposit = +(L.deposit || 0); E.prepay = +(L.prepay || 0);
+    }
+    if (L._fresh && E.nb) { E.nb.dev = 'по справочнику ЖК'; E.nb.promos = []; }
+    if (L._fresh) { E.ph = [{ d: d, p: L.price }]; E.old = null; E.pct = 0; E.views = 0; E.today = 0; E.hours = 0; }
+    return (cache[L.id] = E);
+  };
+  /* описание демо (на сайте — текст продавца) */
+  R.descText = function (L, E, r) {
+    var s = [];
+    if (L.type === 'flat' || L.type === 'room') {
+      s.push(R.what(L) + ' площадью ' + dec(L.area) + ' м² на ' + L.floor + ' этаже ' + L.floors + '-этажного ' + (lbl('house_type', L.house_type) || '').toLowerCase().replace(/ий$/, 'ого').replace(/ый$/, 'ого') + ' дома.');
+      if (L.area_kitchen) s.push('Кухня ' + dec(L.area_kitchen) + ' м², ' + (L.bath === 'split' ? 'санузел раздельный' : L.bath === 'two' ? 'два санузла' : 'санузел совмещённый') + (L.balcony ? ', есть ' + lbl('balcony', L.balcony).toLowerCase() : '') + '.');
+      if (L.renovation) s.push(L.renovation === 'none' ? 'Квартира без ремонта — можно сделать под себя.' : 'Ремонт: ' + lbl('renovation', L.renovation).toLowerCase() + '.');
+      if (L.finish) s.push('Отделка от застройщика: ' + lbl('finish', L.finish).toLowerCase() + '.');
+    } else if (L.type === 'house') {
+      s.push(R.what(L) + ' ' + dec(L.area) + ' м² на участке ' + dec(L.land_area) + ' сот., ' + L.dist_center + ' км от города.');
+      s.push('Стены — ' + lbl('material', L.material).toLowerCase() + ', отопление — ' + lbl('heating', L.heating).toLowerCase() + '. Коммуникации: ' + lbls('comms', L.comms).join(', ').toLowerCase() + '.');
+      if ((L.extras || []).length) s.push('На участке: ' + lbls('extras', L.extras).join(', ').toLowerCase() + '.');
+    } else if (L.type === 'land') {
+      s.push('Участок ' + dec(L.land_area) + ' сот., ' + lbl('land_status', L.land_status) + ', ' + L.dist_center + ' км от города.');
+      s.push((L.comms || []).length ? 'По границе: ' + lbls('comms', L.comms).join(', ').toLowerCase() + '.' : 'Коммуникаций пока нет, электричество можно подключить.');
+    } else if (L.type === 'comm') {
+      s.push(lbl('c_type', L.c_type) + ' ' + dec(L.area) + ' м², класс ' + L.c_class + ', ' + lbl('c_building', L.c_building).toLowerCase() + '.');
+      s.push('Состояние: ' + lbl('c_state', L.c_state).toLowerCase() + '. Мощность ' + L.c_power + ' кВт' + (L.c_entrance ? ', отдельный вход' : '') + '.');
+    } else s.push(R.what(L) + ' ' + dec(L.area) + ' м², оформление: ' + lbl('g_status', L.g_status).toLowerCase() + '.');
+    if (L.nice && L.nice.length) { var nc = L.nice.join(', '); s.push(nc.charAt(0).toUpperCase() + nc.slice(1) + '.'); }
+    if (L.deal === 'rent') s.push('Сдаётся ' + (L.rent_term === 'year' ? 'на длительный срок, от года' : 'на несколько месяцев') + '. Покажем в удобное время.');
+    if (L.deal === 'daily') s.push('Заезд с 14:00, выезд до 12:00. Чистое бельё и полотенца.');
+    if (L.deal === 'sale') s.push(L.sale_terms === 'alt' ? 'Альтернативная сделка — продавец покупает другое жильё.' : 'Документы готовы к сделке, покажем в удобное время.');
+    return s.join(' ');
+  };
+
+  /* ---------- строки условий для карточки ---------- */
+  R.terms = function (L) {
+    var E = R.ext(L), t = [];
+    if (L.deal !== 'sale') {
+      if (L.deal === 'rent') { t.push(L.commission ? 'Комиссия ' + L.commission + ' %' : 'Без комиссии'); t.push(E.deposit ? 'Залог ' + fmt(E.deposit) + ' ₽' : 'Без залога'); t.push(E.prepay ? 'Предоплата за ' + E.prepay + ' мес.' : 'Без предоплаты'); if (L.rent_term) t.push(L.rent_term === 'year' ? 'От года' : 'На несколько месяцев'); if (L.utilities) t.push('Коммунальные: ' + lbl('utilities', L.utilities).toLowerCase()); }
+      else { if (L.guests) t.push('До ' + L.guests + ' ' + plural(L.guests, 'гостя', 'гостей', 'гостей')); t.push(E.deposit ? 'Залог ' + fmt(E.deposit) + ' ₽' : 'Без залога'); }
+      if (L.type !== 'comm' && L.type !== 'garage' && L.type !== 'land') { t.push(L.kids ? 'Можно с детьми' : 'Без детей'); t.push(L.pets ? 'Можно с животными' : 'Без животных'); }
+    }
+    if (L.type === 'house' || L.type === 'land') { t.push(dec(L.land_area) + ' сот.'); t.push(L.dist_center + ' км от города'); t.push(lbl('land_status', L.land_status)); if ((L.comms || []).length) t.push(lbls('comms', L.comms).join(', ')); }
+    if (L.type === 'comm') { t.push('Назначение: ' + lbl('c_type', L.c_type).toLowerCase()); t.push('Класс ' + L.c_class); if (L.deal === 'rent' && L.area) t.push('Ставка ' + fmt(L.price * 12 / L.area) + ' ₽/м² в год'); if (L.gab_income) t.push('Доход ' + fmt(L.gab_income) + ' ₽/мес.'); }
+    if (L.type === 'garage') { t.push(lbl('g_status', L.g_status)); if ((L.g_comms || []).length) t.push(lbls('g_comms', L.g_comms).join(', ')); }
+    return t;
+  };
+  /* ---------- ключевые плитки страницы ---------- */
+  R.keyTiles = function (L) {
+    var t = [];
+    function add(ic, l, v) { if (v != null && v !== '' && v !== false) t.push([ic, l, v]); }
+    if (L.type === 'flat' || L.type === 'room' || L.type === 'comm' || L.type === 'garage') add('area', 'Общая', dec(L.area) + ' м²');
+    if (L.type === 'flat') { add('sofa', 'Жилая', L.area_living ? dec(L.area_living) + ' м²' : ''); add('pot', 'Кухня', L.area_kitchen ? dec(L.area_kitchen) + ' м²' : ''); }
+    if (L.floor != null && L.floors && L.type !== 'house') add('stairs', 'Этаж', (L.floor === 0 ? 'цоколь' : L.floor) + ' из ' + L.floors);
+    if (L.type === 'flat' && L.market === 'new') { add('cal', 'Срок сдачи', L.deadline === 'done' ? 'Дом сдан' : L.deadline === 'later' ? 'После 2029' : L.deadline); add('brush', 'Отделка', lbl('finish', L.finish)); }
+    else if (L.built && L.type !== 'land' && L.type !== 'garage') add('cal', 'Год постройки', L.built);
+    if (L.type === 'house') { add('area', 'Дом', dec(L.area) + ' м²'); add('fence', 'Участок', dec(L.land_area) + ' сот.'); add('stairs', 'Этажей', L.floors_h === 2 ? '2 и больше' : '1'); add('bed', 'Спален', L.bedrooms); }
+    if (L.type === 'land') { add('fence', 'Площадь', dec(L.land_area) + ' сот.'); add('doc', 'Категория', lbl('land_status', L.land_status)); add('road', 'От города', L.dist_center + ' км'); }
+    if (L.type === 'comm') { add('doc', 'Класс', L.c_class); add('bolt', 'Мощность', L.c_power + ' кВт'); }
+    if (L.ceiling && L.type !== 'house' && L.type !== 'land') add('ceil', 'Потолки', dec(L.ceiling) + ' м');
+    return t.slice(0, 6);
+  };
+  /* ---------- «О квартире» / «О доме»: пустое и «нет» не показываем ---------- */
+  R.about = function (L) {
+    var E = R.ext(L), A = [], B = [];
+    function bad(v) { return v == null || v === '' || v === false || (Array.isArray(v) && !v.length) || /NaN|undefined|^\s*(м²|сот\.|м|км|кВт|₽|лет)$/.test(String(v)); }
+    function a(l, v) { if (!bad(v)) A.push([l, Array.isArray(v) ? v.join(', ') : String(v)]); }
+    function b(l, v) { if (!bad(v)) B.push([l, Array.isArray(v) ? v.join(', ') : String(v)]); }
+    if (L.type === 'flat' || L.type === 'room') {
+      a('Тип жилья', L.type === 'room' ? (L.shares ? 'Доля' : 'Комната') : L.market === 'new' ? 'Новостройка' : 'Вторичное жильё'); if (L.apartments) a('Статус', 'Апартаменты');
+      a('Общая площадь', dec(L.area) + ' м²'); if (L.area_living) a('Жилая площадь', dec(L.area_living) + ' м²'); if (L.area_kitchen) a('Площадь кухни', dec(L.area_kitchen) + ' м²');
+      if (L.layout && L.rooms !== '1' && L.rooms !== 'studio') a('Комнаты', lbl('layout', L.layout)); a('Высота потолков', L.ceiling ? dec(L.ceiling) + ' м' : '');
+      a('Санузел', lbl('bath', L.bath)); if (L.balcony) a('Балкон или лоджия', lbl('balcony', L.balcony)); a('Окна выходят', lbls('view', L.view).join(', ').toLowerCase());
+      if (L.renovation) a('Ремонт', lbl('renovation', L.renovation)); if (L.finish) a('Отделка', lbl('finish', L.finish));
+      if (L.deal !== 'sale') { a('Плита', lbl('stove', L.stove)); a('Ванна или душ', lbl('bath_kind', L.bath_kind)); a('Мебель', lbls('furniture', L.furniture)); a('Техника и удобства', lbls('amenities', L.amenities)); }
+      b('Год постройки', L.market === 'new' ? '' : L.built); b('Тип дома', lbl('house_type', L.house_type)); if (E.house) { b('Серия', E.house.series); b('Перекрытия', E.house.overlap); b('Подъездов', E.house.entrances); b('Отопление', E.house.heating); b('Аварийный', E.house.emergency === 'Нет' ? '' : E.house.emergency); b('Газ', E.house.gas === 'Нет' ? '' : E.house.gas); b('Мусоропровод', E.house.chute); }
+      b('Этажей', L.floors); b('Лифт', lbls('lift', L.lift).join(', ')); b('Доступная среда', lbls('access', L.access).join(', ')); b('Парковка', lbls('parking', L.parking).join(', '));
+    } else if (L.type === 'house') {
+      a('Что продаётся', R.what(L)); a('Площадь дома', dec(L.area) + ' м²'); a('Спален', L.bedrooms); a('Этажей', L.floors_h === 2 ? '2 и больше' : '1'); a('Санузел в доме', L.bath_inside ? 'Есть' : ''); a('Ремонт', lbl('renovation', L.renovation)); a('Окна выходят', lbls('view', L.view).join(', ').toLowerCase());
+      if (L.deal !== 'sale') { a('Мебель', lbls('furniture', L.furniture)); a('Техника и удобства', lbls('amenities', L.amenities)); }
+      b('Участок', dec(L.land_area) + ' сот.'); b('Категория земли', lbl('land_status', L.land_status)); b('Для постоянного проживания', L.perm ? 'Да' : ''); b('Материал стен', lbl('material', L.material)); b('Год постройки', L.built); b('Отопление', lbl('heating', L.heating)); b('Коммуникации', lbls('comms', L.comms)); b('На участке', lbls('extras', L.extras)); b('От города', L.dist_center + ' км');
+    } else if (L.type === 'land') {
+      a('Площадь', dec(L.land_area) + ' сот.'); a('Категория земли', lbl('land_status', L.land_status)); a('Коммуникации', lbls('comms', L.comms)); a('От города', L.dist_center + ' км');
+    } else if (L.type === 'comm') {
+      a('Тип помещения', lbl('c_type', L.c_type)); a('Площадь', dec(L.area) + ' м²'); a('Этаж', L.floor === 0 ? 'Цоколь' : L.floor + ' из ' + L.floors); a('Состояние', lbl('c_state', L.c_state)); a('Мебель', L.c_furniture === 'yes' ? 'Есть' : ''); a('Высота потолков', L.ceiling ? dec(L.ceiling) + ' м' : ''); a('Электрическая мощность', L.c_power ? L.c_power + ' кВт' : ''); a('Отдельный вход', L.c_entrance ? 'Есть' : '');
+      if (L.gab_income) { a('Доход в месяц', fmt(L.gab_income) + ' ₽'); a('Окупаемость', dec(L.gab_payback) + ' лет'); } if (L.c_contract) a('Договор', lbl('c_contract', L.c_contract));
+      b('Здание', lbl('c_building', L.c_building)); b('Класс', L.c_class); b('Год постройки', L.built); b('Вход в здание', lbl('c_access', L.c_access)); b('Парковка', lbls('parking', L.parking).join(', ')); b('Доступная среда', lbls('access', L.access).join(', ')); b('В здании есть', lbls('c_infra', L.c_infra));
+    } else { a('Что сдаётся', R.what(L)); a('Площадь', dec(L.area) + ' м²'); a('Оформление', lbl('g_status', L.g_status)); a('Есть', lbls('g_comms', L.g_comms)); a('Парковка', lbls('parking', L.parking).join(', ')); }
+    return { a: A, b: B, aT: L.type === 'house' ? 'О доме' : L.type === 'land' ? 'Об участке' : L.type === 'comm' ? 'О помещении' : L.type === 'garage' ? 'О гараже' : L.type === 'room' ? 'О комнате' : 'О квартире',
+      bT: L.type === 'house' ? 'Участок и коммуникации' : L.type === 'comm' ? 'О здании' : 'О доме' };
+  };
+  R.dealTerms = function (L) {
+    var t = [];
+    if (L.deal === 'sale') {
+      if (L.type === 'flat' && L.market === 'new') t.push(['Договор', lbl('new_terms', L.new_terms)]); else if (L.sale_terms) t.push(['Тип продажи', lbl('sale_terms', L.sale_terms)]);
+      if (L.mortgage) t.push(['Ипотека', 'Возможна']); if (L.installment) t.push(['Рассрочка', 'От продавца']); if (L.auction) t.push(['Особые условия', 'Торги или залог']);
+    } else R.terms(L).forEach(function (x) { t.push(['', x]); });
+    return t;
+  };
+
+  /* ---------- адреса и SEO ---------- */
+  var SLUG_DEAL = { sale: 'prodazha', rent: 'arenda', daily: 'posutochno' }, SLUG_TYPE = { flat: 'kvartiry', room: 'komnaty', house: 'doma-i-dachi', land: 'uchastki', comm: 'kommercheskaya', garage: 'garazhi-i-mashinomesta' };
+  var TR = { 'а': 'a', 'б': 'b', 'в': 'v', 'г': 'g', 'д': 'd', 'е': 'e', 'ё': 'e', 'ж': 'zh', 'з': 'z', 'и': 'i', 'й': 'y', 'к': 'k', 'л': 'l', 'м': 'm', 'н': 'n', 'о': 'o', 'п': 'p', 'р': 'r', 'с': 's', 'т': 't', 'у': 'u', 'ф': 'f', 'х': 'h', 'ц': 'ts', 'ч': 'ch', 'ш': 'sh', 'щ': 'sch', 'ы': 'y', 'э': 'e', 'ю': 'yu', 'я': 'ya', 'ь': '', 'ъ': '', '²': '2' };
+  function slug(s) { return String(s).toLowerCase().split('').map(function (c) { return TR[c] != null ? TR[c] : c; }).join('').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
+  R.slug = slug;
+  R.path = function (L) { return '/' + C.city.slug + '/nedvizhimost/' + SLUG_DEAL[L.deal] + '/' + SLUG_TYPE[L.type] + '/' + slug(R.title(L).replace(/,\s*\d+\/\d+.*$/, '')).slice(0, 60).replace(/-$/, '') + '-' + L.id + '/'; };
+  R.listPath = function (L) { return '/' + C.city.slug + '/nedvizhimost/' + SLUG_DEAL[L.deal] + '/' + SLUG_TYPE[L.type] + '/'; };
+  var TYPE_GEN = { flat: 'квартиру', room: 'комнату', house: 'дом', land: 'участок', comm: 'помещение', garage: 'гараж' };
+  var TYPE_PL = { flat: 'Квартиры', room: 'Комнаты', house: 'Дома и дачи', land: 'Участки', comm: 'Коммерческая недвижимость', garage: 'Гаражи и машиноместа' };
+  function fit(parts, max) { var s = parts.filter(Boolean).join(''); while (s.length > max && parts.length > 2) { parts.splice(parts.length - 2, 1); s = parts.filter(Boolean).join(''); } return s.length > max ? s.slice(0, max - 1) + '…' : s; }
+  R.seo = function (L) {
+    var E = R.ext(L), what = R.title(L), place = E.metro ? 'м. ' + E.metro[0].name : E.addr[1];
+    var verb = L.deal === 'sale' ? 'Купить ' : L.deal === 'rent' ? 'Снять ' : 'Снять посуточно ';
+    var obj = L.type === 'flat' ? what.replace('квартира', 'квартиру').replace(/^Студия/, 'студию').replace('Квартира', 'квартиру') : L.type === 'room' ? what.replace(/^Комната/, 'комнату').replace(/^Доля/, 'долю') : what.charAt(0).toLowerCase() + what.slice(1);
+    if (L.type === 'house') obj = what.replace(/^Дача/, 'дачу').replace(/^Часть дома/, 'часть дома').replace(/^Дом/, 'дом').replace(/^Коттедж/, 'коттедж').replace(/^Таунхаус/, 'таунхаус');
+    var title = fit([verb, obj, ' — ', E.street.split(', ')[0], ', ', place, ' | ВикСейл'], 70);
+    var price = L.deal === 'sale' ? money(L.price) : R.price(L);
+    var desc = fit([R.h1(L), E.complex ? ' в ' + E.complex : '', ', ', E.addr.slice(1, 3).join(', '), E.metro ? ', м. ' + E.metro[0].name + ' ' + E.metro[0].min + ' мин' : '', '. Цена ', price.replace(/ /g, ' '), R.priceSub(L) ? ' (' + R.priceSub(L).replace(/ /g, ' ') + ')' : '', '. Фото', L.plan ? ', планировка' : '', ', контакты автора на ВикСейл.'], 160).replace(/ /g, ' ');
+    var url = 'https://viksale.ru' + R.path(L);
+    var crumbs = [['Главная', 'https://viksale.ru/'], ['Недвижимость ' + C.city.in, 'https://viksale.ru/' + C.city.slug + '/nedvizhimost/'],
+      [(L.deal === 'sale' ? 'Купить ' : L.deal === 'rent' ? 'Снять ' : 'Посуточно: ') + TYPE_GEN[L.type], 'https://viksale.ru' + R.listPath(L)]];
+    if (L.type === 'flat' && L.deal === 'sale') crumbs.push([L.market === 'new' ? 'Новостройки' : 'Вторичка', 'https://viksale.ru' + R.listPath(L) + (L.market === 'new' ? 'novostroyki/' : 'vtorichka/')]);
+    if (L.district && L.type !== 'house' && L.type !== 'land') crumbs.push([E.district, 'https://viksale.ru' + R.listPath(L) + 'rayon-' + slug(lbl('district', L.district)) + '/']);
+    crumbs.push([what.replace(/ /g, ' '), url]);
+    var resType = { flat: 'Apartment', room: 'Room', house: L.house_kind === 'townhouse' ? 'House' : 'SingleFamilyResidence', land: 'Place', comm: 'Place', garage: 'Place' }[L.type];
+    var item = { '@type': resType, name: what.replace(/ /g, ' '), address: { '@type': 'PostalAddress', addressCountry: 'RU', addressRegion: L.type === 'house' || L.type === 'land' ? 'Ленинградская область' : 'Санкт-Петербург', addressLocality: E.addr[L.type === 'house' || L.type === 'land' ? 1 : 0], streetAddress: E.street } };
+    if (L.area) item.floorSize = { '@type': 'QuantitativeValue', value: L.area, unitCode: 'MTK' };
+    if (L.type === 'flat' && L.rooms && /^\d$/.test(L.rooms)) item.numberOfRooms = +L.rooms;
+    if (L.floor != null && (L.type === 'flat' || L.type === 'room')) item.floorLevel = String(L.floor);
+    if (E.complex && L.type === 'flat') item.containedInPlace = { '@type': 'ApartmentComplex', name: E.complex.replace(/^ЖК /, '') };
+    var ld = { '@context': 'https://schema.org', '@type': 'Product', name: R.h1(L).replace(/ /g, ' '), description: desc, sku: String(L.id), category: 'Недвижимость > ' + TYPE_PL[L.type],
+      image: E.photos.slice(0, 3).map(function (p, i) { return 'https://viksale.ru/img/ads/' + L.id + '/' + (i + 1) + '.webp'; }),
+      offers: { '@type': 'Offer', url: url, price: L.price, priceCurrency: 'RUB', availability: 'https://schema.org/InStock', businessFunction: L.deal === 'sale' ? 'http://purl.org/goodrelations/v1#Sell' : 'http://purl.org/goodrelations/v1#LeaseOut', itemOffered: item } };
+    if (L.deal !== 'sale') ld.offers.priceSpecification = { '@type': 'UnitPriceSpecification', price: L.price, priceCurrency: 'RUB', unitCode: L.deal === 'rent' ? 'MON' : 'DAY' };
+    if (E.author.kind !== 'owner') ld.offers.seller = { '@type': 'Organization', name: E.author.name };
+    var bl = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: crumbs.map(function (c, i) { return { '@type': 'ListItem', position: i + 1, name: c[0], item: c[1] }; }) };
+    return { title: title, desc: desc, h1: R.h1(L), canonical: url, path: R.path(L), robots: 'index, follow', crumbs: crumbs, ld: [ld, bl], og: { title: title.replace(' | ВикСейл', ''), image: 'https://viksale.ru/img/ads/' + L.id + '/1.webp' } };
+  };
+  /* время «8 часов назад» */
+  R.ago = function (L) { var E = R.ext(L); if (!L.age && !E.hours) return 'только что'; if (!L.age) return E.hours + ' ' + plural(E.hours, 'час', 'часа', 'часов') + ' назад'; if (L.age === 1) return 'вчера'; if (L.age < 7) return L.age + ' ' + plural(L.age, 'день', 'дня', 'дней') + ' назад'; return E.updated.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }); };
+  R.date = function (d) { return d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }); };
+  R.uncache = function (id) { delete cache[id]; };
+  /** Ответ GET /api/v7/realty/ad (vsRealtyPublic) → объявление для карточки и страницы. */
+  R.fromPublic = function (p) {
+    var f = p.f || {}, a = p.author || {}, L = Object.assign({}, f, { id: +p.id, v: 'realty', price: +p.price || 0, photo: (p.photos || []).length > 0, verified: !!a.verified, seller: a.kind || f.seller || 'owner', nice: [], age: 1 });
+    function safe(u) { u = String(u || ''); return /^\/(?!\/)/.test(u) || /^https:\/\//i.test(u) ? u : ''; }   /* только свои пути и https */
+    L._site = true; L._title = p.title; L._seo = p.seo || null; L._url = safe(p.url) || null;
+    L._photos = (p.photos || []).map(safe).filter(Boolean).map(function (src, i) { return { k: i === p.plan_index ? 'plan' : 'photo', src: src, alt: (i === p.plan_index ? 'Планировка' : 'Фото ' + (i + 1)) + ' — ' + (p.title || '') }; });
+    L._desc = p.description || ''; L._addr = p.addr || []; L._complex = p.complex ? (f.type === 'flat' && f.market === 'new' ? 'ЖК «' + p.complex + '»' : p.complex) : null;
+    L._author = { kind: a.kind || 'owner', kindL: a.kind === 'agent' ? 'Агентство недвижимости' : a.kind === 'developer' ? 'Застройщик' : 'Собственник', name: a.name || '', initials: String(a.name || '?').replace(/[«»"]/g, '').split(/\s+/).filter(Boolean).slice(-2).map(function (w) { return w[0]; }).join(''),
+      verified: !!a.verified, objects: +a.objects || 1, years: +a.years || 1, phone: '', phoneMask: '+7 9•• •••-••-••', fast: false };
+    L._contact = p.contact || { phone_show: false, phone_mask: '', chat: true };
+    L._metro = p.metro || []; L._views = p.views; L._today = p.views_today; L._updated = p.updated_at;
+    return L;
+  };
+  R.realty = function () { return C.listings.filter(function (L) { return L.v === 'realty'; }); };
+  R.byId = function (id) { id = +id; var l = C.listings; for (var i = 0; i < l.length; i++) if (l[i].id === id && l[i].v === 'realty') return l[i]; return null; };
+})();

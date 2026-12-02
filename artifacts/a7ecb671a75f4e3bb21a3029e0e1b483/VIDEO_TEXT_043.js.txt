@@ -1,0 +1,271 @@
+/* ВикСейл — пакет 48. Схема фильтров (недвижимость + авто) и демо-объявления.
+   На сайте схема приходит из API /api/v7/search/schema (см. 01_ЗАДАНИЕ). Демо-объявления — только для показа.
+   Поле фильтра:
+   k — ключ (= ключ поля подачи пакета 29 там, где поле уже есть), l — подпись, t — тип контрола:
+     range (от–до), multi (несколько), one (одно из), bool (переключатель), tri (неважно/без/только),
+     text, dates, colors, brand/model/gen (каскад справочника 37), geo-поля district/metro.
+   o — варианты [код, подпись], u — единица, s — раздел, m — основной (виден сразу), q — быстрый чип,
+   w — когда показывать {deal:[], type:[], market:[], kind:[]}, wc — зависит от другого поля {k, in:[]},
+   cmp — 'min' (значение не меньше) / 'max' (не больше), all — нужны все выбранные (удобства, коммуникации). */
+(function () {
+  'use strict';
+  var C = {};
+
+  C.city = { name: 'Санкт-Петербург', in: 'в Санкт-Петербурге', slug: 'sankt-peterburg' };
+  C.districts = [['adm','Адмиралтейский'],['vas','Василеостровский'],['vyb','Выборгский'],['kal','Калининский'],['kir','Кировский'],['krg','Красногвардейский'],['mos','Московский'],['nev','Невский'],['ptr','Петроградский'],['pri','Приморский'],['fru','Фрунзенский'],['cen','Центральный']];
+  C.metro = [['vosst','Площадь Восстания'],['vasil','Василеостровская'],['petro','Петроградская'],['pion','Пионерская'],['mosk','Московская'],['ladog','Ладожская'],['kupch','Купчино'],['prosv','Проспект Просвещения'],['grazh','Гражданский проспект'],['narv','Нарвская'],['zvezd','Звёздная'],['stard','Старая Деревня']];
+  /* ЖК и застройщики (Санкт-Петербург) — из справочников ядра complexes_spb/developers (18.10, «собрано по знаниям, сверить»); на сайте — /api/v7/dict */
+  C.complexes = [["jk-tsivilizatsiya", "Цивилизация", "lsr"], ["jk-tsivilizatsiya-na-neve", "Цивилизация на Неве", "lsr"], ["jk-tsvetnoy-gorod", "Цветной город", "lsr"], ["jk-ruchi", "Ручьи", "lsr"], ["jk-morskaya-naberezhnaya", "Морская набережная", "lsr"], ["jk-shekspir", "Шекспир", "lsr"], ["jk-novoe-kupchino", "Новое Купчино", "lsr"], ["jk-kaleydoskop", "Калейдоскоп", "lsr"], ["jk-struny", "Струны", "lsr"], ["jk-severnaya-dolina", "Северная долина", "glavstroy"], ["jk-yuntolovo", "Юнтолово", "glavstroy"], ["jk-solnechnyy-gorod", "Солнечный город", "setl-group"], ["jk-aeronavt", "Аэронавт", "setl-group"], ["jk-ogni-zaliva", "Огни Залива", "setl-group"], ["jk-chernaya-rechka", "Чёрная речка", "setl-group"], ["jk-svetlana-park", "Svetlana Park", "setl-group"], ["jk-chistoe-nebo", "Чистое небо", "tsds"], ["jk-vselennaya", "Вселенная", "tsds"], ["jk-elefant", "Elefant", "tsds"], ["jk-novye-gorizonty", "Новые горизонты", "tsds"], ["jk-galaktika", "Галактика", "etalon"], ["jk-tsarskaya-stolitsa", "Царская столица", "etalon"], ["jk-magnifika", "Magnifika", "bonava"]];
+  C.developers = [["pik", "ПИК"], ["samolet", "Самолёт"], ["lsr", "ЛСР"], ["setl-group", "Setl Group"], ["etalon", "Эталон"], ["seven-suns-development", "Seven Suns Development"], ["tsds", "ЦДС"], ["glorax", "Glorax"], ["rbi", "RBI"], ["glavstroy", "Главстрой"], ["lider-grupp", "Лидер Групп"], ["polis", "Полис"], ["stroitelnyy-trest", "Строительный трест"], ["l1", "Л1"], ["voin-v", "Воин-В"], ["gk-kvs", "ГК КВС"], ["pioneer", "Pioneer"], ["bonava", "Bonava"], ["yit", "YIT"], ["arsenal-nedvizhimost", "Арсенал-Недвижимость"], ["lenstroytrest", "Ленстройтрест"], ["mavis", "Мавис"], ["severnyy-gorod", "Северный город"], ["petrostroy", "Петрострой"], ["efes", "Эфес"], ["oykumena", "Ойкумена"], ["renessans-development", "Ренессанс Девелопмент"], ["euroinvest", "Euroinvest"], ["galaxy-group", "Galaxy Group"], ["element-development", "Element Development"], ["ohta-grupp", "Охта Групп"], ["docklands-development", "Docklands Development"], ["wainbridge", "Wainbridge"], ["akvilon", "Аквилон"], ["lenspetssmu", "ЛенСпецСМУ"], ["gk-psk", "ГК ПСК"], ["stroitelnaya-kompaniya-dalpiterstroy", "Строительная компания Дальпитерстрой"], ["normann", "Normann"], ["otdelstroy", "Отделстрой"], ["upside-development", "Upside Development"], ["lenstroy", "Ленстрой"], ["developer-strana-development", "Девелопер Страна Девелопмент"], ["rosstroyinvest", "Росстройинвест"], ["peterburgskaya-nedvizhimost", "Петербургская Недвижимость"]];
+
+  /* ---------- НЕДВИЖИМОСТЬ ---------- */
+  C.realty = {
+    deals: [['sale','Купить'],['rent','Снять надолго'],['daily','Посуточно']],
+    types: [['flat','Квартира'],['room','Комната'],['house','Дом, дача, коттедж'],['land','Участок'],['comm','Коммерческая'],['garage','Гараж, машиноместо']],
+    allowed: { daily: ['flat','room','house'] },           /* посуточно — только жильё */
+    markets: [['any','Все'],['new','Новостройки'],['sec','Вторичка']], /* только квартиры на продажу */
+    sections: [['price','Цена и условия сделки'],['geo','Расположение'],['main','Параметры объекта'],['house','Дом и здание'],['country','Дом и участок'],['rent','Аренда и проживание'],['comm','Коммерческое помещение'],['garage','Гараж и машиноместо'],['ad','Объявление и продавец']],
+    sorts: [['def','Сначала подходящие'],['new','Сначала новые'],['cheap','Дешевле'],['exp','Дороже'],['m2','Дешевле за м²'],['area','Больше площадь']]
+  };
+  var FLATS = ['flat','room'], LIVE = ['flat','room','house'], RD = ['rent','daily'];
+  C.realty.fields = [
+    /* цена и сделка */
+    {k:'price', l:'Цена', t:'range', u:'₽', s:'price', m:1, q:1, h:'price'},
+    {k:'price_unit', l:'Цена указана', t:'one', o:[['all','За объект'],['m2','За м²']], s:'price', m:1, w:{deal:['sale']}, noAny:1, h:'price_unit'},
+    {k:'mortgage', l:'Можно в ипотеку', t:'bool', s:'price', q:1, w:{deal:['sale'], type:['flat','room','house','land']}, h:'mortgage'},
+    {k:'installment', l:'Рассрочка от продавца', t:'bool', s:'price', w:{deal:['sale']}},
+    {k:'seller', l:'Кто продаёт', t:'multi', o:[['owner','Собственник'],['agent','Агент'],['developer','Застройщик']], s:'price', m:1, h:'seller'},
+    {k:'commission', l:'Комиссия', t:'one', cmp:'max', o:[['0','Без комиссии'],['50','До 50 %'],['70','До 70 %'],['100','До 100 %']], s:'price', w:{deal:['rent']}, h:'commission'},
+    {k:'sale_terms', l:'Как продают', t:'multi', o:[['free','Свободная продажа'],['alt','Альтернативная']], s:'price', w:{deal:['sale'], type:['flat','room','house'], market:['any','sec']}, h:'sale_terms'},
+    {k:'new_terms', l:'Договор в новостройке', t:'multi', o:[['ddu','Долевое участие (ДДУ)'],['zhsk','ЖСК'],['assign','Переуступка'],['prelim','Предварительный договор'],['invest','Договор инвестирования']], s:'price', w:{deal:['sale'], type:['flat'], market:['any','new']}, h:'new_terms'},
+    {k:'shares', l:'Доли', t:'tri', o:[['','Неважно'],['no','Не показывать'],['only','Только доли']], s:'price', w:{deal:['sale'], type:FLATS.concat('house')}},
+    {k:'auction', l:'Торги и залоговое имущество', t:'tri', o:[['','Неважно'],['no','Не показывать'],['only','Только такие']], s:'price', w:{deal:['sale']}, h:'auction'},
+    /* расположение */
+    {k:'district', l:'Район', t:'multi', o:C.districts, s:'geo', m:1, q:1, list:1},
+    {k:'metro', l:'Метро', t:'multi', o:C.metro, s:'geo', m:1, list:1, w:{type:['flat','room','comm','garage']}},
+    {k:'jk', l:'Жилой комплекс', t:'multi', o:C.complexes, s:'geo', list:1, dict:'complexes_spb', w:{type:['flat'], market:['any','new']}},
+    {k:'dev', l:'Застройщик', t:'multi', o:C.developers, s:'geo', list:1, dict:'developers', w:{type:['flat'], market:['any','new']}},
+    {k:'metro_time', l:'До метро не дольше', t:'one', cmp:'max', o:[['5','5 мин'],['10','10 мин'],['15','15 мин'],['20','20 мин'],['30','30 мин']], s:'geo', w:{type:['flat','room','comm','garage']}},
+    {k:'metro_how', l:'Как добираться', t:'one', o:[['foot','Пешком'],['transport','Транспортом']], s:'geo', w:{type:['flat','room','comm','garage']}, h:'metro_how'},
+    {k:'dist_center', l:'От города не дальше', t:'one', cmp:'max', o:[['10','10 км'],['20','20 км'],['30','30 км'],['50','50 км'],['100','100 км']], s:'geo', m:1, w:{type:['house','land']}},
+    /* параметры объекта */
+    {k:'rooms', l:'Комнат', t:'multi', o:[['studio','Студия'],['1','1'],['2','2'],['3','3'],['4','4'],['5','5'],['6','6+'],['free','Свободная планировка']], s:'main', m:1, q:1, w:{type:['flat']}},
+    {k:'area', l:'Общая площадь', t:'range', u:'м²', s:'main', m:1, q:1, w:{type:['flat','room','house','comm','garage']}},
+    {k:'area_kitchen', l:'Площадь кухни', t:'range', u:'м²', s:'main', w:{type:['flat']}},
+    {k:'area_living', l:'Жилая площадь', t:'range', u:'м²', s:'main', w:{type:['flat']}},
+    {k:'land_area', l:'Площадь участка', t:'range', u:'сот.', s:'main', m:1, q:1, w:{type:['house','land']}, h:'sotka'},
+    {k:'floor', l:'Этаж', t:'range', s:'main', w:{type:['flat','room','comm']}},
+    {k:'floor_flags', l:'Какой этаж', t:'multi', all:1, o:[['not_first','Не первый'],['not_last','Не последний'],['only_last','Только последний']], s:'main', w:{type:FLATS}},
+    {k:'floors', l:'Этажей в доме', t:'range', s:'main', w:{type:['flat','room','comm']}},
+    {k:'layout', l:'Планировка комнат', t:'multi', o:[['iso','Изолированные'],['adj','Смежные']], s:'main', w:{type:['flat']}},
+    {k:'apartments', l:'Апартаменты', t:'tri', o:[['','Неважно'],['no','Без апартаментов'],['only','Только апартаменты']], s:'main', w:{type:['flat'], deal:['sale','rent']}, h:'apartments'},
+    {k:'ceiling', l:'Потолки от', t:'one', cmp:'min', o:[['2.5','2,5 м'],['2.7','2,7 м'],['3','3 м'],['3.5','3,5 м'],['4','4 м']], s:'main', w:{type:['flat','room','comm']}},
+    {k:'bath', l:'Санузел', t:'multi', o:[['joint','Совмещённый'],['split','Раздельный'],['two','Два и больше']], s:'main', w:{type:FLATS}},
+    {k:'bath_kind', l:'Ванна или душ', t:'multi', o:[['bath','Ванна'],['shower','Душевая кабина']], s:'main', w:{type:LIVE, deal:RD}},
+    {k:'balcony', l:'Балкон или лоджия', t:'multi', o:[['balcony','Балкон'],['loggia','Лоджия']], s:'main', w:{type:FLATS}},
+    {k:'view', l:'Окна выходят', t:'multi', o:[['yard','Во двор'],['street','На улицу'],['park','На парк'],['water','На воду']], s:'main', w:{type:LIVE}},
+    {k:'renovation', l:'Ремонт', t:'multi', o:[['none','Требуется'],['cosmetic','Косметический'],['euro','Евроремонт'],['design','Дизайнерский']], s:'main', w:{type:LIVE, market:['any','sec']}},
+    {k:'finish', l:'Отделка от застройщика', t:'multi', o:[['furn','Чистовая с мебелью'],['fine','Чистовая'],['prefine','Предчистовая'],['none','Без отделки']], s:'main', w:{type:['flat'], deal:['sale'], market:['any','new']}, h:'finish'},
+    {k:'stove', l:'Плита', t:'multi', o:[['gas','Газовая'],['electric','Электрическая']], s:'main', w:{type:FLATS, deal:RD}},
+    {k:'plan', l:'Есть схема планировки', t:'bool', s:'main', w:{type:['flat','room','house','comm']}},
+    /* дом и здание */
+    {k:'house_type', l:'Тип дома', t:'multi', o:[['brick','Кирпичный'],['panel','Панельный'],['monolith','Монолитный'],['mbrick','Монолитно-кирпичный'],['block','Блочный'],['wood','Деревянный'],['stalin','Сталинский']], s:'house', w:{type:FLATS}},
+    {k:'built', l:'Год постройки', t:'range', s:'house', w:{type:['flat','room','house','comm'], market:['any','sec']}},
+    {k:'deadline', l:'Срок сдачи', t:'multi', o:[['done','Дом сдан'],['2026','2026'],['2027','2027'],['2028','2028'],['2029','2029'],['later','Позже']], s:'house', q:1, w:{type:['flat'], deal:['sale'], market:['new']}},
+    {k:'lift', l:'Лифт', t:'multi', all:1, o:[['any','Пассажирский'],['cargo','Грузовой']], s:'house', w:{type:FLATS}},
+    {k:'access', l:'Доступная среда', t:'multi', all:1, o:[['ramp','Пандус'],['wheel','Удобно на коляске']], s:'house', w:{type:['flat','room','comm']}, h:'access'},
+    {k:'parking', l:'Парковка', t:'multi', o:[['ground','Наземная'],['multi','Многоуровневая'],['under','Подземная']], s:'house', w:{type:['flat','room','comm','garage']}},
+    /* дом и участок */
+    {k:'house_kind', l:'Что ищете', t:'multi', o:[['house','Дом'],['dacha','Дача'],['cottage','Коттедж'],['townhouse','Таунхаус'],['part','Часть дома']], s:'country', m:1, q:1, w:{type:['house']}},
+    {k:'perm', l:'Для постоянного проживания', t:'bool', s:'country', w:{type:['house']}, h:'perm'},
+    {k:'land_status', l:'Категория земли', t:'multi', o:[['izhs','ИЖС'],['snt','Садоводство (СНТ)'],['dnp','Дачное партнёрство (ДНП)'],['lph','ЛПХ'],['farm','Фермерское хозяйство'],['prom','Промназначения']], s:'country', m:1, q:1, w:{type:['house','land']}, h:'land_status'},
+    {k:'comms', l:'Коммуникации', t:'multi', all:1, o:[['elec','Электричество'],['gas','Газ'],['water','Вода'],['sewer','Канализация']], s:'country', m:1, w:{type:['house','land']}, h:'comms'},
+    {k:'material', l:'Материал стен', t:'multi', o:[['brick','Кирпич'],['wood','Брус, бревно'],['monolith','Монолит'],['shield','Щитовой'],['frame','Каркас'],['gasb','Газобетон'],['gass','Газосиликат'],['foam','Пеноблок']], s:'country', w:{type:['house']}},
+    {k:'floors_h', l:'Этажей в доме', t:'one', o:[['1','1'],['2','2 и больше']], s:'country', w:{type:['house']}},
+    {k:'bedrooms', l:'Спален от', t:'one', cmp:'min', o:[['1','1'],['2','2'],['3','3'],['4','4'],['5','5']], s:'country', w:{type:['house']}},
+    {k:'bath_inside', l:'Санузел в доме', t:'bool', s:'country', w:{type:['house']}},
+    {k:'heating', l:'Отопление', t:'multi', o:[['cgas','Центральное газовое'],['agas','Автономное газовое'],['elec','Электрическое'],['stove','Печь'],['fireplace','Камин'],['solid','Твердотопливный котёл'],['diesel','Дизельное'],['coal','Угольное'],['none','Без отопления']], s:'country', w:{type:['house']}},
+    {k:'extras', l:'На участке есть', t:'multi', all:1, o:[['sauna','Баня'],['garage','Гараж'],['security','Охрана'],['pool','Бассейн']], s:'country', w:{type:['house']}},
+    /* аренда и проживание */
+    {k:'dates', l:'Даты заезда и выезда', t:'dates', s:'rent', m:1, w:{deal:['daily']}},
+    {k:'guests', l:'Гостей', t:'one', cmp:'min', o:[['1','1'],['2','2'],['3','3'],['4','4'],['6','6'],['8','8+']], s:'rent', m:1, w:{deal:['daily']}},
+    {k:'instant', l:'Бронь сразу, без ожидания', t:'bool', s:'rent', q:1, w:{deal:['daily']}, h:'instant'},
+    {k:'rent_term', l:'Срок аренды', t:'one', o:[['year','От года'],['months','Несколько месяцев']], s:'rent', w:{deal:['rent']}},
+    {k:'kids', l:'Можно с детьми', t:'bool', s:'rent', q:1, w:{deal:RD}},
+    {k:'pets', l:'Можно с животными', t:'bool', s:'rent', q:1, w:{deal:RD}},
+    {k:'no_deposit', l:'Без залога', t:'bool', s:'rent', w:{deal:RD}},
+    {k:'no_prepay', l:'Без предоплаты', t:'bool', s:'rent', w:{deal:['rent']}},
+    {k:'utilities', l:'Коммунальные платежи', t:'multi', o:[['incl','Включены в цену'],['meters','По счётчикам'],['extra','Отдельно']], s:'rent', w:{deal:['rent']}},
+    {k:'furniture', l:'Мебель', t:'multi', o:[['room','В комнатах'],['kitchen','На кухне'],['none','Без мебели']], s:'rent', w:{deal:['rent'], type:LIVE}},
+    {k:'amenities', l:'Техника и удобства', t:'multi', all:1, o:[['cond','Кондиционер'],['fridge','Холодильник'],['wash','Стиральная машина'],['dish','Посудомоечная машина'],['inet','Интернет'],['tv','Телевизор'],['phone','Телефон'],['parking','Парковка']], s:'rent', w:{deal:RD, type:LIVE}},
+    /* коммерческая */
+    {k:'c_type', l:'Тип помещения', t:'multi', o:[['office','Офис'],['retail','Торговое'],['warehouse','Склад'],['production','Производство'],['free','Свободного назначения'],['catering','Общепит'],['autoservice','Автосервис'],['building','Здание целиком'],['gab','Готовый арендный бизнес'],['cowork','Коворкинг']], s:'comm', m:1, q:1, w:{type:['comm']}, h:'c_type'},
+    {k:'gab_income', l:'Доход в месяц', t:'range', u:'₽', s:'comm', w:{type:['comm'], deal:['sale']}, wc:{k:'c_type', in:['gab']}, h:'gab'},
+    {k:'gab_payback', l:'Окупаемость не дольше', t:'one', cmp:'max', o:[['5','5 лет'],['7','7 лет'],['10','10 лет']], s:'comm', w:{type:['comm'], deal:['sale']}, wc:{k:'c_type', in:['gab']}},
+    {k:'c_class', l:'Класс здания', t:'multi', o:[['A','A'],['B','B'],['C','C']], s:'comm', w:{type:['comm']}, h:'c_class'},
+    {k:'c_building', l:'Тип здания', t:'multi', o:[['bc','Бизнес-центр'],['officeb','Офисное здание'],['admin','Административное'],['mfc','Многофункциональный комплекс'],['mall','Торговый центр'],['resid','Жилой дом'],['mansion','Особняк']], s:'comm', w:{type:['comm']}},
+    {k:'c_floor', l:'Этаж помещения', t:'multi', all:1, o:[['first','Только первый'],['not_base','Не цоколь и не подвал']], s:'comm', w:{type:['comm']}},
+    {k:'c_entrance', l:'Отдельный вход', t:'bool', s:'comm', q:1, w:{type:['comm']}},
+    {k:'c_access', l:'Вход в здание', t:'one', o:[['free','Свободный'],['pass','По пропускам']], s:'comm', w:{type:['comm']}},
+    {k:'c_state', l:'Состояние', t:'multi', o:[['office','Офисная отделка'],['fine','Под чистовую'],['cosmetic','Нужен косметический ремонт'],['capital','Нужен капитальный ремонт']], s:'comm', w:{type:['comm']}},
+    {k:'c_furniture', l:'Мебель', t:'one', o:[['yes','Есть'],['no','Нет']], s:'comm', w:{type:['comm']}},
+    {k:'c_power', l:'Электрическая мощность', t:'range', u:'кВт', s:'comm', w:{type:['comm']}},
+    {k:'c_contract', l:'Договор', t:'multi', o:[['direct','Прямая аренда'],['sub','Субаренда']], s:'comm', w:{type:['comm'], deal:['rent']}},
+    {k:'c_infra', l:'В здании есть', t:'multi', all:1, more:8, o:[['cafe','Кафе'],['canteen','Столовая'],['atm','Банкомат'],['bank','Отделение банка'],['conf','Конференц-зал'],['reception','Рецепция'],['fitness','Фитнес'],['pharmacy','Аптека'],['market','Магазин у дома'],['supermarket','Супермаркет'],['medical','Медцентр'],['notary','Нотариус'],['hotel','Гостиница'],['restaurant','Ресторан'],['beauty','Салон красоты'],['atelier','Ателье'],['photo','Фотоуслуги'],['carwash','Автомойка'],['autoserv','Автосервис'],['storage','Складские помещения'],['showroom','Выставочный зал'],['pool','Бассейн'],['cinema','Кинотеатр'],['park','Парк рядом'],['tradezone','Торговая зона']], s:'comm', w:{type:['comm']}},
+    /* гараж */
+    {k:'g_type', l:'Что ищете', t:'multi', o:[['garage','Гараж'],['place','Машиноместо'],['box','Бокс']], s:'garage', m:1, q:1, w:{type:['garage']}},
+    {k:'g_status', l:'Оформление', t:'multi', o:[['own','Собственность'],['coop','Кооператив'],['deal','По договорённости']], s:'garage', w:{type:['garage']}, h:'g_status'},
+    {k:'g_comms', l:'Есть', t:'multi', all:1, o:[['elec','Электричество'],['water','Вода'],['heat','Отопление'],['fire','Пожаротушение'],['security','Охрана']], s:'garage', w:{type:['garage']}},
+    /* объявление и продавец */
+    {k:'date', l:'Опубликовано', t:'one', cmp:'max', o:[['1','За сутки'],['7','За неделю'],['30','За месяц']], s:'ad'},
+    {k:'photo', l:'Есть фото', t:'bool', s:'ad'},
+    {k:'video', l:'Есть видео', t:'bool', s:'ad', q:1},
+    {k:'verified', l:'Проверено модератором', t:'bool', s:'ad', h:'verified'},
+    {k:'words', l:'Есть слова в описании', t:'text', s:'ad', ph:'например: у парка, тихий двор'},
+    {k:'exclude', l:'Исключить слова', t:'text', s:'ad', ph:'например: первый этаж'},
+    {k:'ad_id', l:'Номер объявления', t:'text', s:'ad', ph:'например: 10234', num:1},
+    {k:'phone', l:'Телефон продавца', t:'text', s:'ad', ph:'+7 …', h:'phone_search'}
+  ];
+
+  /* ---------- ТРАНСПОРТ — отдельный файл vsf-auto-data.js (разделы, марки, поля, объявления) ---------- */
+
+  /* ---------- Подсказки «?» (на сайте — общий словарь подсказок) ---------- */
+  C.hints = {
+    price: ['Цена', 'Укажите «от», «до» или оба числа. Пустое поле — без ограничения.'],
+    price_unit: ['Цена за объект или за м²', 'Переключает, к чему относятся числа «от–до»: ко всей цене или к цене одного квадратного метра.'],
+    mortgage: ['Можно в ипотеку', 'Продавец отметил, что готов к сделке с ипотекой. Условия банка уточняйте у банка.'],
+    seller: ['Кто продаёт', 'Собственник — сам владелец. Агент — посредник. Застройщик — компания, построившая дом.'],
+    commission: ['Комиссия', 'Плата посреднику от месячной цены. «Без комиссии» — посредник денег за сделку не берёт.'],
+    sale_terms: ['Свободная или альтернативная', 'Свободная — продавец ничего не покупает взамен. Альтернативная — продавец одновременно покупает другое жильё, сроки сделки связаны.'],
+    new_terms: ['Договор в новостройке', 'По какому документу оформляется покупка в строящемся доме. Самый частый — договор долевого участия.'],
+    auction: ['Торги и залоговое', 'Объекты, которые продаются через торги или находятся в залоге у банка.'],
+    metro_how: ['Пешком или транспортом', 'Время до метро считается для выбранного способа.'],
+    apartments: ['Апартаменты', 'Помещения в нежилом фонде: прописка постоянная не оформляется, коммунальные платежи бывают выше.'],
+    finish: ['Отделка от застройщика', 'Чистовая — можно въезжать. Предчистовая — стены и пол готовы под отделку. Без отделки — «бетон».'],
+    access: ['Доступная среда', 'Пандус у входа, широкие двери, лифт без ступенек.'],
+    perm: ['Для постоянного проживания', 'Дом пригоден для жизни круглый год: отопление, подъезд зимой.'],
+    land_status: ['Категория земли', 'ИЖС — под жилой дом с пропиской. СНТ — садоводство. ДНП — дачное партнёрство. ЛПХ — личное подсобное хозяйство.'],
+    sotka: ['Сотка', '1 сотка = 100 м². 1 гектар = 100 соток.'],
+    comms: ['Коммуникации', 'Отмеченные коммуникации должны быть все сразу.'],
+    instant: ['Бронь сразу', 'Хозяин подтверждает даты заранее — ответ на бронь не нужно ждать.'],
+    c_type: ['Тип помещения', 'Готовый арендный бизнес — помещение уже с арендатором, покупатель получает доход сразу.'],
+    gab: ['Доход в месяц', 'Сколько платит арендатор сейчас, по словам продавца. Проверяйте договор аренды.'],
+    c_class: ['Класс здания', 'A — новое здание, высокий уровень. B — хорошее состояние. C — простое, недорогое.'],
+    g_status: ['Оформление гаража', 'Собственность — есть запись в реестре. Кооператив — гараж в гаражном кооперативе.'],
+    verified: ['Проверено', 'Модератор сверил документы или объект с объявлением. Это не гарантия сделки.'],
+    phone_search: ['Поиск по телефону', 'Ищет только среди объявлений, где продавец сам показывает номер. На сайте включается в админке.'],
+    gen: ['Поколение', 'Выберите одну модель — появится список поколений из каталога автомобилей. Поколение подставляет годы выпуска.'],
+    credit: ['Можно в кредит', 'Продавец готов продать через банк. Решение по кредиту принимает банк.'],
+    pts: ['ПТС', 'Паспорт транспортного средства. Электронный ПТС — запись в государственной системе.'],
+    vin: ['VIN проверен', 'Модератор сверил VIN с документами. Полный номер видят только модераторы.'],
+    options: ['Оснащение', 'Отмеченное должно быть в машине всё сразу.'],
+    radius: ['Где искать', 'Расстояние от выбранного города. «Рядом со мной» — по месту, которое вы разрешите узнать браузеру.'],
+    partner: ['Проверенный партнёр', 'Компания прошла проверку документов на ВикСейл.']
+  };
+
+  /* ---------- Демо-объявления (детерминированно) ---------- */
+  var seed = 48017;
+  function rnd() { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; }
+  function pick(a) { return a[Math.floor(rnd() * a.length)]; }
+  function codes(o) { return o.map(function (x) { return x[0]; }); }
+  function some(a, min, max) { var r = a.filter(function () { return rnd() < 0.45; }); while (r.length < min) { var p = pick(a); if (r.indexOf(p) < 0) r.push(p); } return r.slice(0, max || a.length); }
+  function between(a, b, st) { var v = a + rnd() * (b - a); st = st || 1; return +(Math.round(v / st) * st).toFixed(st < 1 ? 1 : 0); }
+  function f(k, list) { list = list || C.realty.fields; for (var i = 0; i < list.length; i++) if (list[i].k === k) return list[i]; }
+  var STREETS = ['Садовая','Лесная','Речная','Новая','Парковая','Солнечная','Школьная','Озёрная','Луговая','Сиреневая','Морская','Тихая'];
+  var NICE = ['тихий двор','рядом парк','окна на солнечную сторону','рядом школа и сад','свежий ремонт','удобная транспортная развязка','хорошие соседи','рядом магазины','вид на воду','рядом набережная'];
+
+  var R = [], id = 10200;
+  function base(deal, type) {
+    var d = pick(C.districts), m = pick(C.metro);
+    var o = { id: ++id, v: 'realty', deal: deal, type: type, district: d[0], metro: m[0], metro_time: between(3, 35), metro_how: rnd() < 0.6 ? 'foot' : 'transport',
+      seller: pick(['owner','owner','agent','agent','developer']), age: between(0, 45), photo: rnd() < 0.9, video: rnd() < 0.35, verified: rnd() < 0.4,
+      street: pick(STREETS) + ' ул., ' + between(1, 120), x: 0.08 + rnd() * 0.84, y: 0.1 + rnd() * 0.8, phone: '+7 900 000-' + between(10, 99) + '-' + between(10, 99),
+      nice: some(NICE, 1, 2), auction: rnd() < 0.08, mortgage: rnd() < 0.7, installment: rnd() < 0.2 };
+    return o;
+  }
+  function flat(deal, market) {
+    var o = base(deal, 'flat'); o.market = market;
+    o.rooms = pick(['studio','1','1','2','2','3','3','4','5','6','free']);
+    var rn = o.rooms === 'studio' ? 1 : o.rooms === 'free' ? 2 : +o.rooms;
+    o.area = between(18 + rn * 14, 30 + rn * 22, 0.1); o.area_kitchen = between(5, 9 + rn * 3, 0.1); o.area_living = Math.round(o.area * 0.55 * 10) / 10;
+    o.floors = between(4, 26); o.floor = between(1, o.floors);
+    o.floor_flags = []; if (o.floor > 1) o.floor_flags.push('not_first'); if (o.floor < o.floors) o.floor_flags.push('not_last'); if (o.floor === o.floors) o.floor_flags.push('only_last');
+    o.layout = rn > 1 ? pick(['iso','iso','adj']) : 'iso'; o.apartments = rnd() < 0.12; o.ceiling = pick([2.5, 2.6, 2.7, 2.8, 3, 3.2, 3.5, 4]);
+    o.bath = rn >= 3 ? pick(['split','two']) : pick(['joint','split']); o.bath_kind = pick(['bath','shower']); o.balcony = pick(['balcony','loggia','loggia','']);
+    o.view = some(['yard','street','park','water'], 1, 2); o.stove = pick(['gas','electric','electric']);
+    o.house_type = market === 'new' ? pick(['monolith','mbrick','panel']) : pick(['brick','panel','monolith','block','stalin','wood','mbrick']);
+    o.built = market === 'new' ? 2026 : between(1955, 2024); o.lift = o.floors > 5 ? (rnd() < 0.5 ? ['any','cargo'] : ['any']) : []; o.access = rnd() < 0.3 ? ['ramp','wheel'] : rnd() < 0.5 ? ['ramp'] : [];
+    o.parking = some(['ground','multi','under'], 1, 2); o.plan = rnd() < 0.6; o.shares = rnd() < 0.06;
+    if (market === 'new') { var jh = (o.id * 2654435761 >>> 0) % C.complexes.length, jx = C.complexes[jh]; o.jk = jx[0]; o.dev = jx[2] || C.developers[jh % C.developers.length][0]; }   /* ЖК/застройщик без rnd — остальные данные демо не меняются */
+    if (market === 'new') { o.finish = pick(['furn','fine','prefine','none']); o.deadline = pick(['done','2026','2027','2028','2029','later']); o.new_terms = pick(['ddu','ddu','zhsk','assign','prelim','invest']); o.seller = pick(['developer','developer','agent']); o.installment = rnd() < 0.5; }
+    else { o.renovation = pick(['none','cosmetic','cosmetic','euro','design']); o.sale_terms = pick(['free','free','alt']); }
+    if (deal === 'sale') o.price = Math.round(o.area * between(160000, 420000, 1000) / 10000) * 10000;
+    if (deal === 'rent') rentPart(o, 14000 + rn * 11000);
+    if (deal === 'daily') dailyPart(o, 1800 + rn * 900);
+    return o;
+  }
+  function rentPart(o, p) {
+    o.price = Math.round(p * (0.8 + rnd() * 0.7) / 500) * 500; o.commission = pick([0, 0, 50, 70, 100]); o.rent_term = pick(['year','year','months']);
+    o.kids = rnd() < 0.7; o.pets = rnd() < 0.35; o.no_deposit = rnd() < 0.3; o.no_prepay = rnd() < 0.4; o.utilities = pick(['incl','meters','extra']);
+    o.furniture = rnd() < 0.15 ? ['none'] : some(['room','kitchen'], 1, 2); o.amenities = some(['cond','fridge','wash','dish','inet','tv','phone','parking'], 3);
+    o.mortgage = false; o.installment = false; o.auction = false;
+  }
+  function dailyPart(o, p) {
+    o.price = Math.round(p * (0.8 + rnd() * 0.8) / 100) * 100; o.guests = between(2, 8); o.instant = rnd() < 0.5; o.kids = rnd() < 0.8; o.pets = rnd() < 0.3; o.no_deposit = rnd() < 0.4;
+    o.amenities = some(['cond','fridge','wash','dish','inet','tv','parking'], 3); o.busy = some([0,1,2,3,4,5,6,7,8,9,10,11,12,13,14], 0, 5);
+    o.mortgage = false; o.installment = false; o.auction = false;
+  }
+  function room(deal) {
+    var o = flat(deal, 'sec'); o.type = 'room'; delete o.rooms; delete o.layout; o.area = between(10, 24, 0.1); delete o.area_kitchen; delete o.area_living;
+    o.price = deal === 'sale' ? Math.round(o.area * between(150000, 260000, 1000) / 10000) * 10000 : deal === 'rent' ? between(11000, 26000, 500) : between(1200, 2400, 100); return o;
+  }
+  function house(deal) {
+    var o = base(deal, 'house'); delete o.metro; delete o.metro_time; delete o.metro_how;
+    o.house_kind = pick(['house','house','dacha','cottage','townhouse','part']); o.perm = o.house_kind !== 'dacha'; o.dist_center = between(6, 95);
+    o.area = between(45, 320); o.land_area = between(4, 30); o.land_status = o.house_kind === 'dacha' ? pick(['snt','dnp']) : pick(['izhs','izhs','lph','snt','farm']);
+    o.comms = some(['elec','gas','water','sewer'], 1); if (o.comms.indexOf('elec') < 0) o.comms.push('elec');
+    o.material = pick(['brick','wood','monolith','shield','frame','gasb','gass','foam']); o.floors_h = rnd() < 0.45 ? 1 : 2; o.bedrooms = between(1, 5);
+    o.bath_inside = o.perm && rnd() < 0.85; o.heating = o.perm ? pick(['cgas','agas','agas','elec','solid','stove','fireplace','diesel','coal']) : pick(['stove','none','elec']);
+    o.extras = some(['sauna','garage','security','pool'], 0, 3); o.built = between(1975, 2025); o.renovation = pick(['none','cosmetic','euro','design']); o.view = some(['yard','street','park','water'], 1, 2); o.plan = rnd() < 0.4;
+    if (deal === 'sale') o.price = Math.round((o.area * between(55000, 160000, 1000) + o.land_area * 90000) / 10000) * 10000;
+    if (deal === 'rent') { rentPart(o, 45000); o.bath_kind = pick(['bath','shower']); }
+    if (deal === 'daily') { dailyPart(o, 6500); o.bath_kind = pick(['bath','shower']); }
+    return o;
+  }
+  function land(deal) {
+    var o = base(deal, 'land'); delete o.metro; delete o.metro_time; delete o.metro_how;
+    o.land_area = between(4, 60); o.dist_center = between(8, 100); o.land_status = pick(['izhs','izhs','snt','dnp','lph','farm','prom']); o.comms = some(['elec','gas','water','sewer'], 0, 3);
+    o.price = deal === 'sale' ? Math.round(o.land_area * between(60000, 260000, 1000) / 10000) * 10000 : between(8000, 40000, 1000);
+    if (deal === 'rent') { o.mortgage = false; o.installment = false; }
+    return o;
+  }
+  function comm(deal) {
+    var o = base(deal, 'comm'); o.c_type = pick(['office','office','retail','warehouse','production','free','catering','autoservice','building','gab','cowork']);
+    if (deal === 'rent' && o.c_type === 'gab') o.c_type = 'free';
+    o.area = between(18, 900); o.floors = between(1, 18); o.floor = between(1, o.floors); o.c_floor = []; if (o.floor === 1) o.c_floor.push('first', 'not_base'); else o.c_floor.push('not_base');
+    if (rnd() < 0.1) { o.floor = 0; o.c_floor = []; }
+    o.c_class = pick(['A','B','B','C']); o.c_building = pick(['bc','officeb','admin','mfc','mall','resid','mansion']); o.c_entrance = rnd() < 0.5; o.c_access = pick(['free','pass']);
+    o.c_state = pick(['office','fine','cosmetic','capital']); o.c_furniture = rnd() < 0.4 ? 'yes' : 'no'; o.c_power = between(5, 250); o.ceiling = pick([2.7, 3, 3.5, 4, 5]);
+    o.c_infra = some(codes(f('c_infra').o), 2, 9); o.parking = some(['ground','multi','under'], 1, 2); o.access = rnd() < 0.4 ? ['ramp'] : []; o.built = between(1960, 2025); o.plan = rnd() < 0.5;
+    o.seller = pick(['owner','agent']); o.mortgage = false;
+    if (deal === 'rent') { o.price = Math.round(o.area * between(900, 3200, 10) / 1000) * 1000; o.c_contract = pick(['direct','direct','sub']); o.commission = pick([0, 0, 50, 100]); o.installment = false; o.auction = false; }
+    else { o.price = Math.round(o.area * between(90000, 260000, 1000) / 10000) * 10000; if (o.c_type === 'gab') { o.gab_income = Math.round(o.price / between(60, 130) / 1000) * 1000; o.gab_payback = Math.round(o.price / o.gab_income / 12 * 10) / 10; } }
+    return o;
+  }
+  function garage(deal) {
+    var o = base(deal, 'garage'); o.g_type = pick(['garage','garage','place','place','box']); o.area = o.g_type === 'place' ? between(13, 19) : between(16, 40);
+    o.g_status = pick(['own','own','coop','deal']); o.g_comms = some(['elec','water','heat','fire','security'], 1, 4); o.parking = o.g_type === 'place' ? [pick(['multi','under','ground'])] : ['ground'];
+    o.mortgage = false; o.price = deal === 'sale' ? between(350000, 3200000, 10000) : between(3000, 14000, 500); if (deal === 'rent') { o.auction = false; o.installment = false; o.commission = 0; }
+    return o;
+  }
+  var plan = [['sale','new',9],['sale','sec',9]]; plan.forEach(function (p) { for (var i = 0; i < p[2]; i++) R.push(flat(p[0], p[1])); });
+  for (var i = 0; i < 8; i++) R.push(flat('rent', 'sec')); for (i = 0; i < 6; i++) R.push(flat('daily', 'sec'));
+  R.push(room('sale'), room('sale'), room('rent'), room('rent'), room('daily'));
+  for (i = 0; i < 5; i++) R.push(house('sale')); R.push(house('rent'), house('daily'), house('daily'));
+  for (i = 0; i < 5; i++) R.push(land('sale')); R.push(land('rent'));
+  for (i = 0; i < 4; i++) R.push(comm('rent')); for (i = 0; i < 4; i++) R.push(comm('sale'));
+  R.push(garage('sale'), garage('sale'), garage('sale'), garage('rent'), garage('rent'));
+
+  C.listings = R;  /* транспорт — в vsf-auto-data.js */
+  window.VSF_DATA = C;
+})();

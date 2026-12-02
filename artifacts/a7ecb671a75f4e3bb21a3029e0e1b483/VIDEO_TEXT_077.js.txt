@@ -1,0 +1,517 @@
+(function(){
+'use strict';
+if(window.VP69)return;
+var D=document,W=window,H=D.documentElement,DEMO=W.VP69_DEMO||null;
+var SITE='https://viksale.ru';
+function el(tag,cls,txt){var e=D.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=String(txt);return e;}
+function svg(path,cls){
+var s=D.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');if(cls)s.setAttribute('class',cls);
+path.split('|').forEach(function(d){var p=D.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',d);s.appendChild(p);});
+return s;
+}
+var IC={
+chat:'M4 5h16v11H9l-5 4z',phone:'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z',
+flag:'M4 21V4|M4 4h12l-2 4 2 4H4',share:'M4 12v7h16v-7|M12 3v12|M7 8l5-5 5 5',pin:'M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z|M12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
+cal:'M4 6h16v14H4z|M4 10h16|M8 3v4|M16 3v4',clock:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z|M12 7v5l3 2',shield:'M12 2.5 4.5 5.5v6c0 4.6 3.1 8.6 7.5 10 4.4-1.4 7.5-5.4 7.5-10v-6z|m8.5 12 2.4 2.4 4.6-4.8',
+check:'M20 6 9 17l-5-5',home:'M3 11 12 4l9 7|M5 10v10h14V10',print:'M7 8V3h10v5|M5 8h14v8h-3v4H8v-4H5z',link:'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1|M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
+search:'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z|m20 20-4-4',up:'M12 19V5|M5 12l7-7 7 7',bag:'M5 8h14l-1 12H6z|M9 8V6a3 3 0 0 1 6 0v2',mail:'M3 6h18v12H3z|m3 7 9 6 9-6',
+user:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z|M4 20c1.5-4 5-5 8-5s6.5 1 8 5',star:'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z'
+};
+function lsGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
+function lsSet(k,v){try{localStorage.setItem(k,v);}catch(e){}}
+function plural(n,a,b,c){n=Math.abs(n)%100;var m=n%10;if(n>10&&n<20)return c;if(m>1&&m<5)return b;if(m===1)return a;return c;}
+function fmt(n){return Number(n).toLocaleString('ru-RU').replace(/ /g,' ');}
+var MON=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+function dateRu(iso){var d=new Date(String(iso).slice(0,10)+'T12:00:00');return isNaN(d)?'':d.getDate()+' '+MON[d.getMonth()]+' '+d.getFullYear();}
+function sinceRu(iso){var d=new Date(String(iso).slice(0,10)+'T12:00:00');return isNaN(d)?'':'На ВикСейл с '+MON[d.getMonth()]+' '+d.getFullYear()+' г.';}
+function csrf(){var m=D.querySelector('meta[name="csrf-token"]');return m?m.getAttribute('content')||'':'';}
+function api(method,url,body){
+if(DEMO&&DEMO.api)return Promise.resolve().then(function(){return DEMO.api(method,url,body);});
+var o={method:method,credentials:'same-origin',headers:{'X-Requested-With':'XMLHttpRequest'}};
+if(body){o.headers['Content-Type']='application/json';o.headers['X-CSRF-Token']=csrf();o.body=JSON.stringify(body);}
+return fetch(url,o).then(function(r){
+return r.json().catch(function(){return{};}).then(function(j){if(!r.ok||!j.ok){var e=j.error||{};e.status=r.status;throw e;}return j;});
+});
+}
+var FRIENDLY='Не получилось связаться с сервером. Проверьте интернет и попробуйте ещё раз.';
+function errText(e){return e&&e.message?e.message:FRIENDLY;}
+function authed(){return D.body.getAttribute('data-auth')==='1';}
+function sitePath(){var p=D.body.getAttribute('data-site-path');return p||(location.protocol==='file:'?'/':location.pathname+location.search);}
+var toastEl=null,toastT=0;
+function toast(t){
+if(!toastEl){toastEl=el('div','vp-toast');toastEl.setAttribute('role','status');toastEl.setAttribute('aria-live','polite');toastEl.hidden=true;D.body.appendChild(toastEl);}
+toastEl.textContent=t;toastEl.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){toastEl.hidden=true;},3800);
+}
+var modalEl=null,modalBack=null;
+function modal(title,build){
+closeModal();
+modalBack=D.activeElement;
+modalEl=el('div','vp-modal');modalEl.setAttribute('role','dialog');modalEl.setAttribute('aria-modal','true');
+var box=el('div','vp-modal__box'),hd=el('div','vp-modal__h'),h=el('h2','',title),x=el('button','vp-ibtn');
+var hid='vpm'+Date.now();h.id=hid;modalEl.setAttribute('aria-labelledby',hid);
+x.type='button';x.setAttribute('aria-label','Закрыть');x.appendChild(svg('M6 6l12 12|M18 6 6 18'));x.addEventListener('click',closeModal);
+hd.appendChild(h);hd.appendChild(x);box.appendChild(hd);build(box);modalEl.appendChild(box);D.body.appendChild(modalEl);
+modalEl.addEventListener('click',function(e){if(e.target===modalEl)closeModal();});
+modalEl.addEventListener('keydown',function(e){
+if(e.key==='Escape'){e.preventDefault();closeModal();return;}
+if(e.key!=='Tab')return;
+var f=modalEl.querySelectorAll('a[href],button:not([disabled]),input,select,textarea');if(!f.length)return;
+if(e.shiftKey&&D.activeElement===f[0]){e.preventDefault();f[f.length-1].focus();}else if(!e.shiftKey&&D.activeElement===f[f.length-1]){e.preventDefault();f[0].focus();}
+});
+var first=box.querySelector('.vp-btn--main')||x;setTimeout(function(){first.focus();},30);
+}
+function closeModal(){if(modalEl){modalEl.remove();modalEl=null;if(modalBack&&modalBack.focus)modalBack.focus();}}
+function isLight(){return D.body.classList.contains('light-theme')||H.getAttribute('data-theme')==='light';}
+function setTheme(t){
+D.body.classList.toggle('light-theme',t==='light');H.setAttribute('data-theme',t);
+lsSet('vs_theme',t);
+var b=D.querySelector('[data-vp-theme]');if(b)b.setAttribute('aria-label',t==='light'?'Включить тёмную тему':'Включить светлую тему');
+}
+function header(){
+var b=D.querySelector('[data-vp-theme]');
+if(b){
+b.setAttribute('aria-label',isLight()?'Включить тёмную тему':'Включить светлую тему');
+b.addEventListener('click',function(){setTheme(isLight()?'dark':'light');});
+}
+paintAcct();D.addEventListener('vs:auth',paintAcct);
+}
+function paintAcct(){
+var a=D.querySelector('[data-vp-acct]');if(!a)return;
+if(authed()){var n=D.body.getAttribute('data-user-name')||'Кабинет';a.textContent=n;a.href='/account/';a.setAttribute('aria-label','Личный кабинет: '+n);}
+else{a.textContent='Войти';a.href='/login?back='+encodeURIComponent(sitePath());a.removeAttribute('aria-label');}
+}
+function upButton(){
+var u=D.querySelector('.vp-up');if(!u)return;
+var on=false;W.addEventListener('scroll',function(){var s=W.scrollY>900;if(s!==on){on=s;u.classList.toggle('is-on',s);}},{passive:true});
+u.addEventListener('click',function(){W.scrollTo({top:0,behavior:'smooth'});var h=D.querySelector('h1');if(h){h.setAttribute('tabindex','-1');h.focus({preventScroll:true});}});
+}
+function copy(text,okMsg){
+var done=function(){toast(okMsg||'Ссылка скопирована');};
+if(navigator.clipboard&&W.isSecureContext)navigator.clipboard.writeText(text).then(done,function(){fallback();});else fallback();
+function fallback(){var t=el('textarea');t.value=text;t.setAttribute('readonly','');t.style.position='fixed';t.style.opacity='0';D.body.appendChild(t);t.select();try{D.execCommand('copy');done();}catch(e){toast('Не получилось скопировать. Ссылка: '+text);}t.remove();}
+}
+function initDoc(root){
+var art=root.querySelector('.vp-art');if(!art)return;
+Array.prototype.forEach.call(art.querySelectorAll('table'),function(t){if(t.parentNode.classList.contains('vp-tw'))return;var w=el('div','vp-tw');w.setAttribute('tabindex','0');w.setAttribute('role','region');w.setAttribute('aria-label','Таблица — листается вбок');t.parentNode.insertBefore(w,t);w.appendChild(t);});
+var hs=art.querySelectorAll('h2'),list=[],used={};
+Array.prototype.forEach.call(hs,function(h,i){
+if(!h.id){var m=/^(\d+(?:\.\d+)*)\.?\s/.exec(h.textContent.trim());var id=m?'r'+m[1].replace(/\./g,'-'):'r-'+(i+1);while(used[id])id+='x';h.id=id;}
+used[h.id]=1;if(!/^Содержание$/i.test(h.textContent.trim()))list.push(h);
+});
+var tocs=root.querySelectorAll('[data-vp-toc]');
+Array.prototype.forEach.call(tocs,function(box){
+var ol=box.querySelector('ol');if(!ol)return;ol.textContent='';
+list.forEach(function(h){var li=el('li'),a=el('a','',h.textContent.trim());a.href='#'+h.id;li.appendChild(a);ol.appendChild(li);});
+if(!list.length)box.hidden=true;
+box.addEventListener('click',function(e){var a=e.target.closest('a');if(a&&box.tagName==='DETAILS')box.open=false;});
+});
+Array.prototype.forEach.call(hs,function(h){if(/^Содержание$/i.test(h.textContent.trim())){var p=h.nextElementSibling;h.hidden=true;if(p&&p.tagName==='P'&&/·/.test(p.textContent))p.hidden=true;}});
+if('IntersectionObserver' in W&&list.length){
+var links=root.querySelectorAll('.vp-toc a'),cur='';
+var io=new IntersectionObserver(function(en){
+en.forEach(function(x){if(x.isIntersecting)cur=x.target.id;});
+Array.prototype.forEach.call(links,function(a){var on=a.getAttribute('href')==='#'+cur;if(on)a.setAttribute('aria-current','true');else a.removeAttribute('aria-current');});
+},{rootMargin:'-80px 0px -70% 0px'});
+list.forEach(function(h){io.observe(h);});
+}
+var pr=root.querySelector('[data-vp-print]');if(pr)pr.addEventListener('click',function(){W.print();});
+var cp=root.querySelector('[data-vp-copy]');if(cp)cp.addEventListener('click',function(){copy(SITE+(root.getAttribute('data-url')||'/')+(location.hash||''));});
+var q=root.querySelector('[data-vp-find]'),hits=root.querySelector('.vp-hits'),marks=[],at=-1,tmr=0;
+if(q){
+q.addEventListener('input',function(){clearTimeout(tmr);tmr=setTimeout(run,160);});
+q.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();go(e.shiftKey?-1:1);}if(e.key==='Escape'){q.value='';run();}});
+}
+function clear(){marks.forEach(function(m){var p=m.parentNode;if(!p)return;p.replaceChild(D.createTextNode(m.textContent),m);p.normalize();});marks=[];at=-1;}
+function run(){
+clear();var s=q.value.trim().toLowerCase();if(s.length<2){hits.textContent='';return;}
+var w=D.createTreeWalker(art,NodeFilter.SHOW_TEXT,null),n,nodes=[];
+while((n=w.nextNode())){if(n.parentNode.closest('[hidden]'))continue;if(n.nodeValue.toLowerCase().indexOf(s)>=0)nodes.push(n);}
+nodes.forEach(function(t){
+var v=t.nodeValue,low=v.toLowerCase(),i=0,j,f=D.createDocumentFragment();
+while((j=low.indexOf(s,i))>=0){f.appendChild(D.createTextNode(v.slice(i,j)));var m=el('mark','',v.slice(j,j+s.length));f.appendChild(m);marks.push(m);i=j+s.length;if(marks.length>400)break;}
+f.appendChild(D.createTextNode(v.slice(i)));t.parentNode.replaceChild(f,t);
+});
+hits.textContent=marks.length?'Найдено: '+marks.length:'Не найдено';
+if(marks.length)go(1);
+}
+function go(d){
+if(!marks.length)return;if(at>=0)marks[at].classList.remove('is-cur');
+at=(at+d+marks.length)%marks.length;marks[at].classList.add('is-cur');
+marks[at].scrollIntoView({block:'center',behavior:'smooth'});hits.textContent=(at+1)+' из '+marks.length;
+}
+}
+function initIndex(root){
+var q=root.querySelector('[data-vp-filter]'),tiles=root.querySelectorAll('.vp-tile'),none=root.querySelector('[data-vp-none]');
+if(!q)return;
+q.addEventListener('input',function(){
+var s=q.value.trim().toLowerCase(),shown=0;
+Array.prototype.forEach.call(tiles,function(t){var ok=!s||t.textContent.toLowerCase().indexOf(s)>=0;t.parentNode.hidden=!ok;if(ok)shown++;});
+Array.prototype.forEach.call(root.querySelectorAll('.vp-idx__g'),function(g){g.hidden=!g.querySelector('li:not([hidden])');});
+if(none)none.hidden=shown>0;
+});
+}
+function initCatalog(root){
+var src=D.getElementById('vpCats'),data=null;
+try{data=JSON.parse(src.textContent);}catch(e){data=null;}
+if(!data||!data.n){root.querySelector('[data-vp-cat-body]').appendChild(el('p','vp-empty','Каталог не загрузился. Обновите страницу.'));return;}
+var base=data.icons||{},by={},kids={};
+data.n.forEach(function(n){by[n[0]]=n;(kids[n[1]]=kids[n[1]]||[]).push(n);});
+function icon(n){var f=n[4]||(n[2]+'.webp');var dir=(data.old&&data.old.indexOf(f)>=0)?base.old:base.new;return dir+f;}
+function href(n){return '/category/'+n[2]+'/';}
+function img(n,w){var i=el('img');i.src=icon(n);i.alt='';i.width=w;i.height=w;i.loading='lazy';i.decoding='async';return i;}
+var secs=root.querySelector('[data-vp-secs]'),body=root.querySelector('[data-vp-cat-body]'),q=root.querySelector('[data-vp-cat-q]'),none=root.querySelector('[data-vp-none]');
+var top=kids[0]||[];
+top.forEach(function(n){
+var li=el('li'),a=el('a','vp-sec');a.href='#c-'+n[2];a.setAttribute('data-sec',n[2]);
+a.appendChild(img(n,64));a.appendChild(el('b','',n[3]));
+var c=(kids[n[0]]||[]).length;a.appendChild(el('small','',c+' '+plural(c,'раздел','раздела','разделов')));
+li.appendChild(a);secs.appendChild(li);
+});
+top.forEach(function(n){
+var s=el('section','vp-cblock');s.id='c-'+n[2];s.setAttribute('data-sec',n[2]);
+var h=el('div','vp-cblock__h');h.appendChild(img(n,40));var h2=el('h2','',n[3]);h.appendChild(h2);
+var all=el('a','vp-btn vp-btn--sm','Все объявления');all.href=href(n);all.setAttribute('aria-label','Все объявления: '+n[3]);h.appendChild(all);
+s.appendChild(h);
+var ul=el('ul','vp-subs');
+(kids[n[0]]||[]).forEach(function(m){
+var li=el('li','vp-sub'),a=el('a');a.href=href(m);a.appendChild(img(m,36));a.appendChild(el('span','',m[3]));li.appendChild(a);
+var k3=kids[m[0]]||[];
+if(k3.length){var u3=el('ul');k3.forEach(function(z){var l3=el('li'),a3=el('a','',z[3]);a3.href=href(z);l3.appendChild(a3);u3.appendChild(l3);(kids[z[0]]||[]).forEach(function(w){var l4=el('li','vp-l4'),a4=el('a','',w[3]);a4.href=href(w);l4.appendChild(a4);u3.appendChild(l4);});});li.appendChild(u3);}
+ul.appendChild(li);
+});
+s.appendChild(ul);body.appendChild(s);
+});
+var t=0;q.addEventListener('input',function(){clearTimeout(t);t=setTimeout(filter,120);});
+q.addEventListener('focus',function(){if(W.VsCatPick)W.VsCatPick.data(function(){if(q.value)filter();});});
+function hl(node,s){
+if(!node)return;
+var txt=node.getAttribute('data-t');if(txt===null){txt=node.textContent;node.setAttribute('data-t',txt);}
+node.textContent='';if(!s){node.textContent=txt;return;}
+var i=txt.toLowerCase().indexOf(s);if(i<0){node.textContent=txt;return;}
+node.appendChild(D.createTextNode(txt.slice(0,i)));node.appendChild(el('mark','',txt.slice(i,i+s.length)));node.appendChild(D.createTextNode(txt.slice(i+s.length)));
+}
+function filter(){
+var s=q.value.trim().toLowerCase(),any=0;
+var P=W.VsCatPick,SL=null;if(s&&P&&P.ready&&P.ready()){SL={};P.find(q.value,{mode:'any',limit:80}).forEach(function(r){var n=P.node(r.id);if(n)SL[n.slug]=1;});}
+function cm(lnk,txt){if(txt.toLowerCase().indexOf(s)>=0)return true;var m=SL&&/\/category\/([a-z0-9-]+)\//.exec((lnk&&lnk.getAttribute('href'))||'');return!!(m&&SL[m[1]]);}
+Array.prototype.forEach.call(body.querySelectorAll('.vp-cblock'),function(b){
+var secHit=!s||b.querySelector('h2').textContent.toLowerCase().indexOf(s)>=0,show=0;
+hl(b.querySelector('h2'),s);
+Array.prototype.forEach.call(b.querySelectorAll('.vp-sub'),function(li){
+var a=li.querySelector('a span')||li.querySelector('a'),hit2=!s||secHit||cm(li.querySelector('a'),a.getAttribute('data-t')||a.textContent),h3=0;
+hl(a,s);
+Array.prototype.forEach.call(li.querySelectorAll('ul a'),function(x){var ok=cm(x,x.getAttribute('data-t')||x.textContent);hl(x,s);x.parentNode.hidden=!!s&&!ok&&!hit2;if(ok)h3++;});
+li.hidden=!!s&&!hit2&&!h3;if(!li.hidden)show++;
+});
+b.hidden=!!s&&!show;if(!b.hidden)any++;
+});
+Array.prototype.forEach.call(secs.querySelectorAll('.vp-sec'),function(a){var b=D.getElementById('c-'+a.getAttribute('data-sec'));a.parentNode.hidden=!!(b&&b.hidden);});
+none.hidden=any>0;
+}
+var p=new URLSearchParams(location.search).get('q');if(p){q.value=p.slice(0,60);filter();}
+}
+var STARS=function(v){var s=el('span','vp-stars');s.setAttribute('aria-hidden','true');var r=Math.round(v);for(var i=1;i<=5;i++)s.appendChild(i<=r?D.createTextNode('★'):el('i','','★'));return s;};
+var BADGE={
+verified_seller:{t:'Проверенный продавец',ic:IC.shield,tip:'Реквизиты компании, ИП или самозанятого сверены с открытыми данными ФНС, телефон подтверждён. Значок бесплатный, купить его нельзя.'},
+contacts:{t:'Контакты подтверждены',ic:IC.check,tip:'Телефон и e-mail подтверждены, профилю больше 30 дней, блокировок за последние 90 дней не было. Значок бесплатный, купить его нельзя.'},
+owner:{t:'Собственник',ic:IC.shield,tip:'У объявлений с этим значком ВикСейл проверил документ: продавец указан в нём собственником. Перед сделкой закажите свежую выписку — права могли измениться.'}
+};
+function initProfile(root){
+var qs=new URLSearchParams(location.search),id=parseInt(root.getAttribute('data-id')||qs.get('id')||qs.get('user')||'0',10);
+var cat=(root.getAttribute('data-cat')||qs.get('cat')||'').replace(/[^a-z0-9-]/g,'').slice(0,40),tab=(qs.get('tab')||'').replace(/[^a-z]/g,'');
+var box=root.querySelector('[data-vp-prof]');
+if(!(id>0)){gone(box,'Адрес профиля указан с ошибкой.');return;}
+box.setAttribute('aria-busy','true');
+api('GET','/api/v7/public/profile?id='+id+(cat?'&cat='+cat:'')).then(function(j){box.removeAttribute('aria-busy');renderProfile(box,j,cat,tab);})
+.catch(function(e){box.removeAttribute('aria-busy');if(e&&e.status===404)gone(box,'Такого профиля нет: его удалили или адрес указан с ошибкой.');else gone(box,errText(e),true);});
+}
+function gone(box,text,retry){
+box.textContent='';var c=el('div','vp-card vp-gone');c.appendChild(el('h1','vp-h1',retry?'Профиль не загрузился':'Профиль не найден'));c.appendChild(el('p','vp-lead',text));
+var a=el('div','vp-acts');
+if(retry){var b=el('button','vp-btn vp-btn--main','Попробовать ещё раз');b.type='button';b.addEventListener('click',function(){location.reload();});a.appendChild(b);}
+var h=el('a','vp-btn','Каталог объявлений');h.href='/catalog/';a.appendChild(h);var m=el('a','vp-btn vp-btn--ghost','На главную');m.href='/';a.appendChild(m);
+c.appendChild(a);box.appendChild(c);
+}
+function renderProfile(box,j,cat,tab){
+var p=j.profile,ads=j.ads||[],revs=j.reviews||[],cats=j.cats||[];
+box.textContent='';
+D.title=p.name+' — '+(p.kind==='business'?'компания':'продавец')+' на ВикСейл';
+D.body.setAttribute('data-site-path',p.url||'/u/'+p.id);paintAcct();
+var crumbs=D.querySelector('[data-vp-crumb-name]');if(crumbs)crumbs.textContent=p.name;
+var grid=el('div','vp-prof');
+var who=el('aside','vp-who vp-card');who.setAttribute('aria-label','О продавце');
+var top=el('div','vp-who__top'),ava=el('div','vp-ava'+(p.kind==='business'?' vp-ava--biz':''));
+if(p.avatar&&W.VSAvatar){var av=W.VSAvatar.el({name:p.name,src:p.avatar,sm:p.avatar_sm,live:p.avatar_live,size:96,mode:'profile',lazy:false});av.style.setProperty('--vsav-s','100%');ava.appendChild(av);}/*пакет 70*/
+else if(p.avatar){var im=el('img');im.src=p.avatar;im.alt='';ava.appendChild(im);}else ava.textContent=(p.name||'?').trim().charAt(0).toUpperCase();
+ava.setAttribute('aria-hidden','true');top.appendChild(ava);
+var nm=el('div');nm.appendChild(el('h1','vp-name',p.name));nm.appendChild(el('div','vp-kind',p.kind_label||(p.kind==='business'?'Компания':'Частное лицо')));top.appendChild(nm);who.appendChild(top);
+if(p.hidden){var hn=el('p','vp-note vp-note--wait');hn.appendChild(el('b','','Профиль на проверке. '));hn.appendChild(D.createTextNode('По жалобе модератор проверяет профиль. Объявления пока скрыты.'));who.appendChild(hn);}
+var rt=el('div','vp-rate');
+if(p.reviews_n>0){
+rt.appendChild(el('b','',String(p.rating).replace('.',',')));rt.appendChild(STARS(p.rating));
+var ra=el('a','',p.reviews_n+' '+plural(p.reviews_n,'отзыв','отзыва','отзывов'));ra.href='#reviews';ra.addEventListener('click',function(e){e.preventDefault();setTab('reviews',true);});rt.appendChild(ra);
+}else rt.appendChild(el('span','vp-kind','Пока нет отзывов'));
+who.appendChild(rt);
+if(p.badges&&p.badges.length){
+var bg=el('div','vp-badges');
+p.badges.forEach(function(k){
+var B=BADGE[k];if(!B)return;var b=el('button','vp-badge '+(k==='owner'?'vp-badge--own':'vp-badge--ok'));b.type='button';
+b.appendChild(svg(B.ic));b.appendChild(el('span','',B.t));b.setAttribute('aria-label',B.t+' — что это значит');
+b.addEventListener('click',function(){modal(B.t,function(x){x.appendChild(el('p','',B.tip));var l=el('a','vp-btn','Подробнее в Помощи');l.href=k==='owner'?'/help/owner-badge/':'/help/safe-badges/';x.appendChild(l);});});
+bg.appendChild(b);
+});
+who.appendChild(bg);
+}
+var facts=el('ul','vp-facts');
+function fact(ic,t){if(!t)return;var li=el('li');li.appendChild(svg(ic));li.appendChild(el('span','',t));facts.appendChild(li);}
+fact(IC.pin,p.city);fact(IC.cal,sinceRu(p.since));fact(IC.clock,p.reply);
+if(p.owner_ads_n)fact(IC.home,p.owner_ads_n+' '+plural(p.owner_ads_n,'объявление','объявления','объявлений')+' со значком «Собственник»');
+if(p.company&&p.company.hours)fact(IC.clock,'Часы работы: '+p.company.hours);
+who.appendChild(facts);
+var acts=el('div','vp-who__acts'),phoneBox=el('div');phoneBox.setAttribute('aria-live','polite');
+if(!j.is_me){
+var msg=el('a','vp-btn vp-btn--main');msg.appendChild(svg(IC.chat));msg.appendChild(D.createTextNode('Написать'));msg.href='/messages/?to='+p.id;
+if(p.contact_mode!=='calls')acts.appendChild(msg);
+if(p.contact_mode!=='msgs'&&p.call_listing_id){
+var ph=el('button','vp-btn');ph.type='button';ph.appendChild(svg(IC.phone));ph.appendChild(D.createTextNode('Показать телефон'));
+ph.addEventListener('click',function(){showPhone(p,ph,phoneBox);});acts.appendChild(ph);
+}else acts.appendChild(el('p','vp-kind','Продавец принимает только сообщения — так безопаснее для обоих.'));
+acts.appendChild(phoneBox);
+}else{
+var ed=el('a','vp-btn vp-btn--main','Изменить профиль');ed.href='/account/profile/';acts.appendChild(ed);
+acts.appendChild(el('p','vp-kind','Так ваш профиль видят покупатели.'));
+}
+who.appendChild(acts);
+var more=el('div','vp-who__more'),sh=el('button','vp-btn vp-btn--sm vp-btn--ghost');sh.type='button';sh.appendChild(svg(IC.share));sh.appendChild(D.createTextNode('Поделиться'));
+sh.addEventListener('click',function(){var u=SITE+(p.url||'/u/'+p.id);if(navigator.share&&/Mobi/.test(navigator.userAgent))navigator.share({title:p.name+' на ВикСейл',url:u}).catch(function(){});else copy(u,'Ссылка на профиль скопирована');});
+more.appendChild(sh);
+if(!j.is_me){
+var cm=el('button','vp-btn vp-btn--sm vp-btn--ghost');cm.type='button';cm.appendChild(svg(IC.flag));cm.appendChild(D.createTextNode('Пожаловаться'));
+if(authed()){cm.className+=' vcm-trigger';cm.setAttribute('data-vs-complaint','profile');cm.setAttribute('data-id',String(p.id));}
+else cm.addEventListener('click',function(){needLogin('Пожаловаться на профиль можно после входа — так мы защищаем продавцов от ложных жалоб.');});
+more.appendChild(cm);
+if(p.avatar&&authed()){var ca=el('button','vp-btn vp-btn--sm vp-btn--ghost vcm-trigger');ca.type='button';ca.appendChild(svg(IC.flag));ca.appendChild(D.createTextNode('Пожаловаться на аватар'));ca.setAttribute('data-vs-complaint','avatar');ca.setAttribute('data-id',String(p.id));more.appendChild(ca);}
+}
+who.appendChild(more);
+grid.appendChild(who);
+var main=el('div','vp-prof__main'),tabs=el('div','vp-tabs');tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','Разделы профиля');
+var panels={},btns={};
+[['ads','Объявления',j.ads_total!=null?j.ads_total:ads.length],['reviews','Отзывы',p.reviews_n],['about',p.kind==='business'?'О компании':'О продавце',null]].forEach(function(t){
+var b=el('button','vp-tab');b.type='button';b.setAttribute('role','tab');b.id='vpt-'+t[0];b.setAttribute('aria-controls','vpp-'+t[0]);
+b.appendChild(D.createTextNode(t[1]));if(t[2]!=null)b.appendChild(el('b','',fmt(t[2])));
+b.addEventListener('click',function(){setTab(t[0],true);});tabs.appendChild(b);btns[t[0]]=b;
+var pn=el('section','vp-panel');pn.id='vpp-'+t[0];pn.setAttribute('role','tabpanel');pn.setAttribute('aria-labelledby',b.id);panels[t[0]]=pn;
+});
+tabs.addEventListener('keydown',function(e){
+var k=['ads','reviews','about'],i=k.indexOf(cur);if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();var n=k[(i+(e.key==='ArrowRight'?1:2))%3];setTab(n,true);btns[n].focus();}
+});
+main.appendChild(tabs);['ads','reviews','about'].forEach(function(k){main.appendChild(panels[k]);});
+grid.appendChild(main);box.appendChild(grid);
+var cur='';
+function setTab(k,user){
+cur=k;Object.keys(btns).forEach(function(x){var on=x===k;btns[x].setAttribute('aria-selected',on?'true':'false');btns[x].tabIndex=on?0:-1;panels[x].hidden=!on;});
+if(user){try{var u=new URL(location.href);if(k==='ads')u.searchParams.delete('tab');else u.searchParams.set('tab',k);history.replaceState(null,'',u.toString());}catch(e){}}
+}
+adsPanel(panels.ads,p,ads,cats,cat);
+reviewsPanel(panels.reviews,p,revs);
+aboutPanel(panels.about,p);
+setTab(tab==='reviews'||tab==='about'?tab:'ads');
+if(W.vsUi&&W.vsUi.scan)W.vsUi.scan(box);
+}
+function needLogin(text){
+modal('Нужно войти',function(x){
+x.appendChild(el('p','',text));var a=el('div','vp-acts');
+var l=el('a','vp-btn vp-btn--main','Войти');l.href='/login?back='+encodeURIComponent(sitePath());a.appendChild(l);
+var r=el('a','vp-btn','Создать аккаунт');r.href='/register/';a.appendChild(r);x.appendChild(a);
+});
+}
+function showPhone(p,btn,out){
+if(!authed()){needLogin('Номер продавца показываем только вошедшим — так номера не собирают боты и спамеры.');return;}
+btn.disabled=true;
+api('POST','/api/v7/contact/call',{listing_id:p.call_listing_id}).then(function(r){
+out.textContent='';var c=el('div','vp-phone');
+if(r.mode==='shown'||r.mode==='protected'){
+var a=el('a','');a.href='tel:'+String(r.tel||r.phone).replace(/[^\d+]/g,'');a.appendChild(el('b','',r.phone));c.appendChild(a);
+c.appendChild(el('small','',r.mode==='protected'?'Это временный номер ВикСейл: звонок придёт продавцу, ваш номер он не увидит. Номер действует '+Math.max(1,Math.round((r.ttl||600)/60))+' мин.'
+:'Скажите продавцу, что нашли объявление на ВикСейл. Не переводите предоплату незнакомым.'+(r.left!=null?' Сегодня можно посмотреть ещё '+r.left+' '+plural(r.left,'номер','номера','номеров')+'.':'')));
+}else if(r.mode==='callback'){
+c.appendChild(el('span','','Сейчас мы позвоним вам и соединим с продавцом. Номера друг друга вы не увидите.'));
+}else if(r.mode==='own'){
+c.appendChild(el('span','','Это ваш профиль — покупатели увидят номер так, как вы выбрали в настройках «Связь и номер».'));
+}else{
+c.appendChild(el('span','','Продавец скрыл номер. Напишите ему в чат — так безопаснее, а звонки через защищённый номер ВикСейл скоро заработают.'));
+var m=el('a','vp-btn vp-btn--sm','Написать в чат');m.href='/messages/?to='+p.id;c.appendChild(m);
+}
+btn.hidden=true;out.appendChild(c);
+}).catch(function(e){
+btn.disabled=false;var code=e&&e.code;
+if(e&&e.status===401){needLogin('Номер продавца показываем только вошедшим.');return;}
+if(code==='PHONE_REQUIRED'){modal('Подтвердите свой номер',function(x){x.appendChild(el('p','',e.message||'Чтобы звонить продавцам, подтвердите свой номер телефона.'));var l=el('a','vp-btn vp-btn--main','Подтвердить номер');l.href='/account/verification/';x.appendChild(l);});return;}
+if(code==='CALLS_OFF'||code==='REVEAL_LIMIT'){btn.hidden=true;out.textContent='';var c=el('div','vp-phone');c.appendChild(el('span','',e.message||'Напишите продавцу в чат.'));var m=el('a','vp-btn vp-btn--sm','Написать в чат');m.href='/messages/?to='+p.id;c.appendChild(m);out.appendChild(c);return;}
+toast(errText(e));
+});
+}
+var PAGE=12;
+function adsPanel(pn,p,ads,cats,cat0){
+if(!ads.length){
+var e=el('div','vp-empty vs-empty-pat');e.appendChild(el('p','',p.hidden?'Объявления скрыты до окончания проверки.':'Сейчас у продавца нет активных объявлений.'));
+var a=el('a','vp-btn','Найти похожее в каталоге');a.href='/catalog/';e.appendChild(a);pn.appendChild(e);return;
+}
+var bar=el('div','vp-filter'),chips=el('div','vp-chips');chips.setAttribute('role','tablist');chips.setAttribute('aria-label','Категории объявлений продавца');
+var sel=el('select','vp-sort');sel.setAttribute('aria-label','Порядок объявлений');
+[['new','Сначала новые'],['cheap','Сначала дешевле'],['dear','Сначала дороже']].forEach(function(o){var x=el('option','',o[1]);x.value=o[0];sel.appendChild(x);});
+var all=[{slug:'',name:'Все',n:ads.length}].concat(cats.filter(function(c){return c.n>0;}));
+var curCat=all.some(function(c){return c.slug===cat0;})?cat0:'',shown=PAGE;
+all.forEach(function(c){
+var b=el('button','vp-chip');b.type='button';b.setAttribute('role','tab');b.setAttribute('data-c',c.slug);b.appendChild(D.createTextNode(c.name+' '));b.appendChild(el('b','',c.n));
+b.addEventListener('click',function(){curCat=c.slug;shown=PAGE;draw(true);});chips.appendChild(b);
+});
+bar.appendChild(chips);bar.appendChild(sel);pn.appendChild(bar);
+var ul=el('ul','vp-ads'),moreW=el('div','vp-more'),moreB=el('button','vp-btn','Показать ещё');moreB.type='button';moreW.appendChild(moreB);
+pn.appendChild(ul);pn.appendChild(moreW);
+moreB.addEventListener('click',function(){shown+=PAGE;draw();var f=ul.children[shown-PAGE];if(f){var a=f.querySelector('a');if(a)a.focus();}});
+sel.addEventListener('change',function(){draw();});
+function draw(user){
+Array.prototype.forEach.call(chips.children,function(b){var on=b.getAttribute('data-c')===curCat;b.setAttribute('aria-selected',on?'true':'false');});
+if(user){try{var u=new URL(location.href);if(curCat)u.searchParams.set('cat',curCat);else u.searchParams.delete('cat');history.replaceState(null,'',u.toString());}catch(e){}}
+var list=ads.filter(function(a){return!curCat||a.cat===curCat;}).slice();
+if(sel.value==='cheap')list.sort(function(a,b){return(a.price||9e15)-(b.price||9e15);});
+else if(sel.value==='dear')list.sort(function(a,b){return(b.price||0)-(a.price||0);});
+else list.sort(function(a,b){return String(b.date).localeCompare(String(a.date));});
+ul.textContent='';
+list.slice(0,shown).forEach(function(a){ul.appendChild(adCard(a));});
+moreW.hidden=list.length<=shown;
+moreB.textContent='Показать ещё '+Math.min(PAGE,list.length-shown);
+}
+draw();
+}
+function adCard(a){
+var li=el('li'),l=el('a','vp-ad');l.href=a.url;
+var ph=el('div','vp-ad__ph'),im=el('img',a.img?'':'vp-ic');im.src=a.img||a.icon;im.alt='';im.loading='lazy';im.decoding='async';ph.appendChild(im);
+if(a.owner){var o=el('span','vp-ad__own');o.appendChild(svg(IC.shield));o.appendChild(D.createTextNode('Собственник'));o.title=BADGE.owner.tip;ph.appendChild(o);}
+l.appendChild(ph);
+var b=el('div','vp-ad__b');b.appendChild(el('span','vp-ad__t',a.title));b.appendChild(el('span','vp-ad__p',a.price?fmt(a.price)+' ₽'+(a.per?' '+a.per:''):'Цена договорная'));
+b.appendChild(el('span','vp-ad__m',[a.city,dateRu(a.date)].filter(Boolean).join(' · ')));l.appendChild(b);li.appendChild(l);return li;
+}
+function reviewsPanel(pn,p,revs){
+if(!p.reviews_n){
+var e=el('div','vp-empty vs-empty-pat');e.appendChild(el('p','','Отзывов пока нет. Отзыв можно оставить после сделки — в разделе «Заказы и сделки».'));
+var a=el('a','vp-btn','Как работают отзывы');a.href='/pages/rating-principles/';e.appendChild(a);pn.appendChild(e);return;
+}
+var sum=el('div','vp-revsum vp-card'),big=el('div');big.appendChild(el('div','vp-revsum__big',String(p.rating).replace('.',',')));big.appendChild(STARS(p.rating));
+big.appendChild(el('div','vp-kind',p.reviews_n+' '+plural(p.reviews_n,'отзыв','отзыва','отзывов')));sum.appendChild(big);
+var bars=el('div','vp-bars'),st=p.stars||{},tot=p.reviews_n||1;
+[5,4,3,2,1].forEach(function(s){var n=st[s]||0,r=el('div','vp-bar'),i=el('i'),f=el('span');f.style.width=Math.round(n/tot*100)+'%';i.appendChild(f);r.appendChild(el('span','',s));r.appendChild(i);r.appendChild(el('span','',n));r.setAttribute('aria-label',s+' '+plural(s,'звезда','звезды','звёзд')+': '+n);bars.appendChild(r);});
+sum.appendChild(bars);pn.appendChild(sum);
+var ul=el('ul','vp-revs');
+revs.forEach(function(r){
+var li=el('li','vp-rev'),h=el('div','vp-rev__h');h.appendChild(el('b','',r.name));h.appendChild(STARS(r.stars));h.lastChild.setAttribute('aria-label',r.stars+' из 5');h.lastChild.removeAttribute('aria-hidden');
+h.appendChild(el('small','',dateRu(r.date)));li.appendChild(h);
+if(r.ad)li.appendChild(el('div','vp-rev__ad','Сделка: '+r.ad));
+li.appendChild(el('p','',r.text));
+if(r.answer){var an=el('div','vp-rev__ans');an.appendChild(el('b','','Ответ продавца: '));an.appendChild(D.createTextNode(r.answer));li.appendChild(an);}
+var cmp=el('button','vp-btn vp-btn--sm vp-btn--ghost');cmp.type='button';cmp.appendChild(svg(IC.flag));cmp.appendChild(D.createTextNode('Пожаловаться на отзыв'));
+if(authed()){cmp.className+=' vcm-trigger';cmp.setAttribute('data-vs-complaint','review');cmp.setAttribute('data-id',String(r.id));}
+else cmp.addEventListener('click',function(){needLogin('Пожаловаться на отзыв можно после входа.');});
+li.appendChild(cmp);ul.appendChild(li);
+});
+pn.appendChild(ul);
+if(p.reviews_n>revs.length)pn.appendChild(el('p','vp-kind','Показаны последние '+revs.length+' '+plural(revs.length,'отзыв','отзыва','отзывов')+' из '+p.reviews_n+'. Оценка считается по всем отзывам за 12 месяцев.'));
+var how=el('p','vp-kind');var ha=el('a','','Как считается рейтинг');ha.href='/pages/rating-principles/';how.appendChild(ha);pn.appendChild(how);
+}
+function aboutPanel(pn,p){
+var c=el('div','vp-about vp-card');
+if(p.about){c.appendChild(el('h2','vp-h2',p.kind==='business'?'О компании':'О себе'));c.appendChild(el('p','',p.about));}
+var dl=el('dl','vp-dl');
+function row(k,v){if(!v)return;dl.appendChild(el('dt','',k));dl.appendChild(el('dd','',v));}
+row('Город',p.city);row('На ВикСейл',dateRu(p.since)?'с '+dateRu(p.since):'');row('Подтверждено',(p.verified||[]).join(', '));
+if(p.company){row('Продавец',p.company.name);row('ИНН',p.company.inn);row(p.company.ogrnip?'ОГРНИП':'ОГРН',p.company.ogrn||p.company.ogrnip);row('Адрес',p.company.addr);row('Часы работы',p.company.hours);}
+if(p.managers&&p.managers.length)row('Отвечают',p.managers.join(', '));
+c.appendChild(dl);
+if(p.points&&p.points.length){
+c.appendChild(el('h2','vp-h2','Точки самовывоза'));var ul=el('ul','vp-facts');
+p.points.forEach(function(x){var li=el('li');li.appendChild(svg(IC.pin));li.appendChild(el('span','',x));ul.appendChild(li);});c.appendChild(ul);
+}
+if(p.kind==='business')c.appendChild(el('p','vp-kind','ВикСейл — доска объявлений. Договор купли-продажи покупатель заключает с продавцом напрямую.'));
+var tips=el('p','vp-kind');var t1=el('a','','Как договориться и передать товар безопасно');t1.href='/pages/deal-tips/';tips.appendChild(t1);c.appendChild(tips);
+pn.appendChild(c);
+}
+function initUnsub(root){
+var qs=new URLSearchParams(location.search),t=(qs.get('t')||'').replace(/[^A-Za-z0-9_.-]/g,'').slice(0,200),box=root.querySelector('[data-vp-unsub]');
+api('POST','/api/v7/unsubscribe',{t:t,action:'open',type:(qs.get('type')||'').replace(/[^a-z_]/g,'').slice(0,30)})
+.then(function(j){drawUnsub(box,j,t);})
+.catch(function(e){
+box.textContent='';var c=el('div','vp-card');
+c.appendChild(el('h1','vp-h1',e&&e.code==='BAD_TOKEN'?'Ссылка для отписки устарела':'Не получилось открыть настройки рассылок'));
+c.appendChild(el('p','vp-lead',e&&e.code==='BAD_TOKEN'?'Так бывает, если письму больше 90 дней или ссылку скопировали не целиком. Войдите — и выключите рассылки в настройках за один клик.':errText(e)));
+var a=el('div','vp-acts'),l=el('a','vp-btn vp-btn--main','Войти и открыть настройки');l.href='/login?back='+encodeURIComponent('/account/settings/#notifications');a.appendChild(l);
+var h=el('a','vp-btn','Помощь: рассылки');h.href='/help/msg-unsubscribe/';a.appendChild(h);c.appendChild(a);box.appendChild(c);
+});
+}
+function drawUnsub(box,j,t){
+box.textContent='';
+var ok=el('div','vp-card vp-uns__ok');ok.appendChild(svg(IC.check));
+var tx=el('div'),h1=el('h1','vp-h1',j.done_title||'Вы отписаны');h1.setAttribute('tabindex','-1');tx.appendChild(h1);
+tx.appendChild(el('p','vp-lead',j.done_text||'Больше не будем присылать эту рассылку на '+(j.email||'ваш адрес')+'. Изменение уже сохранено — ничего нажимать не нужно.'));
+var undo=el('button','vp-btn vp-btn--sm','Вернуть подписку');undo.type='button';tx.appendChild(undo);ok.appendChild(tx);box.appendChild(ok);
+undo.addEventListener('click',function(){
+var tp=(j.topics||[]).filter(function(x){return x.key===j.type;})[0]||{key:j.type,title:j.type_title||'рассылка'};
+function back(){var row=box.querySelector('[data-topic="'+j.type+'"] input');if(row)row.checked=true;toast('Подписка возвращена. Отписаться можно в любой момент — ссылка есть в каждом письме.');undo.hidden=true;}
+setTopic(j.type,true).then(function(r){if(r&&r.need_consent)consentModal(tp,back);else back();},function(){});
+});
+var c=el('section','vp-card');if(!(j.topics||[]).length)c.hidden=true;c.appendChild(el('h2','vp-h2','Что ещё присылать на '+(j.email||'ваш адрес')));
+c.appendChild(el('p','vp-kind','Каждый переключатель сохраняется сразу. Важные письма о безопасности, оплате и ваших сделках приходят всегда — это не реклама.'));
+var ul=el('ul','vp-topics');
+(j.topics||[]).forEach(function(tp){
+var li=el('li','vp-topic');li.setAttribute('data-topic',tp.key);
+var tt=el('div','vp-topic__t'),id='vpu-'+tp.key;var lb=el('label','',tp.title);lb.htmlFor=id;var bb=el('b');bb.appendChild(lb);tt.appendChild(bb);tt.appendChild(el('small','',tp.hint));li.appendChild(tt);
+var sw=el('span','vp-sw'),inp=el('input');inp.type='checkbox';inp.id=id;inp.setAttribute('role','switch');inp.checked=!!tp.on;if(tp.locked)inp.disabled=true;
+sw.appendChild(inp);sw.appendChild(el('i'));li.appendChild(sw);
+inp.addEventListener('change',function(){
+var want=inp.checked;inp.disabled=true;
+setTopic(tp.key,want,inp).then(function(r){
+inp.disabled=false;
+if(r&&r.need_consent){inp.checked=false;consentModal(tp,function(){inp.checked=true;});return;}
+toast(want?'Включено: '+tp.title:'Выключено: '+tp.title);
+},function(){inp.disabled=false;inp.checked=!want;});
+});
+ul.appendChild(li);
+});
+c.appendChild(ul);
+var allOff=el('button','vp-btn vp-btn--ghost','Отписаться от всех рассылок');allOff.type='button';var aw=el('div','vp-acts');aw.appendChild(allOff);
+allOff.addEventListener('click',function(){
+allOff.disabled=true;
+api('POST','/api/v7/unsubscribe',{t:t,action:'all_off'}).then(function(){Array.prototype.forEach.call(ul.querySelectorAll('input:not(:disabled)'),function(i){i.checked=false;});toast('Готово: рекламных и информационных рассылок больше не будет.');allOff.disabled=false;},
+function(e){allOff.disabled=false;toast(errText(e));});
+});
+c.appendChild(aw);box.appendChild(c);
+var more=el('section','vp-card');more.appendChild(el('h2','vp-h2','Все уведомления — в настройках'));
+more.appendChild(el('p','vp-kind','Там же: тихие часы, пауза, подборки по сохранённым поискам и рассылки продавцов, на которых вы подписаны.'));
+var a2=el('div','vp-acts'),s1=el('a','vp-btn','Открыть настройки уведомлений');s1.href='/account/settings/#notifications';a2.appendChild(s1);
+var s2=el('a','vp-btn vp-btn--ghost','Согласие на рассылки');s2.href='/pages/marketing-consent/';a2.appendChild(s2);more.appendChild(a2);box.appendChild(more);
+setTimeout(function(){h1.focus({preventScroll:true});},50);
+function setTopic(key,on){
+return api('POST','/api/v7/unsubscribe',{t:t,action:'set',topic:key,on:!!on}).catch(function(e){toast(errText(e));throw e;});
+}
+function consentModal(tp,done){
+modal('Согласие на рассылку',function(x){
+x.appendChild(el('p','',tp.consent_text||'Чтобы присылать рекламные и информационные письма, нужно ваше отдельное согласие. Его можно отозвать в любой момент — ссылкой в письме или в настройках.'));
+var lb=el('label','vp-topic'),ch=el('input');ch.type='checkbox';lb.appendChild(ch);var sp=el('span','','Согласен(на) получать рассылку «'+tp.title+'» ');var l=el('a','','(текст согласия)');l.href='/pages/marketing-consent/';l.target='_blank';l.rel='noopener';sp.appendChild(l);lb.appendChild(sp);x.appendChild(lb);
+var a=el('div','vp-acts'),b=el('button','vp-btn vp-btn--main','Подписаться');b.type='button';b.disabled=true;ch.addEventListener('change',function(){b.disabled=!ch.checked;});
+b.addEventListener('click',function(){api('POST','/api/v7/unsubscribe',{t:t,action:'set',topic:tp.key,on:true,consent:true}).then(function(){closeModal();done();toast('Подписка включена: '+tp.title);},function(e){toast(errText(e));});});
+var cn=el('button','vp-btn','Не нужно');cn.type='button';cn.addEventListener('click',closeModal);a.appendChild(b);a.appendChild(cn);x.appendChild(a);
+});
+}
+}
+function boot(){
+header();upButton();
+var m=D.querySelector('[data-vp]');if(!m)return;
+var k=m.getAttribute('data-vp');
+try{
+if(k==='doc')initDoc(m);else if(k==='index')initIndex(m);else if(k==='catalog')initCatalog(m);
+else if(k==='profile')initProfile(m);else if(k==='unsub')initUnsub(m);
+}catch(e){if(W.console&&H.hasAttribute('data-vs-debug'))console.error('vp69:',e);}
+}
+if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',boot);else boot();
+W.VP69={v:'1.0',toast:toast,modal:modal,close:closeModal};
+})();

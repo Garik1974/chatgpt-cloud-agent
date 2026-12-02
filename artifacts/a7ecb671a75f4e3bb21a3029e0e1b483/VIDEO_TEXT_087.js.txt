@@ -1,0 +1,517 @@
+/* ВикСейл — пакет 72 «Путешествия». Страница раздела /travel/ (один файл на все экраны): витрина и поиск, туры, экскурсии, автобусы, жильё,
+   авиа- и ж/д-билеты партнёров, карточка предложения, страница туркомпании, подсказка «откуда/куда», помощник маршрутов.
+   Данные — /api/v7/travel (api/v7/travel.php). Вывод — только textContent/createElement (без innerHTML с данными). Картинки — только свои адреса.
+   Корень: <div id="vtr" data-api="/api/v7/travel" data-view="list|offer|company" data-id="…" data-kind="tour|…|avia|rail">.
+   Подсказка мест — локально (справочник /places один раз, кеш браузера), отклик < 5 мс; запасной путь — /suggest.
+   На экранах билетов: «Реклама» + рекламодатель + erid партнёра, «ВикСейл получает вознаграждение от партнёра — цена для вас не меняется», время цен.
+   Лёгкий: ≈ 14 КБ gzip, без библиотек; анимации — только transform/opacity, при «уменьшить движение» — без них. */
+(function () {
+  'use strict';
+  var D = document, W = window, root = D.getElementById('vtr');
+  if (!root) return;
+  var API = root.getAttribute('data-api') || '/api/v7/travel';
+  var Q = new URLSearchParams(location.search);
+  var VIEW = Q.get('v') || root.getAttribute('data-view') || 'list';
+  var DEMO = root.hasAttribute('data-demo');
+  var BASE = root.getAttribute('data-base') || location.pathname;              // адрес страницы раздела (в демо — файл)
+
+  /* ---------- помощники ---------- */
+  function h(sel, at, kids) {
+    var p = sel.split('.'), el = D.createElement(p[0] || 'div'); if (p.length > 1) el.className = p.slice(1).join(' ');
+    if (at) Object.keys(at).forEach(function (k) { var v = at[k]; if (v == null || v === false) return;
+      if (k === 'text') el.textContent = String(v); else if (k === 'on') Object.keys(v).forEach(function (e) { el.addEventListener(e, v[e]); });
+      else if (k === 'value') el.value = v; else el.setAttribute(k, v === true ? '' : String(v)); });
+    add(el, kids); return el;
+  }
+  function add(el, kids) { if (kids == null) return el; (Array.isArray(kids) ? kids : [kids]).forEach(function (k) { if (k == null || k === false) return; el.appendChild(typeof k === 'object' ? k : D.createTextNode(String(k))); }); return el; }
+  function clear(el) { while (el.firstChild) el.removeChild(el.firstChild); return el; }
+  function rub(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' ₽'; }
+  function qs(p) { return Object.keys(p).filter(function (k) { return p[k] !== '' && p[k] != null; }).map(function (k) { return Array.isArray(p[k]) ? p[k].map(function (v) { return encodeURIComponent(k + '[]') + '=' + encodeURIComponent(v); }).join('&') : encodeURIComponent(k) + '=' + encodeURIComponent(p[k]); }).join('&'); }
+  function csrf() { var m = D.querySelector('meta[name="csrf-token"]'); return m ? m.getAttribute('content') : ''; }
+  function get(action, p) {
+    return fetch(API + '?action=' + action + (p ? '&' + qs(p) : ''), { credentials: 'same-origin', headers: { Accept: 'application/json' } }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || j.error) { var e = new Error((j.error && j.error.message) || 'Не получилось. Попробуйте ещё раз'); e.code = (j.error && j.error.code) || r.status; throw e; } return j; });
+    });
+  }
+  function post(action, body) {
+    return fetch(API + '?action=' + action, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-Token': csrf() }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || j.error) throw new Error((j.error && j.error.message) || 'Не получилось'); return j; }); });
+  }
+  function safeImg(u) { u = String(u || ''); return /^\/uploads\/travel\/[A-Za-z0-9._%-]{1,120}$/.test(u) || (DEMO && /^data:image\/svg\+xml;/.test(u)) ? u : ''; }
+  function nights(n) { var a = n % 10, b = n % 100; return (a === 1 && b !== 11) ? 'ночь' : (a >= 2 && a <= 4 && (b < 12 || b > 14)) ? 'ночи' : 'ночей'; }
+  function fdate(s) { if (!s) return ''; var d = new Date(s + 'T00:00:00'); return isNaN(d) ? '' : d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }).replace('.', ''); }
+  function ymd(d) { var p = function (x) { return (x < 10 ? '0' : '') + x; }; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
+  function link(p) { return BASE + '?' + qs(p); }
+  var tt, tEl;
+  function toast(t) { if (!tEl) { tEl = h('div.tv-toast', { role: 'status' }); D.body.appendChild(tEl); } tEl.textContent = t; tEl.classList.add('is-on'); clearTimeout(tt); tt = setTimeout(function () { tEl.classList.remove('is-on'); }, 4200); }
+  var ICO = {
+    plane: 'M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z',
+    train: 'M6 3h12a2 2 0 0 1 2 2v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V5a2 2 0 0 1 2-2zM4 11h16M8 21l2-3M16 21l-2-3M8 14.5h.01M16 14.5h.01',
+    hotel: 'M3 19V7M3 13h18v6M7 13V9h6a4 4 0 0 1 4 4', food: 'M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 0-3 3-3 6h3v12',
+    ok: 'M5 12l4 4 10-10', heart: 'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z', search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4',
+    swap: 'M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7', ext: 'M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3', pin: 'M12 22s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z'
+  };
+  function svg(name, cls) { var s = D.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); s.setAttribute('class', cls || 'tv-ico');
+    var p = D.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', ICO[name]); s.appendChild(p); return s; }
+  /* картинка-заглушка (если у предложения нет фото): спокойный пейзаж, без загрузок */
+  var PAL = { sea: ['#7FB3D5', '#F6D7B0', '#2F6E93'], mount: ['#9DB8D9', '#F2E2CF', '#5E7A8C'], city: ['#C9B6E4', '#F6DCC8', '#6B5B8E'], north: ['#0E1B3A', '#1B3A5C', '#E8EEF5'] };
+  function scene(tags, id) {
+    var k = tags.indexOf('sea') > -1 ? 'sea' : tags.indexOf('north') > -1 ? 'north' : tags.indexOf('mountains') > -1 ? 'mount' : ['sea', 'mount', 'city'][id % 3], p = PAL[k];
+    var NS = 'http://www.w3.org/2000/svg', s = D.createElementNS(NS, 'svg'); s.setAttribute('viewBox', '0 0 320 200'); s.setAttribute('preserveAspectRatio', 'xMidYMid slice'); s.setAttribute('aria-hidden', 'true');
+    function el(n, a) { var e = D.createElementNS(NS, n); Object.keys(a).forEach(function (x) { e.setAttribute(x, a[x]); }); s.appendChild(e); }
+    el('rect', { width: 320, height: 200, fill: p[1] }); el('rect', { width: 320, height: 110, fill: p[0] }); el('circle', { cx: 240 - (id % 4) * 40, cy: 60, r: 18, fill: '#FFEBC4' });
+    if (k === 'sea') { el('path', { d: 'M0 120h320v80H0z', fill: p[2] }); el('path', { d: 'M0 152c60-10 120 6 180-4s100-6 140 0v52H0z', fill: '#E9C79A' }); }
+    else if (k === 'city') el('path', { d: 'M0 200V128h30v-20h24v26h20V96h26v40h22v-30l14-14 14 14v30h24v-48h30v52h20v-24h28v28h24v-22h26v92z', fill: p[2] });
+    else if (k === 'north') { el('path', { d: 'M0 70c60-30 120 30 180 0s100-20 140 10v20c-50-20-90 10-140 10S60 80 0 100z', fill: '#3FD3A0', 'fill-opacity': '.5' }); el('path', { d: 'M0 160l60-30 50 20 60-36 70 40 80-20v66H0z', fill: p[2] }); }
+    else { el('path', { d: 'M0 150 70 70l40 44 50-74 70 90 40-34 50 54v50H0z', fill: p[2] }); el('path', { d: 'M0 172c50-14 110-16 170-6s110 10 150 2v32H0z', fill: '#3F5A4E' }); }
+    return s;
+  }
+
+  /* ---------- избранное (в браузере; на сайте — общее «Избранное» 07 через событие) ---------- */
+  var FAV = {}; try { FAV = JSON.parse(localStorage.getItem('vs_tv_fav') || '{}') || {}; } catch (e) { FAV = {}; }
+  function favBtn(id) {
+    var b = h('button.tv-fav', { type: 'button', 'aria-pressed': FAV[id] ? 'true' : 'false', 'aria-label': 'В избранное' }, svg('heart'));
+    b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); FAV[id] = !FAV[id]; if (!FAV[id]) delete FAV[id]; b.setAttribute('aria-pressed', FAV[id] ? 'true' : 'false');
+      try { localStorage.setItem('vs_tv_fav', JSON.stringify(FAV)); } catch (x) { /* приватный режим */ } D.dispatchEvent(new CustomEvent('vs:fav', { detail: { type: 'travel', id: id, on: !!FAV[id] } })); });
+    return b;
+  }
+
+  /* ---------- карточка предложения туркомпании ---------- */
+  function card(t) {
+    var badges = h('div.tv-badge');
+    if (t.tags.indexOf('hot') > -1) badges.appendChild(h('span.hot', { text: 'Горящий' }));
+    badges.appendChild(h('span', { text: t.kind_t }));
+    var ph = h('div.tv-ph'); var src = safeImg(t.photo);
+    ph.appendChild(src ? h('img', { src: src, alt: '', loading: 'lazy', decoding: 'async' }) : scene(t.tags, t.id)); ph.appendChild(badges); ph.appendChild(favBtn('o' + t.id));
+    var inc = h('div.tv-inc');
+    if (t.fly) inc.appendChild(h('span', null, [svg('plane'), 'перелёт']));
+    if (t.kind === 'tour' || t.kind === 'stay') inc.appendChild(h('span', null, [svg('hotel'), t.kind === 'stay' ? 'жильё' : 'отель']));
+    if (t.food) inc.appendChild(h('span', null, [svg('food'), t.food.toLowerCase()]));
+    var meta = [t.place, t.date ? fdate(t.date) : '', t.n ? t.n + ' ' + nights(t.n) : '', t.from ? 'из ' + t.from : ''].filter(Boolean).join(' · ');
+    return h('a.tv-card', { href: link({ v: 'offer', id: t.id }) }, [ph, h('div.tv-cb', null, [
+      h('div.tv-price', null, [h('b.num', { text: (t.kind === 'tour' ? 'от ' : '') + rub(t.p) }), t.old ? h('s.num', { text: rub(t.old) }) : null, h('small', { text: t.who })]),
+      h('div.tv-name', { text: t.t }), h('div.tv-meta', { text: meta }), inc,
+      h('div.tv-seller', null, [h('span', { text: t.co.n }), (t.co.stamp === 'verified' ? h('span.tv-reg', { title: t.co.reg + ': номер, ИНН и название совпали, компания действует, документы проверены' }, [svg('ok'), 'Проверено по гос. реестру']) : null), t.promo ? h('span.tv-promo', { text: 'Продвижение' }) : null])])]);
+  }
+
+  /* ---------- подсказка «откуда / куда» (локальный справочник) ---------- */
+  var PL = null, PL_P = null;
+  var EN = "qwertyuiop[]asdfghjkl;'zxcvbnm,.`", RU = 'йцукенгшщзхъфывапролджэячсмитьбюё';
+  function norm(s) { return String(s || '').toLowerCase().slice(0, 80).replace(/ё/g, 'е').replace(/[‐-―\-_.,()«»"'’\/\\]+/g, ' ').replace(/[^a-zа-я0-9 ]+/g, '').replace(/\s+/g, ' ').trim(); }
+  function layout(s) { return String(s).toLowerCase().split('').map(function (c) { var i = EN.indexOf(c); return i > -1 ? RU[i] : c; }).join(''); }
+  var TR = [['shch', 'щ'], ['sch', 'щ'], ['yo', 'е'], ['zh', 'ж'], ['kh', 'х'], ['ts', 'ц'], ['ch', 'ч'], ['sh', 'ш'], ['yu', 'ю'], ['ya', 'я'], ['a', 'а'], ['b', 'б'], ['v', 'в'], ['g', 'г'], ['d', 'д'], ['e', 'е'], ['z', 'з'], ['i', 'и'], ['y', 'ы'], ['k', 'к'], ['l', 'л'], ['m', 'м'], ['n', 'н'], ['o', 'о'], ['p', 'п'], ['r', 'р'], ['s', 'с'], ['t', 'т'], ['u', 'у'], ['f', 'ф'], ['h', 'х'], ['c', 'к'], ['w', 'в'], ['x', 'кс'], ['j', 'й'], ['q', 'к']];
+  function translit(s) { s = String(s).toLowerCase(); var o = '', i = 0; while (i < s.length) { var hit = null; for (var k = 0; k < TR.length; k++) if (s.substr(i, TR[k][0].length) === TR[k][0]) { hit = TR[k]; break; } if (hit) { o += hit[1]; i += hit[0].length; } else { o += s[i]; i++; } } return o; }
+  function variants(raw) {
+    var v = [], s = String(raw).slice(0, 60);
+    if (/[a-z\[\];',.`]/i.test(s)) { if (/[а-яё]/i.test(s)) v.push(norm(s)); v.push(norm(layout(s))); v.push(norm(translit(s))); v.push(norm(s)); } else v.push(norm(s));
+    return v.filter(function (x, i) { return x && v.indexOf(x) === i; });
+  }
+  function dist(a, b, max) {                                                   // Дамерау до начала строки b (длина ±1), ранний выход
+    var best = max + 1;
+    for (var L = Math.max(1, a.length - 1); L <= a.length + 1; L++) {
+      var bb = b.slice(0, L), d = [], i, j;
+      for (i = 0; i <= a.length; i++) { d[i] = [i]; } for (j = 0; j <= bb.length; j++) d[0][j] = j;
+      for (i = 1; i <= a.length; i++) for (j = 1; j <= bb.length; j++) {
+        d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === bb[j - 1] ? 0 : 1));
+        if (i > 1 && j > 1 && a[i - 1] === bb[j - 2] && a[i - 2] === bb[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+      }
+      best = Math.min(best, d[a.length][bb.length]);
+    }
+    return best;
+  }
+  function places() {
+    if (PL) return Promise.resolve(PL);
+    if (PL_P) return PL_P;
+    var v = ''; try { var c = JSON.parse(localStorage.getItem('vs_tv_pl') || 'null'); if (c && c.v && c.p) { PL = c; v = c.v; } } catch (e) { /* нет */ }
+    PL_P = get('places').then(function (j) { j.p.forEach(function (x) { x[8] = norm(x[2] + ' ' + x[3]) + ' ' + x[6]; }); PL = j; try { localStorage.setItem('vs_tv_pl', JSON.stringify(j)); } catch (e) { /* место */ } return PL; })
+      .catch(function () { return PL || { p: [] }; });
+    return PL ? Promise.resolve(PL) : PL_P;
+  }
+  /** mode: air | rail | city. Возвращает до 8 мест. */
+  function findPlaces(raw, mode) {
+    if (!PL) return [];
+    var vs = variants(raw); if (!vs.length || vs[0].replace(/ /g, '').length < 1) return [];
+    var out = [], seen = {}, list = PL.p;
+    function ok(x) { return mode === 'air' ? x[0] !== 'r' && x[1] !== '' : mode === 'rail' ? x[0] === 'r' && x[1] !== '' : true; }   // без кода партнёру не передать — в подсказку билетов не попадает
+    function push(x, typo) { var k = x[0] + x[1] + x[2]; if (seen[k] || out.length >= 8) return; seen[k] = 1; out.push({ k: x[0], c: x[1], n: x[2], city: x[3], reg: x[4], cc: x[5], typo: typo }); }
+    vs.forEach(function (q) {
+      var code = q.toUpperCase();
+      list.forEach(function (x) { if (ok(x) && x[1] && x[1] === code) push(x); });                      // точный код: «LED», «2000003»
+      list.forEach(function (x) { if (ok(x) && x[8].indexOf(q) === 0) push(x); });
+      list.forEach(function (x) { if (ok(x) && x[8].indexOf(' ' + q) > -1) push(x); });
+    });
+    if (!out.length && vs[0].length >= 4) {
+      var q = vs[0], max = q.length >= 8 ? 2 : 1, cand = [];
+      list.forEach(function (x) { if (!ok(x) || x[8][0] !== q[0] && x[3].toLowerCase()[0] !== q[0]) return; var d = Math.min(dist(q, x[8], max), dist(q, norm(x[3]), max)); if (d <= max) cand.push([d, -x[7], x]); });
+      cand.sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }).slice(0, 8).forEach(function (c) { push(c[2], true); });
+    }
+    if (mode === 'city') { var cities = {}, res = []; out.forEach(function (o) { if (!cities[o.city]) { cities[o.city] = 1; res.push({ k: 'city', c: '', n: o.city, city: o.city, reg: o.reg, cc: o.cc, typo: o.typo }); } }); return res; }
+    return out;
+  }
+  /** поле с подсказкой: input + список (role=listbox), стрелки, Enter, Esc. onPick(place). */
+  function suggestField(label, id, mode, onPick, ph) {
+    var inp = h('input', { id: id, type: 'text', autocomplete: 'off', spellcheck: 'false', maxlength: '60', placeholder: ph || 'Город или код', role: 'combobox', 'aria-autocomplete': 'list', 'aria-expanded': 'false', 'aria-controls': id + 'L' });
+    var lb = h('ul.tv-sug', { id: id + 'L', role: 'listbox', hidden: true });
+    var wrap = h('div.tv-f.tv-f--sug', null, [h('label', { for: id, text: label }), inp, lb]);
+    var items = [], act = -1;
+    function close() { lb.hidden = true; inp.setAttribute('aria-expanded', 'false'); act = -1; }
+    function pick(i) { var p = items[i]; if (!p) return; inp.value = p.k === 'city' ? p.n : p.n + (p.c ? ' (' + p.c + ')' : ''); inp.dataset.code = p.c || ''; inp.dataset.city = p.city; close(); onPick && onPick(p); }
+    function render() {
+      clear(lb); items.forEach(function (p, i) {
+        var li = h('li', { role: 'option', id: id + 'o' + i, 'aria-selected': i === act ? 'true' : 'false' }, [p.k === 'r' ? svg('train') : p.k === 'city' ? svg('pin') : svg('plane'),
+          h('span', null, [h('b', { text: p.n }), h('small', { text: [p.k !== 'city' && p.city !== p.n ? p.city : '', p.reg, p.cc !== 'RU' ? p.cc : ''].filter(Boolean).join(', ') + (p.typo ? ' · возможно, вы имели в виду' : '') })]),
+          p.c ? h('code', { text: p.c.length > 4 ? '' : p.c }) : null]);
+        li.addEventListener('mousedown', function (e) { e.preventDefault(); pick(i); }); lb.appendChild(li);
+      });
+      lb.hidden = !items.length; inp.setAttribute('aria-expanded', items.length ? 'true' : 'false'); if (act > -1) inp.setAttribute('aria-activedescendant', id + 'o' + act); else inp.removeAttribute('aria-activedescendant');
+    }
+    inp.addEventListener('focus', function () { places(); });
+    inp.addEventListener('input', function () { inp.dataset.code = ''; var t0 = performance.now(); var run = function () { items = findPlaces(inp.value, mode); act = items.length ? 0 : -1; render(); root.setAttribute('data-sug-ms', String(Math.round(performance.now() - t0))); }; if (PL) run(); else places().then(run); });
+    inp.addEventListener('keydown', function (e) {
+      if (lb.hidden) return;
+      if (e.key === 'ArrowDown') { e.preventDefault(); act = (act + 1) % items.length; render(); } else if (e.key === 'ArrowUp') { e.preventDefault(); act = (act - 1 + items.length) % items.length; render(); }
+      else if (e.key === 'Enter' && act > -1) { e.preventDefault(); pick(act); } else if (e.key === 'Escape') close();
+    });
+    inp.addEventListener('blur', function () { setTimeout(close, 120); });
+    return { el: wrap, inp: inp, set: function (p) { items = [p]; pick(0); } };
+  }
+
+  /* ---------- шапка раздела: вкладки и поиск ---------- */
+  var CFG = { tabs: { tour: true, excursion: true, bus: true, stay: true, avia: false, rail: false } };
+  var TABS = [['tour', 'Туры'], ['excursion', 'Экскурсии'], ['bus', 'Автобусные поездки'], ['stay', 'Жильё'], ['avia', 'Авиабилеты'], ['rail', 'Ж/д билеты']];
+  var state = { kind: Q.get('kind') || root.getAttribute('data-kind') || 'tour', pick: Q.get('pick') || '', to: Q.get('to') || '', from: '', page: 1, sort: 'pop', food: [], role: '', min: '', max: '', nights: '' };
+  try { state.from = localStorage.getItem('vs_tv_from') || ''; } catch (e) { /* нет */ }
+  var mainEl = h('div'), searchEl = h('form.tv-search', { role: 'search', 'aria-label': 'Поиск путешествий', novalidate: true });
+
+  function tabsBar() {
+    var bar = h('div.tv-tabs', { role: 'tablist', 'aria-label': 'Что ищем' });
+    TABS.forEach(function (t) {
+      var on = CFG.tabs[t[0]], b = h('button.tv-tab', { type: 'button', role: 'tab', 'aria-selected': state.kind === t[0] ? 'true' : 'false', 'data-k': t[0] }, [t[1], on ? null : h('small', { text: 'скоро' })]);
+      b.addEventListener('click', function () {
+        if (!on) { toast((t[0] === 'avia' ? 'Авиабилеты' : 'Ж/д билеты') + ' появятся, когда подключим партнёра. В турах с перелётом билеты уже включены в цену.'); return; }
+        state.kind = t[0]; state.pick = ''; history.replaceState(null, '', link({ kind: t[0] })); drawSearch(); if (t[0] === 'avia' || t[0] === 'rail') ticketsHome(); else listHome();
+      });
+      bar.appendChild(b);
+    });
+    return bar;
+  }
+  function whoField() {
+    var ad = 2, ch = 0, btn = h('button.tv-who', { type: 'button', id: 'tvWho', 'aria-expanded': 'false', 'aria-controls': 'tvWhoP', text: '2 взр.' });
+    var pop = h('div.tv-whopop', { id: 'tvWhoP', hidden: true });
+    function row(t, get, set, min) { var n = h('b', { text: String(get()) }); var mk = function (d, lab) { return h('button', { type: 'button', 'aria-label': lab, text: d > 0 ? '+' : '−', on: { click: function () { set(Math.max(min, Math.min(9, get() + d))); n.textContent = String(get()); btn.textContent = ad + ' взр.' + (ch ? ', ' + ch + ' дет.' : ''); } } }); };
+      return h('div.tv-row', null, [h('span', { text: t }), h('span.tv-step', null, [mk(-1, 'Меньше'), n, mk(1, 'Больше')])]); }
+    pop.appendChild(row('Взрослые', function () { return ad; }, function (v) { ad = v; }, 1));
+    pop.appendChild(row('Дети до 17', function () { return ch; }, function (v) { ch = v; }, 0));
+    pop.appendChild(h('p.tv-small', { text: 'Возраст детей уточнит продавец — он влияет на цену.' }));
+    // 18.10: окно «Кто едет» целиком на экране — у поля слева на телефоне оно уходило за левый край
+    function fitPop(p) {
+      p.style.left = ''; p.style.right = ''; var r = p.getBoundingClientRect(), W = D.documentElement.clientWidth || innerWidth;
+      if (r.left < 8) { p.style.right = 'auto'; p.style.left = '0'; r = p.getBoundingClientRect(); }
+      if (r.right > W - 8) p.style.left = (parseFloat(p.style.left || 0) - (r.right - W + 8)) + 'px';
+    }
+    btn.addEventListener('click', function () { pop.hidden = !pop.hidden; btn.setAttribute('aria-expanded', pop.hidden ? 'false' : 'true'); if (!pop.hidden) fitPop(pop); });
+    D.addEventListener('click', function (e) { if (!wrap.contains(e.target)) { pop.hidden = true; btn.setAttribute('aria-expanded', 'false'); } });
+    var wrap = h('div.tv-f.tv-f--who', null, [h('label', { for: 'tvWho', text: state.kind === 'avia' || state.kind === 'rail' ? 'Пассажиры' : 'Кто едет' }), btn, pop]);
+    wrap.val = function () { return { adults: ad, children: ch }; };
+    return wrap;
+  }
+  function dateField(id, label, days) {
+    var d = new Date(Date.now() + days * 864e5), inp = h('input', { id: id, type: 'date', value: ymd(d), min: ymd(new Date()) });
+    return h('div.tv-f', null, [h('label', { for: id, text: label }), inp]);
+  }
+  var S = {};
+  function drawSearch() {
+    clear(searchEl); searchEl.appendChild(tabsBar());
+    var k = state.kind, tk = k === 'avia' || k === 'rail', fields = h('div.tv-fields' + (tk ? '.tv-fields--tk' : ''));
+    if (tk) {
+      var mode = k === 'avia' ? 'air' : 'rail';
+      S.from = suggestField('Откуда', 'tvFrom', mode, null, k === 'avia' ? 'Город или аэропорт' : 'Город или вокзал');
+      S.to = suggestField('Куда', 'tvTo', mode, null, k === 'avia' ? 'Город или аэропорт' : 'Город или вокзал');
+      var sw = h('button.tv-swap', { type: 'button', 'aria-label': 'Поменять местами' }, svg('swap'));
+      sw.addEventListener('click', function () { var a = S.from.inp, b = S.to.inp, v = a.value, c = a.dataset.code, cy = a.dataset.city; a.value = b.value; a.dataset.code = b.dataset.code || ''; a.dataset.city = b.dataset.city || ''; b.value = v; b.dataset.code = c || ''; b.dataset.city = cy || ''; });
+      S.date = dateField('tvDate', 'Туда', 7); S.back = dateField('tvBack', 'Обратно (не обязательно)', 14); S.back.querySelector('input').value = '';
+      S.who = whoField();
+      add(fields, [h('div.tv-od', null, [S.from.el, sw, S.to.el]), S.date, S.back, S.who]);
+    } else {
+      S.from = suggestField('Откуда', 'tvFrom', 'city', function (p) { state.from = p.n; try { localStorage.setItem('vs_tv_from', p.n); } catch (e) { /* нет */ } }, 'Ваш город');
+      if (state.from) S.from.inp.value = state.from;
+      S.to = suggestField('Куда', 'tvTo', 'city', null, 'Город, регион или страна'); S.to.inp.value = state.to;
+      S.date = dateField('tvDate', 'Когда', 7);
+      var ns = h('select', { id: 'tvN' }, [['', 'любое'], ['1-3', '1–3'], ['6-8', '6–8'], ['9-14', '9–14']].map(function (o) { return h('option', { value: o[0], text: o[1] }); }));
+      S.n = h('div.tv-f', null, [h('label', { for: 'tvN', text: 'Ночей' }), ns]);
+      S.who = whoField();
+      add(fields, [S.from.el, S.to.el, S.date, k === 'tour' ? S.n : null, S.who]);
+    }
+    fields.appendChild(h('button.tv-btn.tv-btn--cta', { type: 'submit' }, [svg('search'), 'Найти']));
+    searchEl.appendChild(fields);
+    searchEl.appendChild(h('div.tv-trust', null, tk ? [h('span', null, [svg('ok'), 'Билет оформляет партнёр — оплата у него']), h('span', null, [svg('ok'), 'Цена для вас не меняется']), h('span', null, [svg('ok'), 'Паспортные данные на ВикСейл не вводятся'])]
+      : [h('span', { title: 'Значок ✓ на полосе главной и «Проверено по гос. реестру» на карточке — компания сверена с государственным реестром, документы проверены' }, [svg('ok'), '✓ — компания сверена с гос. реестром']), h('span', null, [svg('ok'), 'Пишете продавцу напрямую']), h('span', null, [svg('ok'), 'Цены полные — со сборами'])]));
+  }
+  searchEl.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (state.kind === 'avia' || state.kind === 'rail') return ticketsSearch();
+    state.to = S.to.inp.value.trim().slice(0, 60); state.from = S.from.inp.value.trim().slice(0, 60); state.page = 1; state.pick = '';
+    state.nights = S.n ? S.n.querySelector('select').value : ''; state.date = S.date.querySelector('input').value;
+    results(true);
+  });
+
+  /* ---------- витрина (туры и т. п.) ---------- */
+  var resEl = null, gridEl = null, foundEl = null;
+  function listHome() {
+    clear(mainEl);
+    var picks = h('div.tv-picks', { role: 'group', 'aria-label': 'Подборки' });
+    [['hot', 'Горящие'], ['weekend', 'На выходные'], ['russia', 'По России'], ['city', 'Из вашего города'], ['sea', 'К морю']].forEach(function (p) {
+      var b = h('button.tv-chip', { type: 'button', 'aria-pressed': state.pick === p[0] ? 'true' : 'false', text: p[1] });
+      b.addEventListener('click', function () { if (p[0] === 'city' && !state.from) { S.from.inp.focus(); toast('Укажите ваш город в поле «Откуда»'); return; } state.pick = state.pick === p[0] ? '' : p[0]; state.page = 1; [].forEach.call(picks.children, function (x) { x.setAttribute('aria-pressed', x === b && state.pick ? 'true' : 'false'); }); results(true); });
+      picks.appendChild(b);
+    });
+    mainEl.appendChild(picks);
+    var colBox = h('div'); mainEl.appendChild(colBox);
+    get('collections', { city: state.from }).then(function (j) {
+      j.collections.forEach(function (c) {
+        if (state.kind !== 'tour' && c.items.every(function (t) { return t.kind !== state.kind; })) return;
+        var items = c.items.filter(function (t) { return state.kind === 'tour' ? true : t.kind === state.kind; });
+        var more = h('button.tv-more', { type: 'button', text: 'Все →', on: { click: function () { state.pick = c.code; state.page = 1; results(true); } } });
+        colBox.appendChild(h('section.tv-sec', { 'aria-label': c.title }, [h('div.tv-sech', null, [h('div', null, [h('h2.tv-h2', { text: c.title }), c.sub ? h('p', { text: c.sub }) : null]), more]), h('div.tv-rail', null, items.map(card))]));
+      });
+    }).catch(function () { /* витрина не обязательна */ });
+    resEl = h('section.tv-sec', { id: 'res', 'aria-labelledby': 'hRes' });
+    var flt = filters(); foundEl = h('span.num', { text: '0' }); gridEl = h('div.tv-grid', { 'aria-live': 'polite' });
+    var sort = h('select', { 'aria-label': 'Сортировка' }, [['pop', 'Сначала популярные'], ['cheap', 'Сначала дешевле'], ['date', 'Ближайшие даты'], ['rate', 'По рейтингу компании']].map(function (o) { return h('option', { value: o[0], text: o[1] }); }));
+    sort.addEventListener('change', function () { state.sort = sort.value; results(); });
+    var fb = h('button.tv-btn.tv-fltbtn', { type: 'button', text: 'Фильтры', on: { click: function () { flt.classList.toggle('is-open'); } } });
+    add(resEl, h('div.tv-layout', null, [flt, h('div', null, [h('div.tv-found', null, [h('h2.tv-h2', { id: 'hRes' }, ['Найдено: ', foundEl]), h('span', { style: 'display:flex;gap:8px' }, [fb, sort])]), gridEl, h('div.tv-pager')])]));
+    mainEl.appendChild(resEl);
+    mainEl.appendChild(sellBlock());
+    results();
+  }
+  function filters() {
+    var f = h('aside.tv-flt', { 'aria-label': 'Фильтры' }, [h('h3', { text: 'Фильтры' })]);
+    var mn = h('input', { inputmode: 'numeric', placeholder: 'от', 'aria-label': 'Цена от' }), mx = h('input', { inputmode: 'numeric', placeholder: 'до', 'aria-label': 'Цена до' });
+    var tmr; [mn, mx].forEach(function (x) { x.addEventListener('input', function () { x.value = x.value.replace(/\D/g, '').slice(0, 7); clearTimeout(tmr); tmr = setTimeout(function () { state.min = mn.value; state.max = mx.value; state.page = 1; results(); }, 350); }); });
+    f.appendChild(h('fieldset', null, [h('legend', { text: 'Цена, ₽' }), h('div.tv-two', null, [mn, mx])]));
+    var fs = h('fieldset', null, [h('legend', { text: 'Питание' })]);
+    [['bb', 'Завтраки'], ['hb', 'Полупансион'], ['fb', 'Полный пансион'], ['ai', 'Всё включено']].forEach(function (o) {
+      var c = h('input', { type: 'checkbox', value: o[0] }); c.addEventListener('change', function () { state.food = [].filter.call(fs.querySelectorAll('input:checked'), Boolean).map(function (x) { return x.value; }); state.page = 1; results(); });
+      fs.appendChild(h('label', null, [c, o[1]]));
+    });
+    f.appendChild(fs);
+    var fr = h('fieldset', null, [h('legend', { text: 'Продавец' })]);
+    [['', 'Все'], ['operator', 'Туроператоры'], ['agent', 'Турагентства']].forEach(function (o) {
+      var r = h('input', { type: 'radio', name: 'tvRole', value: o[0] }); if (!o[0]) r.checked = true;
+      r.addEventListener('change', function () { state.role = r.value; state.page = 1; results(); }); fr.appendChild(h('label', null, [r, o[1]]));
+    });
+    f.appendChild(fr);
+    var tip = h('div.tv-tipbox', { hidden: true, text: 'Компаний без записи в государственном реестре на ВикСейл нет — поэтому эту галочку снять нельзя.' });
+    var q = h('button.tv-tip', { type: 'button', 'aria-expanded': 'false', 'aria-label': 'Почему нельзя снять', text: '?', on: { click: function () { tip.hidden = !tip.hidden; q.setAttribute('aria-expanded', tip.hidden ? 'false' : 'true'); } } });
+    f.appendChild(h('fieldset', null, [h('legend', { text: 'Надёжность' }), h('label', null, [h('input', { type: 'checkbox', checked: true, disabled: true }), 'Только из реестра ', q]), tip]));
+    return f;
+  }
+  var reqN = 0;
+  function results(scroll) {
+    if (!gridEl) { listHome(); return; }
+    var my = ++reqN;
+    gridEl.setAttribute('aria-busy', 'true');
+    get('search', { kind: state.kind, to: state.to, from: state.from, date: state.date || '', nights: state.nights, pick: state.pick, min: state.min, max: state.max, food: state.food, role: state.role, sort: state.sort, page: state.page })
+      .then(function (j) {
+        if (my !== reqN) return;
+        clear(gridEl); foundEl.textContent = String(j.total);
+        if (!j.items.length) gridEl.appendChild(h('div.tv-empty', { style: 'grid-column:1/-1', text: 'Пока нет предложений по этим условиям. Попробуйте другие даты или направление — туркомпании добавляют туры каждый день.' }));
+        j.items.forEach(function (t) { gridEl.appendChild(card(t)); });
+        var pg = resEl.querySelector('.tv-pager'); clear(pg);
+        for (var p = 1; p <= (j.pages || 1) && j.pages > 1; p++) (function (p) { pg.appendChild(h('button.tv-btn' + (p === state.page ? '.tv-btn--cta' : ''), { type: 'button', 'aria-current': p === state.page ? 'page' : null, text: String(p), on: { click: function () { state.page = p; results(true); } } })); })(p);
+        gridEl.removeAttribute('aria-busy');
+        if (scroll) resEl.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+      }).catch(function (e) { gridEl.removeAttribute('aria-busy'); clear(gridEl).appendChild(h('div.tv-empty', { style: 'grid-column:1/-1', text: e.message })); });
+  }
+  function sellBlock() {
+    return h('section.tv-sell', { 'aria-labelledby': 'hSell' }, [h('div', null, [h('h2.tv-h2', { id: 'hSell', text: 'Вы туроператор, турагентство или перевозчик?' }),
+      h('ul', null, ['Первые 3 месяца — до 30 предложений бесплатно', 'Проверка по реестру — и значок доверия на всех ваших предложениях', 'Покупатели пишут вам напрямую'].map(function (t) { return h('li', { text: t }); }))]),
+      h('a.tv-btn.tv-btn--cta', { href: root.getAttribute('data-cabinet') || '/account/business/?travel=1', text: 'Разместить предложения' })]);
+  }
+
+  /* ---------- билеты партнёров ---------- */
+  var tkBox = null;
+  function ticketsHome() {
+    clear(mainEl); tkBox = h('div.tv-tk', { 'aria-live': 'polite' }); mainEl.appendChild(tkBox);
+    var rt = h('section.tv-sec', null, [h('div.tv-sech', null, [h('div', null, [h('h2.tv-h2', { text: state.kind === 'avia' ? 'Куда летят чаще' : 'Куда едут чаще' }), h('p', { text: 'Популярные направления за 30 дней' })])])]);
+    var chips = h('div.tv-picks'); rt.appendChild(chips); mainEl.appendChild(rt);
+    places().then(function () {
+      get('routes', { kind: state.kind }).then(function (j) {
+        var list = j.routes.length ? j.routes : (state.kind === 'avia' ? [{ f: 'MOW', t: 'LED' }, { f: 'MOW', t: 'AER' }, { f: 'MOW', t: 'KZN' }, { f: 'LED', t: 'MOW' }, { f: 'MOW', t: 'MRV' }, { f: 'MOW', t: 'KGD' }] : [{ f: '2000000', t: '2004000' }, { f: '2000000', t: '2060600' }, { f: '2004000', t: '2000000' }]);
+        list.forEach(function (r) { var a = byCode(r.f), b = byCode(r.t); if (!a || !b) return;
+          chips.appendChild(h('button.tv-chip', { type: 'button', text: a.city + ' → ' + b.city, on: { click: function () { S.from.set(a); S.to.set(b); ticketsSearch(); } } })); });
+        if (!chips.children.length) rt.hidden = true;
+      }).catch(function () { rt.hidden = true; });
+    });
+    tkBox.appendChild(h('div.tv-empty', { text: state.kind === 'avia' ? 'Выберите откуда и куда — покажем рейсы партнёра. Оформление и оплата — на сайте партнёра.' : 'Выберите вокзалы или города — покажем поезда партнёра. Оформление и оплата — на сайте партнёра.' }));
+  }
+  function byCode(c) { if (!PL) return null; for (var i = 0; i < PL.p.length; i++) if (PL.p[i][1] === c) { var x = PL.p[i]; return { k: x[0], c: x[1], n: x[2], city: x[3], reg: x[4], cc: x[5] }; } return null; }
+  function codeOf(inp) {
+    if (inp.dataset.code) return inp.dataset.code;
+    var r = findPlaces(inp.value, state.kind === 'avia' ? 'air' : 'rail'); if (r[0]) { inp.dataset.code = r[0].c; inp.dataset.city = r[0].city; return r[0].c; } return '';
+  }
+  function dur(m) { m = +m || 0; return m ? Math.floor(m / 60) + ' ч ' + (m % 60 ? m % 60 + ' мин' : '') : ''; }
+  function tm(s) { var m = /T?(\d{2}):(\d{2})/.exec(String(s || '')); return m ? m[1] + ':' + m[2] : ''; }
+  function ticketsSearch(alt) {
+    if (!tkBox) ticketsHome();
+    var f = codeOf(S.from.inp), t = codeOf(S.to.inp), d = S.date.querySelector('input').value, who = S.who.val();
+    if (!f || !t) { toast('Выберите из подсказки, откуда и куда'); (f ? S.to.inp : S.from.inp).focus(); return; }
+    if (f === t) { toast('Пункты отправления и прибытия совпадают'); return; }
+    clear(tkBox).appendChild(h('div.tv-empty', { text: 'Ищем у партнёров…' })); tkBox.setAttribute('aria-busy', 'true');
+    var leg = { from: f, to: t, date: d, fromCity: S.from.inp.dataset.city || '', toCity: S.to.inp.dataset.city || '' };
+    var back = S.back.querySelector('input').value;
+    get('partner', { kind: state.kind, from: f, to: t, date: d, adults: who.adults, children: who.children }).then(function (j) {
+      tkBox.removeAttribute('aria-busy'); clear(tkBox); drawTickets(j, leg, who);
+      if (back && back > d) tkBox.appendChild(h('button.tv-btn', { type: 'button', text: 'Показать обратные рейсы (' + fdate(back) + ')', on: { click: function () { var a = S.from.inp, b = S.to.inp; swapInputs(a, b); S.date.querySelector('input').value = back; S.back.querySelector('input').value = ''; ticketsSearch(); } } }));
+    }).catch(function (e) { tkBox.removeAttribute('aria-busy'); clear(tkBox).appendChild(h('div.tv-empty', { text: e.message })); });
+  }
+  function swapInputs(a, b) { var v = a.value, c = a.dataset.code, cy = a.dataset.city; a.value = b.value; a.dataset.code = b.dataset.code || ''; a.dataset.city = b.dataset.city || ''; b.value = v; b.dataset.code = c || ''; b.dataset.city = cy || ''; }
+  function drawTickets(j, leg, who) {
+    var ps = j.partners || [];
+    var ad = h('div.tv-ad', null, ps.map(function (p) { return h('span', { text: 'Реклама' + (p.adv ? '. ' + p.adv : '') + (p.erid ? ' · erid: ' + p.erid : '') }); }));
+    var head = h('div.tv-found', null, [h('h2.tv-h2', { text: (j.items.length ? 'Найдено: ' + j.items.length : 'Ничего не найдено') + ' · ' + (leg.fromCity || leg.from) + ' → ' + (leg.toCity || leg.to) + ', ' + fdate(leg.date) }),
+      h('span.tv-small', { text: (j.stale_at ? 'Цены на ' + j.stale_at + ' (партнёр отвечает медленно)' : ps[0] && ps[0].at ? 'Цены на ' + ps[0].at : '') + ' — могли измениться, точная цена у партнёра' })]);
+    add(tkBox, [head, ad]);
+    var sortBy = 'price', list = h('div.tv-tlist');
+    var sorts = h('div.tv-picks', { role: 'group', 'aria-label': 'Сортировка' }, [['price', 'Дешевле'], ['fast', 'Быстрее'], ['early', 'Раньше'], ['direct', 'Без пересадок']].map(function (s) {
+      return h('button.tv-chip', { type: 'button', 'aria-pressed': s[0] === sortBy ? 'true' : 'false', text: s[1], on: { click: function (e) { sortBy = s[0]; [].forEach.call(e.target.parentNode.children, function (x) { x.setAttribute('aria-pressed', x === e.target ? 'true' : 'false'); }); draw(); } } });
+    }));
+    function draw() {
+      var it = j.items.slice();
+      if (sortBy === 'fast') it.sort(function (a, b) { return (a.dur || 1e9) - (b.dur || 1e9); }); else if (sortBy === 'early') it.sort(function (a, b) { return String(a.dep).localeCompare(String(b.dep)); });
+      else if (sortBy === 'direct') it = it.filter(function (x) { return !x.tr; }); else it.sort(function (a, b) { return a.price - b.price; });
+      clear(list);
+      it.slice(0, 40).forEach(function (o) { list.appendChild(ticket(o, who)); });
+      if (!it.length) list.appendChild(h('div.tv-empty', { text: 'Нет вариантов с таким условием.' }));
+    }
+    if (j.items.length) { add(tkBox, [sorts, list]); draw(); }
+    tkBox.appendChild(routeHelper(leg, !j.items.length));
+    tkBox.appendChild(h('p.tv-note', { text: 'ВикСейл не продаёт билеты и не является агентом перевозчика. Билет оформляет и отвечает за него партнёр, оплата — на его сайте. ВикСейл получает вознаграждение от партнёра за переход — цена для вас не меняется. Партнёру передаётся только обезличенная метка перехода.' }));
+  }
+  function ticket(o, who) {
+    var rail = state.kind === 'rail';
+    var go = h('button.tv-btn.tv-btn--cta', { type: 'button' }, ['Оформить у партнёра', svg('ext')]);
+    go.addEventListener('click', function () { leave(o); });
+    return h('article.tv-tk-it', null, [
+      h('div.tv-tk-t', null, [h('b.num', { text: tm(o.dep) || '—' }), h('span.tv-tk-line', { 'aria-hidden': 'true' }, [svg(rail ? 'train' : 'plane')]), h('b.num', { text: tm(o.arr) || '—' })]),
+      h('div.tv-tk-m', null, [h('span', { text: [o.carrier, o.no].filter(Boolean).join(' · ') }), h('small', { text: [dur(o.dur), rail ? o.cls : (o.tr ? o.tr + ' ' + (o.tr === 1 ? 'пересадка' : 'пересадки') : 'без пересадок')].filter(Boolean).join(' · ') })]),
+      h('div.tv-tk-p', null, [h('b.num', { text: 'от ' + rub(o.price) }), h('small', { text: (who.adults + who.children > 1 ? 'за одного · ' : '') + 'у партнёра «' + o.ptitle + '»' })]), go]);
+  }
+  function leave(o) {
+    var url = API + '?action=go&t=' + encodeURIComponent(o.go);
+    var box = h('div.tv-leave', { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'tvLv' }, [h('div.tv-leave__c', null, [h('h2', { id: 'tvLv', text: 'Переход к партнёру «' + o.ptitle + '»' }),
+      h('p', { text: 'Билет оформляется и оплачивается на сайте партнёра. ВикСейл билеты не продаёт. Проверьте цену и правила возврата у партнёра перед оплатой.' }),
+      h('div.tv-stack', null, [h('a.tv-btn.tv-btn--cta', { href: DEMO ? '#' : url, target: '_blank', rel: 'noopener noreferrer sponsored', text: 'Перейти к оформлению', on: { click: function (e) { if (DEMO) { e.preventDefault(); toast('Демо: здесь откроется сайт партнёра с меткой перехода. Переход записан в статистику (без персональных данных).'); } close(); } } }),
+        h('button.tv-btn', { type: 'button', text: 'Остаться на ВикСейл', on: { click: function () { close(); } } })])])]);
+    function close() { box.remove(); D.removeEventListener('keydown', esc); }
+    function esc(e) { if (e.key === 'Escape') close(); }
+    box.addEventListener('click', function (e) { if (e.target === box) close(); }); D.addEventListener('keydown', esc);
+    D.body.appendChild(box); box.querySelector('a').focus();
+  }
+  /** Помощник маршрута: соседние даты, другой транспорт, путь через крупный узел, туры по направлению. */
+  var HUBS = { air: ['MOW', 'LED', 'OVB', 'SVX', 'KZN', 'KJA'], rail: ['2000000', '2004000'] };
+  function routeHelper(leg, empty) {
+    var box = h('section.tv-route', { 'aria-label': 'Помощь с маршрутом' }, [h('h3', { text: empty ? 'Прямых вариантов нет — попробуйте так' : 'Помощь с маршрутом' })]);
+    var row = h('div.tv-picks');
+    [-2, -1, 1, 2].forEach(function (dd) { var d = new Date(leg.date + 'T00:00:00'); d.setDate(d.getDate() + dd); var s = ymd(d); if (s < ymd(new Date())) return;
+      row.appendChild(h('button.tv-chip', { type: 'button', text: fdate(s), on: { click: function () { S.date.querySelector('input').value = s; ticketsSearch(); } } })); });
+    box.appendChild(h('p.tv-small', { text: 'Соседние даты' })); box.appendChild(row);
+    var other = state.kind === 'avia' ? 'rail' : 'avia';
+    if (CFG.tabs[other]) box.appendChild(h('button.tv-btn', { type: 'button', text: other === 'rail' ? 'Посмотреть поезда по этому направлению' : 'Посмотреть самолёты по этому направлению', on: { click: function () {
+      var fc = leg.fromCity, tc = leg.toCity; state.kind = other; drawSearch(); ticketsHome();
+      var a = findPlaces(fc, other === 'avia' ? 'air' : 'rail')[0], b = findPlaces(tc, other === 'avia' ? 'air' : 'rail')[0];
+      if (a && b) { S.from.set(a); S.to.set(b); ticketsSearch(); } else toast('Для этого города нет ' + (other === 'rail' ? 'вокзала' : 'аэропорта') + ' в справочнике');
+    } } }));
+    if (empty) {
+      var hubs = h('div.tv-picks'), mode = state.kind === 'avia' ? 'air' : 'rail';
+      HUBS[mode].forEach(function (c) { if (c === leg.from || c === leg.to) return; var p = byCode(c); if (!p) return;
+        hubs.appendChild(h('button.tv-chip', { type: 'button', text: 'Через ' + p.city, on: { click: function () { twoLegs(leg, p); } } })); });
+      if (hubs.children.length) { box.appendChild(h('p.tv-small', { text: 'С пересадкой в крупном городе (два отдельных билета — оставляйте запас времени)' })); box.appendChild(hubs); }
+    }
+    box.appendChild(h('a.tv-btn.tv-btn--ghost', { href: link({ kind: 'tour', to: leg.toCity }), text: 'Туры и жильё в ' + (leg.toCity || 'этом городе') + ' от туркомпаний' }));
+    return box;
+  }
+  function twoLegs(leg, hub) {
+    var who = S.who.val(); clear(tkBox).appendChild(h('div.tv-empty', { text: 'Ищем два отрезка…' }));
+    Promise.all([get('partner', { kind: state.kind, from: leg.from, to: hub.c, date: leg.date, adults: who.adults, children: who.children }), get('partner', { kind: state.kind, from: hub.c, to: leg.to, date: leg.date, adults: who.adults, children: who.children })])
+      .then(function (r) {
+        clear(tkBox); tkBox.appendChild(h('h2.tv-h2', { text: 'Маршрут через ' + hub.city + ': два отдельных билета' }));
+        tkBox.appendChild(h('p.tv-warn', { text: 'Пересадка между отдельными билетами — на ваш риск: если первый рейс задержат, второй перевозчик может не ждать. Оставляйте запас не меньше 3–4 часов.' }));
+        [[r[0], (leg.fromCity || leg.from) + ' → ' + hub.city], [r[1], hub.city + ' → ' + (leg.toCity || leg.to)]].forEach(function (x) {
+          tkBox.appendChild(h('h3', { text: x[1] })); var l = h('div.tv-tlist'); x[0].items.slice(0, 5).forEach(function (o) { l.appendChild(ticket(o, who)); });
+          if (!x[0].items.length) l.appendChild(h('div.tv-empty', { text: 'На этом отрезке ничего нет — попробуйте другую дату.' })); tkBox.appendChild(l);
+        });
+        tkBox.appendChild(routeHelper(leg, false));
+      }).catch(function (e) { clear(tkBox).appendChild(h('div.tv-empty', { text: e.message })); });
+  }
+
+  /* ---------- страница предложения ---------- */
+  function offerView(id) {
+    clear(mainEl).appendChild(h('p.tv-small', { text: 'Загружаем…' }));
+    get('offer', { id: id }).then(function (j) {
+      var t = j.offer; D.title = t.t + ' — ВикСейл Путешествия'; clear(mainEl);
+      mainEl.appendChild(h('nav.tv-crumbs', { 'aria-label': 'Навигация' }, [h('a', { href: link({}), text: 'Путешествия' }), ' › ', h('span', { text: t.t })]));
+      var gal = h('div.tv-gal'); var ph = (t.photos || []).map(safeImg).filter(Boolean);
+      if (ph.length) ph.slice(0, 3).forEach(function (u) { gal.appendChild(h('div', null, h('img', { src: u, alt: '', loading: 'lazy' }))); });
+      else [0, 1, 2].forEach(function (i) { gal.appendChild(h('div', null, scene(t.tags, t.id + i))); });
+      var yes = h('ul.tv-list'), no = h('ul.tv-list');
+      (t.inc.y || []).forEach(function (s) { yes.appendChild(h('li', null, [h('span.y', { text: '✓' }), String(s)])); });
+      (t.inc.n || []).forEach(function (s) { no.appendChild(h('li', null, [h('span.n', { text: '—' }), String(s)])); });
+      var days = h('ol.tv-days'); (t.program || []).forEach(function (d) { days.appendChild(h('li', null, [h('b', { text: String(d.t || '') }), String(d.d || '')])); });
+      var left = h('div', null, [gal, h('h1.tv-h1', { text: t.t }), h('div.tv-meta', { text: [t.kind_t, t.place, t.n ? t.n + ' ' + nights(t.n) : '', t.from ? 'из ' + t.from : ''].filter(Boolean).join(' · ') }),
+        t.abroad ? h('div.tv-warn', { text: 'Поездка за границу: перед покупкой проверьте рекомендации МИД России по стране и срок действия загранпаспорта.' }) : null,
+        h('section.tv-box', null, [h('h2', { text: 'Что входит в цену' }), h('div.tv-cols', null, [yes, no])]),
+        days.children.length ? h('section.tv-box', null, [h('h2', { text: 'Программа' }), days]) : null,
+        h('section.tv-box', null, [h('h2', { text: 'Документы и условия' }), h('ul.tv-list', null, ['Договор — с туркомпанией, до оплаты', 'Условия отмены и возврата — в договоре, спросите заранее', 'Паспортные данные передавайте только по договору, не в переписке'].map(function (s) { return h('li', null, [h('span.y', { text: '✓' }), s]); }))])]);
+      var price = h('div.tv-big.num', { text: rub(t.p) }), deps = h('div.tv-deps');
+      (t.dates || []).forEach(function (d, i) { var b = h('button.tv-dep', { type: 'button', 'aria-pressed': i ? 'false' : 'true' }, [h('span', { text: fdate(d.d) + (d.n ? ' · ' + d.n + ' ' + nights(d.n) : '') }), h('b.num', { text: rub(d.p || t.p) })]);
+        b.addEventListener('click', function () { [].forEach.call(deps.children, function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); price.textContent = rub(d.p || t.p); }); deps.appendChild(b); });
+      var phone = h('button.tv-btn', { type: 'button', text: 'Показать телефон' });
+      phone.addEventListener('click', function () { phone.disabled = true; post('contact', { id: t.id, how: 'phone' }).then(function (r) { phone.textContent = r.phone || 'Компания не указала телефон'; }).catch(function (e) { phone.disabled = false; toast(e.message); }); });
+      var chat = h('button.tv-btn.tv-btn--cta', { type: 'button', text: 'Написать продавцу', on: { click: function () { post('contact', { id: t.id, how: 'chat' }).then(function (r) { if (/^\/account\//.test(r.chat || '')) location.href = r.chat; else toast('Демо: откроется чат ВикСейл с компанией — тур и дата подставятся в первое сообщение.'); }).catch(function (e) { toast(e.message); }); } } });
+      var site = h('button.tv-btn.tv-btn--ghost', { type: 'button', text: 'Сайт компании', on: { click: function () { post('contact', { id: t.id, how: 'site' }).then(function (r) { if (r.url && /^https?:\/\//.test(r.url)) W.open(r.url, '_blank', 'noopener,noreferrer'); else toast('Компания не указала сайт'); }).catch(function (e) { toast(e.message); }); } } });
+      var c = t.co, regTip = h('div.tv-tipbox', { hidden: true, text: 'Мы сверили компанию с государственным реестром ' + (c.checked ? c.checked : '') + ' и проверяем регулярно. Если запись пропадёт, предложения компании скроются автоматически.' });
+      var qq = h('button.tv-tip', { type: 'button', 'aria-expanded': 'false', 'aria-label': 'Что это значит', text: '?', on: { click: function () { regTip.hidden = !regTip.hidden; qq.setAttribute('aria-expanded', regTip.hidden ? 'false' : 'true'); } } });
+      var kv = h('dl.tv-kv'); [['Реестр', c.reg + (c.reg_no ? ' · ' + c.reg_no : '')], ['Туроператор', c.op], ['ИНН', c.inn], ['Фин. обеспечение', c.fin], ['Жильё', t.ksr ? 'Реестр средств размещения № ' + t.ksr : ''], ['Перевозчик', t.bus ? 'Лицензия № ' + t.bus : '']]
+        .forEach(function (r) { if (r[1]) { kv.appendChild(h('dt', { text: r[0] })); kv.appendChild(h('dd', { text: r[1] })); } });
+      var aside = h('aside.tv-aside', null, [h('div.tv-box', null, [price, h('div.tv-small', { text: t.who + ' · цена полная: со сборами и налогами' }), t.old ? h('div.tv-small', null, [h('s.num', { text: rub(t.old) }), ' — цена продавца до снижения']) : null,
+        deps.children.length ? h('div.tv-small', { text: 'Выберите дату' }) : null, deps, h('div.tv-stack', null, [chat, phone, site]),
+        h('p.tv-small', { text: 'ВикСейл не продаёт этот тур и не принимает оплату. Договор и оплата — напрямую с туркомпанией.' })]),
+        h('div.tv-box', null, [h('h2', { text: 'Продавец' }), h('a.tv-co', { href: link({ v: 'company', id: c.id }) }, [h('span.tv-ava', { text: c.n.split(/\s+/).map(function (w) { return w[0]; }).join('').slice(0, 2).toUpperCase() }),
+          h('span', null, [h('b', { text: c.n }), h('br'), h('span.tv-meta', { text: [c.role, c.city, c.rate ? '★ ' + c.rate : ''].filter(Boolean).join(' · ') })])]),
+          h('div.tv-badges', null, [c.stamp === 'verified' ? h('span.tv-reg', null, [svg('ok'), 'Проверено по гос. реестру']) : c.stamp === 'docs' ? h('span.tv-reg.tv-reg--wait', { text: 'Документы на проверке' }) : null, qq]), regTip, kv]),
+        h('button.tv-btn.tv-btn--ghost', { type: 'button', style: 'width:100%;margin-top:10px', text: 'Пожаловаться на объявление', 'data-vs-complaint': 'travel', 'data-id': String(t.id), on: { click: function () { if (!W.VSComplaint) toast('Откроется окно «Пожаловаться» (общее для сайта).'); } } })]);
+      mainEl.appendChild(h('div.tv-tour', null, [left, aside]));
+      mainEl.appendChild(h('p.tv-note', { text: 'ВикСейл — площадка объявлений. Договор и оплата — с туркомпанией. Мы проверяем компании по государственным реестрам.' }));
+    }).catch(function (e) { clear(mainEl).appendChild(h('div.tv-empty', { text: e.message })); });
+  }
+  /* ---------- страница туркомпании ---------- */
+  function companyView(id) {
+    get('company', { id: id }).then(function (j) {
+      var c = j.company; D.title = c.n + ' — туркомпания на ВикСейл'; clear(mainEl);
+      mainEl.appendChild(h('nav.tv-crumbs', null, [h('a', { href: link({}), text: 'Путешествия' }), ' › ', h('span', { text: c.n })]));
+      mainEl.appendChild(h('div.tv-cohead', null, [h('span.tv-ava', { text: c.n.split(/\s+/).map(function (w) { return w[0]; }).join('').slice(0, 2).toUpperCase() }), h('div', { style: 'flex:1;min-width:200px' }, [h('h1', { text: c.n }),
+        h('div.tv-meta', { text: [c.role, c.city, c.since ? 'на ВикСейл с ' + c.since + ' года' : ''].filter(Boolean).join(' · ') }),
+        h('div.tv-badges', null, [h('span.tv-reg', null, [svg('ok'), c.reg + ' · ' + c.reg_no]), c.docs ? h('span.tv-reg', null, [svg('ok'), 'Документы проверены ВикСейл']) : null])])]));
+      mainEl.appendChild(h('div.tv-stats', null, [[String(c.offers.length), 'предложений сейчас'], [c.rate ? '★ ' + c.rate : '—', c.reviews + ' отзывов'], [c.checked || '—', 'последняя сверка с реестром'], [c.inn, 'ИНН']].map(function (s) { return h('div.tv-stat', null, [h('b.num', { text: s[0] }), h('span', { text: s[1] })]); })));
+      mainEl.appendChild(h('section.tv-sec', null, [h('div.tv-sech', null, h('h2.tv-h2', { text: 'Предложения компании' })), h('div.tv-grid', null, c.offers.length ? c.offers.map(card) : h('div.tv-empty', { text: 'Сейчас нет активных предложений.' }))]));
+      var kv = h('dl.tv-kv'); [['Реестр', c.reg + ' · ' + c.reg_no], ['Туроператор', c.op], ['ИНН', c.inn], ['Финансовое обеспечение', c.fin], ['Город', c.city]].forEach(function (r) { if (r[1]) { kv.appendChild(h('dt', { text: r[0] })); kv.appendChild(h('dd', { text: r[1] })); } });
+      mainEl.appendChild(h('section.tv-box', null, [h('h2', { text: 'Реквизиты и проверки' }), kv, h('p.tv-small', { text: 'Данные — из открытых государственных реестров и документов, которые компания передала ВикСейл.' })]));
+    }).catch(function (e) { clear(mainEl).appendChild(h('div.tv-empty', { text: e.message })); });
+  }
+
+  /* ---------- запуск ---------- */
+  clear(root);
+  var wrap = h('div.tv-wrap');
+  if (VIEW === 'list') add(wrap, [h('h1.tv-h1', { text: 'Путешествия от проверенных туркомпаний' }), h('p.tv-lead', { text: 'Туры, экскурсии, поездки, жильё — и билеты партнёров. Компании сверены с государственным реестром.' }), searchEl]);
+  wrap.appendChild(mainEl);
+  root.appendChild(wrap);
+  get('cfg').then(function (c) { CFG = c; }).catch(function () { /* по умолчанию */ }).then(function () {
+    if (!CFG.tabs[state.kind]) state.kind = ['tour', 'excursion', 'bus', 'stay'].filter(function (k) { return CFG.tabs[k]; })[0] || 'tour';
+    if (VIEW === 'offer') offerView(+Q.get('id') || +root.getAttribute('data-id'));
+    else if (VIEW === 'company') companyView(+Q.get('id') || +root.getAttribute('data-id'));
+    else { drawSearch(); if (state.kind === 'avia' || state.kind === 'rail') ticketsHome(); else listHome(); if (Q.get('to') && (state.kind === 'avia' || state.kind === 'rail')) { /* из ссылки */ } }
+  });
+  W.VSTravel = { findPlaces: findPlaces, places: places, norm: norm };                       // для автотестов и подсказки в других местах
+})();

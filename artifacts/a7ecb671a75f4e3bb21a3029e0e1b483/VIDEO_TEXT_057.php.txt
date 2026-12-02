@@ -1,0 +1,10 @@
+<?php
+/* ВикСейл · пакет 48 · ТРАНСПОРТ — вставка страницы поиска транспорта (/<город>/avtomobili/… и др. разделы).
+   <head> — только через VsSeo::set()/ld() ДО шапки (title, description, canonical/robots по 01_ЗАДАНИЕ, этап 6). Один <h1> — его рисует скрипт из ответа API (seo.h1).
+   Логотип и шапка — общие шаблоны сайта, здесь не трогаются. Подсказки «?» — общий словарь /assets/js/vs-hints-ru.min.js (подключён в шаблоне сайта). */
+if (!feature('search_v2_auto')) { require __DIR__ . '/search-old.php'; return; } /* выключено — работает старый поиск */
+?>
+<link rel="stylesheet" href="/assets/search/vs-search.min.css?v=48a">   <!-- сборка: vsf-base.css + vsf-auto.css (один CSS на страницу) -->
+<div class="vsf-wrap" id="app" data-api="/api/v7/search/auto" data-city="<?= (int) VsCity::currentId() ?>"></div>
+<noscript><?php /* для поисковиков и без JS — список ссылок на первые 30 объявлений выдачи (ItemList), из того же API на сервере */ ?></noscript>
+<script src="/assets/search/vs-search-auto.min.js?v=48a" defer></script> <!-- сборка: engine (API-версия) + ui + auto + вариант 1 -->

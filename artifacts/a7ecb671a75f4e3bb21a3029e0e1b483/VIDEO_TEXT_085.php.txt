@@ -1,0 +1,33 @@
+<?php
+/**
+ * ВикСейл — пакет 72. Страница раздела «Путешествия»: /travel/ (витрина, туры, экскурсии, автобусы, жильё, авиа и ж/д партнёров),
+ * /travel/?v=offer&id=N (предложение), /travel/?v=company&id=N (туркомпания). Всё рисует js/vs-travel.min.js по данным /api/v7/travel.
+ * Раздел выключен (travel.enabled) — 404. SEO: заголовок и описание — сервером; карточки предложений — для поисковиков отдаются в <noscript> (первые 24).
+ * АДАПТЕР: подключение шапки/подвала сайта (имена файлов — этап 0 протокола).
+ */
+declare(strict_types=1);
+define('VSL_NO_JSON', true);
+require_once $_SERVER['DOCUMENT_ROOT'] . '/api/v7/_lk_common.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/lib/VsCitySuggest.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/lib/travel/VsTravel.php';
+if (!vstrOn()) { http_response_code(404); require $_SERVER['DOCUMENT_ROOT'] . '/404.php'; exit; }   // АДАПТЕР: страница 404 сайта
+$view = in_array($_GET['v'] ?? '', ['offer', 'company'], true) ? (string)$_GET['v'] : 'list';
+$id = ctype_digit((string)($_GET['id'] ?? '')) ? (int)$_GET['id'] : 0;
+$title = 'ВикСейл Путешествия — туры, экскурсии, ж/д и авиабилеты от проверенных компаний'; $desc = 'Туры, экскурсии, автобусные поездки и жильё от туркомпаний из государственного реестра. Авиа- и ж/д-билеты партнёров. Связь с продавцом напрямую.';
+$seo = [];
+try {
+    if ($view === 'offer' && $id && ($o = vstrOffer($id))) { $title = $o['t'] . ' — ВикСейл Путешествия'; $desc = mb_substr($o['kind_t'] . ': ' . $o['place'] . '. ' . $o['co']['n'] . ', ' . number_format($o['p'], 0, ',', ' ') . ' ₽ ' . $o['who'] . '.', 0, 200); }
+    elseif ($view === 'company' && $id && ($c = vstrCompany($id))) { $title = $c['n'] . ' — туркомпания на ВикСейл'; $desc = $c['role'] . ', ' . $c['reg'] . ' ' . $c['reg_no'] . '. Предложения: ' . count($c['offers']) . '.'; }
+    elseif ($view === 'list') $seo = vstrSearch(['kind' => 'all', 'sort' => 'pop'])['items'];
+} catch (Throwable $e) { error_log('travel72 page: ' . $e->getMessage()); }
+$e = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+$VS_PAGE = ['title' => $title, 'description' => $desc, 'css' => ['/css/vs-travel.min.css?v=72.1'], 'html_class' => 'tvp'];   // АДАПТЕР: как шапка сайта принимает заголовок/стили
+require $_SERVER['DOCUMENT_ROOT'] . '/templates/header.php';                                                            // АДАПТЕР
+?>
+<main id="vtr" data-api="/api/v7/travel" data-view="<?= $e($view) ?>" data-id="<?= $id ?>" data-base="/travel/" data-cabinet="/account/business/?travel=1">
+ <div class="tv-wrap"><h1 class="tv-h1"><?= $e($view === 'list' ? 'Путешествия от проверенных туркомпаний' : $title) ?></h1>
+ <noscript><p>Для поиска включите JavaScript. Ниже — актуальные предложения.</p><ul><?php foreach (array_slice($seo, 0, 24) as $t): ?>
+  <li><a href="/travel/?v=offer&amp;id=<?= (int)$t['id'] ?>"><?= $e($t['t']) ?></a> — <?= $e($t['place']) ?>, <?= $e(number_format($t['p'], 0, ',', ' ')) ?> ₽ <?= $e($t['who']) ?> (<?= $e($t['co']['n']) ?>)</li><?php endforeach; ?></ul></noscript></div>
+</main>
+<script src="/js/vs-travel.min.js?v=72.1" defer></script>
+<?php require $_SERVER['DOCUMENT_ROOT'] . '/templates/footer.php';                                                      // АДАПТЕР

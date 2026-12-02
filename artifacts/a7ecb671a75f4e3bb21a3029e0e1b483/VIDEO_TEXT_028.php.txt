@@ -1,0 +1,51 @@
+<?php /* Страница игры «cross» (пакет 45). Ставится в /games/cross/index.php. <head> — через VsSeo (title, description, canonical, noindex для гостевых сессий не нужен — страница публичная).
+   ВАЖНО: demo-server.js НЕ подключать. csrf-token обязателен (game.js шлёт его в X-CSRF-Token).
+   cross/logic.js (ответы) на сайт НЕ ставится — ответы только на сервере (lib/games/cross.php + данные рядом), проверку делает API POST /api/v7/games/guess.
+ */ ?>
+<meta name="csrf-token" content="<?= htmlspecialchars(csrfToken() /* АДАПТЕР: функция сайта, пара к csrfCheck() */, ENT_QUOTES) ?>">
+<link rel="stylesheet" href="/games/_common/game.min.css">
+<link rel="stylesheet" href="/games/cross/cross.min.css">
+<body data-game="cross" data-title="Кроссворд дня" data-sub="Отгадайте слова по строкам — в выделенном столбце сложится тема дня. Три кроссворда в день." data-back="/games/" data-base="/games/_common/">
+<div class="vsl"><div class="vg-wrap">
+<header id="vg-top"></header>
+<div class="vg-grid">
+  <main>
+    <section class="vsl-panel cw-panel" aria-labelledby="t1">
+      <h2 class="vsl-h2" id="t1">Кроссворд</h2>
+      <div class="cw-stage">
+        <div id="levels"></div>
+        <div class="cw-paper"><div class="cw-grid" id="grid" role="grid" aria-label="Кроссворд"><div class="cw-load">Печатаем кроссворд…</div></div><p class="cw-key" id="key" hidden></p></div>
+        <div class="cw-clue" id="clue" aria-live="polite"></div>
+        <div class="cw-kb" id="kb" aria-label="Клавиатура"></div>
+        <div class="vg-row" style="justify-content:center">
+          <button type="button" class="vsl-btn vsl-btn--sm" id="hint">Открыть букву</button>
+          <button type="button" class="vsl-btn vsl-btn--sm" id="vib" aria-pressed="true">Вибрация</button>
+        </div>
+        <p class="vg-muted" id="msg" role="status" style="text-align:center;margin:0"></p>
+      </div>
+    </section>
+  </main>
+  <aside>
+    <section class="vsl-panel"><h2 class="vsl-h2">Вопросы</h2><ol class="cw-list" id="list"></ol><p class="vg-muted" id="kq" style="margin:8px 0 0"></p></section>
+    <section class="vsl-panel"><h2 class="vsl-h2">Лимиты</h2><div id="vg-limit"></div></section>
+    <section class="vsl-panel">
+      <details class="vg-rules" open><summary>Правила</summary>
+        <ol>
+          <li>Каждый день — 3 кроссворда: лёгкий (5–6 строк), средний (7) и трудный (8). Кроссворд один для всех в этот день.</li>
+          <li>Нажмите на строку, впишите слово с клавиатуры. Когда строка заполнена — сервер её проверит: верно — зелёная, нет — можно исправить.</li>
+          <li>Жёлтый столбец — ключевое слово, тема дня. Оно сложится само, когда отгадаете все строки.</li>
+          <li>«Открыть букву» — бесплатная подсказка, но она, как и ошибка, влияет на звёзды<span id="q-st"></span>.</li>
+          <li>Награда: лёгкий +1, средний +2, трудный +3 ВикКойна. Следующий открывается после предыдущего (сегодня). Лимит игры — 6 в день.</li>
+          <li>Времени не считаем — думайте спокойно. Первый месяц после регистрации награды и лимиты ×2.</li>
+        </ol>
+      </details>
+      <p class="vg-note vg-note--info" style="margin:10px 0 0">На сайте: слова есть только на сервере. Браузер получает длины и вопросы, каждую строку проверяет сервер.</p>
+    </section>
+  </aside>
+</div>
+</div></div>
+<script src="/games/_common/vgl.min.js" defer></script>
+<script src="/games/_common/game.min.js" defer></script>
+<script src="/games/cross/cross.min.js" defer></script>
+
+<?php /* 19.10: помощник Гарик/Ника (пакет 54 v1.3) — похвала после победы уровня; печатается только если помощники включены */ require $_SERVER['DOCUMENT_ROOT'] . '/templates/mascot-snippet.php'; ?>

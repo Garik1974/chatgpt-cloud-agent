@@ -1,0 +1,21 @@
+/* Вариант 1 — боковая панель */
+.v1{padding-top:16px;padding-bottom:40px}
+.v1-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+@media (min-width:900px){.v1-grid{grid-template-columns:340px minmax(0,1fr)}}
+@media (min-width:1280px){.v1-grid{grid-template-columns:370px minmax(0,1fr)}}
+.v1-side{position:sticky;top:76px;align-self:start;max-height:calc(100vh - 92px);overflow:auto;padding:14px;border:1px solid var(--line);border-radius:18px;background:var(--s1);scrollbar-width:thin}
+.v1-panel{display:grid;gap:12px}
+.v1-sec{border:1px solid var(--line);border-radius:14px;background:var(--s0)}
+.v1-sec__h{display:flex;align-items:center;gap:8px;width:100%;min-height:48px;padding:10px 14px;border:0;background:none;text-align:left;font-size:15px;font-weight:var(--fw2);cursor:pointer;color:var(--tx)}
+.v1-sec__h span:first-child{flex:1}
+.v1-arr{transition:transform .15s;color:var(--mute)}
+.v1-sec.is-open .v1-arr{transform:rotate(180deg)}
+.v1-n{min-width:22px;padding:1px 7px;border-radius:999px;background:var(--acc-bg);color:var(--acc);font-size:12px;text-align:center}
+.v1-sec__b{padding:0 14px 6px}
+.v1-secs{display:grid;gap:8px}
+.v1-panel__foot{position:sticky;bottom:-14px;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 -14px -14px;padding:10px 14px;border-top:1px solid var(--line);background:var(--s1)}
+.v1-live{font-size:15px}
+.v1-head{margin-top:8px}
+.v1-tags{margin:0 0 12px}
+.v1-mbar{position:sticky;top:60px;z-index:20;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 0;margin:0 0 8px;background:var(--s0)}
+.v1-res .vsf-h1{margin-bottom:4px}

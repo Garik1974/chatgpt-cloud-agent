@@ -1,0 +1,39 @@
+<?php
+/* ВикСейл · пакет 51 · ПУБЛИЧНАЯ СТРАНИЦА объявления недвижимости. Подключить в обработчике страницы объявления сайта для категорий
+   недвижимости (АДАПТЕР: где сайт рисует /ad/ID или ЧПУ). $vsrAd = vsRealtyLoad($id) (lk-realty.php, режим библиотеки).
+   SEO печатается В <head> до шапки: VsSeo::set()/ld() + VsSeo::head() (пакет «SEO — проверка и задание»). Ровно один <h1>.
+   Без JS человек и поисковик видят серверную разметку: H1, цена, адрес, параметры, описание, фото. JS (vs-realty.min.js) собирает
+   полную страницу из JSON ниже. Все данные — через htmlspecialchars; JSON — с JSON_HEX_TAG (нельзя закрыть </script>). */
+if (!defined('VSREALTY_LIB_ONLY')) define('VSREALTY_LIB_ONLY', true);
+require_once $_SERVER['DOCUMENT_ROOT'] . '/api/v7/lk-realty.php';
+$vsrAd = vsRealtyLoad((int)($vsrAdId ?? 0));
+if (!$vsrAd) { http_response_code(410); return; }                              // снято — 410 (не 200 с главной)
+$vsrPath = vsRealtyPath($vsrAd);
+if (parse_url((string)($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH) !== $vsrPath) { header('Location: ' . $vsrPath, true, 301); exit; }   // старые /ad/ID/ → ЧПУ
+$vsrSeo = vsRealtySeo($vsrAd);
+if (class_exists('VsSeo')) {
+    VsSeo::set(['title' => $vsrSeo['title'], 'description' => $vsrSeo['description'], 'canonical' => $vsrSeo['canonical'], 'robots' => 'index, follow',
+                'og' => ['title' => $vsrSeo['title'], 'description' => $vsrSeo['description'], 'url' => $vsrSeo['canonical'], 'image' => $vsrSeo['og_image'], 'type' => 'product']]);
+    foreach ($vsrSeo['ld'] as $ld) VsSeo::ld($ld);
+}
+if (class_exists('VsIndexNow')) { /* очередь IndexNow — при публикации/изменении/снятии (в обработчике сохранения), не при показе */ }
+$e = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+$pub = vsRealtyPublic($vsrAd);
+?>
+<link rel="stylesheet" href="/css/vs-gallery.min.css?v=1.0"><!-- ядро: полноэкранная галерея -->
+<link rel="stylesheet" href="/css/vs-call.min.css?v=1.0"><!-- ядро: кнопка «Позвонить» -->
+<link rel="stylesheet" href="/css/vs-realty.min.css?v=1.0">
+<main class="vsr-ssr" id="vsrPage" data-api="/api/v7/realty" data-phone-virtual="<?= function_exists('feature') && filter_var(feature('phone_virtual'), FILTER_VALIDATE_BOOLEAN) ? '1' : '0' ?>">
+  <nav class="vsr-crumbs" aria-label="Хлебные крошки"><ol>
+    <?php foreach (array_slice($vsrSeo['crumbs'], 0, -1) as $c): ?><li><a href="<?= $e(str_replace('https://viksale.ru', '', $c[1])) ?>"><?= $e($c[0]) ?></a></li><?php endforeach; ?>
+  </ol></nav>
+  <h1 class="vsr-h1"><?= $e($vsrSeo['h1']) ?></h1>
+  <p class="vsr-addr"><?= $e(implode(', ', $pub['addr'])) ?></p>
+  <p class="vsr-price"><b><?= $e(number_format($pub['price'], 0, '', ' ')) ?> ₽</b></p>
+  <?php if (!empty($pub['photos'][0])): ?><img src="<?= $e($pub['photos'][0]) ?>" alt="<?= $e($vsrAd['title']) ?>" width="800" height="600" fetchpriority="high"><?php endif; ?>
+  <p class="vsr-desc"><?= nl2br($e($pub['description'])) ?></p>
+</main>
+<script type="application/json" id="vsrAdData"><?= json_encode($pub, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE) ?></script>
+<script src="/js/vs-gallery.min.js?v=1.0" defer></script><!-- ядро -->
+<script src="/js/vs-call.min.js?v=1.0" defer></script><!-- ядро: vsCallButton -->
+<script src="/js/vs-realty.min.js?v=1.0" defer></script>

@@ -1,0 +1,25 @@
+(function(){'use strict';var JV=20,AIR=41,BUF=6,PW=40;var LV=[
+{id:'r1',name:'1. Двор',len:4000,speed:5,gap:[300,460],pit:0,pitw:0,tall:0,dbl:0,theme:'street'},{id:'r2',name:'2. Улица',len:4600,speed:5,gap:[260,420],pit:0,pitw:0,tall:0,dbl:0,theme:'street'},{id:'r3',name:'3. Рынок',len:5200,speed:5,gap:[240,400],pit:15,pitw:30,tall:0,dbl:0,theme:'market'},{id:'r4',name:'4. Прилавки',len:5800,speed:6,gap:[230,380],pit:15,pitw:40,tall:10,dbl:0,theme:'market'},{id:'r5',name:'5. Склад',len:6400,speed:6,gap:[210,360],pit:20,pitw:50,tall:15,dbl:10,theme:'store'},{id:'r6',name:'6. Стеллажи',len:7000,speed:6,gap:[190,340],pit:20,pitw:60,tall:20,dbl:15,theme:'store'},{id:'r7',name:'7. Парк',len:7600,speed:7,gap:[190,330],pit:25,pitw:60,tall:20,dbl:15,theme:'park'},{id:'r8',name:'8. Аллея',len:8200,speed:7,gap:[170,310],pit:25,pitw:70,tall:25,dbl:20,theme:'park'},{id:'r9',name:'9. Проспект',len:8800,speed:7,gap:[150,290],pit:25,pitw:70,tall:25,dbl:20,theme:'street'},{id:'r10',name:'10. Ярмарка',len:9400,speed:8,gap:[150,280],pit:30,pitw:70,tall:30,dbl:20,theme:'market'},{id:'r11',name:'11. Погрузка',len:10000,speed:8,gap:[120,260],pit:30,pitw:70,tall:30,dbl:25,theme:'store'},{id:'r12',name:'12. Набережная',len:10800,speed:8,gap:[100,240],pit:30,pitw:70,tall:35,dbl:25,theme:'park'}
+];var Y=[0];(function(){for(var n=1;n<=AIR;n++)Y.push(Y[n-1]+JV-(n-1))})();function generate(seed,li){var L=LV[li],r=VGL.rng(seed),sp=L.speed,air=AIR*sp,segs=[],x=700,i,k;while(true){var roll=r.int(100),ob=[],W,star=roll<L.pit+L.tall+L.dbl;if(roll<L.pit){W=80+r.int(L.pitw+1);ob.push({k:'pit',x:x,w:W,h:0})}
+else if(roll<L.pit+L.tall){W=40;ob.push({k:'tall',x:x,w:40,h:96})}
+else if(star){var g=10+r.int(21);W=72+g;ob.push({k:'box',x:x,w:36,h:36});ob.push({k:'box',x:x+36+g,w:36,h:36})}
+else{k=r.int(3);if(k===0){W=44;ob.push({k:'box',x:x,w:44,h:44})}else if(k===1){W=30;ob.push({k:'cone',x:x,w:30,h:50})}else{W=70;ob.push({k:'puddle',x:x,w:70,h:4})}}
+if(x+W+air>L.len-200)break;segs.push({x:x,w:W,ob:ob,star:star});x+=W+air+L.gap[0]+r.int(L.gap[1]-L.gap[0]+1);}
+var obs=[],items=[],free=0,T=Math.floor((L.len+sp-1)/sp);function ground(a,b){var F=b-a;if(F>=40){items.push({k:'p',x:(a+Math.floor(F/3))*sp+20,h:25});items.push({k:'p',x:(a+Math.floor(2*F/3))*sp+20,h:25})}
+else if(F>=16)items.push({k:'p',x:(a+Math.floor(F/2))*sp+20,h:25})}
+for(i=0;i<segs.length;i++){var s=segs[i],cx=s.x+Math.floor(s.w/2),tj=Math.floor((cx-20)/sp)-21,F=tj-free;if(F>=AIR+30&&r.int(100)<50){var te=free+Math.floor((F-AIR)/2);items.push({k:'s',x:(te+21)*sp+20,h:Y[21]+25})}
+else ground(free,tj);k=8+r.int(27);items.push({k:s.star?'s':'p',x:(tj+k)*sp+20,h:Y[k]+25});for(var j=0;j<s.ob.length;j++)obs.push(s.ob[j]);free=tj+AIR+1;}
+ground(free,T-10);return{level:li,len:L.len,speed:sp,ticks:T,items:items,obstacles:obs,theme:L.theme};}
+function init(){return{t:0,x:0,y:0,vy:0,buf:0,got:[],has:[],crash:0,done:0}}
+function step(pz,s,press){var i,o,px,os=pz.obstacles,it=pz.items;if(press)s.buf=BUF;if(s.y===0&&s.buf>0){s.vy=JV;s.buf=0}else if(s.buf>0)s.buf--;if(s.vy!==0||s.y>0){s.y+=s.vy;s.vy-=1;if(s.y<=0){s.y=0;s.vy=0}}
+s.t++;s.x=s.t*pz.speed;px=s.x;for(i=0;i<os.length;i++){o=os[i];if(o.x>px+PW||o.x+o.w<px)continue;if(o.k==='pit'){if(s.y===0&&px+20>o.x+8&&px+20<o.x+o.w-8){s.crash=s.t;return s}}
+else if(px+8<o.x+o.w&&px+32>o.x&&s.y<o.h){s.crash=s.t;return s}}
+for(i=0;i<it.length;i++){o=it[i];if(!s.has[i]&&px+8<o.x+16&&px+32>o.x-16&&s.y<o.h+16&&s.y+50>o.h-16){s.has[i]=1;s.got.push(i)}}
+if(s.x>=pz.len)s.done=1;return s;}
+function simulate(pz,jumps){var s=init(),p=0,n=jumps.length;while(!s.done&&!s.crash){var press=false;while(p<n&&jumps[p]<=s.t){if(jumps[p]===s.t)press=true;p++}step(pz,s,press)}
+return{ok:!!s.done,crashTick:s.crash,ticks:s.t,got:s.got,finished:!!s.done};}
+function verify(pz,sol){var j=sol&&sol.jumps,t=sol&&sol.ticks,i;if(!Array.isArray(j)||j.length>2000)return{ok:false,msg:'Нет записи пробежки'};for(i=0;i<j.length;i++)if(typeof j[i]!=='number'||j[i]%1||j[i]<0||j[i]>=pz.ticks||(i&&j[i]<=j[i-1]))return{ok:false,msg:'Недопустимое нажатие №'+(i+1)};if(typeof t!=='number'||t%1)return{ok:false,msg:'Нет длительности'};var r=simulate(pz,j);if(!r.finished)return{ok:false,msg:'Столкновение на тике '+r.crashTick,info:'столкновение, тик '+r.crashTick};if(t!==r.ticks)return{ok:false,msg:'Длительность не сходится с уровнем'};var n=r.got.length,all=pz.items.length,st=n>=all?3:(n*10>=all*6?2:1);return{ok:true,stars:st,got:n,info:'предметов '+n+' из '+all+', тиков '+r.ticks,min_ms:r.ticks*15};}
+function solve(pz){var T=pz.ticks,best=[],ch=[],nx=[],t,a,b;for(t=T;t>=0;t--){best[t]=-1;for(var jmp=0;jmp<2;jmp++){var s={t:t,x:t*pz.speed,y:0,vy:0,buf:0,got:[],has:[],crash:0,done:0};step(pz,s,jmp===1);while(!s.crash&&!s.done&&s.y>0)step(pz,s,false);if(s.crash)continue;a=s.done?s.got.length:(best[s.t]<0?-1:s.got.length+best[s.t]);if(a>best[t]){best[t]=a;ch[t]=jmp;nx[t]=s.done?-1:s.t}}}
+var jumps=[];t=0;while(t>=0&&best[t]>=0){if(ch[t])jumps.push(t);b=nx[t];t=b}
+return{jumps:jumps,items:best[0]};}
+VGL.games.runner={levels:LV,generate:generate,verify:verify,init:init,step:step,simulate:simulate,solve:solve,JV:JV,AIR:AIR,PW:PW};})();

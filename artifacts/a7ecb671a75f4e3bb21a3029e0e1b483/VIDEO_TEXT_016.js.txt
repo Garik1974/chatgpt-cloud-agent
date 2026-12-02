@@ -1,0 +1,30 @@
+(function(){'use strict';var W=360,H=540,R=7,HR=11,MAXP=160,K=12,CAP=1400,STOP=40,MAXT=3000,MAXS=10;var C=[[
+{tee:[180,470],hole:[180,92],walls:[[60,270,150,16]],sand:[[205,150,95,60]],water:[]},{tee:[180,470],hole:[180,92],walls:[[150,270,150,16]],sand:[[60,120,90,70]],water:[]},{tee:[180,470],hole:[200,92],walls:[[110,250,140,16]],sand:[[140,380,80,40]],water:[]}
+],[
+{tee:[70,480],hole:[290,92],walls:[[0,330,250,18],[110,180,250,18]],sand:[[262,236,80,60]],water:[]},{tee:[60,470],hole:[300,95],walls:[[0,320,230,18],[130,190,230,18]],sand:[],water:[[20,216,90,60]]},{tee:[80,490],hole:[280,82],walls:[[0,340,260,18],[100,170,260,18]],sand:[[150,362,100,58]],water:[]}
+],[
+{tee:[60,500],hole:[300,90],walls:[[0,380,220,18],[140,262,220,18],[0,140,200,18]],sand:[[30,290,90,60]],water:[[232,150,110,90]]},{tee:[300,490],hole:[60,80],walls:[[80,392,280,18],[0,272,240,18],[120,152,240,18]],sand:[[262,302,80,70]],water:[[20,174,80,70]]},{tee:[60,500],hole:[300,72],walls:[[0,402,250,18],[110,282,250,18],[0,162,250,18]],sand:[[150,40,70,60]],water:[[130,196,90,60]]}
+]];var LV=[{id:'g1',name:'Лунка 1',par:2,min_ms:5000},{id:'g2',name:'Лунка 2',par:3,min_ms:8000},{id:'g3',name:'Лунка 3',par:4,min_ms:12000}];function td(a,b){return(a-a%b)/b}
+function isqrt(n){if(n<2)return n;var x=Math.floor(Math.sqrt(n));while(x*x>n)x--;while((x+1)*(x+1)<=n)x++;return x}
+function mir(r){return[W-r[0]-r[2],r[1],r[2],r[3]]}
+function generate(seed,li){var r=VGL.rng(seed),v=C[li][r.int(C[li].length)],m=r.int(2);function f(list){return list.map(function(x){return m?mir(x):x.slice()})}
+return{w:W,h:H,par:LV[li].par,maxs:MAXS,tee:m?[W-v.tee[0],v.tee[1]]:v.tee.slice(),hole:m?[W-v.hole[0],v.hole[1]]:v.hole.slice(),walls:f(v.walls),sand:f(v.sand),water:f(v.water)};}
+function inR(x,y,a){return x>=a[0]*100&&x<=(a[0]+a[2])*100&&y>=a[1]*100&&y<=(a[1]+a[3])*100}
+function hitW(pz,x,y){var r=R*100,i,a;if(x-r<0||y-r<0||x+r>W*100||y+r>H*100)return true;for(i=0;i<pz.walls.length;i++){a=pz.walls[i];if(x+r>a[0]*100&&x-r<(a[0]+a[2])*100&&y+r>a[1]*100&&y-r<(a[1]+a[3])*100)return true}return false}
+function shot(pz,b,dx,dy){var l=isqrt(dx*dx+dy*dy),p=Math.min(l,MAXP)*K;return{x:b[0],y:b[1],sx:b[0],sy:b[1],vx:td(dx*p,l),vy:td(dy*p,l),t:0,end:0}}
+function tick(pz,s){var n=Math.max(1,td(Math.max(Math.abs(s.vx),Math.abs(s.vy))+299,300)),k,nx,ny;for(k=0;k<n;k++){nx=s.x+td(s.vx,n);if(hitW(pz,nx,s.y))s.vx=-td(s.vx*85,100);else s.x=nx;ny=s.y+td(s.vy,n);if(hitW(pz,s.x,ny))s.vy=-td(s.vy*85,100);else s.y=ny}
+var sp2=s.vx*s.vx+s.vy*s.vy,hx=s.x-pz.hole[0]*100,hy=s.y-pz.hole[1]*100;if(hx*hx+hy*hy<HR*HR*10000&&sp2<CAP*CAP){s.end=2;return s}
+for(k=0;k<pz.water.length;k++)if(inR(s.x,s.y,pz.water[k])){s.end=3;return s}
+var fr=984;for(k=0;k<pz.sand.length;k++)if(inR(s.x,s.y,pz.sand[k]))fr=930;s.vx=td(s.vx*fr,1000);s.vy=td(s.vy*fr,1000);s.t++;if(s.vx*s.vx+s.vy*s.vy<STOP*STOP||s.t>=MAXT){s.vx=s.vy=0;s.end=1}
+return s}
+function run(pz,b,dx,dy){var s=shot(pz,b,dx,dy);while(!s.end)tick(pz,s);return s}
+function isI(v){return typeof v==='number'&&v%1===0&&v>=-400&&v<=400}
+function verify(pz,sol){var a=sol&&sol.shots,b=[pz.tee[0]*100,pz.tee[1]*100],k,n=0,s;if(!Array.isArray(a)||a.length<1||a.length>MAXS)return{ok:false,msg:'Нет ударов'};for(k=0;k<a.length;k++){var q=a[k];if(!Array.isArray(q)||q.length!==2||!isI(q[0])||!isI(q[1])||q[0]*q[0]+q[1]*q[1]<25)return{ok:false,msg:'Неверный удар №'+(k+1)};s=run(pz,b,q[0],q[1]);n++;if(s.end===3){n++;b=[s.sx,s.sy]}else b=[s.x,s.y];if(s.end===2&&k<a.length-1)return{ok:false,msg:'Удары после лунки'}}
+if(!s||s.end!==2)return{ok:false,msg:'Мяч не в лунке'};var st=n<=pz.par?3:(n<=pz.par+2?2:1);return{ok:true,stars:st,info:'ударов '+n+' (со штрафами), пар '+pz.par};}
+function solve(pz){var G=10,gw=W/G,gh=H/G,D=[],i,q=[],h=0;for(i=0;i<gw*gh;i++)D.push(-1);function bad(cx,cy){var x=(cx*G+5)*100,y=(cy*G+5)*100;if(hitW(pz,x,y))return true;for(var k=0;k<pz.water.length;k++)if(inR(x,y,pz.water[k]))return true;return false}
+var hc=Math.floor(pz.hole[1]/G)*gw+Math.floor(pz.hole[0]/G);D[hc]=0;q.push(hc);while(h<q.length){var c=q[h++],cx=c%gw,cy=Math.floor(c/gw);[[1,0],[-1,0],[0,1],[0,-1]].forEach(function(d){var x=cx+d[0],y=cy+d[1];if(x<0||y<0||x>=gw||y>=gh)return;var n=y*gw+x;if(D[n]>=0||bad(x,y))return;D[n]=D[c]+1;q.push(n)})}
+function dist(s){var c=Math.floor(s.y/100/G)*gw+Math.floor(s.x/100/G);return D[c]<0?999:D[c]}
+var b=[pz.tee[0]*100,pz.tee[1]*100],out=[];for(var k=0;k<MAXS;k++){var best=null,bs=1e9;for(var ang=0;ang<360;ang+=4)for(var pi=0;pi<9;pi++){var L=[18,28,40,55,72,90,112,136,160][pi],dx=Math.round(Math.cos(ang*Math.PI/180)*L),dy=Math.round(Math.sin(ang*Math.PI/180)*L);var s=run(pz,b,dx,dy);if(s.end===2){out.push([dx,dy]);return out}var sc=s.end===3?5000:dist(s)*10+pi*0.01;if(sc<bs){bs=sc;best=[dx,dy,s]}}
+out.push([best[0],best[1]]);var e=best[2];b=e.end===3?[e.sx,e.sy]:[e.x,e.y]}
+return null}
+VGL.games.golf={levels:LV,generate:generate,verify:verify,shot:shot,tick:tick,run:run,solve:solve,R:R,HR:HR,MAXP:MAXP,isqrt:isqrt};})();

@@ -1,0 +1,7 @@
+(function(){var b=document.querySelector('.vs-hg');if(!b||!window.fetch)return;var K='vs_hg',L=b.querySelector('[data-hg-line]'),M=b.querySelector('.vs-hg-m[data-src]');function pl(n){var a=n%100,m=n%10;return a>10&&a<20?'ВикКойнов':m===1?'ВикКойн':m>1&&m<5?'ВикКойна':'ВикКойнов'}
+function paint(d){if(!L||!d)return;var n=Math.floor(+d.left);if(d.guest)L.textContent='Играть можно без регистрации';else if(n>0&&n<1e4)L.textContent='Сегодня можно получить ещё '+n+' '+pl(n);else L.textContent='Награды на сегодня получены — завтра будут новые задания'}
+function data(){var c=null;try{c=JSON.parse(sessionStorage.getItem(K)||'null')}catch(e){}
+if(c&&Date.now()-c.t<6e4)return paint(c.d);fetch('/api/v7/games/summary?lite=1',{credentials:'same-origin',headers:{Accept:'application/json'}}).then(function(r){return r.ok?r.json():null}).then(function(j){if(!j||!j.today)return;var d={guest:!!j.guest,left:j.today.left};try{sessionStorage.setItem(K,JSON.stringify({t:Date.now(),d:d}))}catch(e){}paint(d)}).catch(function(){})}
+function mascot(){var u=M&&M.getAttribute('data-src');if(!u||!/^\/(?!\/)[\w\/.-]+\.svg$/.test(u))return;fetch(u).then(function(r){return r.ok?r.text():''}).then(function(s){if(s.length<8192&&/^\s*<svg[\s>]/.test(s)&&!/<script|\son\w+\s*=|javascript:/i.test(s))M.innerHTML=s}).catch(function(){})}
+function go(){data();mascot()}
+if('IntersectionObserver'in window){var io=new IntersectionObserver(function(e){if(e[0].isIntersecting){io.disconnect();go()}},{rootMargin:'300px'});io.observe(b)}else go()})();

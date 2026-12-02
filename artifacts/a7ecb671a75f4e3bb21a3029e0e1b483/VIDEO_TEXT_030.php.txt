@@ -1,0 +1,60 @@
+<?php /* Страница игры «diff» (пакет 45). Ставится в /games/diff/index.php. <head> — через VsSeo (title, description, canonical, noindex для гостевых сессий не нужен — страница публичная).
+   ВАЖНО: demo-server.js НЕ подключать. csrf-token обязателен (game.js шлёт его в X-CSRF-Token).
+ */ ?>
+<meta name="csrf-token" content="<?= htmlspecialchars(csrfToken() /* АДАПТЕР: функция сайта, пара к csrfCheck() */, ENT_QUOTES) ?>">
+<link rel="stylesheet" href="/games/_common/game.min.css">
+<link rel="stylesheet" href="/games/diff/diff.min.css">
+<body data-game="diff" data-title="Найди отличия" data-sub="Сравните две картинки и найдите отличия. Три уровня в день — от разминки до зоркого." data-back="/games/" data-base="/games/_common/">
+<div class="vsl"><div class="vg-wrap">
+<header id="vg-top"></header>
+<div class="vg-grid">
+  <main>
+    <section class="vsl-panel df-panel" aria-labelledby="t1">
+      <h2 class="vsl-h2" id="t1">Картинки дня</h2>
+      <div class="df-stage">
+        <div id="levels"></div>
+        <div class="df-stats">
+          <div class="df-stat"><b><span id="found">0</span> из <span id="total">—</span></b><span>найдено</span><div class="df-dots" id="dots" aria-hidden="true"></div></div>
+          <div class="df-stat"><b id="miss">0</b><span>промахов<span id="q-st"></span></span></div>
+          <div class="df-stat"><b id="time">0:00</b><span>время (не влияет)</span></div>
+        </div>
+        <div class="df-pics" id="pics">
+          <figure class="df-pic"><span class="df-cap">Картинка 1</span><svg id="svA" viewBox="0 0 400 300" role="img" aria-label="Картинка 1: комната с вещами. Нажмите на место, где есть отличие"></svg><div class="df-load" id="load">Готовим картинки…</div></figure>
+          <figure class="df-pic"><span class="df-cap">Картинка 2</span><svg id="svB" viewBox="0 0 400 300" role="img" aria-label="Картинка 2: та же комната с отличиями"></svg></figure>
+          <div class="df-wait" aria-hidden="true"><span>Присмотритесь — сравните картинки спокойно…</span></div>
+        </div>
+        <div class="vg-row" style="justify-content:center">
+          <button type="button" class="vsl-btn vsl-btn--sm" id="hint" disabled>Подсказка</button>
+          <button type="button" class="vsl-btn vsl-btn--sm" id="restart">Начать уровень заново</button>
+        </div>
+        <p class="vg-muted" id="msg" role="status" style="text-align:center;margin:0"></p>
+      </div>
+    </section>
+  </main>
+  <aside>
+    <section class="vsl-panel"><h2 class="vsl-h2">Лимиты</h2><div id="vg-limit"></div></section>
+    <section class="vsl-panel">
+      <details class="vg-rules" open><summary>Правила</summary>
+        <ol>
+          <li>Каждый день — 3 пары картинок: «Разминка» (3 отличия), «Внимательный» (5) и «Зоркий» (7). Картинки одни для всех игроков в этот день.</li>
+          <li>Следующий уровень открывается, когда пройден предыдущий (сегодня).</li>
+          <li>Нажимайте на отличие на любой из двух картинок. Отличия честные и заметные: другой цвет, предмет пропал или появился, другой размер, предмет отражён, лишняя деталь.</li>
+          <li>Награда: Разминка +1, Внимательный +2, Зоркий +3 ВикКойна. Лимит этой игры — 6 в день. Первый месяц после регистрации награды и лимиты ×2.</li>
+          <li>Звёзды ★ — только честь, ВикКойнов не дают<span id="q-st2"></span>: без промахов — ★★★, до 4 промахов — ★★, больше — ★.</li>
+          <li>Подсказка бесплатная<span id="q-hn"></span>: через 60 секунд после последней находки можно подсветить район одного отличия. Она снимает одну звезду.</li>
+          <li>Время не влияет на награду. После трёх промахов подряд — короткая пауза 2 секунды. Нажатий на уровень — не больше, чем отличий + 15.</li>
+          <li>Пройти заново можно сколько угодно, награда за уровень — один раз в день.</li>
+        </ol>
+      </details>
+      <p class="vg-note vg-note--info" style="margin:10px 0 0">На сайте: сервер выдаёт картинки дня, а места отличий держит у себя. Каждое нажатие проверяет сервер, в конце он ещё раз сверяет весь список нажатий.</p>
+    </section>
+  </aside>
+</div>
+</div></div>
+<svg class="df-dummy" aria-hidden="true" focusable="false"><defs id="defs"></defs></svg>
+<script src="/games/_common/vgl.min.js" defer></script>
+<script src="/games/diff/logic.min.js" defer></script>
+<script src="/games/_common/game.min.js" defer></script>
+<script src="/games/diff/diff.min.js" defer></script>
+
+<?php /* 19.10: помощник Гарик/Ника (пакет 54 v1.3) — похвала после победы уровня; печатается только если помощники включены */ require $_SERVER['DOCUMENT_ROOT'] . '/templates/mascot-snippet.php'; ?>

@@ -1,0 +1,18 @@
+<?php
+/* ВикСейл · пакет 51 · СЕРВЕРНАЯ карточка для выдачи (страницы подборок и поиска, пакет 48): обычные ссылки <a href> для поисковиков и без JS.
+   JS (vs-realty.min.js) заменяет её на полную карточку (галерея, телефон, сравнение). Вызов: vsRealtyCardHtml(vsRealtyPublic($ad)). */
+if (!function_exists('vsRealtyCardHtml')) {
+    function vsRealtyCardHtml(array $p): string {
+        $e = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $img = $p['photos'][0] ?? '/img/og/viksale-og-1200x630.jpg';
+        $pm = (!empty($p['f']['area']) && ($p['f']['deal'] ?? '') === 'sale') ? number_format($p['price'] / (float)$p['f']['area'], 0, '', ' ') . ' ₽/м²' : '';
+        $m = $p['metro'][0] ?? null;
+        return '<article class="vsr-card vsr-card--list" data-id="' . (int)$p['id'] . '">'
+            . '<div class="vsr-card__media"><a href="' . $e($p['url']) . '"><img src="' . $e($img) . '" alt="' . $e($p['title']) . '" width="400" height="300" loading="lazy"></a></div>'
+            . '<div class="vsr-card__main"><h3 class="vsr-card__t"><a href="' . $e($p['url']) . '">' . $e($p['title']) . '</a></h3>'
+            . ($m ? '<div class="vsr-metro">' . $e($m['name']) . ', ' . (int)$m['min'] . ' мин</div>' : '')
+            . '<div class="vsr-addr">' . $e(implode(', ', $p['addr'])) . '</div>'
+            . '<div class="vsr-price"><b>' . $e(number_format((int)$p['price'], 0, '', ' ')) . ' ₽</b>' . ($pm ? ' <span class="vsr-pm">' . $e($pm) . '</span>' : '') . '</div>'
+            . '<p class="vsr-card__d">' . $e(mb_substr((string)$p['description'], 0, 220)) . '</p></div></article>';
+    }
+}

@@ -1,0 +1,8 @@
+(function(){'use strict';var LV=[{id:'warm',name:'Разминка 3×3',n:3,shuffle:24},{id:'master',name:'Мастер 4×4',n:4,shuffle:46},{id:'gm',name:'Гроссмейстер 5×5',n:5,shuffle:72}];function nb(i,N){var r=Math.floor(i/N),c=i%N,a=[];if(r>0)a.push(i-N);if(r<N-1)a.push(i+N);if(c>0)a.push(i-1);if(c<N-1)a.push(i+1);return a}
+function solved(t){for(var i=0;i<t.length;i++)if(t[i]!==i)return false;return true}
+function generate(seed,li){var L=LV[li],N=L.n,t=[],i,r=VGL.rng(seed);for(i=0;i<N*N;i++)t.push(i);var e=N*N-1,prev=-1,k=0;while(k<L.shuffle){var o=nb(e,N).filter(function(x){return x!==prev});var m=o[r.int(o.length)];t[e]=t[m];t[m]=N*N-1;prev=e;e=m;k++}
+if(solved(t)){var m2=nb(e,N)[0];t[e]=t[m2];t[m2]=N*N-1}
+return{n:N,tiles:t,norm:L.shuffle};}
+function verify(pz,sol){var N=pz.n,t=pz.tiles.slice(),e=t.indexOf(N*N-1),mv=sol&&sol.moves;if(!Array.isArray(mv)||mv.length<1||mv.length>2000)return{ok:false,msg:'Нет ходов'};for(var k=0;k<mv.length;k++){var c=mv[k];if(typeof c!=='number'||c%1||nb(e,N).indexOf(c)<0)return{ok:false,msg:'Недопустимый ход №'+(k+1)};t[e]=t[c];t[c]=N*N-1;e=c}
+if(!solved(t))return{ok:false,msg:'Логотип не собран'};var n=mv.length,st=n<=pz.norm?3:(n<=pz.norm*2?2:1);return{ok:true,stars:st,info:'ходов '+n+', норма '+pz.norm};}
+VGL.games.cube={levels:LV,generate:generate,verify:verify,nb:nb};})();

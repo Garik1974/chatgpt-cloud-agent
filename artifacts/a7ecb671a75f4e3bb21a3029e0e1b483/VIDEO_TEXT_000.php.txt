@@ -1,0 +1,75 @@
+<?php
+/**
+ * ВикСейл — пакет 45: API игрока /api/v7/games/<действие> (rewrite: /api/v7/games/* → этот файл, как /api/v7/lk/*).
+ *   GET  list                 — включённые игры (страница /games/, ЛК, блок главной)
+ *   GET  state?game=<code>    — уровни (лесенка) и лимиты сегодня
+ *   GET  summary              — сводка для ЛК «Игры» (только свои данные)
+ *   POST start  {game, level}            — задание дня → {session, level, puzzle, today}
+ *   POST guess  {session, value}         — пошаговая попытка (игры с guess)
+ *   POST finish {session, solution}      — проверка решения на сервере и награда
+ *   POST claim  {}                       — забрать выигрыш гостя после входа (только с входом и подтверждённым телефоном)
+ * ОТВЕТЫ ИГОРЯ 18-10 (п. 20): вошедший без подтверждённого телефона — награда «ждёт телефона» (award.phone_wait, today.phone_wait);
+ *   после подтверждения номера переводится на счёт: хук vsgReleasePending($uid), страховка здесь (любой запрос) и крон.
+ * POST: vslInput() ядра — метод, CSRF (X-CSRF-Token), только JSON, тело ≤ 64 КБ. Гостю start/guess/finish разрешены с подписанной cookie vs_gg.
+ * Ответ: {ok:true, …}; ошибка: {ok:false, error:'КОД', message:'общий текст'} — так ждёт _common/game.js. Подробности — только error_log.
+ * Ошибки, которые отдаёт само ядро до нас (CSRF, METHOD, BAD_JSON, TOO_BIG), приходят в формате ядра {"error":{"code":…}} — game.js покажет общий текст.
+ */
+declare(strict_types=1);
+require_once __DIR__ . '/_games_lib.php';
+header('X-Robots-Tag: noindex, nofollow');
+
+if (!function_exists('vsgOut')) {
+    function vsgOut(array $a): void { vslOk(['ok' => true] + $a); }
+    function vsgErr(int $http, string $code, string $msg = ''): void {
+        vslJsonHeaders(); http_response_code($http);
+        echo json_encode(['ok' => false, 'error' => $code, 'message' => $msg !== '' ? $msg : (VSG_ERR[$code] ?? VSG_ERR['SERVER'])], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+        exit;
+    }
+}
+set_exception_handler(function (Throwable $e) {
+    if ($e instanceof VslFail) vsgErr($e->http, $e->codeStr, $e->msg);
+    error_log('vsg api: ' . get_class($e) . ': ' . $e->getMessage());                      // трасса и SQL — только в журнал сервера
+    vsgErr(500, 'SERVER');
+});
+
+$act = vslAct();
+$method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+
+if (in_array($act, ['list', 'state', 'summary'], true)) {
+    if ($method !== 'GET') vsgErr(405, 'METHOD');
+    $who = vsgWho(false) ?? vsgNobody();
+    vsgRate('read', $who);
+    // ОТВЕТЫ ИГОРЯ 18-10 (п. 20): страховка — телефон уже подтверждён, а ВикКойны из игр ещё ждут → перевести на счёт (один раз, тем же bonusCredit)
+    $rel = $who['uid'] > 0 ? vsgReleaseIfDue($who['uid']) : null; $relOut = $rel && $rel['released'] > 0 ? ['phone_released' => $rel['released']] : [];
+    if ($act === 'list') vsgOut(vsgList());
+    if ($act === 'summary') vsgOut(vsgSummary($who, vslGet('lite') === '1') + $relOut);
+    $code = vslGet('game');
+    if (!vsgCodeOk($code)) vsgErr(403, 'GAME_OFF');
+    $g = vsgGameOn($code);
+    vsgOut(['game' => $code, 'title' => (string)$g['title'], 'kind' => $g['kind'], 'levels' => vsgLevels($who, $g), 'today' => vsgTodayInfo($who, $code)] + $relOut);
+}
+
+if (!in_array($act, ['start', 'guess', 'finish', 'claim'], true)) vsgErr(404, 'NOT_FOUND');
+$in = vslInput(['POST']);                                                                  // метод + CSRF + JSON
+if (vsgUid() > 0) vsgReleaseIfDue(vsgUid());                                                // ОТВЕТЫ ИГОРЯ 18-10: страховка перевода «ждут телефона» (ошибки — только в журнал)
+
+if ($act === 'claim') {
+    $uid = vsgUid();
+    if ($uid <= 0) vsgErr(401, 'AUTH');
+    vsgOut(vsgClaim($uid));
+}
+if ($act === 'start') {
+    if (!vslOn('games')) vsgErr(403, 'GAME_OFF');
+    $who = vsgWho(true);                                                                   // гостю — подписанная cookie (HttpOnly, Secure, SameSite=Lax)
+    vsgOut(vsgStart($who, $in['game'] ?? null, $in['level'] ?? null));
+}
+$who = vsgWho(false);
+if ($who === null) vsgErr(409, 'SESSION');                                                 // гость без cookie — задание не его
+if ($act === 'guess') {
+    $r = vsgGuess($who, $in['session'] ?? null, $in['value'] ?? null);
+    // В ответе API поле ok — «запрос выполнен» (так ждёт game.js). Логика игры (кроссворд) тоже возвращает ok — «слово верное»:
+    // отдаём его как correct, иначе неверная догадка выглядела бы верной. Страница игры читает r.correct.
+    if (array_key_exists('ok', $r)) { $r['correct'] = (bool)$r['ok']; unset($r['ok']); }
+    vsgOut($r);
+}
+vsgOut(vsgFinish($who, $in['session'] ?? null, $in['solution'] ?? null));
