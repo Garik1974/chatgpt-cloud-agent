@@ -1,0 +1,1174 @@
+{
+  "schema": "viksale-public-ad-db-metadata/v1",
+  "job_id": "e202530ae0c84f7bb7f58e0dac1e2220",
+  "stream_id": "stream_224b355297",
+  "site_origin": "https://cc131013.tw1.ru",
+  "source_commit": "6a415a95460eb7e5ed4ddedcaf52e67f875a9b2f",
+  "status": "SCHEMA_METADATA_COMPLETE",
+  "started_at_utc": "2026-12-03T09:13:11.807879+00:00",
+  "sdk_calls": {
+    "capabilities": 1,
+    "db_ping": 1,
+    "db_schema": 7
+  },
+  "native_call_limit": 32,
+  "requested_tables": [
+    "ads",
+    "categories",
+    "cities",
+    "vs_addad_photos",
+    "listings",
+    "users",
+    "favorites",
+    "vs_fav_folders",
+    "vs_fav_compare",
+    "vs_fav_sellers",
+    "vs_view_history",
+    "vs_saved_searches",
+    "vs_notif_settings",
+    "messages",
+    "conversations",
+    "conversation_participants",
+    "blocked_users",
+    "vs_msg_meta",
+    "vs_msg_edits",
+    "vs_msg_files",
+    "vs_chat_marks",
+    "vs_chat_templates",
+    "vs_chat_typing",
+    "vs_chat_sanctions"
+  ],
+  "schema_pages": [
+    {
+      "shape": {
+        "outer": {
+          "type": "dict",
+          "field_names": [
+            "count",
+            "cursor",
+            "driver",
+            "has_more",
+            "limit",
+            "next_cursor",
+            "tables",
+            "total"
+          ],
+          "field_types": {
+            "count": "int",
+            "cursor": "int",
+            "driver": "str",
+            "has_more": "bool",
+            "limit": "int",
+            "next_cursor": "int",
+            "tables": "list",
+            "total": "int"
+          },
+          "field_names_truncated": false
+        },
+        "value": {
+          "type": "dict",
+          "field_names": [
+            "count",
+            "cursor",
+            "driver",
+            "has_more",
+            "limit",
+            "next_cursor",
+            "tables",
+            "total"
+          ],
+          "field_types": {
+            "count": "int",
+            "cursor": "int",
+            "driver": "str",
+            "has_more": "bool",
+            "limit": "int",
+            "next_cursor": "int",
+            "tables": "list",
+            "total": "int"
+          },
+          "field_names_truncated": false
+        }
+      },
+      "row_shape_examples": [
+        {
+          "type": "dict",
+          "field_names": [
+            "create_sql",
+            "name",
+            "type"
+          ],
+          "field_types": {
+            "create_sql": "str",
+            "name": "str",
+            "type": "str"
+          },
+          "field_names_truncated": false
+        },
+        {
+          "type": "dict",
+          "field_names": [
+            "create_sql",
+            "name",
+            "type"
+          ],
+          "field_types": {
+            "create_sql": "str",
+            "name": "str",
+            "type": "str"
+          },
+          "field_names_truncated": false
+        },
+        {
+          "type": "dict",
+          "field_names": [
+            "create_sql",
+            "name",
+            "type"
+          ],
+          "field_types": {
+            "create_sql": "str",
+            "name": "str",
+            "type": "str"
+          },
+          "field_names_truncated": false
+        }
+      ],
+      "cursor": 0,
+      "returned_table_count": 100,
+      "requested_metadata": [
+        {
+          "table_name": "ads",
+          "create_sql_available": true,
+          "create_sql_sanitized": "CREATE TABLE `ads` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `user_id` bigint unsigned NOT NULL,\n  `category_id` int unsigned DEFAULT NULL,\n  `city_id` int unsigned DEFAULT NULL,\n  `title` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '__LITERAL_OMITTED__',\n  `description` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,\n  `price` bigint DEFAULT NULL,\n  `status` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '__LITERAL_OMITTED__',\n  `hidden` tinyint(1) NOT NULL DEFAULT '__LITERAL_OMITTED__',\n  `views` int unsigned NOT NULL DEFAULT '__LITERAL_OMITTED__',\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  `updated_at` datetime DEFAULT NULL,\n  `published_at` datetime DEFAULT NULL,\n  `expires_at` datetime DEFAULT NULL,\n  `social_ok` tinyint(1) NOT NULL DEFAULT '__LITERAL_OMITTED__',\n  `social_ok_at` datetime DEFAULT NULL,\n  `unpublished_at` datetime DEFAULT NULL,\n  `loc_city_id` int unsigned DEFAULT NULL,\n  `loc_city` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `loc_address` varchar(160) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `loc_street` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `loc_house` varchar(12) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `loc_district` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `loc_metro` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `loc_lat` decimal(9,6) DEFAULT NULL,\n  `loc_lng` decimal(9,6) DEFAULT NULL,\n  `loc_pub_lat` decimal(8,5) DEFAULT NULL,\n  `loc_pub_lng` decimal(8,5) DEFAULT NULL,\n  `loc_visibility` enum('__LITERAL_OMITTED__','__LITERAL_OMITTED__','__LITERAL_OMITTED__') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '__LITERAL_OMITTED__',\n  `loc_service` enum('__LITERAL_OMITTED__','__LITERAL_OMITTED__','__LITERAL_OMITTED__','__LITERAL_OMITTED__') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '__LITERAL_OMITTED__',\n  `loc_zones` varchar(1200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `loc_address_id` int unsigned DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  KEY `ix_ads_user` (`user_id`,`status`),\n  KEY `ix_ads_cat` (`category_id`,`status`),\n  KEY `idx_loc_city_district` (`loc_city`,`loc_district`),\n  KEY `idx_loc_pub` (`loc_pub_lat`,`loc_pub_lng`)\n) ENGINE=InnoDB AUTO_INCREMENT=0 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+          "create_sql_size_bytes": 2316,
+          "create_sql_sha256": "3caa7fd6ae881a9ef5bc186d733390f27db4987c0a0cc73e375f562a78bc8965",
+          "literal_values_omitted": true,
+          "raw_create_sql_exported": false
+        },
+        {
+          "table_name": "categories",
+          "create_sql_available": true,
+          "create_sql_sanitized": "CREATE TABLE `categories` (\n  `id` int unsigned NOT NULL AUTO_INCREMENT,\n  `parent_id` int unsigned DEFAULT NULL,\n  `name` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `slug` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `icon` varchar(190) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `sort` int NOT NULL DEFAULT '__LITERAL_OMITTED__',\n  `active` tinyint(1) NOT NULL DEFAULT '__LITERAL_OMITTED__',\n  `seo_name_acc` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '__LITERAL_OMITTED__',\n  `seo_kind` enum('__LITERAL_OMITTED__','__LITERAL_OMITTED__','__LITERAL_OMITTED__','__LITERAL_OMITTED__','__LITERAL_OMITTED__') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `seo_title` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `seo_desc` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  KEY `ix_cat_parent` (`parent_id`)\n) ENGINE=InnoDB AUTO_INCREMENT=0 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+          "create_sql_size_bytes": 1077,
+          "create_sql_sha256": "aa8c13af2d276aff9129d9d92f8deefc8935124a0e648242742291cd766bf494",
+          "literal_values_omitted": true,
+          "raw_create_sql_exported": false
+        },
+        {
+          "table_name": "cities",
+          "create_sql_available": true,
+          "create_sql_sanitized": "CREATE TABLE `cities` (\n  `id` int unsigned NOT NULL AUTO_INCREMENT,\n  `name` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `region_name` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `lat` decimal(9,6) DEFAULT NULL,\n  `lng` decimal(9,6) DEFAULT NULL,\n  `name_prep` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '__LITERAL_OMITTED__',\n  `slug` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `uq_city_slug` (`slug`)\n) ENGINE=InnoDB AUTO_INCREMENT=0 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+          "create_sql_size_bytes": 717,
+          "create_sql_sha256": "c2cff30728085bc2c4b3620b8da30d1e0f26a38a219948c2df414c9c379f82d5",
+          "literal_values_omitted": true,
+          "raw_create_sql_exported": false
+        },
+        {
+          "table_name": "conversation_participants",
+          "create_sql_available": true,
+          "create_sql_sanitized": "CREATE TABLE `conversation_participants` (\n  `conversation_id` bigint unsigned NOT NULL,\n  `user_id` bigint unsigned NOT NULL,\n  `last_read_at` datetime DEFAULT NULL,\n  PRIMARY KEY (`conversation_id`,`user_id`),\n  KEY `ix_cp_user` (`user_id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+          "create_sql_size_bytes": 309,
+          "create_sql_sha256": "9692c650636cfd977babcf9cb2da97aaf2392da010c42518d1515db39f1c8953",
+          "literal_values_omitted": true,
+          "raw_create_sql_exported": false
+        },
+        {
+          "table_name": "favorites",
+          "create_sql_available": true,
+          "create_sql_sanitized": "CREATE TABLE `favorites` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `user_id` bigint unsigned NOT NULL,\n  `listing_id` bigint unsigned NOT NULL,\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  `price_at_add` decimal(12,2) DEFAULT NULL,\n  `folder_id` bigint unsigned DEFAULT NULL,\n  `price_notified` decimal(12,2) DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `uq_fav_user_listing` (`user_id`,`listing_id`),\n  KEY `ix_fav_user` (`user_id`,`created_at`),\n  KEY `idx_fav_user_folder` (`user_id`,`folder_id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+          "create_sql_size_bytes": 597,
+          "create_sql_sha256": "448e08a6f9febec88699d2f5b6e0948466fa3248841577e4465e16e6a20851ea",
+          "literal_values_omitted": true,
+          "raw_create_sql_exported": false
+        },
+        {
+          "table_name": "listings",
+          "create_sql_available": true,
+          "create_sql_sanitized": "CREATE TABLE `listings` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `user_id` bigint unsigned NOT NULL,\n  `category_id` int unsigned DEFAULT NULL,\n  `city_id` int unsigned DEFAULT NULL,\n  `title` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '__LITERAL_OMITTED__',\n  `description` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,\n  `price` bigint DEFAULT NULL,\n  `status` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '__LITERAL_OMITTED__',\n  `hidden` tinyint(1) NOT NULL DEFAULT '__LITERAL_OMITTED__',\n  `views` int unsigned NOT NULL DEFAULT '__LITERAL_OMITTED__',\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  `updated_at` datetime DEFAULT NULL,\n  `published_at` datetime DEFAULT NULL,\n  `expires_at` datetime DEFAULT NULL,\n  `loc_city_id` int unsigned DEFAULT NULL COMMENT '__LITERAL_OMITTED__',\n  `loc_city` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `loc_address` varchar(160) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '__LITERAL_OMITTED__',\n  `loc_street` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '__LITERAL_OMITTED__',\n  `loc_house` varchar(12) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '__LITERAL_OMITTED__',\n  `loc_district` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `loc_metro` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `loc_lat` decimal(9,6) DEFAULT NULL COMMENT '__LITERAL_OMITTED__',\n  `loc_lng` decimal(9,6) DEFAULT NULL COMMENT '__LITERAL_OMITTED__',\n  `loc_pub_lat` decimal(8,5) DEFAULT NULL COMMENT '__LITERAL_OMITTED__',\n  `loc_pub_lng` decimal(8,5) DEFAULT NULL,\n  `loc_visibility` enum('__LITERAL_OMITTED__','__LITERAL_OMITTED__','__LITERAL_OMITTED__') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '__LITERAL_OMITTED__',\n  `loc_service` enum('__LITERAL_OMITTED__','__LITERAL_OMITTED__','__LITERAL_OMITTED__','__LITERAL_OMITTED__') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '__LITERAL_OMITTED__',\n  `loc_zones` varchar(1200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '__LITERAL_OMITTED__',\n  `loc_address_id` int unsigned DEFAULT NULL COMMENT '__LITERAL_OMITTED__',\n  PRIMARY KEY (`id`),\n  KEY `ix_ads_user` (`user_id`,`status`),\n  KEY `ix_ads_cat` (`category_id`,`status`),\n  KEY `idx_loc_city_district` (`loc_city`,`loc_district`),\n  KEY `idx_loc_pub` (`loc_pub_lat`,`loc_pub_lng`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+          "create_sql_size_bytes": 2844,
+          "create_sql_sha256": "969692a0df20614b78b32c0b95a3862986cfdb8365f086c0cbfb783e852b8e3c",
+          "literal_values_omitted": true,
+          "raw_create_sql_exported": false
+        },
+        {
+          "table_name": "users",
+          "create_sql_available": true,
+          "create_sql_sanitized": "CREATE TABLE `users` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `public_id` int unsigned DEFAULT NULL COMMENT '__LITERAL_OMITTED__',\n  `name` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `email` varchar(190) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `email_verified_at` datetime DEFAULT NULL,\n  `phone` varchar(12) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `phone_verified_at` datetime DEFAULT NULL,\n  `password_hash` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `avatar` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `avatar_sm` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `avatar_live` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `avatar_consent_at` datetime DEFAULT NULL,\n  `city_id` int unsigned DEFAULT NULL,\n  `account_type` enum('__LITERAL_OMITTED__','__LITERAL_OMITTED__') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '__LITERAL_OMITTED__',\n  `biz_kind` enum('__LITERAL_OMITTED__','__LITERAL_OMITTED__','__LITERAL_OMITTED__') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `biz_inn` varchar(12) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `biz_ogrn` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `biz_name` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `status` enum('__LITERAL_OMITTED__','__LITERAL_OMITTED__','__LITERAL_OMITTED__') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '__LITERAL_OMITTED__',\n  `last_seen_at` datetime DEFAULT NULL,\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  `updated_at` datetime DEFAULT NULL,\n  `deleted_at` datetime DEFAULT NULL,\n  `supporter_badge_hidden` tinyint(1) NOT NULL DEFAULT '__LITERAL_OMITTED__',\n  `phone_unverified` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '__LITERAL_OMITTED__',\n  `biz_form` varchar(8) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '__LITERAL_OMITTED__',\n  `biz_position` varchar(60) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '__LITERAL_OMITTED__',\n  `biz_check_status` enum('__LITERAL_OMITTED__','__LITERAL_OMITTED__','__LITERAL_OMITTED__','__LITERAL_OMITTED__') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '__LITERAL_OMITTED__',\n  `biz_checked_at` datetime DEFAULT NULL,\n  `mascot_helper` enum('__LITERAL_OMITTED__','__LITERAL_OMITTED__') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `mascot_off` tinyint(1) NOT NULL DEFAULT '__LITERAL_OMITTED__',\n  `mascot_greet` tinyint(1) NOT NULL DEFAULT '__LITERAL_OMITTED__',\n  `mascot_steps_off` tinyint(1) NOT NULL DEFAULT '__LITERAL_OMITTED__',\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `uq_phone` (`phone`),\n  UNIQUE KEY `uq_biz_inn` (`biz_inn`),\n  UNIQUE KEY `uq_users_public_id` (`public_id`),\n  UNIQUE KEY `uq_users_email` (`email`)\n) ENGINE=InnoDB AUTO_INCREMENT=0 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+          "create_sql_size_bytes": 3197,
+          "create_sql_sha256": "7250dee3ba2a3021b4836ee8ad5150d335a733733406630a98c3a608ac978ac6",
+          "literal_values_omitted": true,
+          "raw_create_sql_exported": false
+        },
+        {
+          "table_name": "vs_addad_photos",
+          "create_sql_available": true,
+          "create_sql_sanitized": "CREATE TABLE `vs_addad_photos` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `user_id` bigint unsigned NOT NULL,\n  `file` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `listing_id` bigint unsigned DEFAULT NULL,\n  `created_at` datetime NOT NULL,\n  `position` smallint unsigned NOT NULL DEFAULT '__LITERAL_OMITTED__',\n  `rotation` smallint unsigned NOT NULL DEFAULT '__LITERAL_OMITTED__',\n  PRIMARY KEY (`id`),\n  KEY `idx_user` (`user_id`,`listing_id`),\n  KEY `idx_orphan` (`listing_id`,`created_at`),\n  KEY `idx_listing_position` (`listing_id`,`position`,`id`)\n) ENGINE=InnoDB AUTO_INCREMENT=0 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+          "create_sql_size_bytes": 640,
+          "create_sql_sha256": "d85864f46a3a0ac3dbf9be0677c2830f962b8ead7038f9586f89892f88f272a1",
+          "literal_values_omitted": true,
+          "raw_create_sql_exported": false
+        }
+      ],
+      "has_more": true,
+      "next_cursor": 100
+    },
+    {
+      "shape": {
+        "outer": {
+          "type": "dict",
+          "field_names": [
+            "count",
+            "cursor",
+            "driver",
+            "has_more",
+            "limit",
+            "next_cursor",
+            "tables",
+            "total"
+          ],
+          "field_types": {
+            "count": "int",
+            "cursor": "int",
+            "driver": "str",
+            "has_more": "bool",
+            "limit": "int",
+            "next_cursor": "int",
+            "tables": "list",
+            "total": "int"
+          },
+          "field_names_truncated": false
+        },
+        "value": {
+          "type": "dict",
+          "field_names": [
+            "count",
+            "cursor",
+            "driver",
+            "has_more",
+            "limit",
+            "next_cursor",
+            "tables",
+            "total"
+          ],
+          "field_types": {
+            "count": "int",
+            "cursor": "int",
+            "driver": "str",
+            "has_more": "bool",
+            "limit": "int",
+            "next_cursor": "int",
+            "tables": "list",
+            "total": "int"
+          },
+          "field_names_truncated": false
+        }
+      },
+      "row_shape_examples": [
+        {
+          "type": "dict",
+          "field_names": [
+            "create_sql",
+            "name",
+            "type"
+          ],
+          "field_types": {
+            "create_sql": "str",
+            "name": "str",
+            "type": "str"
+          },
+          "field_names_truncated": false
+        },
+        {
+          "type": "dict",
+          "field_names": [
+            "create_sql",
+            "name",
+            "type"
+          ],
+          "field_types": {
+            "create_sql": "str",
+            "name": "str",
+            "type": "str"
+          },
+          "field_names_truncated": false
+        },
+        {
+          "type": "dict",
+          "field_names": [
+            "create_sql",
+            "name",
+            "type"
+          ],
+          "field_types": {
+            "create_sql": "str",
+            "name": "str",
+            "type": "str"
+          },
+          "field_names_truncated": false
+        }
+      ],
+      "cursor": 100,
+      "returned_table_count": 100,
+      "requested_metadata": [
+        {
+          "table_name": "vs_chat_marks",
+          "create_sql_available": true,
+          "create_sql_sanitized": "CREATE TABLE `vs_chat_marks` (\n  `conversation_id` bigint unsigned NOT NULL,\n  `user_id` bigint unsigned NOT NULL,\n  `important` tinyint(1) NOT NULL DEFAULT '__LITERAL_OMITTED__',\n  PRIMARY KEY (`conversation_id`,`user_id`),\n  KEY `k_user` (`user_id`,`important`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci",
+          "create_sql_size_bytes": 312,
+          "create_sql_sha256": "f5e43eb647bfe08b05a66655be165416a59f7255c02d2b957126c9d96a97315e",
+          "literal_values_omitted": true,
+          "raw_create_sql_exported": false
+        },
+        {
+          "table_name": "vs_chat_sanctions",
+          "create_sql_available": true,
+          "create_sql_sanitized": "CREATE TABLE `vs_chat_sanctions` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `user_id` bigint unsigned NOT NULL,\n  `kind` enum('__LITERAL_OMITTED__','__LITERAL_OMITTED__','__LITERAL_OMITTED__') NOT NULL,\n  `until_at` datetime DEFAULT NULL,\n  `reason` varchar(300) NOT NULL DEFAULT '__LITERAL_OMITTED__',\n  `moderator_id` bigint unsigned NOT NULL,\n  `complaint_ref` varchar(40) DEFAULT NULL,\n  `created_at` datetime NOT NULL,\n  `revoked_at` datetime DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  KEY `k_user` (`user_id`,`kind`,`revoked_at`,`until_at`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci",
+          "create_sql_size_bytes": 552,
+          "create_sql_sha256": "5a02b712742dc2dbc5f3f4691d6bcf998dac28a437bf13deddff25c8e80dc8e4",
+          "literal_values_omitted": true,
+          "raw_create_sql_exported": false
+        },
+        {
+          "table_name": "vs_chat_templates",
+          "create_sql_available": true,
+          "create_sql_sanitized": "CREATE TABLE `vs_chat_templates` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `user_id` bigint unsigned NOT NULL,\n  `name` varchar(40) NOT NULL,\n  `text` varchar(1000) NOT NULL,\n  `created_at` datetime NOT NULL,\n  `updated_at` datetime NOT NULL,\n  PRIMARY KEY (`id`),\n  KEY `k_user` (`user_id`,`updated_at`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci",
+          "create_sql_size_bytes": 381,
+          "create_sql_sha256": "24f143f265e0074fd7fa5fc34ef0c5fa91fdd5374d2500e47edb504fe525e85d",
+          "literal_values_omitted": true,
+          "raw_create_sql_exported": false
+        },
+        {
+          "table_name": "vs_chat_typing",
+          "create_sql_available": true,
+          "create_sql_sanitized": "CREATE TABLE `vs_chat_typing` (\n  `conversation_id` bigint unsigned NOT NULL,\n  `user_id` bigint unsigned NOT NULL,\n  `until_at` datetime NOT NULL,\n  PRIMARY KEY (`conversation_id`,`user_id`),\n  KEY `k_until` (`until_at`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci",
+          "create_sql_size_bytes": 288,
+          "create_sql_sha256": "9d420f7d70d2756099404c1c3d1bcc3feba1f0f349517768e45f2205449a4203",
+          "literal_values_omitted": true,
+          "raw_create_sql_exported": false
+        }
+      ],
+      "has_more": true,
+      "next_cursor": 200
+    },
+    {
+      "shape": {
+        "outer": {
+          "type": "dict",
+          "field_names": [
+            "count",
+            "cursor",
+            "driver",
+            "has_more",
+            "limit",
+            "next_cursor",
+            "tables",
+            "total"
+          ],
+          "field_types": {
+            "count": "int",
+            "cursor": "int",
+            "driver": "str",
+            "has_more": "bool",
+            "limit": "int",
+            "next_cursor": "int",
+            "tables": "list",
+            "total": "int"
+          },
+          "field_names_truncated": false
+        },
+        "value": {
+          "type": "dict",
+          "field_names": [
+            "count",
+            "cursor",
+            "driver",
+            "has_more",
+            "limit",
+            "next_cursor",
+            "tables",
+            "total"
+          ],
+          "field_types": {
+            "count": "int",
+            "cursor": "int",
+            "driver": "str",
+            "has_more": "bool",
+            "limit": "int",
+            "next_cursor": "int",
+            "tables": "list",
+            "total": "int"
+          },
+          "field_names_truncated": false
+        }
+      },
+      "row_shape_examples": [
+        {
+          "type": "dict",
+          "field_names": [
+            "create_sql",
+            "name",
+            "type"
+          ],
+          "field_types": {
+            "create_sql": "str",
+            "name": "str",
+            "type": "str"
+          },
+          "field_names_truncated": false
+        },
+        {
+          "type": "dict",
+          "field_names": [
+            "create_sql",
+            "name",
+            "type"
+          ],
+          "field_types": {
+            "create_sql": "str",
+            "name": "str",
+            "type": "str"
+          },
+          "field_names_truncated": false
+        },
+        {
+          "type": "dict",
+          "field_names": [
+            "create_sql",
+            "name",
+            "type"
+          ],
+          "field_types": {
+            "create_sql": "str",
+            "name": "str",
+            "type": "str"
+          },
+          "field_names_truncated": false
+        }
+      ],
+      "cursor": 200,
+      "returned_table_count": 100,
+      "requested_metadata": [
+        {
+          "table_name": "vs_fav_compare",
+          "create_sql_available": true,
+          "create_sql_sanitized": "CREATE TABLE `vs_fav_compare` (\n  `user_id` bigint unsigned NOT NULL,\n  `listing_id` bigint unsigned NOT NULL,\n  `pos` tinyint unsigned NOT NULL DEFAULT '__LITERAL_OMITTED__',\n  `created_at` datetime NOT NULL,\n  PRIMARY KEY (`user_id`,`listing_id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci",
+          "create_sql_size_bytes": 297,
+          "create_sql_sha256": "5eb577dfd25224c0465b9f4cad1bb92ad6cd83e390497aa0a45ccd19ba74fcb9",
+          "literal_values_omitted": true,
+          "raw_create_sql_exported": false
+        },
+        {
+          "table_name": "vs_fav_folders",
+          "create_sql_available": true,
+          "create_sql_sanitized": "CREATE TABLE `vs_fav_folders` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `user_id` bigint unsigned NOT NULL,\n  `title` varchar(60) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,\n  `created_at` datetime NOT NULL,\n  PRIMARY KEY (`id`),\n  KEY `idx_user` (`user_id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+          "create_sql_size_bytes": 350,
+          "create_sql_sha256": "3d3c8a4ede548fecc69dddbbb09e00037586dbc033ef0737fa2d9d5713fa8cc6",
+          "literal_values_omitted": true,
+          "raw_create_sql_exported": false
+        }
+      ],
+      "has_more": true,
+      "next_cursor": 300
+    },
+    {
+      "shape": {
+        "outer": {
+          "type": "dict",
+          "field_names": [
+            "count",
+            "cursor",
+            "driver",
+            "has_more",
+            "limit",
+            "next_cursor",
+            "tables",
+            "total"
+          ],
+          "field_types": {
+            "count": "int",
+            "cursor": "int",
+            "driver": "str",
+            "has_more": "bool",
+            "limit": "int",
+            "next_cursor": "int",
+            "tables": "list",
+            "total": "int"
+          },
+          "field_names_truncated": false
+        },
+        "value": {
+          "type": "dict",
+          "field_names": [
+            "count",
+            "cursor",
+            "driver",
+            "has_more",
+            "limit",
+            "next_cursor",
+            "tables",
+            "total"
+          ],
+          "field_types": {
+            "count": "int",
+            "cursor": "int",
+            "driver": "str",
+            "has_more": "bool",
+            "limit": "int",
+            "next_cursor": "int",
+            "tables": "list",
+            "total": "int"
+          },
+          "field_names_truncated": false
+        }
+      },
+      "row_shape_examples": [
+        {
+          "type": "dict",
+          "field_names": [
+            "create_sql",
+            "name",
+            "type"
+          ],
+          "field_types": {
+            "create_sql": "str",
+            "name": "str",
+            "type": "str"
+          },
+          "field_names_truncated": false
+        },
+        {
+          "type": "dict",
+          "field_names": [
+            "create_sql",
+            "name",
+            "type"
+          ],
+          "field_types": {
+            "create_sql": "str",
+            "name": "str",
+            "type": "str"
+          },
+          "field_names_truncated": false
+        },
+        {
+          "type": "dict",
+          "field_names": [
+            "create_sql",
+            "name",
+            "type"
+          ],
+          "field_types": {
+            "create_sql": "str",
+            "name": "str",
+            "type": "str"
+          },
+          "field_names_truncated": false
+        }
+      ],
+      "cursor": 300,
+      "returned_table_count": 100,
+      "requested_metadata": [
+        {
+          "table_name": "vs_fav_sellers",
+          "create_sql_available": true,
+          "create_sql_sanitized": "CREATE TABLE `vs_fav_sellers` (\n  `user_id` bigint unsigned NOT NULL,\n  `seller_id` bigint unsigned NOT NULL,\n  `notify` tinyint(1) NOT NULL DEFAULT '__LITERAL_OMITTED__',\n  `last_listing_id` bigint unsigned NOT NULL DEFAULT '__LITERAL_OMITTED__',\n  `created_at` datetime NOT NULL,\n  PRIMARY KEY (`user_id`,`seller_id`),\n  KEY `idx_seller` (`seller_id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci",
+          "create_sql_size_bytes": 384,
+          "create_sql_sha256": "363ef4b8334756c3003fac576614d19c81e36ec30f091f319460c03332da045a",
+          "literal_values_omitted": true,
+          "raw_create_sql_exported": false
+        },
+        {
+          "table_name": "vs_msg_edits",
+          "create_sql_available": true,
+          "create_sql_sanitized": "CREATE TABLE `vs_msg_edits` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `msg_id` bigint unsigned NOT NULL,\n  `old_body` text NOT NULL,\n  `edited_at` datetime NOT NULL,\n  PRIMARY KEY (`id`),\n  KEY `k_msg` (`msg_id`),\n  KEY `k_at` (`edited_at`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci",
+          "create_sql_size_bytes": 317,
+          "create_sql_sha256": "5f47f242b01a6889164ef01cd6a39543d86a70dfd9b339ca523f8c106be8dcb9",
+          "literal_values_omitted": true,
+          "raw_create_sql_exported": false
+        },
+        {
+          "table_name": "vs_msg_files",
+          "create_sql_available": true,
+          "create_sql_sanitized": "CREATE TABLE `vs_msg_files` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `user_id` bigint unsigned NOT NULL,\n  `msg_id` bigint unsigned DEFAULT NULL,\n  `kind` enum('__LITERAL_OMITTED__','__LITERAL_OMITTED__','__LITERAL_OMITTED__','__LITERAL_OMITTED__') NOT NULL,\n  `path` varchar(64) NOT NULL,\n  `thumb` varchar(64) DEFAULT NULL,\n  `mime` varchar(40) NOT NULL,\n  `size` int unsigned NOT NULL,\n  `w` smallint unsigned DEFAULT NULL,\n  `h` smallint unsigned DEFAULT NULL,\n  `dur` smallint unsigned DEFAULT NULL,\n  `name` varchar(120) DEFAULT NULL,\n  `created_at` datetime NOT NULL,\n  PRIMARY KEY (`id`),\n  KEY `k_msg` (`msg_id`),\n  KEY `k_orphan` (`msg_id`,`created_at`),\n  KEY `k_user` (`user_id`,`created_at`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci",
+          "create_sql_size_bytes": 724,
+          "create_sql_sha256": "2befa4343813b5eeadc1916f8e731a871b3bb4afaa6ffbf3cc00da880104f684",
+          "literal_values_omitted": true,
+          "raw_create_sql_exported": false
+        },
+        {
+          "table_name": "vs_msg_meta",
+          "create_sql_available": true,
+          "create_sql_sanitized": "CREATE TABLE `vs_msg_meta` (\n  `msg_id` bigint unsigned NOT NULL,\n  `reply_to_id` bigint unsigned DEFAULT NULL,\n  `edited_at` datetime DEFAULT NULL,\n  `deleted_all_at` datetime DEFAULT NULL,\n  `deleted_by` enum('__LITERAL_OMITTED__','__LITERAL_OMITTED__') DEFAULT NULL,\n  `payload` json DEFAULT NULL,\n  PRIMARY KEY (`msg_id`),\n  KEY `k_changed` (`edited_at`),\n  KEY `k_del` (`deleted_all_at`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci",
+          "create_sql_size_bytes": 436,
+          "create_sql_sha256": "7cdcc135ee797d7ae86e4dfd663f4d2116b838b97bb67c87c2cf8b51e73dce7c",
+          "literal_values_omitted": true,
+          "raw_create_sql_exported": false
+        },
+        {
+          "table_name": "vs_notif_settings",
+          "create_sql_available": true,
+          "create_sql_sanitized": "CREATE TABLE `vs_notif_settings` (\n  `user_id` bigint unsigned NOT NULL,\n  `seller_offers_optin` tinyint(1) NOT NULL DEFAULT '__LITERAL_OMITTED__',\n  `saved_search_email` tinyint(1) NOT NULL DEFAULT '__LITERAL_OMITTED__',\n  `chat_email` tinyint(1) NOT NULL DEFAULT '__LITERAL_OMITTED__',\n  `marketing_email` tinyint(1) NOT NULL DEFAULT '__LITERAL_OMITTED__',\n  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,\n  PRIMARY KEY (`user_id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci",
+          "create_sql_size_bytes": 467,
+          "create_sql_sha256": "67c0ad52edd5cd036a29a63a3462ebb610b37b363b3ea3057205c0de790ddbb1",
+          "literal_values_omitted": true,
+          "raw_create_sql_exported": false
+        }
+      ],
+      "has_more": true,
+      "next_cursor": 400
+    },
+    {
+      "shape": {
+        "outer": {
+          "type": "dict",
+          "field_names": [
+            "count",
+            "cursor",
+            "driver",
+            "has_more",
+            "limit",
+            "next_cursor",
+            "tables",
+            "total"
+          ],
+          "field_types": {
+            "count": "int",
+            "cursor": "int",
+            "driver": "str",
+            "has_more": "bool",
+            "limit": "int",
+            "next_cursor": "int",
+            "tables": "list",
+            "total": "int"
+          },
+          "field_names_truncated": false
+        },
+        "value": {
+          "type": "dict",
+          "field_names": [
+            "count",
+            "cursor",
+            "driver",
+            "has_more",
+            "limit",
+            "next_cursor",
+            "tables",
+            "total"
+          ],
+          "field_types": {
+            "count": "int",
+            "cursor": "int",
+            "driver": "str",
+            "has_more": "bool",
+            "limit": "int",
+            "next_cursor": "int",
+            "tables": "list",
+            "total": "int"
+          },
+          "field_names_truncated": false
+        }
+      },
+      "row_shape_examples": [
+        {
+          "type": "dict",
+          "field_names": [
+            "create_sql",
+            "name",
+            "type"
+          ],
+          "field_types": {
+            "create_sql": "str",
+            "name": "str",
+            "type": "str"
+          },
+          "field_names_truncated": false
+        },
+        {
+          "type": "dict",
+          "field_names": [
+            "create_sql",
+            "name",
+            "type"
+          ],
+          "field_types": {
+            "create_sql": "str",
+            "name": "str",
+            "type": "str"
+          },
+          "field_names_truncated": false
+        },
+        {
+          "type": "dict",
+          "field_names": [
+            "create_sql",
+            "name",
+            "type"
+          ],
+          "field_types": {
+            "create_sql": "str",
+            "name": "str",
+            "type": "str"
+          },
+          "field_names_truncated": false
+        }
+      ],
+      "cursor": 400,
+      "returned_table_count": 100,
+      "requested_metadata": [
+        {
+          "table_name": "vs_saved_searches",
+          "create_sql_available": true,
+          "create_sql_sanitized": "CREATE TABLE `vs_saved_searches` (\n  `id` bigint unsigned NOT NULL AUTO_INCREMENT,\n  `user_id` bigint unsigned NOT NULL,\n  `title` varchar(160) NOT NULL,\n  `query_json` json NOT NULL,\n  `query_hash` char(40) NOT NULL,\n  `frequency` enum('__LITERAL_OMITTED__','__LITERAL_OMITTED__','__LITERAL_OMITTED__') NOT NULL DEFAULT '__LITERAL_OMITTED__',\n  `last_seen_listing_id` bigint unsigned NOT NULL DEFAULT '__LITERAL_OMITTED__',\n  `last_sent_at` datetime DEFAULT NULL,\n  `unsubscribe_token` char(43) NOT NULL,\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  `opened_listing_id` bigint unsigned NOT NULL DEFAULT '__LITERAL_OMITTED__',\n  `opened_at` datetime DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `user_id` (`user_id`,`query_hash`),\n  UNIQUE KEY `unsubscribe_token` (`unsubscribe_token`),\n  KEY `frequency` (`frequency`,`last_sent_at`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci",
+          "create_sql_size_bytes": 829,
+          "create_sql_sha256": "0f6d77ebb0c0dab0a850cf3e1192e403cfe4919e66f2abdd345080aa4418202e",
+          "literal_values_omitted": true,
+          "raw_create_sql_exported": false
+        }
+      ],
+      "has_more": true,
+      "next_cursor": 500
+    },
+    {
+      "shape": {
+        "outer": {
+          "type": "dict",
+          "field_names": [
+            "count",
+            "cursor",
+            "driver",
+            "has_more",
+            "limit",
+            "next_cursor",
+            "tables",
+            "total"
+          ],
+          "field_types": {
+            "count": "int",
+            "cursor": "int",
+            "driver": "str",
+            "has_more": "bool",
+            "limit": "int",
+            "next_cursor": "int",
+            "tables": "list",
+            "total": "int"
+          },
+          "field_names_truncated": false
+        },
+        "value": {
+          "type": "dict",
+          "field_names": [
+            "count",
+            "cursor",
+            "driver",
+            "has_more",
+            "limit",
+            "next_cursor",
+            "tables",
+            "total"
+          ],
+          "field_types": {
+            "count": "int",
+            "cursor": "int",
+            "driver": "str",
+            "has_more": "bool",
+            "limit": "int",
+            "next_cursor": "int",
+            "tables": "list",
+            "total": "int"
+          },
+          "field_names_truncated": false
+        }
+      },
+      "row_shape_examples": [
+        {
+          "type": "dict",
+          "field_names": [
+            "create_sql",
+            "name",
+            "type"
+          ],
+          "field_types": {
+            "create_sql": "str",
+            "name": "str",
+            "type": "str"
+          },
+          "field_names_truncated": false
+        },
+        {
+          "type": "dict",
+          "field_names": [
+            "create_sql",
+            "name",
+            "type"
+          ],
+          "field_types": {
+            "create_sql": "str",
+            "name": "str",
+            "type": "str"
+          },
+          "field_names_truncated": false
+        },
+        {
+          "type": "dict",
+          "field_names": [
+            "create_sql",
+            "name",
+            "type"
+          ],
+          "field_types": {
+            "create_sql": "str",
+            "name": "str",
+            "type": "str"
+          },
+          "field_names_truncated": false
+        }
+      ],
+      "cursor": 500,
+      "returned_table_count": 100,
+      "requested_metadata": [],
+      "has_more": true,
+      "next_cursor": 600
+    },
+    {
+      "shape": {
+        "outer": {
+          "type": "dict",
+          "field_names": [
+            "count",
+            "cursor",
+            "driver",
+            "has_more",
+            "limit",
+            "next_cursor",
+            "tables",
+            "total"
+          ],
+          "field_types": {
+            "count": "int",
+            "cursor": "int",
+            "driver": "str",
+            "has_more": "bool",
+            "limit": "int",
+            "next_cursor": "NoneType",
+            "tables": "list",
+            "total": "int"
+          },
+          "field_names_truncated": false
+        },
+        "value": {
+          "type": "dict",
+          "field_names": [
+            "count",
+            "cursor",
+            "driver",
+            "has_more",
+            "limit",
+            "next_cursor",
+            "tables",
+            "total"
+          ],
+          "field_types": {
+            "count": "int",
+            "cursor": "int",
+            "driver": "str",
+            "has_more": "bool",
+            "limit": "int",
+            "next_cursor": "NoneType",
+            "tables": "list",
+            "total": "int"
+          },
+          "field_names_truncated": false
+        }
+      },
+      "row_shape_examples": [
+        {
+          "type": "dict",
+          "field_names": [
+            "create_sql",
+            "name",
+            "type"
+          ],
+          "field_types": {
+            "create_sql": "str",
+            "name": "str",
+            "type": "str"
+          },
+          "field_names_truncated": false
+        },
+        {
+          "type": "dict",
+          "field_names": [
+            "create_sql",
+            "name",
+            "type"
+          ],
+          "field_types": {
+            "create_sql": "str",
+            "name": "str",
+            "type": "str"
+          },
+          "field_names_truncated": false
+        },
+        {
+          "type": "dict",
+          "field_names": [
+            "create_sql",
+            "name",
+            "type"
+          ],
+          "field_types": {
+            "create_sql": "str",
+            "name": "str",
+            "type": "str"
+          },
+          "field_names_truncated": false
+        }
+      ],
+      "cursor": 600,
+      "returned_table_count": 57,
+      "requested_metadata": [
+        {
+          "table_name": "vs_view_history",
+          "create_sql_available": true,
+          "create_sql_sanitized": "CREATE TABLE `vs_view_history` (\n  `user_id` bigint unsigned NOT NULL,\n  `listing_id` bigint unsigned NOT NULL,\n  `viewed_at` datetime NOT NULL,\n  PRIMARY KEY (`user_id`,`listing_id`),\n  KEY `idx_user_time` (`user_id`,`viewed_at`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci",
+          "create_sql_size_bytes": 297,
+          "create_sql_sha256": "2eca7febb6620315c77bf456112655c9b57933c0bfaeb9ae0d08abdfcc6d2912",
+          "literal_values_omitted": true,
+          "raw_create_sql_exported": false
+        }
+      ],
+      "has_more": false,
+      "next_cursor": null
+    }
+  ],
+  "database_write_calls": 0,
+  "business_sql_queries": 0,
+  "business_rows_requested": 0,
+  "user_rows_requested": 0,
+  "application_requests": 0,
+  "site_file_reads": 0,
+  "site_file_writes": 0,
+  "provider_requests": 0,
+  "retry_attempts": 0,
+  "alternative_channels": 0,
+  "raw_schema_literal_exports": 0,
+  "schema_enumeration_complete": true,
+  "limitations": [
+    "Native database schema metadata only; no table rows or business SQL.",
+    "Only allowlisted table DDL is exported, with all quoted literal values/comments omitted.",
+    "An unrecognized response shape stops; it is not treated as an empty database or permission to reroute.",
+    "No settings, secrets, passwords, contact data, SDK connection state or raw exception messages are exported.",
+    "A successful native schema response can confirm metadata access even if the ping return has no explicit boolean success; these facts are recorded separately.",
+    "Missing tables are reported only after complete schema pagination; absence and metadata visibility permissions are not conflated."
+  ],
+  "public_method_signatures": {
+    "capabilities": {
+      "available": true,
+      "parameters": [],
+      "return_type_name": "_empty"
+    },
+    "db_ping": {
+      "available": true,
+      "parameters": [],
+      "return_type_name": "_empty"
+    },
+    "db_schema": {
+      "available": true,
+      "parameters": [
+        {
+          "name": "limit",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "default_present": true,
+          "default_type": "int"
+        },
+        {
+          "name": "cursor",
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "default_present": true,
+          "default_type": "int"
+        }
+      ],
+      "return_type_name": "_empty"
+    }
+  },
+  "capabilities_shape": {
+    "type": "dict",
+    "field_names": [
+      "api_version",
+      "extensions",
+      "features",
+      "handler_version",
+      "limits",
+      "php_version",
+      "sapi"
+    ],
+    "field_types": {
+      "api_version": "int",
+      "extensions": "dict",
+      "features": "dict",
+      "handler_version": "str",
+      "limits": "dict",
+      "php_version": "str",
+      "sapi": "str"
+    },
+    "field_names_truncated": false
+  },
+  "database_capability_confirmed": true,
+  "db_ping": {
+    "outer_shape": {
+      "type": "dict",
+      "field_names": [
+        "connected",
+        "driver",
+        "server_version"
+      ],
+      "field_types": {
+        "connected": "bool",
+        "driver": "str",
+        "server_version": "str"
+      },
+      "field_names_truncated": false
+    },
+    "value_shape": {
+      "type": "dict",
+      "field_names": [
+        "connected",
+        "driver",
+        "server_version"
+      ],
+      "field_types": {
+        "connected": "bool",
+        "driver": "str",
+        "server_version": "str"
+      },
+      "field_names_truncated": false
+    },
+    "connected": true,
+    "explicit_success": true
+  },
+  "last_schema_response_shape": {
+    "type": "dict",
+    "field_names": [
+      "count",
+      "cursor",
+      "driver",
+      "has_more",
+      "limit",
+      "next_cursor",
+      "tables",
+      "total"
+    ],
+    "field_types": {
+      "count": "int",
+      "cursor": "int",
+      "driver": "str",
+      "has_more": "bool",
+      "limit": "int",
+      "next_cursor": "NoneType",
+      "tables": "list",
+      "total": "int"
+    },
+    "field_names_truncated": false
+  },
+  "last_schema_value_shape": {
+    "type": "dict",
+    "field_names": [
+      "count",
+      "cursor",
+      "driver",
+      "has_more",
+      "limit",
+      "next_cursor",
+      "tables",
+      "total"
+    ],
+    "field_types": {
+      "count": "int",
+      "cursor": "int",
+      "driver": "str",
+      "has_more": "bool",
+      "limit": "int",
+      "next_cursor": "NoneType",
+      "tables": "list",
+      "total": "int"
+    },
+    "field_names_truncated": false
+  },
+  "last_schema_row_shapes": [
+    {
+      "type": "dict",
+      "field_names": [
+        "create_sql",
+        "name",
+        "type"
+      ],
+      "field_types": {
+        "create_sql": "str",
+        "name": "str",
+        "type": "str"
+      },
+      "field_names_truncated": false
+    },
+    {
+      "type": "dict",
+      "field_names": [
+        "create_sql",
+        "name",
+        "type"
+      ],
+      "field_types": {
+        "create_sql": "str",
+        "name": "str",
+        "type": "str"
+      },
+      "field_names_truncated": false
+    },
+    {
+      "type": "dict",
+      "field_names": [
+        "create_sql",
+        "name",
+        "type"
+      ],
+      "field_types": {
+        "create_sql": "str",
+        "name": "str",
+        "type": "str"
+      },
+      "field_names_truncated": false
+    }
+  ],
+  "native_schema_read_confirms_metadata_access": true,
+  "visible_table_count": 657,
+  "requested_tables_observed": [
+    "ads",
+    "categories",
+    "cities",
+    "conversation_participants",
+    "favorites",
+    "listings",
+    "users",
+    "vs_addad_photos",
+    "vs_chat_marks",
+    "vs_chat_sanctions",
+    "vs_chat_templates",
+    "vs_chat_typing",
+    "vs_fav_compare",
+    "vs_fav_folders",
+    "vs_fav_sellers",
+    "vs_msg_edits",
+    "vs_msg_files",
+    "vs_msg_meta",
+    "vs_notif_settings",
+    "vs_saved_searches",
+    "vs_view_history"
+  ],
+  "requested_tables_not_observed": [
+    "blocked_users",
+    "conversations",
+    "messages"
+  ],
+  "finished_at_utc": "2026-12-03T09:13:15.650591+00:00",
+  "elapsed_seconds": 3.843
+}
