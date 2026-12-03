@@ -1,0 +1,124 @@
+{
+  "schema": "viksale-database-account-metadata/v1",
+  "job_id": "217bb1f342ac42128bf60b49a7bcd513",
+  "started_at_utc": "2026-12-03T15:32:18.850730+00:00",
+  "status": "READ_ONLY_ACCOUNT_METADATA_VERIFIED",
+  "database_writes": 0,
+  "business_rows_read": 0,
+  "site_file_writes": 0,
+  "credentials_read": false,
+  "calls": {
+    "capabilities": 1,
+    "db_ping": 1,
+    "db_query": 3
+  },
+  "queries": {
+    "server_identity": {
+      "sql": "SELECT DATABASE() AS database_name, CURRENT_USER() AS account_name, VERSION() AS server_version",
+      "rows": [
+        {
+          "database_name": "cc131013_11",
+          "account_name": "cc131013_11@localhost",
+          "server_version": "8.4.11-11"
+        }
+      ],
+      "row_count": 1
+    },
+    "own_global_privileges": {
+      "sql": "SELECT PRIVILEGE_TYPE AS privilege_type, IS_GRANTABLE AS is_grantable FROM information_schema.USER_PRIVILEGES WHERE GRANTEE = CONCAT(CHAR(39), SUBSTRING_INDEX(CURRENT_USER(), '@', 1), CHAR(39), '@', CHAR(39), SUBSTRING_INDEX(CURRENT_USER(), '@', -1), CHAR(39)) ORDER BY PRIVILEGE_TYPE",
+      "rows": [
+        {
+          "privilege_type": "USAGE",
+          "is_grantable": "NO"
+        }
+      ],
+      "row_count": 1
+    },
+    "own_current_schema_privileges": {
+      "sql": "SELECT PRIVILEGE_TYPE AS privilege_type, IS_GRANTABLE AS is_grantable FROM information_schema.SCHEMA_PRIVILEGES WHERE TABLE_SCHEMA = DATABASE() AND GRANTEE = CONCAT(CHAR(39), SUBSTRING_INDEX(CURRENT_USER(), '@', 1), CHAR(39), '@', CHAR(39), SUBSTRING_INDEX(CURRENT_USER(), '@', -1), CHAR(39)) ORDER BY PRIVILEGE_TYPE",
+      "rows": [
+        {
+          "privilege_type": "ALTER",
+          "is_grantable": "NO"
+        },
+        {
+          "privilege_type": "ALTER ROUTINE",
+          "is_grantable": "NO"
+        },
+        {
+          "privilege_type": "CREATE",
+          "is_grantable": "NO"
+        },
+        {
+          "privilege_type": "CREATE ROUTINE",
+          "is_grantable": "NO"
+        },
+        {
+          "privilege_type": "CREATE TEMPORARY TABLES",
+          "is_grantable": "NO"
+        },
+        {
+          "privilege_type": "CREATE VIEW",
+          "is_grantable": "NO"
+        },
+        {
+          "privilege_type": "DELETE",
+          "is_grantable": "NO"
+        },
+        {
+          "privilege_type": "DROP",
+          "is_grantable": "NO"
+        },
+        {
+          "privilege_type": "EVENT",
+          "is_grantable": "NO"
+        },
+        {
+          "privilege_type": "EXECUTE",
+          "is_grantable": "NO"
+        },
+        {
+          "privilege_type": "INDEX",
+          "is_grantable": "NO"
+        },
+        {
+          "privilege_type": "INSERT",
+          "is_grantable": "NO"
+        },
+        {
+          "privilege_type": "LOCK TABLES",
+          "is_grantable": "NO"
+        },
+        {
+          "privilege_type": "REFERENCES",
+          "is_grantable": "NO"
+        },
+        {
+          "privilege_type": "SELECT",
+          "is_grantable": "NO"
+        },
+        {
+          "privilege_type": "SHOW VIEW",
+          "is_grantable": "NO"
+        },
+        {
+          "privilege_type": "TRIGGER",
+          "is_grantable": "NO"
+        },
+        {
+          "privilege_type": "UPDATE",
+          "is_grantable": "NO"
+        }
+      ],
+      "row_count": 18
+    }
+  },
+  "errors": [],
+  "limitations": [
+    "These are the existing account grants, not a proof of future database user grants.",
+    "No production data has been selected as a source for the closed copies."
+  ],
+  "handler_version": "2.4.1",
+  "server_version": "8.4.11-11",
+  "finished_at_utc": "2026-12-03T15:32:19.204711+00:00"
+}
