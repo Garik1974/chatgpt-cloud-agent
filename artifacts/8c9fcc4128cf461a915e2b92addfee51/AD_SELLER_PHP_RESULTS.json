@@ -1,0 +1,138 @@
+{
+  "schema": "viksale-public-ad-seller-php/v1",
+  "job_id": "8c9fcc4128cf461a915e2b92addfee51",
+  "status": "PASS_SYNTHETIC_PHP",
+  "regression_assertions_expected": 21,
+  "new_assertions_expected": 15,
+  "changed_runtime_paths": [
+    "lib/VsAdDetailRead.php"
+  ],
+  "unchanged_template_dependency": "templates/ad-detail.php",
+  "input_archive": {
+    "size_bytes": 18934,
+    "sha256": "9e7ac91297e8ef09e77bb94ab6f3a21e0f5b27e6520699d0648620ad02e38511"
+  },
+  "input_manifest": {
+    "size_bytes": 1102,
+    "sha256": "b1ba5bec987190e8d604b505f5cbbb09aa761530ab537b45005ae683ffb21390"
+  },
+  "lint": [
+    {
+      "file": "candidate/lib/VsAdDetailRead.php",
+      "exit_code": 0,
+      "stderr_empty": true,
+      "pass": true
+    }
+  ],
+  "runs": [
+    {
+      "schema": "viksale-public-ad-view-offline/v1",
+      "status": "PASS",
+      "count": 21,
+      "cases": [
+        "bigint_price_precision",
+        "unspecified_price_not_invented",
+        "out_of_range_price_rejected",
+        "positive_ids_preserved",
+        "malformed_and_overflow_ids_rejected",
+        "publication_date_validated",
+        "one_real_photo_and_no_untrusted_media",
+        "related_visibility_and_self_excluded",
+        "native_breadcrumb_and_city",
+        "hidden_record_fails_closed",
+        "draft_record_fails_closed",
+        "stored_text_escaped",
+        "original_composition_on_actual_values",
+        "single_image_has_no_invented_gallery",
+        "unbound_actions_and_seller_not_fabricated",
+        "two_actual_photos_have_two_controls",
+        "empty_media_and_unknown_related_honest",
+        "encoded_traversal_not_rendered",
+        "external_navigation_not_rendered",
+        "native_photo_requires_existing_canonical_file",
+        "native_photo_filename_boundary"
+      ],
+      "database_connections": 0,
+      "production_acceptance": false,
+      "fixture": "tests/ad_view_contract.php",
+      "arguments": [],
+      "exit_code": 0
+    },
+    {
+      "status": "PASS",
+      "count": 15,
+      "cases": [
+        "unicode_masking_available",
+        "public_name_masks_surname_and_normalizes_spaces",
+        "single_public_name_preserved",
+        "email_like_name_is_generic",
+        "phone_like_name_is_generic",
+        "fullwidth_phone_like_name_is_generic",
+        "arabic_decimal_phone_like_name_is_generic",
+        "missing_name_is_generic",
+        "first_name_is_unicode_bounded",
+        "nonpublic_owner_is_omitted",
+        "missing_owner_is_omitted",
+        "invalid_utf8_name_is_generic",
+        "seller_vm_exports_only_masked_name",
+        "seller_does_not_enable_actions_or_change_price",
+        "seller_block_renders_escaped_name_and_initial"
+      ],
+      "fixture": "tests/seller_contract.php",
+      "arguments": [],
+      "exit_code": 0
+    }
+  ],
+  "errors": [],
+  "site_sdk_calls": 0,
+  "database_connections": 0,
+  "provider_requests": 0,
+  "messages": 0,
+  "production_application_bootstrap_executed": false,
+  "production_acceptance": false,
+  "started_at_utc": "2026-12-03T10:15:59.868455+00:00",
+  "input_files_verified_before": 5,
+  "runtime_files_verified_before": 79,
+  "candidate_pins": {
+    "lib/VsAdDetailRead.php": {
+      "size_bytes": 13375,
+      "sha256": "f3f75305fd12c48b096eb523b3174fdc29876d897932061044cdc315e75f6086"
+    },
+    "templates/ad-detail.php": {
+      "size_bytes": 12715,
+      "sha256": "7979137199dc90ea3c1214f4da66cf6aa4b58cf699a0238f44652b69cd820984"
+    }
+  },
+  "isolation": {
+    "no_ini": true,
+    "extension": "mbstring",
+    "open_basedir": [
+      "fresh_stage",
+      "verified_runtime"
+    ],
+    "environment_keys": [
+      "PATH",
+      "SystemRoot",
+      "TEMP",
+      "TMP",
+      "WINDIR"
+    ],
+    "network_functions_disabled": true,
+    "allow_url_fopen": false,
+    "allow_url_include": false
+  },
+  "expected_error_log_bytes": 0,
+  "input_files_verified_after": 5,
+  "runtime_files_verified_after": 79,
+  "input_files_unchanged": true,
+  "runtime_files_unchanged": true,
+  "assertion_count": 36,
+  "elapsed_seconds": 0.61,
+  "finished_at_utc": "2026-12-03T10:16:00.478570+00:00",
+  "limitations": [
+    "Finite synthetic contracts and syntax only; not live MySQL, HTTP or browser acceptance.",
+    "No site files, auth settings, DB rows, provider requests or notifications are changed.",
+    "Only the changed read helper is linted;21 existing public-value/template/media contracts are rerun with15 public-seller contracts, including two Unicode contact cases and actual rendered seller-name/initial escaping. The exact unchanged template is a dependency; no index or application bootstrap is executed.",
+    "Every candidate and test plus all79 runtime files are pinned before and after execution."
+  ]
+}
