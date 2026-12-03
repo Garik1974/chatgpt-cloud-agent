@@ -1,0 +1,132 @@
+{
+  "schema": "viksale-public-ad-view-php/v1",
+  "job_id": "fdc7ca6f3e044d62b098a6459d6f896a",
+  "status": "PASS_SYNTHETIC_PHP",
+  "input_archive": {
+    "size_bytes": 34736,
+    "sha256": "f424d75c24fcd92d74063493a5905e6228d5a7a939ab1dda2a069611efaadd51"
+  },
+  "input_manifest": {
+    "size_bytes": 1315,
+    "sha256": "902dda8c559e9483a889f19ba728cf8a64fb2280b1e400443402ac5da2293541"
+  },
+  "lint": [
+    {
+      "file": "candidate/index.php",
+      "exit_code": 0,
+      "stderr_empty": true,
+      "pass": true
+    },
+    {
+      "file": "candidate/lib/VsAdDetailRead.php",
+      "exit_code": 0,
+      "stderr_empty": true,
+      "pass": true
+    },
+    {
+      "file": "candidate/templates/ad-detail.php",
+      "exit_code": 0,
+      "stderr_empty": true,
+      "pass": true
+    }
+  ],
+  "runs": [
+    {
+      "schema": "viksale-public-ad-view-offline/v1",
+      "status": "PASS",
+      "count": 21,
+      "cases": [
+        "bigint_price_precision",
+        "unspecified_price_not_invented",
+        "out_of_range_price_rejected",
+        "positive_ids_preserved",
+        "malformed_and_overflow_ids_rejected",
+        "publication_date_validated",
+        "one_real_photo_and_no_untrusted_media",
+        "related_visibility_and_self_excluded",
+        "native_breadcrumb_and_city",
+        "hidden_record_fails_closed",
+        "draft_record_fails_closed",
+        "stored_text_escaped",
+        "original_composition_on_actual_values",
+        "single_image_has_no_invented_gallery",
+        "unbound_actions_and_seller_not_fabricated",
+        "two_actual_photos_have_two_controls",
+        "empty_media_and_unknown_related_honest",
+        "encoded_traversal_not_rendered",
+        "external_navigation_not_rendered",
+        "native_photo_requires_existing_canonical_file",
+        "native_photo_filename_boundary"
+      ],
+      "database_connections": 0,
+      "production_acceptance": false,
+      "fixture": "tests/ad_view_contract.php",
+      "arguments": [],
+      "exit_code": 0
+    }
+  ],
+  "errors": [],
+  "site_sdk_calls": 0,
+  "database_connections": 0,
+  "provider_requests": 0,
+  "messages": 0,
+  "production_application_bootstrap_executed": false,
+  "production_acceptance": false,
+  "started_at_utc": "2026-12-03T09:15:25.785470+00:00",
+  "input_files_verified_before": 7,
+  "runtime_files_verified_before": 79,
+  "candidate_pins": {
+    "assets/vs-ad-detail.css": {
+      "size_bytes": 4880,
+      "sha256": "d114b195ea456fa054b9d623e28b68ec14a4b75eeb282e26552dd99efa9cc293"
+    },
+    "assets/vs-ad-detail.js": {
+      "size_bytes": 3155,
+      "sha256": "5760a36e90b8327c904cfc65acb00f425b5e5f6f96d5336f21dc44868a96d419"
+    },
+    "index.php": {
+      "size_bytes": 60716,
+      "sha256": "98f5c64747f5c6c3e02e807c3e129816b2dc485418fb10fff2e27f78f9846c86"
+    },
+    "lib/VsAdDetailRead.php": {
+      "size_bytes": 11916,
+      "sha256": "cea84c05ca4864f0dd9080db1cf528fcd688bb29db32dc8efd161dd90714c6d6"
+    },
+    "templates/ad-detail.php": {
+      "size_bytes": 12715,
+      "sha256": "7979137199dc90ea3c1214f4da66cf6aa4b58cf699a0238f44652b69cd820984"
+    }
+  },
+  "isolation": {
+    "no_ini": true,
+    "extension": "mbstring",
+    "open_basedir": [
+      "fresh_stage",
+      "verified_runtime"
+    ],
+    "environment_keys": [
+      "PATH",
+      "SystemRoot",
+      "TEMP",
+      "TMP",
+      "WINDIR"
+    ],
+    "network_functions_disabled": true,
+    "allow_url_fopen": false,
+    "allow_url_include": false
+  },
+  "expected_error_log_bytes": 0,
+  "input_files_verified_after": 7,
+  "runtime_files_verified_after": 79,
+  "input_files_unchanged": true,
+  "runtime_files_unchanged": true,
+  "assertion_count": 21,
+  "elapsed_seconds": 4.343,
+  "finished_at_utc": "2026-12-03T09:15:30.128307+00:00",
+  "limitations": [
+    "Finite synthetic contracts and syntax only; not live MySQL, HTTP or browser acceptance.",
+    "No site files, auth settings, DB rows, provider requests or notifications are changed.",
+    "Three changed PHP files are linted;21 public-value/template/media contracts execute without DB or application bootstrap. The prior neutral error handler is preserved byte-for-byte.",
+    "Every candidate and test plus all79 runtime files are pinned before and after execution."
+  ]
+}
