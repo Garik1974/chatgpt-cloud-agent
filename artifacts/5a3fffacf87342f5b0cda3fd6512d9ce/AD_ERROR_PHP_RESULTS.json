@@ -1,0 +1,135 @@
+{
+  "schema": "viksale-public-ad-error-php/v1",
+  "job_id": "5a3fffacf87342f5b0cda3fd6512d9ce",
+  "status": "PASS_SYNTHETIC_PHP",
+  "input_archive": {
+    "size_bytes": 22787,
+    "sha256": "2d64458c1abcd193f6a05f0e44e7ec9c37f15c4b88745aea0c6a15a50ad24400"
+  },
+  "input_manifest": {
+    "size_bytes": 852,
+    "sha256": "6250f6ba732781f3adece8455311f3f41a52963c2cdf56c014d5d7e74ac3f194"
+  },
+  "lint": [
+    {
+      "file": "candidate/index.php",
+      "exit_code": 0,
+      "stderr_empty": true,
+      "pass": true
+    }
+  ],
+  "runs": [
+    {
+      "schema": "viksale-public-ad-error-case/v1",
+      "status": "PASS",
+      "count": 6,
+      "cases": [
+        "exception_http_status",
+        "exception_expected_russian_body",
+        "exception_no_exception_details_in_html",
+        "exception_safe_diagnostic",
+        "exception_route_exit_without_php_warning",
+        "exception_synthetic_dependencies_only"
+      ],
+      "checks": {
+        "exception_http_status": true,
+        "exception_expected_russian_body": true,
+        "exception_no_exception_details_in_html": true,
+        "exception_safe_diagnostic": true,
+        "exception_route_exit_without_php_warning": true,
+        "exception_synthetic_dependencies_only": true
+      },
+      "case": "exception",
+      "http_status": 500,
+      "candidate_sha256": "2ae13042b300671c26b50dcb4912614f039e0398c9f8aac49219842b6360cf43",
+      "handler_sha256": "91b8456c5f5ed81f9017b423cf98a9662112bcb056957949b1627cde08078dcf",
+      "body_has_synthetic_secret": false,
+      "scope": "Exact isolated ad dispatch with synthetic DB and layout seams; no application, DB or network execution",
+      "fixture": "tests/ad_error_contract.php",
+      "arguments": [
+        "exception"
+      ],
+      "exit_code": 0
+    },
+    {
+      "schema": "viksale-public-ad-error-case/v1",
+      "status": "PASS",
+      "count": 6,
+      "cases": [
+        "not_found_http_status",
+        "not_found_expected_russian_body",
+        "not_found_no_exception_details_in_html",
+        "not_found_safe_diagnostic",
+        "not_found_route_exit_without_php_warning",
+        "not_found_synthetic_dependencies_only"
+      ],
+      "checks": {
+        "not_found_http_status": true,
+        "not_found_expected_russian_body": true,
+        "not_found_no_exception_details_in_html": true,
+        "not_found_safe_diagnostic": true,
+        "not_found_route_exit_without_php_warning": true,
+        "not_found_synthetic_dependencies_only": true
+      },
+      "case": "not_found",
+      "http_status": 404,
+      "candidate_sha256": "2ae13042b300671c26b50dcb4912614f039e0398c9f8aac49219842b6360cf43",
+      "handler_sha256": "91b8456c5f5ed81f9017b423cf98a9662112bcb056957949b1627cde08078dcf",
+      "body_has_synthetic_secret": false,
+      "scope": "Exact isolated ad dispatch with synthetic DB and layout seams; no application, DB or network execution",
+      "fixture": "tests/ad_error_contract.php",
+      "arguments": [
+        "not_found"
+      ],
+      "exit_code": 0
+    }
+  ],
+  "errors": [],
+  "site_sdk_calls": 0,
+  "database_connections": 0,
+  "provider_requests": 0,
+  "messages": 0,
+  "production_application_bootstrap_executed": false,
+  "production_acceptance": false,
+  "started_at_utc": "2026-12-03T08:07:53.937834+00:00",
+  "input_files_verified_before": 3,
+  "runtime_files_verified_before": 79,
+  "candidate_pins": {
+    "index.php": {
+      "size_bytes": 60865,
+      "sha256": "2ae13042b300671c26b50dcb4912614f039e0398c9f8aac49219842b6360cf43"
+    }
+  },
+  "isolation": {
+    "no_ini": true,
+    "extension": "mbstring",
+    "open_basedir": [
+      "fresh_stage",
+      "verified_runtime"
+    ],
+    "environment_keys": [
+      "PATH",
+      "SystemRoot",
+      "TEMP",
+      "TMP",
+      "WINDIR"
+    ],
+    "network_functions_disabled": true,
+    "allow_url_fopen": false,
+    "allow_url_include": false
+  },
+  "expected_error_log_bytes": 58,
+  "input_files_verified_after": 3,
+  "runtime_files_verified_after": 79,
+  "input_files_unchanged": true,
+  "runtime_files_unchanged": true,
+  "assertion_count": 12,
+  "elapsed_seconds": 0.763,
+  "finished_at_utc": "2026-12-03T08:07:54.701113+00:00",
+  "limitations": [
+    "Finite synthetic contracts and syntax only; not live MySQL, HTTP or browser acceptance.",
+    "No site files, auth settings, DB rows, provider requests or notifications are changed.",
+    "Only the supplemental index is linted; its exact isolated ad branch is executed for exception and not-found cases without application bootstrap.",
+    "Every candidate and test plus all79 runtime files are pinned before and after execution."
+  ]
+}
