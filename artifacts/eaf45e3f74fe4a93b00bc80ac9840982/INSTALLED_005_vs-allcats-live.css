@@ -1,0 +1,182 @@
+/* ВикСейл — «Все категории» (19.10.2026). Префикс .ac-  Цвета — переменные главной (home-a): тёмная / светлая В2 «Капучино» (--vs-l-*).
+   Огонёк — из ядра vs-ui (на button/a сам). Анимации только transform / opacity / grid-template-rows; «уменьшить движение» — без них. CLS 0:
+   у иконок заданы размеры, высота меняется только по нажатию человека. */
+.ac{--ac-tile:var(--s0);--ac-tile-h:var(--s1);--ac-pn:var(--s1);--ac-ln:var(--line2);--ac-mk:rgba(169,159,255,.30);--ac-e:cubic-bezier(.2,.8,.2,1);margin-top:4px}
+html[data-theme=light] .ac{--ac-tile:var(--vs-l-tile,#E4D9CB);--ac-tile-h:var(--vs-l-tile-hover,#D9CCBC);--ac-pn:var(--vs-l-s1,#ECE3D8);--ac-ln:var(--vs-l-tile-line,#CBBDAC);--ac-mk:rgba(176,98,40,.26)}
+.ac-i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ac-ic{flex:none;object-fit:contain}
+.ac-t,.ac-rl,.ac-top{scroll-margin-top:96px}
+
+/* поиск */
+.ac-top{display:grid;gap:10px;margin:0 0 18px}
+.ac-find{position:relative;display:flex;align-items:center;max-width:720px}
+.ac-find__i{position:absolute;left:14px;color:var(--mute);pointer-events:none}
+.ac-find input{width:100%;min-width:0;min-height:52px;padding:10px 48px 10px 46px;border:1.5px solid var(--ac-ln);border-radius:14px;background:var(--s2);color:var(--tx);font:inherit;font-size:16px;-webkit-appearance:none;appearance:none;transition:border-color .15s,box-shadow .15s}
+html[data-theme=light] .ac-find input{background:var(--vs-l-field,#F7F2EB)}
+.ac-find input::-webkit-search-cancel-button{display:none}
+.ac-find input::placeholder{color:var(--mute);opacity:1}
+.ac-find input:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px var(--acc-bg)}
+html[data-theme=light] .ac-find input:focus{background:#fff}
+.ac-find__x{position:absolute;right:4px;width:44px;height:44px;border:0;border-radius:10px;background:transparent;color:var(--tx2);font-size:22px;line-height:1;cursor:pointer}
+.ac-st{min-height:0;margin:0;color:var(--tx2);font-size:13px}
+.ac-st:empty{display:none}
+.ac-rec{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.ac-rec[hidden]{display:none}
+.ac-rec__t{color:var(--tx2);font-size:13px}
+.ac-chip{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:5px 12px 5px 8px;border:1px solid var(--line);border-radius:999px;background:var(--ac-tile);color:var(--tx);font-size:13px;transition:background-color .15s,transform .15s var(--ac-e)}
+.ac-chip:hover{background:var(--ac-tile-h);transform:translateY(-1px)}
+.ac-rec__x{min-height:44px;padding:4px 10px;border:0;border-radius:10px;background:none;color:var(--tx2);font:inherit;font-size:13px;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+
+/* результаты поиска: плоский список «название — путь» */
+.ac-res{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:8px;margin:0 0 18px;padding:0;list-style:none}
+.ac-res[hidden]{display:none}
+.ac-res li{animation:acUp .22s var(--ac-e) both;animation-delay:calc(var(--i,0) * 14ms)}
+.ac-hit{display:flex;align-items:center;gap:12px;min-height:60px;height:100%;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--ac-tile);color:var(--tx);transition:background-color .15s,transform .15s var(--ac-e)}
+.ac-hit:hover,.ac-hit:focus-visible{background:var(--ac-tile-h);transform:translateY(-1px)}
+.ac-hit img{width:32px;height:32px}
+.ac-hit__t{display:grid;flex:1;min-width:0}
+.ac-hit__t b{font-weight:var(--vs-fw-medium,460);overflow-wrap:anywhere}
+.ac-hit__t small{color:var(--tx2);font-size:12px;overflow-wrap:anywhere}
+.ac-hit__go{width:18px;height:18px;color:var(--tx2)}
+.ac mark{padding:0 1px;border-radius:3px;background:var(--ac-mk);color:inherit}
+.ac-none{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:16px;border:1px dashed var(--ac-ln);border-radius:14px;color:var(--tx2)}
+.ac-none b{color:var(--tx);font-weight:var(--vs-fw-medium,460)}
+.ac-btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;border:1px solid var(--ac-ln);border-radius:12px;background:var(--s2);color:var(--tx);font-size:14px;font-weight:var(--vs-fw-medium,460);white-space:nowrap}
+.ac-btn--main{background:var(--cta-flat,#5D4DB2);border-color:transparent;color:#fff}
+html[data-theme=light] .ac-btn--main{background:#5047C9}
+.ac-btn .ac-i{width:18px;height:18px}
+
+/* ===== вид «Витрина 10+2» и «Поиск первым»: ровная сетка ===== */
+.ac-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;transition:opacity .2s}
+@media (min-width:640px){.ac--grid .ac-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (min-width:860px){.ac--grid .ac-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}}
+@media (min-width:1180px){.ac--grid .ac-grid{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media (min-width:600px){.ac--compact .ac-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}}
+.ac-t{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;min-width:0;min-height:168px;padding:16px 10px 30px;border:1px solid var(--line);border-radius:16px;background:var(--ac-tile);color:var(--tx);font:inherit;text-align:center;cursor:pointer;transition:transform .2s var(--ac-e),background-color .2s,box-shadow .2s,opacity .25s,border-color .2s}
+/* 19.10 утверждено Игорем: размер иконки — --vs-ic, место в разметке — --vs-icb (плитка и подпись не меняются) */.ac-t img{--vs-icb:64px;--vs-ic:77px;width:var(--vs-ic);height:var(--vs-ic);margin:calc((var(--vs-icb) - var(--vs-ic))/2);transition:transform .25s var(--ac-e)}
+.ac-t__n{font-size:15px;font-weight:var(--vs-fw-medium,460);line-height:1.25;overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto}
+.ac-t__s{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--tx2);font-size:12px;line-height:1.35}
+.ac-t__ch{position:absolute;bottom:8px;left:50%;width:18px;height:18px;margin-left:-9px;color:var(--tx2);transition:transform .25s var(--ac-e)}
+.ac-t:hover{background:var(--ac-tile-h);transform:translateY(-3px);box-shadow:var(--sh)}
+.ac-t:hover img{transform:scale(1.07)}
+.ac-t:active{transform:scale(.97)}
+.ac-t.is-on{border-color:var(--acc);background:var(--ac-pn);transform:none;box-shadow:none}
+.ac-t.is-on .ac-t__ch{transform:rotate(180deg);color:var(--acc)}
+.ac-grid.has-open .ac-t:not(.is-on):not(:hover):not(:focus-visible){opacity:.8}
+.ac--compact .ac-t{min-height:118px;padding:14px 8px 28px}
+.ac--compact .ac-t img{--vs-icb:48px;--vs-ic:48px}
+.ac--compact .ac-top{padding:18px;border:1px solid var(--line);border-radius:18px;background:var(--ac-pn)}
+.ac--compact .ac-find{max-width:none}
+.ac--compact .ac-find input{min-height:58px;font-size:17px}
+.ac-t--add,.ac-t--find{justify-content:center;padding-bottom:16px;border-style:dashed;border-color:var(--ac-ln);background:transparent}
+.ac-t--add{border-style:solid;border-color:transparent;background:var(--cta,linear-gradient(135deg,#6C5CBC,#5D4DB2));color:#fff}
+html[data-theme=light] .ac-t--add{background:#5047C9}
+.ac-t--add .ac-t__s{color:rgba(255,255,255,.86)}
+.ac-t--add:hover{background:var(--cta,#5D4DB2);filter:brightness(1.08)}
+html[data-theme=light] .ac-t--add:hover{background:#4038B0}
+.ac-t__plus{width:36px;height:36px;padding:7px;border-radius:50%;background:rgba(255,255,255,.16);box-sizing:border-box}
+.ac-t--find .ac-t__plus{background:var(--s2);color:var(--acc)}
+.ac-t.is-dim{opacity:.55}
+.ac-t.is-dim img{opacity:.6}
+.ac-t:focus-visible,.ac-r:focus-visible,.ac-hit:focus-visible,.ac-it:focus-visible,.ac-chip:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+
+/* панель под рядом: высота раскрывается через grid-template-rows */
+.ac-pn{grid-column:1/-1;display:grid;grid-template-rows:0fr;margin:-2px 0 4px;transition:grid-template-rows .32s var(--ac-e)}
+.ac-pn[hidden]{display:none}
+.ac-pn.is-on{grid-template-rows:1fr}
+.ac-pn__in{min-height:0;overflow:hidden;position:relative}
+.ac-pn .ac-sc{position:relative;margin-top:10px;border:1px solid var(--acc);border-radius:18px;background:var(--ac-pn);opacity:0;transform:translateY(-6px);transition:opacity .25s,transform .32s var(--ac-e)}
+.ac-pn.is-on .ac-sc{opacity:1;transform:none}
+.ac-pn::before{content:"";position:relative;z-index:1;grid-row:1;grid-column:1;justify-self:start;align-self:start;width:14px;height:14px;margin:4px 0 0 calc(var(--ax,50%) - 7px);border-left:1px solid var(--acc);border-top:1px solid var(--acc);background:var(--ac-pn);transform:rotate(45deg);opacity:0;transition:opacity .2s .1s}
+.ac-pn.is-on::before{opacity:1}
+.ac-pn>.ac-pn__in{grid-row:1;grid-column:1}
+.ac-pn.is-sw .ac-li{animation:acUp .26s var(--ac-e) both;animation-delay:calc(var(--i,0) * 14ms)}
+
+/* ===== общая «сцена» раздела ===== */
+.ac-sc{padding:18px 20px 16px}
+.ac-sc__h{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:0 0 14px;padding:0 0 14px;border-bottom:1px solid var(--line)}
+.ac-sc__h img{--vs-icb:48px;--vs-ic:53px;width:var(--vs-ic);height:var(--vs-ic);margin:calc((var(--vs-icb) - var(--vs-ic))/2) calc(var(--vs-icb) - var(--vs-ic)) calc((var(--vs-icb) - var(--vs-ic))/2) 0}
+.ac-sc__tx{flex:1 1 200px;min-width:0}
+.ac-sc__tx h2{margin:0;font-size:20px;line-height:1.2}
+.ac-sc__tx p{margin:2px 0 0;color:var(--tx2);font-size:13px}
+.ac-ls{margin:0;padding:0;list-style:none;columns:230px;column-gap:28px}
+.ac-ls--few{columns:2 260px}
+.ac-ls--one{columns:auto}
+.ac-li{break-inside:avoid;margin:0 0 10px;opacity:1;transform:none;transition:opacity .24s,transform .3s var(--ac-e);transition-delay:calc(var(--i,0) * 16ms)}
+.ac-pn:not(.is-on) .ac-li{opacity:0;transform:translateY(8px);transition:none}
+.ac-it{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 10px 6px 6px;border-radius:12px;color:var(--tx);font-size:15px;font-weight:var(--vs-fw-medium,460);line-height:1.25;transition:background-color .15s,transform .15s var(--ac-e)}
+.ac-it img{--vs-icb:32px;--vs-ic:35px;width:var(--vs-ic);height:var(--vs-ic);margin:calc((var(--vs-icb) - var(--vs-ic))/2) calc(var(--vs-icb) - var(--vs-ic)) calc((var(--vs-icb) - var(--vs-ic))/2) 0}
+.ac-it:hover,.ac-it:focus-visible{background:var(--ac-tile);transform:translateX(3px)}
+.ac-lv{margin:0 0 0 48px;color:var(--tx2);font-size:13px;line-height:1.6}
+.ac-lv a{color:var(--tx2);text-decoration:none;border-bottom:1px solid transparent;transition:color .15s,border-color .15s}
+.ac-lv a:hover,.ac-lv a:focus-visible{color:var(--acc);border-bottom-color:currentColor}
+.ac-lv .ac-more{color:var(--acc)}
+@media (max-width:859px),(pointer:coarse){.ac-lv{display:flex;flex-wrap:wrap;gap:0 14px;line-height:1.3}.ac-lv .ac-sep{display:none}.ac-lv a{display:inline-block;min-height:32px;padding:7px 2px 3px}}
+.ac-gs{columns:250px;column-gap:28px}
+.ac-g{break-inside:avoid;margin:0 0 16px;padding:12px 12px 4px;border:1px solid var(--line);border-radius:14px}
+.ac-g h3{margin:0 0 6px 6px;color:var(--tx2);font-size:12px;font-weight:var(--vs-fw-medium,460);letter-spacing:.04em;text-transform:uppercase}
+.ac-sc__add{margin:6px 0 0;padding-top:12px;border-top:1px solid var(--line);color:var(--tx2);font-size:13px}
+.ac-sc__add a{color:var(--acc);text-decoration:underline;text-underline-offset:2px}
+.ac-back{display:none}
+
+/* ===== вид «Проводник» ===== */
+.ac-rl{display:grid;grid-template-columns:300px minmax(0,1fr);gap:18px;align-items:stretch}
+.ac-scene{align-self:start}
+.ac-rail{position:relative;display:flex;flex-direction:column;gap:4px;align-self:start;padding:8px;border:1px solid var(--line);border-radius:18px;background:var(--ac-tile)}
+.ac-rail__ind{position:absolute;top:0;left:8px;right:8px;height:56px;border-radius:12px;background:var(--ac-pn);box-shadow:inset 3px 0 0 var(--acc),var(--sh);pointer-events:none;transition:transform .3s var(--ac-e),height .3s var(--ac-e)}
+.ac-r{position:relative;z-index:1;display:flex;align-items:center;gap:12px;min-height:56px;padding:6px 10px;border:0;border-radius:12px;background:transparent;color:var(--tx);font:inherit;text-align:left;cursor:pointer;transition:opacity .25s}
+.ac-r img{width:40px;height:40px;transition:transform .25s var(--ac-e)}
+.ac-r:hover img,.ac-r.is-on img{transform:scale(1.08)}
+.ac-r__t{display:grid;flex:1;min-width:0}
+.ac-r__t b{font-weight:var(--vs-fw-medium,460);font-size:15px;line-height:1.25}
+.ac-r__t small{color:var(--tx2);font-size:12px}
+.ac-r__go{width:18px;height:18px;color:var(--tx2);opacity:0;transform:translateX(-4px);transition:opacity .2s,transform .25s var(--ac-e)}
+.ac-r.is-on .ac-r__go,.ac-r:hover .ac-r__go{opacity:1;transform:none}
+.ac-r.is-dim{opacity:.35}
+.ac-scene{min-width:0;border:1px solid var(--line);border-radius:18px;background:var(--ac-pn);outline:none}
+.ac-scene .ac-sc{opacity:0;transform:translateY(8px)}
+.ac-scene.is-on .ac-sc{opacity:1;transform:none;transition:opacity .22s,transform .3s var(--ac-e)}
+.ac-scene:not(.is-on) .ac-li{opacity:0;transform:translateY(8px);transition:none}
+@media (max-width:899px){
+ .ac-rl{display:block}
+ .ac-rail{padding:6px}
+ .ac-rail__ind{display:none}
+ .ac-r{min-height:64px;border-bottom:1px solid var(--line);border-radius:0}
+ .ac-r:last-of-type{border-bottom:0}
+ .ac-r__go{opacity:1;transform:none}
+ .ac-scene{display:none}
+ .ac-rl.is-2 .ac-rail{display:none}
+ .ac-rl.is-2 .ac-scene{display:block;animation:acIn .3s var(--ac-e) both}
+ .ac-rl:not(.is-2) .ac-rail{animation:acBack .3s var(--ac-e) both}
+ .ac-rl.is-2 .ac-back{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin:0 0 8px -6px;padding:6px 12px 6px 6px;border:0;border-radius:12px;background:var(--ac-tile);color:var(--tx);font:inherit;font-size:14px;cursor:pointer}
+}
+@keyframes acUp{from{opacity:0;transform:translateY(8px)}}
+@keyframes acIn{from{opacity:0;transform:translateX(28px)}}
+@keyframes acBack{from{opacity:0;transform:translateX(-20px)}}
+
+@media (max-width:639px){
+ .ac-t{min-height:134px;padding:12px 8px 26px;gap:4px}
+ .ac-t img{--vs-icb:48px;--vs-ic:55px}
+ .ac-t__n{font-size:14px}
+ .ac-grid{gap:8px}
+ .ac--compact .ac-t{min-height:112px}
+ .ac-sc{padding:14px 12px 12px}
+ .ac-sc__h .ac-btn{width:100%;justify-content:center}
+ .ac-lv{margin-left:46px}
+ .ac--compact .ac-top{padding:12px}
+ .ac-pop .ac-chip:nth-of-type(n+5){display:none}
+ .ac-t,.ac-rl,.ac-top{scroll-margin-top:136px}
+ .ac-rec__t{flex:1 1 100%}
+}
+@media (hover:none){.ac-t:hover,.ac-hit:hover,.ac-chip:hover{transform:none}.ac-it:hover{transform:none}}
+@media (prefers-reduced-motion:reduce){
+ .ac *,.ac *::before{animation:none!important;transition:none!important}
+ .ac-li,.ac-pn .ac-sc,.ac-scene .ac-sc{opacity:1!important;transform:none!important}
+ .ac-t:hover,.ac-t:hover img{transform:none}
+}
+/* демо: пока скрипт рисует каталог, место уже занято — подвал не прыгает (CLS 0) */
+.cp--root #subs{min-height:calc(100vh - 150px)}
+.cp--root #lay{display:none}
+/* при поиске строки «Популярное/Недавно» прячем — внимание на найденном */
+.ac.is-q .ac-rec{display:none}
+

@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="utf-8"><!-- ТОЛЬКО ДЕМО: связывает демо между собой. На сайт НЕ ставить -->
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ВикСейл — бесплатная доска объявлений по всей России</title>
+<meta name="description" content="ВикСейл — бесплатная доска объявлений: свежие объявления рядом с вами, быстрые категории, VIP, ВикКойны и инструменты для бизнеса.">
+<meta name="color-scheme" content="dark light">
+<!-- Фавикон C1 «максимальный» (Игорь 19.10) — один на весь сайт: ico — 44\…\assets\img\favicon, apple-touch и manifest — пакет 38 -->
+<link rel="icon" href="assets/img/favicon/favicon.ico" sizes="48x48">
+<link rel="apple-touch-icon" href="../../38_О компании, помощь, приложение/1_Файлы_для_сайта/img/apple-touch-icon.png">
+<link rel="manifest" href="../../38_О компании, помощь, приложение/1_Файлы_для_сайта/pwa/manifest.webmanifest">
+<script>/* 18.10 баннеры-города (слайдер первого экрана): какой баннер первым — город посетителя → его баннер (или ближайшего региона); гость без города → «честная очередь» (каждый заход — следующий). Сразу начинаем грузить его картинку. На сайте то же может решать сервер (см. NOTES.md). */
+(function(){var O="moskva:msk spb:spb kazan-kreml:kzn ekaterinburg:ekb nnovgorod:nnov novosibirsk:nsk kazan-centr:kzn ufa:ufa krasnoyarsk:krsk chelyabinsk:chel".split(" ").map(function(x){x=x.split(":");return{s:x[0],k:x[1]};});
+var C={msk:"Москва Зеленоград Подольск Химки Балашиха Тула Калуга Рязань Тверь Ярославль Смоленск Брянск Орёл Орел Курск Белгород Воронеж Липецк Тамбов Владимир Краснодар Сочи Ростов-на-Дону Волгоград Астрахань Ставрополь Махачкала Грозный Нальчик Владикавказ Симферополь Севастополь Элиста Майкоп",spb:"Санкт-Петербург Петербург Великий Новгород Псков Калининград Петрозаводск Мурманск Архангельск Вологда Череповец Сыктывкар Нарьян-Мар",nnov:"Нижний Новгород Дзержинск Арзамас Саранск Пенза Иваново Кострома",kzn:"Казань Набережные Челны Нижнекамск Альметьевск Чебоксары Йошкар-Ола Ижевск Ульяновск Самара Тольятти Киров Саратов",ufa:"Уфа Стерлитамак Салават Нефтекамск Оренбург Орск",chel:"Челябинск Магнитогорск Златоуст Миасс Копейск Троицк",ekb:"Екатеринбург Нижний Тагил Пермь Курган Тюмень Сургут Ханты-Мансийск Нижневартовск Салехард Новый Уренгой",nsk:"Новосибирск Омск Томск Кемерово Новокузнецк Барнаул Бийск Горно-Алтайск",krsk:"Красноярск Норильск Ачинск Абакан Кызыл Иркутск Братск Улан-Удэ Чита Якутск Благовещенск Хабаровск Владивосток Биробиджан Магадан Петропавловск-Камчатский Южно-Сахалинск Анадырь"};
+var R=[["chel","Челябинская"],["ekb","Ямало-Ненецкий Ханты-Мансийский Свердловская Пермский Курганская Тюменская"],["msk","Москва Московская Тульская Калужская Рязанская Владимирская Тверская Ярославская Смоленская Брянская Орловская Курская Белгородская Воронежская Липецкая Тамбовская Краснодарский Ростовская Адыгея Крым Севастополь Волгоградская Астраханская Калмыкия Ставропольский Дагестан Чечен Ингушетия Кабардино Карачаево Осетия"],["spb","Санкт-Петербург Ленинградская Новгородская Псковская Калининградская Карелия Мурманская Архангельская Ненецкий Вологодская Коми"],["nnov","Нижегородская Мордовия Пензенская Ивановская Костромская"],["kzn","Татарстан Чуваш Марий Удмурт Ульяновская Самарская Кировская Саратовская"],["ufa","Башкортостан Оренбургская"],["nsk","Новосибирская Омская Томская Кемеровская Кузбасс Алтай"],["krsk","Красноярский Хакасия Тыва Иркутская Бурятия Забайкальский Саха Якутия Амурская Хабаровский Приморский Еврейская Магаданская Камчатский Сахалинская Чукотский"]];
+function geo(n,r){n=String(n||"").trim().replace(/ /g," ");r=String(r||"");var k,i,j,w;for(k in C)if((" "+C[k]+" ").indexOf(" "+n+" ")>=0)return k;for(i=0;i<R.length;i++){w=R[i][1].split(" ");for(j=0;j<w.length;j++)if(w[j]&&r.indexOf(w[j])>=0)return R[i][0];}return "";}
+var L={g:function(k){try{return localStorage.getItem(k);}catch(e){return null;}},s:function(k,v){try{localStorage.setItem(k,v);}catch(e){}}};
+var city=L.g("vs_city")||"",reg="",cur;try{cur=JSON.parse(L.g("vs_city_cur")||"null");if(cur&&cur.name===city&&typeof cur.region==="string")reg=cur.region.slice(0,80);}catch(e){}
+if(city.length>80||city==="Вся Россия")city="";
+var key=city?geo(city,reg):"",q=parseInt(L.g("vs_hero_q"),10);if(!(q>=0&&q<1e6))q=L.g("vs_hero_q")===null?0:Math.floor(Math.random()*O.length);
+L.s("vs_hero_q",String(q+1));
+var m=key?O.filter(function(o){return o.k===key;}):[],st=m.length?m[q%m.length].s:O[q%O.length].s;
+window.VS_HERO={start:st,key:key,order:O,geo:geo};
+var l=document.createElement("link");l.rel="preload";l.as="image";l.type="image/avif";l.setAttribute("fetchpriority","high");
+l.setAttribute("imagesrcset",[800,1280,({chelyabinsk:1600})[st]||2048].map(function(w){return "assets/img/hero/city-"+st+"-"+w+".avif "+w+"w";}).join(", "));
+l.setAttribute("imagesizes","(max-width:640px) calc(100vw - 32px),(max-width:1000px) 56vw,(max-width:1600px) 57vw,900px");document.head.appendChild(l);})();</script>
+<link rel="stylesheet" href="assets/home-a.min.css">
+<link rel="stylesheet" href="assets/vs-infeed.min.css"><!-- 19.10: полоса между рядами №5 (0,45 КБ gzip) -->
+<link rel="stylesheet" href="assets/sl-base.min.css"><link rel="stylesheet" href="assets/sl-v1.min.css"><link rel="stylesheet" href="assets/tvba.min.css">
+<script src="assets/theme-boot.min.js"></script>
+<link rel="stylesheet" href="assets/vs-fav.min.css">
+<link rel="stylesheet" href="assets/vs-ui.min.css">
+<link rel="stylesheet" href="/css/vs-suggest.min.css">
+<link rel="stylesheet" href="assets/vs-promo.min.css"><!-- 18.10: карусель баннеров №6 перед подвалом -->
+<link rel="stylesheet" href="assets/vs-acct.min.css"><!-- 18.10: «Войти» заметнее + меню вошедшего (аватар, Кабинет/Сообщения/Избранное/Выйти) -->
+<script src="assets/vs-acct.min.js" defer></script>
+<script>
+(function(){try{
+  var p=(location.search.match(/[?&]theme=([^&]+)/)||[])[1];
+  if(p){p=decodeURIComponent(p);try{document.cookie="vs_theme="+p+";path=/;max-age=2592000";}catch(e){}}
+  else{var m=document.cookie.match(/(?:^|;\s*)vs_theme=([^;]+)/);p=m?m[1]:null;}
+  if(p!=="light"&&p!=="dark"&&p!=="system")p=null;
+  if(p==="system"){p=(window.matchMedia&&window.matchMedia("(prefers-color-scheme:light)").matches)?"light":"dark";}
+  if(p){document.documentElement.setAttribute("data-theme",p);}
+}catch(e){}})();
+</script>
+<link rel="stylesheet" href="/assets/css/vs-theme-fix.css?v=2026110511">
+</head>
+<body data-auth="0" class="vs-bg-pattern">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+ <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+ <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20Z"/></symbol>
+ <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+ <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5"/></symbol>
+ <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></symbol>
+ <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+ <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+ <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10-6.5z"/></symbol><symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+ <symbol id="i-shop" viewBox="0 0 24 24"><path d="M4 9h16l-1.2-4H5.2L4 9Zm0 0v10h16V9M9 19v-5h6v5"/></symbol>
+ <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 4 2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 16.4 7.2 18.9l.9-5.4-3.9-3.8 5.4-.8L12 4Z"/></symbol>
+ <symbol id="i-mega" viewBox="0 0 24 24"><path d="M4 10v4h3l7 4V6L7 10H4Zm14-1a4 4 0 0 1 0 6"/></symbol>
+ <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+</svg>
+
+
+
+<header class="top">
+ <div class="vh-wrap top__in">
+  <a class="logo" href="/" aria-label="ВикСейл — на главную"><img class="vs-logo vs-logo--dark" src="assets/img/logo-text.webp" width="135" height="40" alt="ВикСейл"><img class="vs-logo vs-logo--light" src="assets/img/logo-text-light.webp" width="135" height="40" alt="ВикСейл"></a>
+  <form class="find" action="/search/" method="get" role="search">
+   <button class="find__city" type="button" id="cityBtn" aria-haspopup="dialog" aria-label="Выбрать город"><svg class="i"><use href="#i-pin"/></svg><span id="cityName">Вся Россия</span></button>
+   <input type="hidden" name="city" id="cityInput" value="">
+   <label class="vh-sr" for="q">Что ищем</label>
+   <input class="find__q" id="q" name="q" type="search" placeholder="{{VIKSALE_HOME_SEARCH}}" data-ph-short="{{VIKSALE_HOME_SEARCH_SHORT}}" autocomplete="off" maxlength="120"><!-- число — от сервера, кеш 10 мин (образец 12.10: search-count-snippet.php); в демо — пример -->
+   <button class="find__go" type="submit"><svg class="i"><use href="#i-search"/></svg><span>Найти</span></button>
+  </form>
+  <div class="top__act">
+   <button class="key" type="button" id="themeKey" aria-label="Переключить тему" aria-pressed="false"><span class="key__cap"><svg class="i moon"><use href="#i-moon"/></svg><svg class="i sun"><use href="#i-sun"/></svg></span></button>
+   <a class="top__login" href="/login?back=/"><svg class="i"><use href="#i-user"/></svg><span>Войти</span></a>
+   <a class="btn btn--main" href="/account/add-ad"><svg class="i"><use href="#i-plus"/></svg>Разместить объявление</a>
+  </div>
+ </div>
+</header>
+
+<main class="vh-wrap">
+ <!-- 1. Первый экран: три компактных варианта (А/Б/В) — переключаются демо-панелью, html[data-hero] -->
+ <section class="hero" aria-labelledby="h1">
+  <div class="hello">
+   <div class="hello__head">
+    <h1 id="h1">Свежие объявления <em id="heroCity">по всей России</em></h1>
+    <div class="pulse">
+     <span class="live"><i aria-hidden="true"></i>Свежие публикации</span>
+     <span>За сегодня: <b class="num" id="todayCount">{{VIKSALE_HOME_TODAY}}</b></span>
+     <span>Размещение бесплатно<button class="q" type="button" data-q="free" aria-label="Что бесплатно">?</button></span>
+    </div>
+   </div>
+   <div class="tickbox">
+    <p class="tick__h"><i class="tick__dot" aria-hidden="true"></i>Только что добавили</p>
+    <div class="tick__vp"><ul class="tick" id="tick"></ul></div>
+   </div>
+   <div class="hello__cta">
+    <a class="btn btn--sm" href="#feed">Смотреть ленту</a>
+    <span class="hello__note">Продаёте? Объявление — за пару минут.</span>
+   </div>
+  </div>
+  <div class="board" id="board" aria-roledescription="карусель" aria-label="Баннеры ВикСейл">
+   <a class="board__s on" href="/pages/how-to-buy/" data-slug="moskva" data-crop="soft" data-geo="msk" data-city="Москва" data-lqip="assets/img/hero/city-moskva-lqip.webp" data-main="276,116,480,356" data-txt="264,352,504,524;224,532,496,604;944,56,1064,424;1388,244,1512,488;1732,20,1896,448;744,404,944,504;1776,464,1924,536"><span class="board__bg" aria-hidden="true"></span><picture><source type="image/avif" data-srcset="assets/img/hero/city-moskva-800.avif 800w, assets/img/hero/city-moskva-1280.avif 1280w, assets/img/hero/city-moskva-2048.avif 2048w" sizes="(max-width:640px) calc(100vw - 32px),(max-width:1000px) 56vw,(max-width:1600px) 57vw,900px"><source type="image/webp" data-srcset="assets/img/hero/city-moskva-800.webp 800w, assets/img/hero/city-moskva-1280.webp 1280w, assets/img/hero/city-moskva-2048.webp 2048w" sizes="(max-width:640px) calc(100vw - 32px),(max-width:1000px) 56vw,(max-width:1600px) 57vw,900px"><img data-src="assets/img/hero/city-moskva-1280.webp" width="2048" height="768" sizes="(max-width:640px) calc(100vw - 32px),(max-width:1000px) 56vw,(max-width:1600px) 57vw,900px" alt="ВикСейл в Москве — покупайте, продавайте, обменивайтесь рядом" decoding="async"></picture></a>
+   <a class="board__s" href="/pages/how-to-sell/" data-slug="spb" data-crop="soft" data-geo="spb" data-city="Санкт-Петербург" data-lqip="assets/img/hero/city-spb-lqip.webp" data-main="352,132,672,376" data-txt="332,568,668,652;940,60,1080,336;1212,208,1296,424;1692,164,2008,472"><span class="board__bg" aria-hidden="true"></span><picture><source type="image/avif" data-srcset="assets/img/hero/city-spb-800.avif 800w, assets/img/hero/city-spb-1280.avif 1280w, assets/img/hero/city-spb-2048.avif 2048w" sizes="(max-width:640px) calc(100vw - 32px),(max-width:1000px) 56vw,(max-width:1600px) 57vw,900px"><source type="image/webp" data-srcset="assets/img/hero/city-spb-800.webp 800w, assets/img/hero/city-spb-1280.webp 1280w, assets/img/hero/city-spb-2048.webp 2048w" sizes="(max-width:640px) calc(100vw - 32px),(max-width:1000px) 56vw,(max-width:1600px) 57vw,900px"><img data-src="assets/img/hero/city-spb-1280.webp" width="2048" height="768" sizes="(max-width:640px) calc(100vw - 32px),(max-width:1000px) 56vw,(max-width:1600px) 57vw,900px" alt="ВикСейл в Санкт-Петербурге — покупайте, продавайте, обменивайтесь рядом" decoding="async"></picture></a>
+   <a class="board__s" href="/pages/how-to-buy/" data-slug="kazan-kreml" data-crop="soft" data-geo="kzn" data-city="Казань" data-lqip="assets/img/hero/city-kazan-kreml-lqip.webp" data-main="344,56,548,340" data-txt="120,276,236,356;1636,112,1856,496;912,92,1168,392;1488,28,1600,336;1168,332,1248,532"><span class="board__bg" aria-hidden="true"></span><picture><source type="image/avif" data-srcset="assets/img/hero/city-kazan-kreml-800.avif 800w, assets/img/hero/city-kazan-kreml-1280.avif 1280w, assets/img/hero/city-kazan-kreml-2048.avif 2048w" sizes="(max-width:640px) calc(100vw - 32px),(max-width:1000px) 56vw,(max-width:1600px) 57vw,900px"><source type="image/webp" data-srcset="assets/img/hero/city-kazan-kreml-800.webp 800w, assets/img/hero/city-kazan-kreml-1280.webp 1280w, assets/img/hero/city-kazan-kreml-2048.webp 2048w" sizes="(max-width:640px) calc(100vw - 32px),(max-width:1000px) 56vw,(max-width:1600px) 57vw,900px"><img data-src="assets/img/hero/city-kazan-kreml-1280.webp" width="2048" height="768" sizes="(max-width:640px) calc(100vw - 32px),(max-width:1000px) 56vw,(max-width:1600px) 57vw,900px" alt="ВикСейл в Казани — покупайте, продавайте, обменивайтесь рядом" decoding="async"></picture></a>
+   <a class="board__s" href="/pages/how-to-sell/" data-slug="ekaterinburg" data-crop="soft" data-geo="ekb" data-city="Екатеринбург" data-lqip="assets/img/hero/city-ekaterinburg-lqip.webp" data-main="532,92,1116,316" data-txt="716,324,1024,428;272,44,508,216;1532,124,1628,332;1884,216,2048,356;1396,492,1556,528"><span class="board__bg" aria-hidden="true"></span><picture><source type="image/avif" data-srcset="assets/img/hero/city-ekaterinburg-800.avif 800w, assets/img/hero/city-ekaterinburg-1280.avif 1280w, assets/img/hero/city-ekaterinburg-2048.avif 2048w" sizes="(max-width:640px) calc(100vw - 32px),(max-width:1000px) 56vw,(max-width:1600px) 57vw,900px"><source type="image/webp" data-srcset="assets/img/hero/city-ekaterinburg-800.webp 800w, assets/img/hero/city-ekaterinburg-1280.webp 1280w, assets/img/hero/city-ekaterinburg-2048.webp 2048w" sizes="(max-width:640px) calc(100vw - 32px),(max-width:1000px) 56vw,(max-width:1600px) 57vw,900px"><img data-src="assets/img/hero/city-ekaterinburg-1280.webp" width="2048" height="768" sizes="(max-width:640px) calc(100vw - 32px),(max-width:1000px) 56vw,(max-width:1600px) 57vw,900px" alt="ВикСейл в Екатеринбурге — покупайте, продавайте, обменивайтесь рядом" decoding="async"></picture></a>
+   <a class="board__s" href="/pages/how-to-buy/" data-slug="nnovgorod" data-crop="soft" data-geo="nnov" data-city="Нижний Новгород" data-lqip="assets/img/hero/city-nnovgorod-lqip.webp" data-main="352,44,600,356" data-txt="352,356,504,464;0,272,260,376;1616,44,1768,476;1268,364,1352,536;1752,12,2044,224;760,280,1280,500"><span class="board__bg" aria-hidden="true"></span><picture><source type="image/avif" data-srcset="assets/img/hero/city-nnovgorod-800.avif 800w, assets/img/hero/city-nnovgorod-1280.avif 1280w, assets/img/hero/city-nnovgorod-2048.avif 2048w" sizes="(max-width:640px) calc(100vw - 32px),(max-width:1000px) 56vw,(max-width:1600px) 57vw,900px"><source type="image/webp" data-srcset="assets/img/hero/city-nnovgorod-800.webp 800w, assets/img/hero/city-nnovgorod-1280.webp 1280w, assets/img/hero/city-nnovgorod-2048.webp 2048w" sizes="(max-width:640px) calc(100vw - 32px),(max-width:1000px) 56vw,(max-width:1600px) 57vw,900px"><img data-src="assets/img/hero/city-nnovgorod-1280.webp" width="2048" height="768" sizes="(max-width:640px) calc(100vw - 32px),(max-width:1000px) 56vw,(max-width:1600px) 57vw,900px" alt="ВикСейл в Нижнем Новгороде — покупайте, продавайте, обменивайтесь рядом" decoding="async"></picture></a>
+   <a class="board__s" href="/pages/how-to-sell/" data-slug="novosibirsk" data-crop="soft" data-geo="nsk" data-city="Новосибирск" data-lqip="assets/img/hero/city-novosibirsk-lqip.webp" data-main="152,84,460,364" data-txt="144,372,356,500;1600,20,2008,372;960,208,1080,456;472,548,816,612;584,224,944,484;1552,472,1688,608"><span class="board__bg" aria-hidden="true"></span><picture><source type="image/avif" data-srcset="assets/img/hero/city-novosibirsk-800.avif 800w, assets/img/hero/city-novosibirsk-1280.avif 1280w, assets/img/hero/city-novosibirsk-2048.avif 2048w" sizes="(max-width:640px) calc(100vw - 32px),(max-width:1000px) 56vw,(max-width:1600px) 57vw,900px"><source type="image/webp" data-srcset="assets/img/hero/city-novosibirsk-800.webp 800w, assets/img/hero/city-novosibirsk-1280.webp 1280w, assets/img/hero/city-novosibirsk-2048.webp 2048w" sizes="(max-width:640px) calc(100vw - 32px),(max-width:1000px) 56vw,(max-width:1600px) 57vw,900px"><img data-src="assets/img/hero/city-novosibirsk-1280.webp" width="2048" height="768" sizes="(max-width:640px) calc(100vw - 32px),(max-width:1000px) 56vw,(max-width:1600px) 57vw,900px" alt="ВикСейл в Новосибирске — покупайте, продавайте, обменивайтесь рядом" decoding="async"></picture></a>
+   <a class="board__s" href="/pages/how-to-buy/" data-slug="kazan-centr" data-crop="soft" data-geo="kzn" data-city="Казань" data-lqip="assets/img/hero/city-kazan-centr-lqip.webp" data-main="180,108,384,468" data-txt="1020,480,1144,524;1416,412,1572,668;1860,40,2000,224;1944,284,2024,456;1292,44,1560,348"><span class="board__bg" aria-hidden="true"></span><picture><source type="image/avif" data-srcset="assets/img/hero/city-kazan-centr-800.avif 800w, assets/img/hero/city-kazan-centr-1280.avif 1280w, assets/img/hero/city-kazan-centr-2048.avif 2048w" sizes="(max-width:640px) calc(100vw - 32px),(max-width:1000px) 56vw,(max-width:1600px) 57vw,900px"><source type="image/webp" data-srcset="assets/img/hero/city-kazan-centr-800.webp 800w, assets/img/hero/city-kazan-centr-1280.webp 1280w, assets/img/hero/city-kazan-centr-2048.webp 2048w" sizes="(max-width:640px) calc(100vw - 32px),(max-width:1000px) 56vw,(max-width:1600px) 57vw,900px"><img data-src="assets/img/hero/city-kazan-centr-1280.webp" width="2048" height="768" sizes="(max-width:640px) calc(100vw - 32px),(max-width:1000px) 56vw,(max-width:1600px) 57vw,900px" alt="ВикСейл в Казани — покупайте, продавайте, обменивайтесь рядом" decoding="async"></picture></a>
+   <a class="board__s" href="/pages/how-to-sell/" data-slug="ufa" data-crop="soft" data-geo="ufa" data-city="Уфа" data-lqip="assets/img/hero/city-ufa-lqip.webp" data-main="128,56,532,348" data-txt="124,368,648,440;1760,12,1960,540;1792,552,1924,624;1448,52,1588,120;1348,244,1448,504"><span class="board__bg" aria-hidden="true"></span><picture><source type="image/avif" data-srcset="assets/img/hero/city-ufa-800.avif 800w, assets/img/hero/city-ufa-1280.avif 1280w, assets/img/hero/city-ufa-2048.avif 2048w" sizes="(max-width:640px) calc(100vw - 32px),(max-width:1000px) 56vw,(max-width:1600px) 57vw,900px"><source type="image/webp" data-srcset="assets/img/hero/city-ufa-800.webp 800w, assets/img/hero/city-ufa-1280.webp 1280w, assets/img/hero/city-ufa-2048.webp 2048w" sizes="(max-width:640px) calc(100vw - 32px),(max-width:1000px) 56vw,(max-width:1600px) 57vw,900px"><img data-src="assets/img/hero/city-ufa-1280.webp" width="2048" height="768" sizes="(max-width:640px) calc(100vw - 32px),(max-width:1000px) 56vw,(max-width:1600px) 57vw,900px" alt="ВикСейл в Уфе — покупайте, продавайте, обменивайтесь рядом" decoding="async"></picture></a>
+   <a class="board__s" href="/pages/how-to-buy/" data-slug="krasnoyarsk" data-crop="soft" data-geo="krsk" data-city="Красноярск" data-lqip="assets/img/hero/city-krasnoyarsk-lqip.webp" data-main="368,168,620,340" data-txt="368,336,556,460;1480,128,1676,312;1652,384,1784,448;760,160,1440,410"><span class="board__bg" aria-hidden="true"></span><picture><source type="image/avif" data-srcset="assets/img/hero/city-krasnoyarsk-800.avif 800w, assets/img/hero/city-krasnoyarsk-1280.avif 1280w, assets/img/hero/city-krasnoyarsk-2048.avif 2048w" sizes="(max-width:640px) calc(100vw - 32px),(max-width:1000px) 56vw,(max-width:1600px) 57vw,900px"><source type="image/webp" data-srcset="assets/img/hero/city-krasnoyarsk-800.webp 800w, assets/img/hero/city-krasnoyarsk-1280.webp 1280w, assets/img/hero/city-krasnoyarsk-2048.webp 2048w" sizes="(max-width:640px) calc(100vw - 32px),(max-width:1000px) 56vw,(max-width:1600px) 57vw,900px"><img data-src="assets/img/hero/city-krasnoyarsk-1280.webp" width="2048" height="768" sizes="(max-width:640px) calc(100vw - 32px),(max-width:1000px) 56vw,(max-width:1600px) 57vw,900px" alt="ВикСейл в Красноярске — покупайте, продавайте, обменивайтесь рядом" decoding="async"></picture></a>
+   <a class="board__s" href="/pages/how-to-sell/" data-slug="chelyabinsk" data-crop="soft" data-geo="chel" data-city="Челябинск" data-lqip="assets/img/hero/city-chelyabinsk-lqip.webp" data-main="340,108,758,530" data-txt="335,560,718,642;1344,314,1536,429"><!-- 18.10: исходник Игоря 1600×600 (мин. для места №1), не растягиваем: самая большая копия 1600; рамки — в пикселях мастера 2048×768 --><span class="board__bg" aria-hidden="true"></span><picture><source type="image/avif" data-srcset="assets/img/hero/city-chelyabinsk-800.avif 800w, assets/img/hero/city-chelyabinsk-1280.avif 1280w, assets/img/hero/city-chelyabinsk-1600.avif 1600w" sizes="(max-width:640px) calc(100vw - 32px),(max-width:1000px) 56vw,(max-width:1600px) 57vw,900px"><source type="image/webp" data-srcset="assets/img/hero/city-chelyabinsk-800.webp 800w, assets/img/hero/city-chelyabinsk-1280.webp 1280w, assets/img/hero/city-chelyabinsk-1600.webp 1600w" sizes="(max-width:640px) calc(100vw - 32px),(max-width:1000px) 56vw,(max-width:1600px) 57vw,900px"><img data-src="assets/img/hero/city-chelyabinsk-1280.jpg" width="2048" height="768" sizes="(max-width:640px) calc(100vw - 32px),(max-width:1000px) 56vw,(max-width:1600px) 57vw,900px" alt="ВикСейл в Челябинске — покупайте, продавайте, обменивайтесь рядом" decoding="async"></picture></a>
+   <span class="board__city" id="boardCity" aria-hidden="true"><svg class="i"><use href="#i-pin"/></svg><b></b></span>
+   <button class="board__arr" type="button" data-d="-1" aria-label="Предыдущий баннер"><svg class="i"><use href="#i-left"/></svg></button><button class="board__arr" type="button" data-d="1" aria-label="Следующий баннер"><svg class="i"><use href="#i-right"/></svg></button>
+   <div class="board__ctl"><div class="board__nav" role="group" aria-label="Баннеры городов"><button class="board__dot" type="button" aria-label="Баннер 1 из 10: Москва" title="Москва"></button><button class="board__dot" type="button" aria-label="Баннер 2 из 10: Санкт-Петербург" title="Санкт-Петербург"></button><button class="board__dot" type="button" aria-label="Баннер 3 из 10: Казань" title="Казань"></button><button class="board__dot" type="button" aria-label="Баннер 4 из 10: Екатеринбург" title="Екатеринбург"></button><button class="board__dot" type="button" aria-label="Баннер 5 из 10: Нижний Новгород" title="Нижний Новгород"></button><button class="board__dot" type="button" aria-label="Баннер 6 из 10: Новосибирск" title="Новосибирск"></button><button class="board__dot" type="button" aria-label="Баннер 7 из 10: Казань" title="Казань"></button><button class="board__dot" type="button" aria-label="Баннер 8 из 10: Уфа" title="Уфа"></button><button class="board__dot" type="button" aria-label="Баннер 9 из 10: Красноярск" title="Красноярск"></button><button class="board__dot" type="button" aria-label="Баннер 10 из 10: Челябинск" title="Челябинск"></button></div><button class="board__pause" type="button" id="boardPause" aria-pressed="false">Пауза</button></div>
+   <script>/* 18.10: первый баннер ставим сразу (до основного скрипта): грузится без ожидания и стоит в кадре без сдвигов */(function(){var h=window.VS_HERO,b=document.getElementById("board");if(!b)return;var s=h&&b.querySelector('.board__s[data-slug="'+h.start+'"]')||b.querySelector(".board__s");if(!s)return;[].forEach.call(b.querySelectorAll(".board__s.on"),function(x){x.classList.remove("on");});s.classList.add("on");[].forEach.call(s.querySelectorAll("source[data-srcset]"),function(e){e.setAttribute("srcset",e.getAttribute("data-srcset"));e.removeAttribute("data-srcset");});var i=s.querySelector("img"),w=+i.getAttribute("width"),g=+i.getAttribute("height"),W=s.clientWidth,H=s.clientHeight,m=(s.getAttribute("data-main")||"").split(",").map(Number);if(W&&H&&w&&g&&m.length===4){var k=Math.max(W/w,H/g),ox=Math.min(0,Math.max(W-w*k,W/2-(m[0]+m[2])/2*k)),oy=Math.min(0,Math.max(H-g*k,H/2-(m[1]+m[3])/2*k));i.style.transform="translate("+ox.toFixed(1)+"px,"+oy.toFixed(1)+"px) scale("+k.toFixed(5)+")";}if(i.hasAttribute("data-src")){i.setAttribute("fetchpriority","high");i.src=i.getAttribute("data-src");i.removeAttribute("data-src");}var c=document.getElementById("boardCity");if(c)c.lastChild.textContent=s.getAttribute("data-city")||"";})();</script>
+  </div>
+ </section>
+
+ <!-- ПОЛОСА «ИНТЕРНЕТ-МАГАЗИН» — «Лента товаров», УТВЕРЖДЕНО Игорем 19.10 (место home_shop_strip, сразу после первого экрана). Карточки — 6 новых товаров магазина (пакет 55): на сайте сервер подставляет фото 84×84, название и цену; ВикКойнов в полосе нет. Второй набор карточек — копия первого для бесшовной ленты. -->
+ <a class="sl sl1" href="/market/" data-shop aria-label="Интернет-магазин ВикСейл: новые товары от проверенных продавцов — купить с доставкой"><span class="sl__ic"><svg viewBox="0 0 24 24"><path d="M3 4h2.4l2.3 11h10.4l2.1-8H6.4"/><circle cx="9.5" cy="19.5" r="1.4"/><circle cx="16.5" cy="19.5" r="1.4"/></svg></span><span class="sl__t"><b>Интернет-магазин<span class="sl__br"> ВикСейл</span><span class="sl__new">новое</span></b><span class="sl__s">Новые товары от проверенных продавцов · доставка и возврат</span></span><span class="sl__st sl1__st" aria-hidden="true"><span class="sl1__run"><span class="sl1__c"><img src="assets/img/shop/shop-3.webp" alt="" width="42" height="42" loading="lazy" decoding="async"><span><em>Шуруповёрт</em><strong>5 990 ₽</strong></span><i><svg viewBox="0 0 24 24"><path d="M3 4h2.4l2.3 11h10.4l2.1-8H6.4"/><circle cx="9.5" cy="19.5" r="1.4"/><circle cx="16.5" cy="19.5" r="1.4"/><path d="M13 8.5v4M11 10.5h4"/></svg></i></span><span class="sl1__c"><img src="assets/img/shop/shop-10.webp" alt="" width="42" height="42" loading="lazy" decoding="async"><span><em>Стул «Кедр»</em><strong>3 490 ₽</strong></span><i><svg viewBox="0 0 24 24"><path d="M3 4h2.4l2.3 11h10.4l2.1-8H6.4"/><circle cx="9.5" cy="19.5" r="1.4"/><circle cx="16.5" cy="19.5" r="1.4"/><path d="M13 8.5v4M11 10.5h4"/></svg></i></span><span class="sl1__c"><img src="assets/img/shop/shop-21.webp" alt="" width="42" height="42" loading="lazy" decoding="async"><span><em>Наушники</em><strong>2 990 ₽</strong></span><i><svg viewBox="0 0 24 24"><path d="M3 4h2.4l2.3 11h10.4l2.1-8H6.4"/><circle cx="9.5" cy="19.5" r="1.4"/><circle cx="16.5" cy="19.5" r="1.4"/><path d="M13 8.5v4M11 10.5h4"/></svg></i></span><span class="sl1__c"><img src="assets/img/shop/shop-14.webp" alt="" width="42" height="42" loading="lazy" decoding="async"><span><em>Куртка зимняя</em><strong>6 490 ₽</strong></span><i><svg viewBox="0 0 24 24"><path d="M3 4h2.4l2.3 11h10.4l2.1-8H6.4"/><circle cx="9.5" cy="19.5" r="1.4"/><circle cx="16.5" cy="19.5" r="1.4"/><path d="M13 8.5v4M11 10.5h4"/></svg></i></span><span class="sl1__c"><img src="assets/img/shop/shop-22.webp" alt="" width="42" height="42" loading="lazy" decoding="async"><span><em>Ноутбук</em><strong>54 990 ₽</strong></span><i><svg viewBox="0 0 24 24"><path d="M3 4h2.4l2.3 11h10.4l2.1-8H6.4"/><circle cx="9.5" cy="19.5" r="1.4"/><circle cx="16.5" cy="19.5" r="1.4"/><path d="M13 8.5v4M11 10.5h4"/></svg></i></span><span class="sl1__c"><img src="assets/img/shop/shop-7.webp" alt="" width="42" height="42" loading="lazy" decoding="async"><span><em>Чайник</em><strong>2 190 ₽</strong></span><i><svg viewBox="0 0 24 24"><path d="M3 4h2.4l2.3 11h10.4l2.1-8H6.4"/><circle cx="9.5" cy="19.5" r="1.4"/><circle cx="16.5" cy="19.5" r="1.4"/><path d="M13 8.5v4M11 10.5h4"/></svg></i></span><span class="sl1__c"><img src="assets/img/shop/shop-3.webp" alt="" width="42" height="42" loading="lazy" decoding="async"><span><em>Шуруповёрт</em><strong>5 990 ₽</strong></span><i><svg viewBox="0 0 24 24"><path d="M3 4h2.4l2.3 11h10.4l2.1-8H6.4"/><circle cx="9.5" cy="19.5" r="1.4"/><circle cx="16.5" cy="19.5" r="1.4"/><path d="M13 8.5v4M11 10.5h4"/></svg></i></span><span class="sl1__c"><img src="assets/img/shop/shop-10.webp" alt="" width="42" height="42" loading="lazy" decoding="async"><span><em>Стул «Кедр»</em><strong>3 490 ₽</strong></span><i><svg viewBox="0 0 24 24"><path d="M3 4h2.4l2.3 11h10.4l2.1-8H6.4"/><circle cx="9.5" cy="19.5" r="1.4"/><circle cx="16.5" cy="19.5" r="1.4"/><path d="M13 8.5v4M11 10.5h4"/></svg></i></span><span class="sl1__c"><img src="assets/img/shop/shop-21.webp" alt="" width="42" height="42" loading="lazy" decoding="async"><span><em>Наушники</em><strong>2 990 ₽</strong></span><i><svg viewBox="0 0 24 24"><path d="M3 4h2.4l2.3 11h10.4l2.1-8H6.4"/><circle cx="9.5" cy="19.5" r="1.4"/><circle cx="16.5" cy="19.5" r="1.4"/><path d="M13 8.5v4M11 10.5h4"/></svg></i></span><span class="sl1__c"><img src="assets/img/shop/shop-14.webp" alt="" width="42" height="42" loading="lazy" decoding="async"><span><em>Куртка зимняя</em><strong>6 490 ₽</strong></span><i><svg viewBox="0 0 24 24"><path d="M3 4h2.4l2.3 11h10.4l2.1-8H6.4"/><circle cx="9.5" cy="19.5" r="1.4"/><circle cx="16.5" cy="19.5" r="1.4"/><path d="M13 8.5v4M11 10.5h4"/></svg></i></span><span class="sl1__c"><img src="assets/img/shop/shop-22.webp" alt="" width="42" height="42" loading="lazy" decoding="async"><span><em>Ноутбук</em><strong>54 990 ₽</strong></span><i><svg viewBox="0 0 24 24"><path d="M3 4h2.4l2.3 11h10.4l2.1-8H6.4"/><circle cx="9.5" cy="19.5" r="1.4"/><circle cx="16.5" cy="19.5" r="1.4"/><path d="M13 8.5v4M11 10.5h4"/></svg></i></span><span class="sl1__c"><img src="assets/img/shop/shop-7.webp" alt="" width="42" height="42" loading="lazy" decoding="async"><span><em>Чайник</em><strong>2 190 ₽</strong></span><i><svg viewBox="0 0 24 24"><path d="M3 4h2.4l2.3 11h10.4l2.1-8H6.4"/><circle cx="9.5" cy="19.5" r="1.4"/><circle cx="16.5" cy="19.5" r="1.4"/><path d="M13 8.5v4M11 10.5h4"/></svg></i></span></span></span><span class="sl__go"><span class="sl__gx">Купить с доставкой</span><span class="sl__gs">В магазин</span><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
+ <!-- ПОЛОСА «ВикСейл Путешествия» — «Талон+ (живой маршрут)», вариант «ДО», УТВЕРЖДЕНО Игорем 19.10 ОКОНЧАТЕЛЬНО (пакет 72), под «Лентой товаров». СЕРВЕР: выводить только если vstrStripOn()
+      и есть направления (vstrStripData); выключено/нет данных — блока НЕТ (CLS 0). Город, направления, цены «от», штамп (только verified) — vstrStripData(). -->
+ <a class="tvba" href="/travel/" aria-label="ВикСейл Путешествия: туры и билеты от проверенных компаний, из Москвы — смотреть"><span class="tvba__ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg></span><span class="tvba__t"><span class="tvba__h">ВикСейл Путешествия</span><span class="tvba__s">Туры и билеты от проверенных компаний</span></span><span class="tvba__mid" aria-hidden="true"> <span class="tvba__pt"><span class="tvba__c">МОСКВА</span><span class="tvba__l">ваш город</span></span> <span class="tvba__ln"><svg viewBox="0 0 24 24"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg></span> <span class="tvba__d"><span><b>СОЧИ</b>от 4 900 ₽</span><span><b>КАЛИНИНГРАД</b>от 6 300 ₽</span><span><b>КАЗАНЬ</b>от 2 500 ₽</span><span><b>БАЙКАЛ</b>от 34 800 ₽</span><span><b>АЛТАЙ</b>от 18 200 ₽</span></span> <span class="tvba__sts"><span class="tvba__sw"><span class="tvba__st">ПРОВЕРЕНО<i>по гос. реестру</i></span></span><span class="tvba__sw"><span class="tvba__st">ПРОВЕРЕНО<i>по гос. реестру</i></span></span><span class="tvba__sw"><span class="tvba__st">ПРОВЕРЕНО<i>по гос. реестру</i></span></span><span class="tvba__sw"><span class="tvba__st">ПРОВЕРЕНО<i>по гос. реестру</i></span></span><span class="tvba__sw"></span></span></span><span class="tvba__stub"> <span class="tvba__n">312 предложений</span> <span class="tvba__go">Смотреть<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></span></a>
+ <!-- 2. Быстрые категории -->
+ <section class="sec" id="cats" aria-labelledby="hCats">
+  <div class="sec__head"><h2 id="hCats">Быстрые категории</h2><a class="sec__more" href="/category/">Все категории<svg class="i"><use href="#i-right"/></svg></a></div>
+  <div class="shelf" id="shelf" role="tablist" aria-label="Категории"></div>
+  <div class="subs" id="subs" aria-live="polite"></div>
+ </section>
+
+ <!-- 3. VIP -->
+ <section class="sec" aria-labelledby="hVip">
+  <div class="vip">
+   <div class="sec__head"><h2 id="hVip"><span class="vip__tag">VIP</span>&nbsp; Объявления в центре внимания<button class="q" type="button" data-q="vip" aria-label="Что такое VIP">?</button></h2>
+    <div class="rail__btns"><button class="btn btn--sm" type="button" id="vipPlay" aria-pressed="false" aria-label="Остановить автопрокрутку VIP" aria-controls="vipRail"><svg class="i"><use href="#i-pause"/></svg></button><button class="btn btn--sm" type="button" data-rail="-1" aria-label="Предыдущее VIP-объявление" aria-controls="vipRail"><svg class="i"><use href="#i-left"/></svg></button><button class="btn btn--sm" type="button" data-rail="1" aria-label="Следующее VIP-объявление" aria-controls="vipRail"><svg class="i"><use href="#i-right"/></svg></button></div>
+   </div>
+   <div class="rail" id="vipRail" tabindex="0" aria-roledescription="карусель" aria-label="VIP-объявления: листайте стрелками ← →"></div>
+   <div class="vh-sr" id="vipLive" aria-live="polite" aria-atomic="true"></div>
+  </div>
+ </section>
+
+ <!-- 4. Лента + колонка -->
+ <div class="main sec">
+  <section id="feed" aria-labelledby="hFeed">
+   <div class="feed__bar">
+    <h2 id="hFeed" class="live"><i aria-hidden="true"></i>Свежие объявления</h2>
+    <div class="seg" id="seg" role="group" aria-label="Фильтр ленты">
+     <button type="button" data-f="all" aria-pressed="true">Все</button>
+     <button type="button" data-f="near" aria-pressed="false">Рядом</button>
+     <button type="button" data-f="photo" aria-pressed="false">С фото</button>
+     <button type="button" data-f="today" aria-pressed="false">За сегодня</button>
+    </div>
+   </div>
+   <!-- Игры: место под талисман ВикСейл (рисует другой агент), пока — кубик -->
+   <a class="games" href="/games/">
+    <span class="games__mascot" aria-hidden="true"><img src="assets/img/mascot-games.webp" width="40" height="40" alt="" decoding="async"></span>
+    <span class="games__t"><b>Игры ВикСейл <span class="games__new">новое</span></b><span>Пара минут в день — и ВикКойны в кошельке</span></span>
+    <span class="btn btn--sm games__go">Играть</span>
+   </a>
+   <div class="fresh" id="fresh" hidden><button class="btn btn--sm" type="button" id="freshBtn"></button></div>
+   <div class="grid" id="grid" aria-live="polite"></div>
+   <div class="feed__more"><button class="btn" type="button" id="moreBtn">Показать ещё</button></div>
+  </section>
+
+  <aside class="side" aria-label="ВикКойны и реклама">
+   <div class="box">
+    <img class="coins__img" src="assets/img/coins.webp" loading="lazy" decoding="async" width="480" height="273" alt="Монета ВикКойн">
+    <div class="box__pad">
+     <h3>ВикКойны<button class="q" type="button" data-q="vikcoin" aria-label="Что такое ВикКойны">?</button></h3>
+     <p>Бонусы сайта за полезные действия. 1 ВикКойн = 1 ₽ скидки на платные услуги ВикСейл.</p>
+     <ul class="steps">
+      <li><i>1</i><span>Получайте за действия на сайте<button class="q" type="button" data-q="earn" aria-label="Как получить">?</button></span></li>
+      <li><i>2</i><span>Копите в кошельке — у бонусов есть срок<button class="q" type="button" data-q="balance" aria-label="Баланс и срок">?</button></span></li>
+      <li><i>3</i><span>Оплачивайте до 50 % цены услуги<button class="q" type="button" data-q="pay" aria-label="Оплата ВикКойнами">?</button></span></li>
+     </ul>
+     <p style="font-size:12px;color:var(--mute)">Не деньги: не выводятся и не передаются.</p>
+     <div class="box__row"><a class="btn btn--sm" href="/pages/vikcoins/">Подробнее</a><a class="btn btn--sm btn--ghost" href="/account/vikcoins/">Мои ВикКойны</a></div>
+    </div>
+   </div>
+   <!-- Рекламные места home_right_1…4: липкие 300×600 / 240×400, занимают колонку до конца ленты; см. NOTES.md. «Приложение» перенесено в подвал (17.10) -->
+   <div class="ad-rail" id="adRail"></div>
+  </aside>
+ </div>
+
+ <!-- 5. Бизнес: вкладки, у каждой — короткий текст и действие до конца. Цены и состав подписок — из ТЗ v7 (config/tariffs_v7.php → subscriptions.tiers), на сайте подставлять из tariff(). -->
+ <section class="sec" aria-labelledby="hBiz">
+  <div class="biz">
+   <div class="biz__img vs-promo" id="vsPromo" role="region" aria-roledescription="карусель" aria-label="Возможности ВикСейл — баннеры"><!-- 18.10: карусель 20 квадратных баннеров (место №6); данные — #vsPromoData, на сайте их выводит сервер из vs_banners place=home_biz; было: одно фото assets/img/biz.webp --><span class="biz__bg" aria-hidden="true"></span><div class="vp__track" id="vpTrack"><a class="vp__s is-on" href="/#feed" data-id="p13"><picture><source type="image/avif" srcset="assets/img/promo/vs-promo-13-smotret-ryadom-400.avif 400w, assets/img/promo/vs-promo-13-smotret-ryadom-600.avif 600w, assets/img/promo/vs-promo-13-smotret-ryadom-800.avif 800w, assets/img/promo/vs-promo-13-smotret-ryadom-846.avif 846w" sizes="(max-width:1000px) min(420px, calc(100vw - 32px)), 400px"><source type="image/webp" srcset="assets/img/promo/vs-promo-13-smotret-ryadom-400.webp 400w, assets/img/promo/vs-promo-13-smotret-ryadom-600.webp 600w, assets/img/promo/vs-promo-13-smotret-ryadom-800.webp 800w, assets/img/promo/vs-promo-13-smotret-ryadom-846.webp 846w" sizes="(max-width:1000px) min(420px, calc(100vw - 32px)), 400px"><img src="assets/img/promo/vs-promo-13-smotret-ryadom-800.jpg" width="1000" height="1000" loading="lazy" decoding="async" alt="Соседи выносят вещи из огромного шкафа посреди города — объявления рядом с вами"></picture></a></div><script type="application/json" id="vsPromoData">{"cfg":{"on":true,"secs":7,"per_visit":6,"loops":2,"sizes":"(max-width:1000px) min(420px, calc(100vw - 32px)), 400px"},"items":[{"id":"p01","img":"assets/img/promo/vs-promo-01-brand-platforma","w":[400,600,800,1000],"href":"/category/","alt":"ВикСейл — объявления по всей России: девушка за ноутбуком, на экране телефона — витрина объявлений","cta":"Все категории","on":false,"legal":"fix"},{"id":"p02","img":"assets/img/promo/vs-promo-02-mastera","w":[400,600,800,1000],"href":"/category/uslugi/","alt":"Мастер с инструментом и его профиль с отзывами в приложении ВикСейл — выбрать мастера своего города","cta":"Выбрать мастера","on":false,"legal":"fix"},{"id":"p03","img":"assets/img/promo/vs-promo-03-osvobodit-mesto","w":[400,600,800,1000],"href":"/account/add-ad","alt":"Детская коляска переходит из одной семьи в другую — продайте то, что скучает в шкафу","cta":"Освободить место","on":false,"legal":"fix"},{"id":"p04","img":"assets/img/promo/vs-promo-04-filtr-cen","w":[400,600,800,1000],"href":"/search/#price","alt":"Ползунок цены в фильтре ВикСейл — настройте свой диапазон цен","cta":"Настроить фильтр цен","on":false,"legal":"fix"},{"id":"p05","img":"assets/img/promo/vs-promo-05-poisk-po-foto","w":[400,600,800,1000],"href":"/search/","alt":"Поиск кресла по фотографии на телефоне","cta":"Попробовать поиск по фото","on":false,"legal":"off"},{"id":"p06","img":"assets/img/promo/vs-promo-06-filtr-cen-2","w":[400,600,800,1000],"href":"/search/#price","alt":"Фильтр цен ВикСейл: двигайте цену в свою сторону","cta":"Настроить фильтр цен","on":false,"legal":"fix"},{"id":"p07","img":"assets/img/promo/vs-promo-07-obshchenie","w":[400,600,800,1000],"href":"/messages/","alt":"Девушка договаривается о покупке в чате ВикСейл — без лишних звонков","cta":"Начать общение","on":false,"legal":"fix"},{"id":"p08","img":"assets/img/promo/vs-promo-08-shiny","w":[400,600,800,1000],"href":"/category/shiny/","alt":"Мужчины несут комплекты шин — продайте старые и купите новые к сезону","cta":"Переобуться выгодно","on":true,"legal":"ok"},{"id":"p09","img":"assets/img/promo/vs-promo-09-detskij-razdel","w":[400,600,800,1000],"href":"/category/tovary-dlya-detey-i-igrushki/","alt":"Детская кроватка, велосипед и письменный стол — детские вещи по возрасту","cta":"Заглянуть в детский раздел","on":false,"legal":"fix"},{"id":"p10","img":"assets/img/promo/vs-promo-10-otpustit-i-zarabotat","w":[400,600,800,1000],"href":"/account/add-ad","alt":"Перфоратор пять лет пролежал на полке — продайте, пусть пригодится другому","cta":"Отпустить и заработать","on":true,"legal":"ok"},{"id":"p11","img":"assets/img/promo/vs-promo-11-prevratit-v-dengi","w":[400,600,800,960],"href":"/account/add-ad","alt":"Коробка с вещами от прошлого хобби и объявление в телефоне — продайте и устройте себе праздник","cta":"Превратить прошлое в деньги","on":false,"legal":"fix"},{"id":"p12","img":"assets/img/promo/vs-promo-12-brand-vozmozhnosti","w":[400,600,800,1000],"href":"/category/","alt":"Мужчина с собакой и приложение ВикСейл — тысячи возможностей рядом","cta":"Все категории","on":true,"legal":"ok"},{"id":"p13","img":"assets/img/promo/vs-promo-13-smotret-ryadom","w":[400,600,800,846],"href":"/#feed","alt":"Соседи выносят вещи из огромного шкафа посреди города — объявления рядом с вами","cta":"Смотреть, что рядом","on":true,"legal":"ok"},{"id":"p14","img":"assets/img/promo/vs-promo-14-sobrat-svoyo","w":[400,600,800,846],"href":"/account/add-ad","alt":"Дерево, на ветках которого растут вещи, соседи собирают урожай","cta":"Собрать своё","on":true,"legal":"ok"},{"id":"p15","img":"assets/img/promo/vs-promo-15-provesti-opis","w":[400,600,800,880],"href":"/account/add-ad","alt":"Опись вещей квартиры на планшете с ценами — вы богаче, чем думали","cta":"Провести опись","on":true,"legal":"ok"},{"id":"p16","img":"assets/img/promo/vs-promo-16-prodat","w":[400,600,800,1000],"href":"/account/add-ad","alt":"Беговая дорожка, на которой сушится одежда, — пора продать","cta":"Продать","on":true,"legal":"ok"},{"id":"p17","img":"assets/img/promo/vs-promo-17-brand-vse-obyavleniya","w":[400,600,800,1000],"href":"/category/","alt":"Девушка с котом листает объявления ВикСейл — все объявления в одном месте","cta":"Все категории","on":true,"legal":"ok"},{"id":"p18","img":"assets/img/promo/vs-promo-18-brand-pokupaj-prodavaj","w":[400,600,800,920],"href":"/#feed","alt":"Парень с телефоном у стенда ВикСейл — покупай, продавай, находи рядом","cta":"Лента рядом","on":true,"legal":"ok"},{"id":"p19","img":"assets/img/promo/vs-promo-19-brand-vsya-rossiya","w":[400,600,800,1000],"href":"/category/","alt":"Девушка упаковывает посылку, рядом собака — вся Россия в одном месте","cta":"Все категории","on":true,"legal":"ok"},{"id":"p20","img":"assets/img/promo/vs-promo-20-brand-lyubimye-veshchi","w":[400,600,800,1000],"href":"/#feed","alt":"Девушка распаковывает кроссовки — любимые вещи ближе, чем кажется","cta":"Лента рядом","on":true,"legal":"ok"}]}</script></div>
+   <div class="biz__in">
+    <h2 id="hBiz">ВикСейл для бизнеса<button class="q" type="button" data-q="biz" aria-label="Что входит">?</button></h2>
+    <p class="biz__lead">Для магазинов, мастеров и компаний: своя витрина, понятные цифры и реклама рядом с покупателями — в одном кабинете.</p>
+    <div class="seg biz__tabs" role="tablist" aria-label="Возможности для бизнеса">
+     <button type="button" role="tab" id="bt-shop" aria-controls="bp-shop" aria-selected="true">Магазин</button>
+     <button type="button" role="tab" id="bt-pro" aria-controls="bp-pro" aria-selected="false" tabindex="-1">Профи-профиль</button>
+     <button type="button" role="tab" id="bt-plan" aria-controls="bp-plan" aria-selected="false" tabindex="-1">Тарифы</button>
+     <button type="button" role="tab" id="bt-stat" aria-controls="bp-stat" aria-selected="false" tabindex="-1">Статистика</button>
+     <button type="button" role="tab" id="bt-ads" aria-controls="bp-ads" aria-selected="false" tabindex="-1">Реклама на сайте</button>
+    </div>
+
+    <div class="biz__panel" role="tabpanel" id="bp-shop" aria-labelledby="bt-shop" tabindex="0">
+     <h3>Своя витрина компании</h3>
+     <p>Все товары, контакты, адреса и отзывы — на одной странице с вашим логотипом. Покупатель видит ассортимент целиком и пишет вам напрямую.</p>
+     <ul class="biz__pts"><li>Своя ссылка, логотип и обложка</li><li>Товары по разделам и поиск по витрине</li><li>Отзывы и рейтинг компании</li></ul>
+     <div class="biz__foot"><!-- 18.10: было «Открыть магазин» (/business/ — гостю открывалась страница «что умеет») и «Условия» (туда же). Стало: честное название страницы + короткий путь к регистрации бизнеса (короткая подпись — чтобы на 375 px кнопки остались в один ряд) --><a class="btn btn--warm" href="/pages/business-subscriptions/">Тарифы и возможности</a><a class="btn btn--ghost" href="/register?kind=business" aria-label="Начать — зарегистрировать бизнес" title="Регистрация бизнеса: телефон, ИНН и название">Начать</a></div>
+    </div>
+
+    <div class="biz__panel" role="tabpanel" id="bp-pro" aria-labelledby="bt-pro" tabindex="0" hidden>
+     <h3>Профи-профиль для мастеров и услуг</h3>
+     <p>Покажите работы и удобное время — клиенту проще выбрать вас и сразу записаться.</p>
+     <ul class="biz__pts"><li>Портфолио с фото работ</li><li>Расписание и запись к вам</li><li>Отметка о проверке документов</li></ul>
+     <div class="biz__foot"><a class="btn btn--warm" href="/account/pro/">Открыть профи-профиль</a><a class="btn btn--ghost" href="/pages/business-subscriptions/" title="Тарифы и возможности для бизнеса">Тарифы</a></div>
+    </div>
+
+    <div class="biz__panel" role="tabpanel" id="bp-plan" aria-labelledby="bt-plan" tabindex="0" hidden>
+     <h3>Бизнес-подписка на 30 дней — четыре уровня</h3>
+     <div class="plans">
+      <div class="plan"><b>Базовая</b><span class="plan__p num" data-tariff="subscriptions.tiers.basic.price">0 ₽</span><ul><li>Бизнес-профиль с проверенными реквизитами</li><li>Статистика по объявлениям</li><li>Запланированный запуск продвижения</li></ul><a class="btn btn--sm" href="/pages/business-subscriptions/?plan=basic">Подключить</a></div>
+      <div class="plan plan--mid"><b>Расширенная</b><span class="plan__p num" data-tariff="subscriptions.tiers.extended.price">1 490 ₽ за 30 дней</span><ul><li>Фирменный баннер и поиск на странице магазина</li><li>Загрузка объявлений файлом</li><li>10 бесплатных поднятий, скидка 10 % на продвижение</li></ul><a class="btn btn--sm" href="/pages/business-subscriptions/?plan=extended">Подключить</a></div>
+      <div class="plan"><b>Максимальная</b><span class="plan__p num" data-tariff="subscriptions.tiers.max.price">2 990 ₽ за 30 дней</span><ul><li>Логотип на карточках, витрина до 10 объявлений</li><li>Короткий адрес страницы магазина</li><li>30 поднятий, скидка 15 %</li></ul><a class="btn btn--sm" href="/pages/business-subscriptions/?plan=max">Подключить</a></div>
+      <div class="plan"><b>Ультра</b><span class="plan__p num" data-tariff="subscriptions.tiers.ultra.price">5 990 ₽ за 30 дней</span><ul><li>+50 размещений в месяц</li><li>60 поднятий, скидка 20 %</li><li>Приоритетная поддержка, API для своей CRM*</li></ul><a class="btn btn--sm" href="/pages/business-subscriptions/?plan=ultra">Подключить</a></div>
+     </div>
+     <p class="biz__note">Первая Расширенная — 745 ₽ за первые 30 дней. * — при наличии технической возможности. Цена видна до оплаты.</p>
+     <p class="biz__note">Часть цены можно оплатить ВикКойнами<button class="q" type="button" data-q="pay" aria-label="Оплата ВикКойнами">?</button></p>
+     <div class="biz__foot"><a class="btn btn--warm" href="/pages/business-subscriptions/">Тарифы и возможности</a></div>
+    </div>
+
+    <div class="biz__panel" role="tabpanel" id="bp-stat" aria-labelledby="bt-stat" tabindex="0" hidden>
+     <h3>Цифры, по которым понятно, что работает</h3>
+     <p>Просмотры, звонки и сообщения по каждому объявлению и по витрине целиком — без лишних графиков.</p>
+     <ul class="biz__pts"><li>Откуда приходят покупатели</li><li>Какие объявления смотрят чаще</li><li>Отчёт за период — одним файлом</li></ul>
+     <div class="biz__foot"><a class="btn btn--warm" href="/account/stats/">Открыть статистику</a></div>
+    </div>
+
+    <div class="biz__panel" role="tabpanel" id="bp-ads" aria-labelledby="bt-ads" tabindex="0" hidden>
+     <h3>Реклама рядом с покупателями</h3>
+     <p>Баннеры на главной и в категориях, карточки в ленте — в нужных городах. Каждая реклама с пометкой и номером по закону.</p>
+     <ul class="biz__pts"><li>Выбор городов и разделов</li><li>Бюджет и срок — заранее</li><li>Показы и переходы в отчёте</li></ul>
+     <div class="biz__foot"><a class="btn btn--warm" href="/pages/advertise/">Как разместить рекламу</a></div>
+    </div>
+   </div>
+  </div>
+ </section>
+</main>
+
+<a class="btn btn--main fab" href="/account/add-ad"><svg class="i"><use href="#i-plus"/></svg>Разместить</a>
+
+<footer class="foot">
+ <div class="vh-wrap">
+  <div class="foot__grid">
+   <div class="foot__brand">
+    <a class="logo" href="/" style="display:inline-flex" aria-label="ВикСейл — на главную"><img class="vs-logo vs-logo--dark" src="assets/img/logo-text.webp" loading="lazy" width="135" height="40" alt="ВикСейл"><img class="vs-logo vs-logo--light" src="assets/img/logo-text-light.webp" loading="lazy" width="135" height="40" alt="ВикСейл"></a>
+    <p>Бесплатная доска объявлений по всей России.</p>
+    <!-- Соцсети и видео: 4 одинаковые плашки 44×44, знаки 24×24 в фирменных цветах (источники — ИСТОЧНИКИ_ИКОНОК.txt) -->
+    <ul class="soc" aria-label="ВикСейл в соцсетях и видео">
+     <li><a href="https://vk.ru/viksale_ru" target="_blank" rel="noopener noreferrer" aria-label="ВикСейл во ВКонтакте" title="ВКонтакте"><img src="assets/img/vk-logo.svg" loading="lazy" decoding="async" width="24" height="24" alt=""></a></li>
+     <li><a href="https://t.me/VikSale_ru" target="_blank" rel="noopener noreferrer" aria-label="ВикСейл в Telegram" title="Telegram"><img src="assets/img/telegram-logo.svg" loading="lazy" decoding="async" width="24" height="24" alt=""></a></li>
+     <li><a href="https://rutube.ru/channel/41586223/shorts/" target="_blank" rel="noopener noreferrer" aria-label="ВикСейл на RUTUBE" title="RUTUBE"><img src="assets/img/rutube-logo.svg" loading="lazy" decoding="async" width="24" height="24" alt=""></a></li>
+     <!-- VK Видео: отдельного адреса нет — по решению Игоря (19.10) ведёт в сообщество ВК https://vk.ru/viksale_ru; data-todo оставлен как метка на случай, если появится адрес видеоканала -->
+     <li><a href="https://vk.ru/viksale_ru" data-todo="vkvideo-url" target="_blank" rel="noopener noreferrer" aria-label="ВикСейл в VK Видео" title="VK Видео"><img src="assets/img/vkvideo-logo.svg" loading="lazy" decoding="async" width="24" height="24" alt=""></a></li>
+    </ul>
+    <!-- Приложение ВикСейл — перенесено из правой колонки (Игорь 17.10). Магазины: RuStore первым, как на странице «Приложение» (пакет 38).
+         Нажатие на значок — окно «сообщим» (vs-soon); кнопка → /apps/?notify=1. Когда приложение выйдет — data-apps-live на .foot__app и ссылки на магазины. -->
+    <div class="foot__app">
+     <p class="foot__app-t">Приложение ВикСейл — <span class="vs-soon">скоро</span></p>
+     <ul class="vs-stores vs-stores--foot" aria-label="Где появится приложение"><li title="RuStore"><img src="assets/img/stores/store-rustore.svg" width="24" height="24" alt="RuStore" loading="lazy" decoding="async"></li><li title="Google Play"><img src="assets/img/stores/store-googleplay.svg" width="24" height="24" alt="Google Play" loading="lazy" decoding="async"></li><li title="AppGallery"><img src="assets/img/stores/store-appgallery.svg" width="24" height="24" alt="AppGallery" loading="lazy" decoding="async"></li><li title="Galaxy Store"><img src="assets/img/stores/store-galaxy.webp" width="24" height="24" alt="Galaxy Store" loading="lazy" decoding="async"></li><li title="App Store"><img src="assets/img/stores/store-appstore.svg" width="24" height="24" alt="App Store" loading="lazy" decoding="async"></li></ul>
+     <a class="btn btn--sm foot__app-go" href="/apps/?notify=1">Сообщить, когда выйдет</a>
+    </div>
+   </div>
+   <div><h4>Компания</h4><ul><li><a href="/pages/about/">О нас</a></li><li><a href="/support/?from=footer" data-place="footer-link">♥ Поддержать ВикСейл</a></li><li><a href="/pages/careers/">Вакансии</a></li><li><a href="/pages/company-news/">Новости компании</a></li><li><a href="/pages/blog/">Блог и статьи</a></li></ul></div>
+   <div><h4>Помощь</h4><ul><li><a href="/help/#support" data-vs-support aria-haspopup="dialog">Поддержка</a></li><li><a href="/pages/help-center/">Помощь</a></li><li><a href="/pages/faq/">Вопросы и ответы</a></li><li><a href="/pages/how-to-buy/">Как купить</a></li><li><a href="/pages/how-to-sell/">Как продать</a></li><li><a href="/pages/contacts/">Контакты</a></li></ul>
+    <!-- Главный номер сайта (решение Игоря 17.10) — показывать всем; часы — из пакета 38 -->
+    <p class="foot__tel">Телефон поддержки<a href="tel:+74996539547">+7 499 653-95-47</a><span>Звонок по России · ежедневно 09:00–21:00 МСК</span></p></div>
+   <div><h4>Безопасность и правила</h4><ul><li><a href="/pages/safe-deal/">Как безопасно провести сделку</a></li><li><a href="/pages/scam-alert/">Как распознать мошенника</a></li><li><a href="/pages/posting-rules/">Правила публикации</a></li><li><a href="/pages/banned-items/">Запрещённые товары</a></li></ul></div>
+   <div><h4>Документы и бизнес</h4><ul><li><a href="/pages/agreement/">Пользовательское соглашение</a></li><li><a href="/pages/legal/">Юридическая информация</a></li><li><a href="/pages/advertise/">Реклама на ВикСейл</a></li><li><a href="/pages/api/">API для разработчиков</a></li><li><a href="/pages/privacy-policy/">Политика конфиденциальности</a></li><li><a href="/pages/personal-data-consent/">Согласие на обработку персональных данных</a></li><li><a href="/pages/services-agreement/">Оферта на платные услуги</a></li><li><a href="/pages/prices/">Тарифы и платные услуги</a></li><li><a href="/pages/data-protection/">Защита данных</a></li></ul></div>
+  </div>
+  <div class="foot__legal">
+   <span>© 2026 ВикСейл. Все права защищены.</span>
+   <span>ВикСейл® — товарный знак, свидетельство № 1265043</span>
+  </div>
+ </div>
+</footer>
+
+<!-- Окно «Чем помочь?» (пункт подвала «Поддержка»). Темы ведут в форму обращения пакета 38 (/help/?t=<тема>#support — тема выбирается сама). -->
+<dialog class="sup" id="supDlg" aria-labelledby="supTitle">
+ <div class="sup__h"><h3 id="supTitle">Чем помочь?</h3><button class="btn btn--sm btn--ghost" type="button" data-sup-close aria-label="Закрыть"><svg class="i"><use href="#i-x"/></svg></button></div>
+ <p class="sup__lead">Выберите тему — обращение сразу попадёт к нужному специалисту.</p>
+ <ul class="sup__list">
+  <li><a href="/help/?t=ads&amp;from=footer#support"><b>Объявление</b><span>Размещение, проверка, изменение</span></a></li>
+  <li><a href="/help/?t=pay&amp;from=footer#support"><b>Оплата и деньги</b><span>Платёж, возврат, кошелёк, ВикКойны, чек</span></a></li>
+  <li><a href="/help/?t=delivery&amp;from=footer#support"><b>Доставка</b><span>Заказ, отправление, служба, трек-номер</span></a></li>
+  <li><a href="/help/?t=login&amp;from=footer#support"><b>Аккаунт и вход</b><span>Код не приходит, взлом, удаление профиля</span></a></li>
+  <li><a href="/help/?t=safety&amp;s=scam&amp;from=footer#support"><b>Жалоба или мошенничество</b><span>Сообщить о нарушении или обмане</span></a></li>
+  <li><a href="/help/?t=business&amp;from=footer#support"><b>Бизнес</b><span>Подписки, магазин, проверка компании</span></a></li>
+  <li><a href="/help/?t=other&amp;from=footer#support"><b>Другое</b><span>Идея или другой вопрос</span></a></li>
+ </ul>
+ <p class="sup__tel">Телефон поддержки<a href="tel:+74996539547">+7 499 653-95-47</a><span>Звонок по России · ежедневно 09:00–21:00 МСК</span></p>
+</dialog>
+
+<dialog class="city" id="cityDlg" aria-labelledby="cityTitle">
+ <div class="city__h"><h3 id="cityTitle">Город или регион</h3><button class="btn btn--sm btn--ghost" type="button" id="cityClose" aria-label="Закрыть"><svg class="i"><use href="#i-x"/></svg></button></div>
+ <div class="city__b">
+  <label class="vh-sr" for="cityFilter">Найти город</label>
+  <input class="city__in" id="cityFilter" type="search" placeholder="Начните вводить город" autocomplete="off" maxlength="60">
+  <ul class="city__list" id="cityList"></ul>
+ </div>
+</dialog>
+
+<div class="toast" id="toast" role="status" hidden></div>
+<!-- 17.10 общий помощник «Подсказка городов» (ядро). На сайте: /css/vs-city.min.css в <head> и /js/vs-city.min.js (без демо-данных — справочник с сервера) -->
+<!-- 17.10 общий движок «Подсказки при наборе» (ядро): главный поиск — запросы, категории, «искать в категории». На сайте: /css/vs-suggest.min.css и /js/vs-suggest.min.js ПЕРЕД vs-city (без демо-данных). -->
+<script src="/js/vs-suggest.min.js" defer></script>
+<script>/* справочник городов — НЕ грузится сразу: только при открытии выбора города или наборе в поле (демо-данные ОКТМО) */window.VS_CITY_CFG=Object.assign(window.VS_CITY_CFG||{},{dictScript:""});</script>
+<script src="/js/vs-city-boot.min.js" defer></script><!-- лёгкий загрузчик (1,3 КБ gzip): помощник городов грузится только когда нужен -->
+<!--VIKSALE_HOME_DATA-->
+<script src="assets/home-vitrine-live.js" defer></script><script src="assets/vs-promo.min.js" defer></script><!-- 18.10: карусель баннеров №6 (без библиотек) --><script src="assets/vs-infeed.min.js" defer></script><!-- 19.10: полоса между рядами №5 (1,3 КБ gzip); на сайте полосы выводит lib/dash/VsInfeed.php (59) --><script src="assets/sl.min.js" defer></script>
+<script src="assets/vs-fav.min.js"></script>
+<script src="assets/vs-askhelp.min.js" defer></script>
+<style data-vs-soon>:root{--vs-soon-c:#FF9A62}[data-theme=dark],.dark-theme{--vs-soon-c:#FF9A62}[data-theme=light],.light-theme,.pre-light{--vs-soon-c:#963A08}@media (prefers-color-scheme:light){[data-theme=system]:not(.dark-theme),[data-theme=auto]:not(.dark-theme){--vs-soon-c:#963A08}}.vs-soon{color:var(--vs-soon-c)!important;font-weight:var(--vs-fw-medium,460)}.vs-soon__v{-webkit-user-select:none;user-select:none}.vs-soon__w{white-space:nowrap}.vs-soon__em{font-size:1.12em;font-weight:var(--vs-fw-medium,460)}.vs-soon__l{display:inline-block;animation:vsSoonWave 4.8s ease-in-out infinite;animation-delay:calc(var(--i,0) * 55ms)}@keyframes vsSoonWave{0%,34%,100%{transform:none}17%{transform:translateY(-.08em)}}.vs-sr{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}@media (prefers-reduced-motion:reduce){.vs-soon__l{animation:none}}@media print{.vs-soon__l{animation:none}}.vs-soon-line{display:block;flex:1 1 100%;width:100%;max-width:100%;margin:8px 0 0;white-space:normal;overflow-wrap:anywhere;font-size:13px;line-height:1.45}.vs-soon-store{cursor:pointer}.vs-soon-store:focus-visible{outline:2px solid var(--vs-soon-c);outline-offset:2px}:root,[data-theme=dark],.dark-theme{--vs-sd-bg:#25253F;--vs-sd-tx:#E9E9F5;--vs-sd-tx2:#B8B9D2;--vs-sd-line:rgba(233,233,245,.12);--vs-sd-b2:#36335F}[data-theme=light],.light-theme,.pre-light{--vs-sd-bg:#FFFFFF;--vs-sd-tx:#1B1C33;--vs-sd-tx2:#44465F;--vs-sd-line:rgba(27,28,51,.12);--vs-sd-b2:#ECE9FF}@media (prefers-color-scheme:light){[data-theme=system]:not(.dark-theme),[data-theme=auto]:not(.dark-theme){--vs-sd-bg:#FFFFFF;--vs-sd-tx:#1B1C33;--vs-sd-tx2:#44465F;--vs-sd-line:rgba(27,28,51,.12);--vs-sd-b2:#ECE9FF}}.vs-sd{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(10,10,25,.55)}.vs-sd__c{width:100%;max-width:400px;padding:20px;border-radius:16px;border:1px solid var(--vs-sd-line);background:var(--vs-sd-bg);color:var(--vs-sd-tx);box-shadow:0 12px 40px rgba(0,0,0,.35);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:left}.vs-sd__t{display:block;margin:0 0 8px;font-size:17px;line-height:1.3}.vs-sd__x{margin:0 0 16px;color:var(--vs-sd-tx2);font-size:14px}.vs-sd__x.is-ok{color:var(--vs-sd-tx)}.vs-sd__b{display:flex;flex-wrap:wrap;gap:8px}.vs-sd__b button{min-height:40px;padding:8px 16px;border:0;border-radius:10px;font:inherit;font-weight:var(--vs-fw-medium,460);cursor:pointer}.vs-sd__b button[hidden]{display:none}.vs-sd__ok{background:#5D4DB2;color:#fff}.vs-sd__no{background:var(--vs-sd-b2);color:var(--vs-sd-tx)}.vs-sd__b button:focus-visible{outline:2px solid var(--vs-soon-c);outline-offset:2px}.vs-sd__b button[disabled]{opacity:.6;cursor:default}</style><script data-vs-soon>(function(){'use strict';if(window.vsSoon&&window.vsSoon.v>=1.1)return;var D=document,LIM=90,EM=/^сообщим/i;function done(el){return!!el.querySelector('.vs-soon__v')&&!texts(el).length;}
+function texts(el){var out=[],w=D.createTreeWalker(el,NodeFilter.SHOW_TEXT,null),n;while((n=w.nextNode())){var p=n.parentNode;if(p&&p.closest&&p.closest('svg,script,style,textarea,.vs-sr,.vs-soon__v'))continue;if(n.nodeValue&&n.nodeValue.trim())out.push(n);}
+return out;}
+function paint(el){if(!el||el.nodeType!==1||done(el))return;var full=(el.textContent||'').replace(/\s+/g,' ').trim();if(!full)return;var wave=full.length<=LIM,i=0;texts(el).forEach(function(t){var s=t.nodeValue,vis=D.createElement('span'),sr=D.createElement('span'),fr=D.createDocumentFragment();vis.className='vs-soon__v';vis.setAttribute('aria-hidden','true');sr.className='vs-sr';sr.textContent=s;s.split(/(\s+)/).forEach(function(wd){if(!wd)return;if(/^\s+$/.test(wd)){vis.appendChild(D.createTextNode(wd));return;}
+var ws=D.createElement('span');ws.className='vs-soon__w'+(EM.test(wd)?' vs-soon__em':'');if(wave)Array.from(wd).forEach(function(ch){var l=D.createElement('span');l.className='vs-soon__l';l.textContent=ch;l.style.setProperty('--i',String(i++));ws.appendChild(l);});else ws.textContent=wd;vis.appendChild(ws);});fr.appendChild(sr);fr.appendChild(vis);t.parentNode.replaceChild(fr,t);});}
+var STORE='.vsl-store,.vs-stores>li,.vsl-app__st',dlg=null,back=null;function liveLink(el){var a=el.closest('a[href]');if(!a)return false;var h=a.getAttribute('href')||'';return h!==''&&h!=='#'&&h.indexOf('javascript:')!==0;}
+function isGate(el){return!!el&&!el.closest('[data-apps-live]')&&!liveLink(el);}
+function prepStores(root){if(!root.querySelectorAll)return;Array.prototype.forEach.call(root.querySelectorAll(STORE),function(el){if(el.getAttribute('data-vs-soon-store')||!isGate(el))return;el.setAttribute('data-vs-soon-store','1');el.classList.add('vs-soon-store');if(!el.closest('a,button')){el.setAttribute('role','button');el.setAttribute('tabindex','0');el.setAttribute('aria-haspopup','dialog');}});}
+function csrf(){var m=D.querySelector('meta[name="csrf-token"]');return(m&&m.content)||window.VS_CSRF||'';}
+function backUrl(){var b=location.pathname+location.search;return b.length<=300&&/^\/(?!\/)[A-Za-z0-9\/_\-.?=&%]*$/.test(b)?b:'/account/';}
+function mk(tag,cls,txt){var e=D.createElement(tag);if(cls)e.className=cls;if(txt)e.textContent=txt;return e;}
+function close(){if(!dlg)return;if(dlg.parentNode)dlg.parentNode.removeChild(dlg);dlg=null;D.removeEventListener('keydown',onKey,true);if(back&&back.focus)back.focus();}
+function onKey(e){if(!dlg)return;if(e.key==='Escape'){e.preventDefault();close();return;}
+if(e.key==='Tab'){var f=dlg.querySelectorAll('button:not([disabled]):not([hidden])');if(!f.length)return;var a=f[0],z=f[f.length-1];if(e.shiftKey&&D.activeElement===a){e.preventDefault();z.focus();}else if(!e.shiftKey&&D.activeElement===z){e.preventDefault();a.focus();}}}
+function open(store){close();back=D.activeElement;var name=store&&store!==D.body?(store.textContent||'').replace(/\s+/g,' ').trim().slice(0,40):'';dlg=mk('div','vs-sd');dlg.setAttribute('role','dialog');dlg.setAttribute('aria-modal','true');dlg.setAttribute('aria-labelledby','vsSdT');var c=mk('div','vs-sd__c'),t=mk('b','vs-sd__t vs-soon','Приложение ВикСейл готовится — сообщим!');t.id='vsSdT';var x=mk('p','vs-sd__x','Как только приложение появится'+(name?' в '+name:' в магазинах')+', пришлём одно уведомление в кабинет и на почту.');var bs=mk('div','vs-sd__b'),ok=mk('button','vs-sd__ok','Сообщить мне'),no=mk('button','vs-sd__no','Закрыть');ok.type='button';no.type='button';bs.appendChild(ok);bs.appendChild(no);c.appendChild(t);c.appendChild(x);c.appendChild(bs);dlg.appendChild(c);dlg.addEventListener('click',function(e){if(e.target===dlg)close();});no.addEventListener('click',close);ok.addEventListener('click',function(){ok.disabled=true;var fin=function(){x.textContent='Готово: сообщим, как только приложение появится. Это будет одно уведомление.';x.classList.add('is-ok');ok.hidden=true;no.textContent='Хорошо';no.focus();var sw=D.querySelector('[data-vsl-app-notify]');if(sw)sw.checked=true;};if(location.protocol==='file:'){setTimeout(fin,150);return;}
+fetch('/api/v7/lk/app-notify',{method:'POST',credentials:'same-origin',headers:{'Accept':'application/json','Content-Type':'application/json','X-CSRF-Token':csrf()},body:JSON.stringify({on:true})}).then(function(r){if(r.status===401){location.href='/login?back='+encodeURIComponent(backUrl());return;}
+if(!r.ok)throw new Error(String(r.status));fin();}).catch(function(){ok.disabled=false;x.textContent='Не получилось сохранить. Проверьте интернет и попробуйте ещё раз.';});});D.body.appendChild(dlg);paint(t);D.addEventListener('keydown',onKey,true);ok.focus();}
+function hit(e){var s=e.target&&e.target.closest?e.target.closest('[data-vs-soon-store]'):null;if(!s||!isGate(s))return;if(e.type==='keydown'&&e.key!=='Enter'&&e.key!==' ')return;e.preventDefault();open(s);}
+function scan(root){root=root||D;prepStores(root);if(root.nodeType===1&&root.classList.contains('vs-soon'))paint(root);if(root.querySelectorAll)Array.prototype.forEach.call(root.querySelectorAll('.vs-soon'),paint);}
+var q=false;function later(){if(q)return;q=true;(window.requestAnimationFrame||setTimeout)(function(){q=false;scan(D);});}
+function start(){scan(D);D.addEventListener('click',hit);D.addEventListener('keydown',function(e){if(e.target&&e.target.getAttribute&&e.target.getAttribute('data-vs-soon-store'))hit(e);});if(window.MutationObserver)new MutationObserver(function(ms){for(var k=0;k<ms.length;k++){var m=ms[k],t=m.target;if(m.addedNodes.length&&!(t.closest&&t.closest('.vs-soon__v,.vs-sr,.vs-sd'))){later();return;}}}).observe(D.body||D.documentElement,{childList:true,subtree:true});}
+window.vsSoon={v:1.1,scan:scan,paint:paint,open:function(el){open(el||D.body);}};if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',start);else start();})();</script><script src="assets/vs-ui.min.js" defer></script>
+</body>
+</html>
