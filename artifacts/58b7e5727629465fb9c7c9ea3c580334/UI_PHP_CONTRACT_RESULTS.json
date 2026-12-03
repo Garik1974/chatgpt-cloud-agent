@@ -1,0 +1,475 @@
+{
+  "schema": "viksale-integrated-ui-php-contracts/v1",
+  "job_id": "58b7e5727629465fb9c7c9ea3c580334",
+  "status": "FAIL_SYNTHETIC_PHP",
+  "input_archive": {
+    "size_bytes": 228439,
+    "sha256": "e9111ece9af67577cbda3de6556294dd0073baeecbe615089b1975f81bbcd612"
+  },
+  "input_manifest": {
+    "size_bytes": 5450,
+    "sha256": "458ba0d8f849cc0e9b72b84d0056230478b38a4e1571eed4b89f905984076260"
+  },
+  "lint": [
+    {
+      "file": "candidate/api/v7/cats.php",
+      "exit_code": 0,
+      "stderr_empty": true,
+      "pass": true
+    },
+    {
+      "file": "candidate/api/v7/home-strips.php",
+      "exit_code": 0,
+      "stderr_empty": true,
+      "pass": true
+    },
+    {
+      "file": "candidate/bootstrap.php",
+      "exit_code": 0,
+      "stderr_empty": true,
+      "pass": true
+    },
+    {
+      "file": "candidate/index.php",
+      "exit_code": 0,
+      "stderr_empty": true,
+      "pass": true
+    },
+    {
+      "file": "candidate/lib/VsCategoryPage.php",
+      "exit_code": 0,
+      "stderr_empty": true,
+      "pass": true
+    },
+    {
+      "file": "candidate/lib/VsHomeStripRead.php",
+      "exit_code": 0,
+      "stderr_empty": true,
+      "pass": true
+    },
+    {
+      "file": "candidate/lib/VsPublicBrowse.php",
+      "exit_code": 0,
+      "stderr_empty": true,
+      "pass": true
+    },
+    {
+      "file": "candidate/lib/VsPublicShell.php",
+      "exit_code": 0,
+      "stderr_empty": true,
+      "pass": true
+    },
+    {
+      "file": "candidate/lib_layout.php",
+      "exit_code": 0,
+      "stderr_empty": true,
+      "pass": true
+    },
+    {
+      "file": "candidate/templates/category-live.php",
+      "exit_code": 0,
+      "stderr_empty": true,
+      "pass": true
+    },
+    {
+      "file": "candidate/templates/market.php",
+      "exit_code": 0,
+      "stderr_empty": true,
+      "pass": true
+    },
+    {
+      "file": "candidate/templates/shop.php",
+      "exit_code": 0,
+      "stderr_empty": true,
+      "pass": true
+    },
+    {
+      "file": "candidate/travel/index.php",
+      "exit_code": 0,
+      "stderr_empty": true,
+      "pass": true
+    },
+    {
+      "file": "tests/browse_contract.php",
+      "exit_code": 0,
+      "stderr_empty": true,
+      "pass": true
+    },
+    {
+      "file": "tests/category_contracts.php",
+      "exit_code": 0,
+      "stderr_empty": true,
+      "pass": true
+    },
+    {
+      "file": "tests/home_shell_test.php",
+      "exit_code": 0,
+      "stderr_empty": true,
+      "pass": true
+    },
+    {
+      "file": "tests/logout_guard_case.php",
+      "exit_code": 0,
+      "stderr_empty": true,
+      "pass": true
+    }
+  ],
+  "runs": [
+    {
+      "status": "PASS",
+      "count": 50,
+      "cases": [
+        "authenticated shell",
+        "CSRF attribute escapes",
+        "live count",
+        "native tariff value",
+        "live home data untouched",
+        "guest unavailable count",
+        "unknown tariff not substituted with example",
+        "actual zero count",
+        "zero tariff stays valid",
+        "invalid tariff rejected",
+        "local public photo",
+        "reject photo https://evil.test/a.webp",
+        "reject photo //evil.test/a.webp",
+        "reject photo /uploads/../a.webp",
+        "reject photo /uploads/%2e%2e/a.webp",
+        "reject photo /uploads/a%2fb.webp",
+        "reject photo /uploads/a.webp?x=1",
+        "home switch blocks all shop queries",
+        "module switch blocks catalog queries",
+        "native administrator off blocks catalog reads",
+        "unsupported native mode fails closed: popular",
+        "unsupported native mode fails closed: sections",
+        "shop bounded six products",
+        "shop payload finite public fields",
+        "newest-stock-visible-group constraints",
+        "native administrator count 4 is preserved",
+        "native administrator count 8 is preserved",
+        "malformed count fails closed before catalog",
+        "unavailable native setting fails closed without catalog",
+        "missing-photo-stock-price filtering",
+        "native travel thresholds before data",
+        "empty destinations hide strip",
+        "unknown city never called your city",
+        "native min-price and strict registry stamp",
+        "unknown price and actual total preserved",
+        "explicit city uses native-known result",
+        "equivalent known cities share one canonical cache key",
+        "city admission uses bounded native visibility with a bound parameter",
+        "arbitrary unknown cities never reach the cache as keys",
+        "untrusted city remains a bound lookup value",
+        "empty city uses one native fallback without a lookup",
+        "noncanonical stored value cannot select a cache key",
+        "oversized stored departure cannot select a cache key",
+        "a second visible departure retains its own finite key",
+        "native fallback after a visibility race is not called your city",
+        "native travel off precedes both city lookup and cache",
+        "failure closes strip with no private error",
+        "server omits switched-off strip before layout",
+        "live feed marker preserved by strip hydration",
+        "strip JSON cannot escape script node"
+      ],
+      "fixture": "tests/home_shell_test.php",
+      "arguments": [],
+      "exit_code": 0
+    },
+    {
+      "status": "PASS",
+      "count": 48,
+      "cases": [
+        "category_actual_695_nodes",
+        "category_actual_10_roots",
+        "category_actual_unique_slugs",
+        "category_actual_parent_paths",
+        "category_subtree_includes_relocated_parts",
+        "category_subtree_does_not_cross_realty",
+        "category_leaf_selects_only_itself",
+        "category_unknown_id_is_empty",
+        "category_all_ids_from_active_tree",
+        "category_parts_stay_general",
+        "category_foreign_realty_stays_general",
+        "category_auto_moto_mapping",
+        "category_auto_rental_inheritance",
+        "category_auto_truck_mapping",
+        "category_realty_sale_mapping",
+        "category_realty_rent_mapping",
+        "category_hidden_branch_not_promoted",
+        "category_duplicate_id_fails_closed",
+        "category_duplicate_slug_fails_closed",
+        "category_cycle_fails_closed",
+        "category_known_icon_path",
+        "category_icon_traversal_rejected",
+        "category_malformed_scalar_inputs_safe",
+        "category_nondecimal_price_rejected",
+        "category_page_input_bounded",
+        "category_reversed_price_range_normalized",
+        "category_sort_alias_and_photo",
+        "category_dictionary_allowlist",
+        "category_dictionary_selection_bounded",
+        "category_sql_public_visibility",
+        "category_sql_subtree_parameterized",
+        "category_sql_query_never_interpolated",
+        "category_sql_placeholders_match",
+        "category_sql_owner_photo_guard",
+        "category_sql_native_photo_filename",
+        "category_sql_newest_is_publication_time",
+        "category_sql_hidden_dict_guard",
+        "category_sql_empty_scope_fails_closed",
+        "category_zero_price_preserved",
+        "category_pagination_preserves_filters",
+        "category_base_prefix_and_canonical_route",
+        "category_settings_no_fake_popular",
+        "category_settings_existing_slugs_only",
+        "category_settings_invalid_view_rejected",
+        "category_ssr_all695_links",
+        "category_ssr_only_real_slugs",
+        "category_ssr_has_original_mount_and_fallback",
+        "category_ssr_escapes_text_and_json"
+      ],
+      "fixture": "tests/category_contracts.php",
+      "arguments": [],
+      "exit_code": 0
+    },
+    {
+      "status": "PASS",
+      "count": 88,
+      "cases": [
+        "market_page:/market/",
+        "market_page:/market/search/",
+        "market_page:/market/compare/",
+        "market_page:/market/c/dom/",
+        "market_page:/market/p/42/",
+        "market_page:/market/p/stol-42/",
+        "market_page:/market/s/7/",
+        "market_page:/market/rules/shop-terms/",
+        "market_page:/market/rules/shop-seller-offer/",
+        "market_page:/market/rules/shop-ranking/",
+        "canonical_slash:/market",
+        "canonical_slash:/market/search",
+        "canonical_slash:/market/c/dom",
+        "canonical_slash:/market/p/stol-42",
+        "canonical_slash:/travel",
+        "native_shop_parser:/shop/7/",
+        "native_shop_parser:/shop/stol-7/",
+        "native_shop_parser:/shop/STOL-7",
+        "native_shop_parser:/shop/myshop/",
+        "shop_read:me",
+        "shop_read:tree",
+        "shop_read:list",
+        "shop_read:home",
+        "shop_read:cards",
+        "shop_read:compare",
+        "shop_read:suggest",
+        "shop_read:product",
+        "shop_read:reviews",
+        "shop_read:questions",
+        "shop_read:seller",
+        "shop_read:doc",
+        "shop_read:cart-count",
+        "shop_read:fav-ids",
+        "travel_read:cfg",
+        "travel_read:collections",
+        "travel_read:search",
+        "travel_read:offer",
+        "travel_read:company",
+        "travel_read:places",
+        "travel_read:suggest",
+        "travel_read:routes",
+        "travel_deferred:partner",
+        "travel_deferred:go",
+        "travel_deferred:contact",
+        "travel_deferred:",
+        "travel_deferred:search/extra",
+        "travel_action_array",
+        "unrelated_or_deferred:/api/v7/shop/checkout",
+        "unrelated_or_deferred:/api/v7/shop/quote",
+        "unrelated_or_deferred:/api/v7/shop/cart-merge",
+        "unrelated_or_deferred:/api/v7/shop/phone",
+        "unrelated_or_deferred:/api/v7/shop/callback",
+        "unrelated_or_deferred:/api/v7/shop/wallet-code",
+        "unrelated_or_deferred:/api/v7/shop/order-pay",
+        "unrelated_or_deferred:/api/v7/shop/seller-shop-on",
+        "unrelated_or_deferred:/api/v7/shop/list/extra",
+        "unrelated_or_deferred:/api/v7/travel/search",
+        "unrelated_or_deferred:/market/cart/",
+        "unrelated_or_deferred:/market/done/7/",
+        "unrelated_or_deferred:/market/unknown/",
+        "unrelated_or_deferred:/market/search/extra",
+        "unrelated_or_deferred:/shop/7/portfolio/",
+        "unrelated_or_deferred:/shop/7/extra/",
+        "unrelated_or_deferred:/travel/extra/",
+        "unrelated_or_deferred:/travel/index.php",
+        "unrelated_or_deferred:/api/v7/travel.php",
+        "unrelated_or_deferred:/api/v7/shop.php",
+        "unrelated_or_deferred:/login",
+        "unrelated_or_deferred:/register",
+        "unrelated_or_deferred:/logout",
+        "unrelated_or_deferred:/api/v7/auth/enter/send",
+        "unrelated_or_deferred:/api/v7/wallet",
+        "unrelated_or_deferred:/admin2/",
+        "unrelated_or_deferred:/category/",
+        "unrelated_or_deferred:/test/market/",
+        "unrelated_or_deferred://market/",
+        "unrelated_or_deferred:/market//",
+        "unrelated_or_deferred:/market/CRLFX:1",
+        "unrelated_or_deferred:/market/\\foo",
+        "unrelated_or_deferred:/market/c/%2e%2e/",
+        "page_methods",
+        "native_common_only_for_allowed_read",
+        "home_strip_native_guard_only",
+        "category_native_guard_only",
+        "existing_php_entry_guard_only",
+        "seo_escaping",
+        "jsonld_script_boundary",
+        "no_application_loaded"
+      ],
+      "fixture": "tests/browse_contract.php",
+      "arguments": [],
+      "exit_code": 0
+    }
+  ],
+  "errors": [
+    {
+      "class": "JSONDecodeError",
+      "code": "DETAILS_SUPPRESSED"
+    }
+  ],
+  "site_sdk_calls": 0,
+  "database_connections": 0,
+  "provider_requests": 0,
+  "messages": 0,
+  "production_application_bootstrap_executed": false,
+  "production_acceptance": false,
+  "started_at_utc": "2026-12-03T06:37:50.482136+00:00",
+  "input_files_verified_before": 31,
+  "runtime_files_verified_before": 79,
+  "candidate_pins": {
+    "api/v7/cats.php": {
+      "size_bytes": 3136,
+      "sha256": "1a144b96d48d13ea523dc39d16a74047439753efe326c83ae671bf22bce62274"
+    },
+    "api/v7/home-strips.php": {
+      "size_bytes": 835,
+      "sha256": "11eb27c6c396fb805e291a2f7ddeca289e5b88a29ca18e566cc1cc5d03ce050c"
+    },
+    "assets/src/vs-shop-browse.js": {
+      "size_bytes": 161157,
+      "sha256": "c74fc31671866ff0f75fb98dca1e36d8465c54b88a6ef059be2e0c8e75eb132e"
+    },
+    "assets/vs-acct.min.js": {
+      "size_bytes": 2768,
+      "sha256": "f73f3c929125de561f1d41c83d6d6bf52d7d0ee90727c293080317eda4a0f083"
+    },
+    "assets/vs-allcats-live.css": {
+      "size_bytes": 15451,
+      "sha256": "720bcafb2983cca9f7cb856fd49b0a5ea1e7aa37e8af2d2aca069f5354796eec"
+    },
+    "assets/vs-allcats-live.js": {
+      "size_bytes": 30157,
+      "sha256": "6c691d51463555fcc6ddc634cae01fd32751e770c65738b01e8b8d51eebea6e7"
+    },
+    "assets/vs-category-live.css": {
+      "size_bytes": 13466,
+      "sha256": "4e9d6a8e1a348aa77f5f9bb251edb944de6deb12b85c5ac6e2615fe9915229a8"
+    },
+    "assets/vs-category-live.js": {
+      "size_bytes": 3142,
+      "sha256": "cec2ccbc6b5f732a365948a7b7099cf4af88496264d349eb9337e2dbfa0a2d46"
+    },
+    "assets/vs-home-strips-live.css": {
+      "size_bytes": 554,
+      "sha256": "901566f5053379ef49508241365b5829b983f7da6b2557f95c86a71e9a30280a"
+    },
+    "assets/vs-home-strips-live.js": {
+      "size_bytes": 7955,
+      "sha256": "b001912f29a51206440a70cd40915c8df6d02f9083ff9b10abf469bf4d9cf677"
+    },
+    "bootstrap.php": {
+      "size_bytes": 11381,
+      "sha256": "bd2e682af2a5d2f3923d5d9a2d6b72b39fadf4e50852eeb18b301ee5306b3ea3"
+    },
+    "css/vs-biz-shop.min.css": {
+      "size_bytes": 3532,
+      "sha256": "be628b8762481552b4ca6b7414569461862e40c37cc2605a6065ee4ee3c5ae47"
+    },
+    "index.php": {
+      "size_bytes": 60103,
+      "sha256": "852b0e92aefc830da012fe73e6de5eb7c10876209af48a60d77dd00e0d294f43"
+    },
+    "js/vs-shop.min.js": {
+      "size_bytes": 138590,
+      "sha256": "d10893b77bbbd8fd70d74b337add05e03c75f00e55d47226512df47f15bf5549"
+    },
+    "lib/VsCategoryPage.php": {
+      "size_bytes": 20985,
+      "sha256": "d09341406044a3730312c95fe09fc8e975a1cb690eba63f1aad9339ac86282e2"
+    },
+    "lib/VsHomeStripRead.php": {
+      "size_bytes": 7520,
+      "sha256": "6e7e20a14d673c9466f98ef794f807fe406f94fd5c67f58783dc34d77f2a7082"
+    },
+    "lib/VsPublicBrowse.php": {
+      "size_bytes": 8133,
+      "sha256": "6be78de8352748e5d10e3bd2441d0704fcab47f28048280c15c3b41b17b39ef8"
+    },
+    "lib/VsPublicShell.php": {
+      "size_bytes": 2802,
+      "sha256": "be39631fe8679f7a65e9952803920969e8115874d2adc4d067730a52cb79e45f"
+    },
+    "lib_layout.php": {
+      "size_bytes": 13669,
+      "sha256": "407927a4be9f92131b7353667056adca058ae1f0afae124f3cf39d35a8762bbe"
+    },
+    "templates/_header.html": {
+      "size_bytes": 1771,
+      "sha256": "729afe96e54dd383c0caf8eaf9799ab2233a30dd50d8f0df53d1297c8dc93da0"
+    },
+    "templates/category-live.php": {
+      "size_bytes": 9181,
+      "sha256": "1e06edc4fa96e1c6072ad8e6a2cd385d9f866ced7f7afd6b38aaae5c13830fad"
+    },
+    "templates/home.html": {
+      "size_bytes": 75381,
+      "sha256": "1cf496d30f983c1279d7ab999234ebf37f49fc912e99d00e35660ea2739585ec"
+    },
+    "templates/market.php": {
+      "size_bytes": 7844,
+      "sha256": "5c793fcece6b81ff1df9b117742f699044e619acc11e5b6d0f1951e91e83e30a"
+    },
+    "templates/shop.php": {
+      "size_bytes": 20786,
+      "sha256": "f3d16b63bb8b305591b327ea23c5b8f219794c9d8d1042f795566f9c2747a6b8"
+    },
+    "travel/index.php": {
+      "size_bytes": 3667,
+      "sha256": "a46b28fb143d5d6d12ff4897f12b6390eb8d287381ddd8f7d5ec90d528c795fc"
+    }
+  },
+  "isolation": {
+    "no_ini": true,
+    "extension": "mbstring",
+    "open_basedir": [
+      "fresh_stage",
+      "verified_runtime"
+    ],
+    "environment_keys": [
+      "PATH",
+      "SystemRoot",
+      "TEMP",
+      "TMP",
+      "WINDIR"
+    ],
+    "network_functions_disabled": true,
+    "allow_url_fopen": false,
+    "allow_url_include": false
+  },
+  "elapsed_seconds": 3.146,
+  "finished_at_utc": "2026-12-03T06:37:53.627935+00:00",
+  "limitations": [
+    "Finite synthetic contracts and syntax only; not live MySQL, HTTP or browser acceptance.",
+    "No site files, auth settings, DB rows, provider requests or notifications are changed.",
+    "Application bootstrap is linted when present but never executed.",
+    "Every candidate and test plus all79 runtime files are pinned before and after execution."
+  ]
+}
