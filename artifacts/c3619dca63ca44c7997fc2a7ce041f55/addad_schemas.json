@@ -1,0 +1,113 @@
+{
+  "version": 1,
+  "_about": "Схемы полей формы подачи по умолчанию (ВикСейл, 16.10.2026). Используются, пока в админке «Объявления → Поля объявлений» для категории нет своих строк. Структура поля — см. PROTOCOL.txt, раздел 2.3. 18.10: pick — справочник помощника выбора; pick_save = code — в объявление пишется код пункта (или «~свой текст»), multi + max_items — несколько кодов через запятую (≤ 20).",
+  "categories": [
+    {"id": 496, "title": "Мобильные телефоны", "group": "Электроника", "kind": "goods_electronics"},
+    {"id": 532, "title": "Ноутбуки", "group": "Электроника", "kind": "goods_electronics"},
+    {"id": 504, "title": "Наушники", "group": "Электроника", "kind": "goods_electronics"},
+    {"id": 2, "title": "Автомобили", "group": "Транспорт", "kind": "auto_cars"},
+    {"id": 69, "title": "Квартиры", "group": "Недвижимость", "kind": "realty_flat"},
+    {"id": 187, "title": "Ремонт квартир и домов под ключ", "group": "Услуги", "kind": "services"},
+    {"id": 189, "title": "Сантехника", "group": "Услуги", "kind": "services"},
+    {"id": 156, "title": "Продажи", "group": "Работа", "kind": "job_vacancy"}
+  ],
+  "_kind_map_about": "18.10 «Подсказчик категорий»: подать можно в ЛЮБУЮ конечную категорию дерева ad_categories (сервер проверяет id по белому списку lib/VsCatTree.php). Вид схемы — по ближайшему разделу из kind_map (slug → вид), иначе kind_default. Список categories выше — запасной (если VsCatTree не подключён) и id для демо.",
+  "kind_map": {"avtomobili": "auto_cars", "kupit-zhilyo": "realty_flat", "snyat-dolgosrochno": "realty_flat", "puteshestviya": "realty_flat", "uslugi": "services", "ishchu-sotrudnika": "job_vacancy", "ishchu-rabotu": "job_vacancy", "elektronika": "goods_electronics"},
+  "kind_default": "goods",
+  "kinds": {
+    "goods": {
+      "blocks": {"condition": true, "kind_of_ad": true, "price": true, "price_label": "Цена", "bargain": true, "quantity": true, "wholesale": true, "similar": true, "delivery": true, "location": "goods", "term": "default", "title_hint": "Например: детская коляска 2 в 1, почти новая"},
+      "fields": []
+    },
+    "goods_electronics": {
+      "blocks": {"condition": true, "kind_of_ad": true, "price": true, "price_label": "Цена", "bargain": true, "quantity": true, "wholesale": true, "similar": true, "delivery": true, "location": "goods", "term": "default",
+        "title_hint": "Например: смартфон Honor 90, 256 ГБ, зелёный"},
+      "fields": [
+        {"key": "type", "type": "select", "label": "Что это", "required": true, "options": [["phone", "Смартфон"], ["laptop", "Ноутбук"], ["tablet", "Планшет"], ["audio", "Наушники или колонка"], ["other", "Другое"]], "show_in_card": true},
+        {"key": "brand", "type": "text", "label": "Производитель", "required": true, "maxlength": 40, "placeholder": "Например: Honor", "pick": "brands_electronics"},
+        {"key": "model", "type": "text", "label": "Модель", "required": true, "maxlength": 60},
+        {"key": "memory", "type": "select", "label": "Встроенная память", "unit": "ГБ", "options": ["32", "64", "128", "256", "512", "1024"], "depends_on": {"key": "type", "in": ["phone", "tablet", "laptop"]}, "show_in_card": true},
+        {"key": "color", "type": "text", "label": "Цвет", "maxlength": 30, "pick": "colors"},
+        {"key": "kit", "type": "multiselect", "label": "Что отдаёте вместе с товаром", "options": [["box", "Коробка"], ["charger", "Зарядное устройство"], ["receipt", "Чек"], ["docs", "Документы"], ["case", "Чехол"]]},
+        {"key": "battery", "type": "number", "label": "Ёмкость батареи сейчас", "unit": "%", "min": 1, "max": 100, "hint": "Посмотреть можно в настройках телефона: «Аккумулятор». Покупатели часто спрашивают об этом первым делом.", "depends_on": {"key": "type", "in": ["phone", "tablet", "laptop"]}}
+      ]
+    },
+    "auto_cars": {
+      "blocks": {"condition": false, "kind_of_ad": true, "price": true, "price_label": "Цена", "bargain": true, "quantity": false, "wholesale": false, "similar": true, "delivery": false, "location": "goods", "term": "auto",
+        "title_hint": "Например: Lada Vesta 1.6 MT, 2019"},
+      "fields": [
+        {"key": "brand", "type": "text", "label": "Марка", "required": true, "maxlength": 60, "pick": "veh:make", "show_in_card": true},
+        {"key": "model", "type": "text", "label": "Модель", "required": true, "maxlength": 60, "pick": "veh:model"},
+        {"key": "gen", "type": "text", "label": "Поколение", "maxlength": 80, "pick": "veh:gen", "hint": "Из справочника — по марке и модели. Если не знаете, оставьте пустым."},
+        {"key": "mod", "type": "text", "label": "Модификация", "maxlength": 80, "pick": "veh:mod", "hint": "Объём, мощность, коробку, привод и двигатель подставим сами — проверьте по ПТС."},
+        {"key": "body", "type": "text", "label": "Кузов", "maxlength": 40, "pick": "body_types"},
+        {"key": "veh", "type": "text", "label": "Код по справочнику ТС", "maxlength": 160, "hidden": true, "private": true},
+        {"key": "year", "type": "year", "label": "Год выпуска", "required": true, "min": 1950, "show_in_card": true},
+        {"key": "mileage", "type": "number", "label": "Пробег", "unit": "км", "required": true, "min": 0, "max": 2000000, "hint": "Для новой машины — 0. Пробег по одометру, без округления «на глаз».", "show_in_card": true},
+        {"key": "vin", "type": "text", "label": "VIN", "required": true, "mask": "vin", "maxlength": 17, "hint": "17 знаков из ПТС или СТС. На объявлении покажем VIN не целиком: середина будет скрыта. Полностью его видят только модераторы — для проверки."},
+        {"key": "plate", "type": "text", "label": "Госномер", "mask": "plate", "maxlength": 9, "private": true, "hint": "Необязательно. На объявлении номер не показываем — он нужен только для проверки модератором."},
+        {"key": "pts", "type": "select", "label": "ПТС", "required": true, "options": [["orig", "Оригинал"], ["dup", "Дубликат"], ["epts", "Электронный ПТС"]]},
+        {"key": "sts", "type": "select", "label": "СТС", "options": [["yes", "Есть"], ["no", "Нет"]]},
+        {"key": "owners", "type": "select", "label": "Владельцев по ПТС", "required": true, "options": ["1", "2", "3", "4 и более"]},
+        {"key": "drive", "type": "select", "label": "Привод", "required": true, "options": [["fwd", "Передний"], ["rwd", "Задний"], ["awd", "Полный"]]},
+        {"key": "gearbox", "type": "select", "label": "Коробка передач", "required": true, "options": [["mt", "Механика"], ["at", "Автомат"], ["amt", "Робот"], ["cvt", "Вариатор"]], "show_in_card": true},
+        {"key": "engine", "type": "select", "label": "Двигатель", "required": true, "options": [["petrol", "Бензин"], ["diesel", "Дизель"], ["hybrid", "Гибрид"], ["gas", "Газ"], ["electric", "Электро"]]},
+        {"key": "volume", "type": "number", "label": "Объём двигателя", "unit": "л", "min": 0.6, "max": 8, "step": 0.1, "required": true, "depends_on": {"key": "engine", "not_in": ["electric"]}},
+        {"key": "power", "type": "number", "label": "Мощность", "unit": "л. с.", "min": 30, "max": 1500},
+        {"key": "color", "type": "text", "label": "Цвет", "maxlength": 30, "pick": "colors"},
+        {"key": "state", "type": "select", "label": "Состояние", "required": true, "options": [["ok", "Не битый, на ходу"], ["repair", "Требует ремонта"], ["broken", "Битый или не на ходу"]]},
+        {"key": "exchange", "type": "bool", "label": "Рассмотрю обмен"}
+      ]
+    },
+    "realty_flat": {
+      "blocks": {"condition": false, "kind_of_ad": false, "price": true, "price_label": "Цена", "price_label_by": {"key": "deal", "map": {"rent": "Цена в месяц", "daily": "Цена за сутки"}}, "bargain": true, "quantity": false, "wholesale": false, "similar": true, "delivery": false, "location": "goods", "term": "default",
+        "title_hint": "Например: 2-комнатная квартира, 54 м², 5/9 этаж"},
+      "fields": [
+        {"key": "deal", "type": "select", "label": "Тип сделки", "required": true, "options": [["sale", "Продаю"], ["rent", "Сдаю надолго"], ["daily", "Сдаю посуточно"]], "show_in_card": true},
+        {"key": "rooms", "type": "select", "label": "Комнат", "required": true, "options": [["studio", "Студия"], ["1", "1 комната"], ["2", "2 комнаты"], ["3", "3 комнаты"], ["4", "4 комнаты"], ["5", "5 комнат и более"], ["free", "Свободная планировка"]], "show_in_card": true},
+        {"key": "area_total", "type": "number", "label": "Общая площадь", "unit": "м²", "required": true, "min": 8, "max": 1000, "step": 0.1, "show_in_card": true},
+        {"key": "area_living", "type": "number", "label": "Жилая площадь", "unit": "м²", "min": 4, "max": 1000, "step": 0.1, "lte": "area_total"},
+        {"key": "area_kitchen", "type": "number", "label": "Площадь кухни", "unit": "м²", "min": 2, "max": 200, "step": 0.1, "lte": "area_total"},
+        {"key": "floor", "type": "number", "label": "Этаж", "required": true, "min": -2, "max": 120, "lte": "floors"},
+        {"key": "floors", "type": "number", "label": "Этажей в доме", "required": true, "min": 1, "max": 120},
+        {"key": "house", "type": "select", "label": "Тип дома", "options": [["brick", "Кирпичный"], ["panel", "Панельный"], ["monolith", "Монолитный"], ["mbrick", "Монолитно-кирпичный"], ["block", "Блочный"], ["wood", "Деревянный"]]},
+        {"key": "built", "type": "year", "label": "Год постройки", "min": 1800},
+        {"key": "renovation", "type": "select", "label": "Ремонт", "options": [["none", "Требуется ремонт"], ["cosmetic", "Косметический"], ["euro", "Евроремонт"], ["design", "Дизайнерский"]]},
+        {"key": "bath", "type": "select", "label": "Санузел", "options": [["joint", "Совмещённый"], ["split", "Раздельный"], ["two", "Два и больше"]]},
+        {"key": "balcony", "type": "select", "label": "Балкон или лоджия", "options": [["none", "Нет"], ["balcony", "Балкон"], ["loggia", "Лоджия"], ["many", "Несколько"]]},
+        {"key": "cadastral", "type": "text", "label": "Кадастровый номер", "mask": "cadastral", "maxlength": 24, "private": true, "depends_on": {"key": "deal", "in": ["sale"]}, "hint": "Необязательно. Видит только модератор — помогает быстрее проверить объявление. Формат: 24:55:0000000:123."},
+        {"key": "who", "type": "select", "label": "Кто размещает", "required": true, "options": [["owner", "Собственник"], ["agent", "Агент"]]},
+        {"key": "rent_term", "type": "select", "label": "Срок аренды", "options": [["long", "От года"], ["months", "Несколько месяцев"]], "depends_on": {"key": "deal", "in": ["rent"]}},
+        {"key": "deposit", "type": "number", "label": "Залог", "unit": "₽", "min": 0, "max": 10000000, "depends_on": {"key": "deal", "in": ["rent", "daily"]}},
+        {"key": "utilities", "type": "select", "label": "Коммунальные платежи", "options": [["incl", "Включены в цену"], ["meters", "Отдельно, по счётчикам"], ["extra", "Отдельно, всё"]], "depends_on": {"key": "deal", "in": ["rent", "daily"]}},
+        {"key": "kids", "type": "bool", "label": "Можно с детьми", "depends_on": {"key": "deal", "in": ["rent", "daily"]}},
+        {"key": "pets", "type": "bool", "label": "Можно с животными", "depends_on": {"key": "deal", "in": ["rent", "daily"]}}
+      ]
+    },
+    "services": {
+      "blocks": {"condition": false, "kind_of_ad": false, "price": true, "price_label": "Цена от", "bargain": false, "quantity": false, "wholesale": false, "similar": true, "delivery": false, "location": "services", "term": "default",
+        "title_hint": "Например: Укладка ламината и плитки под ключ"},
+      "fields": [
+        {"key": "service", "type": "text", "label": "Вид услуги", "required": true, "maxlength": 80, "pick": "services", "pick_save": "code", "show_in_card": true, "placeholder": "Например: укладка плитки", "hint": "Выберите из списка — по нему вас найдут в фильтре «Вид услуги». Нет нужного — впишите своими словами."},
+        {"key": "price_for", "type": "select", "label": "За что цена", "required": true, "options": [["job", "За работу"], ["hour", "За час"], ["m2", "За м²"], ["deal", "По договорённости"]]},
+        {"key": "exp", "type": "select", "label": "Опыт", "options": [["1", "До 1 года"], ["3", "1–3 года"], ["5", "3–5 лет"], ["10", "Больше 5 лет"]]},
+        {"key": "contract", "type": "bool", "label": "Работаю по договору"},
+        {"key": "materials", "type": "bool", "label": "Помогу купить материалы"}
+      ]
+    },
+    "job_vacancy": {
+      "blocks": {"condition": false, "kind_of_ad": false, "price": false, "bargain": false, "quantity": false, "wholesale": false, "similar": false, "delivery": false, "location": "goods", "term": "default", "discrimination_check": true,
+        "title_hint": "Например: Продавец-консультант в магазин электроники"},
+      "fields": [
+        {"key": "profession", "type": "text", "label": "Профессия, должность", "required": true, "maxlength": 80, "pick": "professions", "pick_save": "code", "placeholder": "Например: водитель, продавец", "hint": "Выберите из списка — по нему соискатели найдут вакансию в фильтре «Профессия». Нет нужной — впишите своими словами."},
+        {"key": "skills", "type": "text", "label": "Навыки и специализация", "pick": "job_specs", "pick_save": "code", "multi": true, "max_items": 20, "placeholder": "Например: права B, 1С, работа с кассой"},
+        {"key": "salary", "type": "range", "label": "Зарплата", "unit": "₽", "required": true, "min": 0, "max": 10000000, "hint": "Укажите «от», «до» или оба числа. Сумма до вычета налога — так принято в вакансиях.", "show_in_card": true},
+        {"key": "period", "type": "select", "label": "Зарплата указана", "required": true, "options": [["month", "За месяц"], ["shift", "За смену"], ["hour", "За час"]]},
+        {"key": "schedule", "type": "select", "label": "График", "required": true, "options": [["full", "Полный день"], ["shift", "Сменный"], ["flex", "Гибкий"], ["remote", "Удалённо"], ["rotation", "Вахта"]], "show_in_card": true},
+        {"key": "employment", "type": "select", "label": "Занятость", "required": true, "options": [["full", "Полная"], ["part", "Частичная"], ["project", "Проектная"], ["intern", "Стажировка"]]},
+        {"key": "experience", "type": "select", "label": "Опыт работы", "options": [["0", "Можно без опыта"], ["1", "От 1 года"], ["3", "От 3 лет"], ["6", "От 6 лет"]]},
+        {"key": "official", "type": "bool", "label": "Оформление по Трудовому кодексу"}
+      ]
+    }
+  }
+}
