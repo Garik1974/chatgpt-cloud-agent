@@ -1,0 +1,37 @@
+{
+  "schema": "chat-cloud-result/v2",
+  "job_id": "deepseek-qa1000-review-20261206-0036-migration",
+  "stream_id": "stream_a66fa78ade",
+  "stream_name": "ВикСейл · DeepSeek 2",
+  "agent_id": "deepseek-review",
+  "agent_name": "DeepSeek — проверка готовности",
+  "agent_role": "Разбор результатов QA",
+  "repository": "Garik1974/chatgpt-cloud-agent",
+  "branch": "main",
+  "status": "completed",
+  "local_sandbox_job_id": "6bfae94e860c42b5a63fdc3638d2ab56",
+  "duration_seconds": 14.733,
+  "started_at": "2026-12-06T10:13:38Z",
+  "finished_at": "2026-12-06T10:13:38Z",
+  "source_sha": "c65dee650b090ef2ff815c75832fc683aa92c44d",
+  "input_files": [],
+  "output_files": [
+    {
+      "name": "deepseek_response.md",
+      "path": "artifacts/deepseek-qa1000-review-20261206-0036-migration/deepseek_response.md",
+      "size": 1479,
+      "sha256": "38f76459b194e8da9e2d0c269f2ee0f218f2aab7fe9d62fd33340197d9426d9b"
+    }
+  ],
+  "output_warnings": [],
+  "report": {
+    "status": "ok",
+    "exit_code": 0,
+    "stdout": "{\"agent_result\":{\"status\":\"ok\",\"provider\":\"DeepSeek\",\"model\":\"deepseek-v4-pro\",\"thinking\":\"enabled\",\"finish_reason\":\"stop\",\"usage\":{\"prompt_tokens\":317,\"completion_tokens\":876,\"total_tokens\":1193,\"prompt_cache_hit_tokens\":128,\"prompt_cache_miss_tokens\":189},\"answer\":\"Проверка: на вымышленной странице `/раздел/подраздел/страница` размещены две одинаковые записи с относительной ссылкой `media/photo.jpg`. Условие различается: у первой записи базовый URL страницы задан с завершающим слэшем (`/раздел/подраздел/страница/`), у второй — без него (`/раздел/подраздел/страница`). Штатное действие: пользователь открывает обе записи для просмотра медиа.\\n\\nОжидаемый исход: для первой — путь корректно разрешается в `/раздел/подраздел/страница/media/photo.jpg`, ссылка работает (код 200). Для второй — последний сегмент трактуется как файл, путь становится `/раздел/подраздел/media/photo.jpg`, ссылка ведёт на несуществующий ресурс (код 404).\\n\\nМинимальное доказательство: журнал загрузки медиа с двумя записями и кодами ответа 200 и 404 соответственно.\",\"sources\":[],\"web_search_requested\":false,\"url_reading_enabled\":false,\"output_file\":\"deepseek_response.md\",\"automatic_retries\":0}}\r\n",
+    "stderr": "",
+    "duration_sec": 9.39,
+    "files": [],
+    "files_skipped": [],
+    "job": "6bfae94e860c42b5a63fdc3638d2ab56"
+  }
+}
