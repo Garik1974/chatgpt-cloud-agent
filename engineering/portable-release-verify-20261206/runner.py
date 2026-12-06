@@ -1,6 +1,5 @@
-"""Send bounded engineering requests and seal answers for the local recipient."""
+"""Submit the approved ENG-03 once and return a sealed reply with diagnostics."""
 import base64
-import collections
 import hashlib
 import json
 import os
@@ -9,11 +8,14 @@ import subprocess
 from urllib.error import HTTPError, URLError
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
-REPO = "Garik1974/chatgpt-cloud-agent"
-BRANCH = "codex/portable-release-verify-20261206"
-PROVIDER = "https://api.deepseek.com/chat/completions"
-ENGINE = "deepseek-v4-pro"
-BATCH = Path(os.environ["RUNNER_TEMP"]) / "portable-release-verify-20261206"
+REPOSITORY = "Garik1974/chatgpt-cloud-agent"
+BRANCH = "codex/portable-release-verify-20261206-receipt"
+API = "https://api.deepseek.com/chat/completions"
+MODEL = "deepseek-v4-pro"
+TASK_ID = "ENG-03"
+MAX_RESPONSE_BYTES = 512 * 1024
+MAX_ANSWER_BYTES = 50000
+FINISH_REASONS = frozenset({"stop", "length", "content_filter", "tool_calls", "insufficient_system_resource"})
 
 
 class NoRedirects(HTTPRedirectHandler):
@@ -21,78 +23,120 @@ class NoRedirects(HTTPRedirectHandler):
         return None
 
 
-def resolve_one(task, key):
+def token_usage(reply):
+    usage = reply.get("usage")
+    if not isinstance(usage, dict):
+        return {}
+    result = {}
+    for field in ("prompt_tokens", "completion_tokens", "total_tokens"):
+        number = usage.get(field)
+        if type(number) is int and 0 <= number <= 2_000_000:
+            result[field] = number
+    detail = usage.get("completion_tokens_details")
+    number = detail.get("reasoning_tokens") if isinstance(detail, dict) else None
+    if type(number) is int and 0 <= number <= 2_000_000:
+        result["reasoning_tokens"] = number
+    return result
+
+
+def classify(reply, http_status, key):
+    result = {"id": TASK_ID, "status": "UNEXPECTED_RESPONSE", "http_status": http_status}
+    if not isinstance(reply, dict):
+        return result
+    result["usage"] = token_usage(reply)
+    choices = reply.get("choices")
+    if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
+        return result
+    choice = choices[0]
+    reason = choice.get("finish_reason")
+    result["finish_reason"] = reason if isinstance(reason, str) and reason in FINISH_REASONS else "unknown"
+    message = choice.get("message")
+    if not isinstance(message, dict):
+        return result
+    answer = message.get("content")
+    if reason == "content_filter":
+        result["status"] = "CONTENT_FILTERED"
+    elif answer is None or (isinstance(answer, str) and not answer.strip()):
+        result["status"] = "EMPTY_LIMIT" if reason == "length" else "EMPTY_ANSWER"
+    elif not isinstance(answer, str):
+        result["status"] = "INVALID_ANSWER_TYPE"
+    elif len(answer.encode("utf-8")) > MAX_ANSWER_BYTES:
+        result["status"] = "OVERSIZE_ANSWER"
+    elif key in answer:
+        result["status"] = "OUTPUT_REJECTED"
+    elif reason in ("stop", "length"):
+        result["status"] = "DONE" if reason == "stop" else "PARTIAL_LIMIT"
+        result["answer"] = answer
+    else:
+        result["status"] = "UNEXPECTED_FINISH"
+    return result
+
+
+def request_once(prompt, key):
     body = {
-        "model": ENGINE,
-        "max_tokens": 6200,
+        "model": MODEL,
+        "max_tokens": 12000,
         "stream": False,
         "thinking": {"type": "enabled"},
-        "reasoning_effort": "high",
+        "reasoning_effort": "low",
         "messages": [
-            {"role": "system", "content": "Ты инженер сопровождения. Ты получаешь только общие технические требования. Не выдумывай факты о действующем продукте или среде. Не предлагай ослабление защит, не запрашивай секреты. Дай полезный законченный результат для рассмотрения инженером."},
-            {"role": "user", "content": task["prompt"]},
+            {"role": "system", "content": "Подготовь компактный, пригодный к независимой проверке инженерный результат. Не выдумывай факты о действующем продукте, не запрашивай секреты, не ослабляй защиту. Не выполняй внешних действий."},
+            {"role": "user", "content": prompt},
         ],
     }
-    request = Request(PROVIDER, data=json.dumps(body, ensure_ascii=False).encode("utf-8"),
+    request = Request(API, data=json.dumps(body, ensure_ascii=False).encode("utf-8"),
                       headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
                       method="POST")
     try:
-        with build_opener(NoRedirects()).open(request, timeout=100) as response:
-            raw = response.read(384 * 1024 + 1)
-        if len(raw) > 384 * 1024:
-            return {"id": task["id"], "status": "OVERSIZE"}
-        result = json.loads(raw)
-        choice = result["choices"][0]
-        answer = choice["message"]["content"]
+        with build_opener(NoRedirects()).open(request, timeout=110) as response:
+            http_status = response.getcode()
+            raw = response.read(MAX_RESPONSE_BYTES + 1)
     except HTTPError as error:
-        return {"id": task["id"], "status": "HTTP_ERROR", "http_status": error.code}
-    except (URLError, OSError, TimeoutError, ValueError, UnicodeError, KeyError, IndexError, TypeError):
-        return {"id": task["id"], "status": "UNKNOWN_OUTCOME"}
-    if not isinstance(answer, str) or not answer.strip() or len(answer.encode("utf-8")) > 50000:
-        return {"id": task["id"], "status": "NO_USABLE_ANSWER"}
-    if key in answer:
-        return {"id": task["id"], "status": "OUTPUT_REJECTED"}
-    return {"id": task["id"], "status": "DONE" if choice.get("finish_reason") == "stop" else "PARTIAL",
-            "answer": answer}
+        return {"id": TASK_ID, "status": "HTTP_ERROR", "http_status": error.code}
+    except (URLError, OSError, TimeoutError):
+        return {"id": TASK_ID, "status": "TRANSPORT_OUTCOME_UNKNOWN"}
+    if len(raw) > MAX_RESPONSE_BYTES:
+        return {"id": TASK_ID, "status": "OVERSIZE_RESPONSE", "http_status": http_status}
+    try:
+        return classify(json.loads(raw), http_status, key)
+    except (ValueError, UnicodeError):
+        return {"id": TASK_ID, "status": "INVALID_RESPONSE", "http_status": http_status}
 
 
 def main():
     os.umask(0o077)
-    if os.environ.get("GITHUB_REPOSITORY") != REPO or os.environ.get("GITHUB_REF_NAME") != BRANCH:
+    if os.environ.get("GITHUB_REPOSITORY") != REPOSITORY or os.environ.get("GITHUB_REF_NAME") != BRANCH:
         raise ValueError("Unexpected repository or branch")
-    data = json.loads((BATCH / "jobs.json").read_text(encoding="utf-8"))
-    tasks = data["jobs"]
-    if data["schema"] != "engineering-delivery/v1" or [t["id"] for t in tasks] != ["ENG-01", "ENG-02", "ENG-03"]:
+    batch = Path(os.environ["RUNNER_TEMP"]) / "portable-release-verify-20261206-receipt"
+    data = json.loads((batch / "jobs.json").read_text(encoding="utf-8"))
+    jobs = data["jobs"]
+    if data["schema"] != "engineering-delivery/v1" or [job["id"] for job in jobs] != ["ENG-01", "ENG-02", TASK_ID]:
         raise ValueError("Unexpected work items")
-    if any(not 0 < len(t["prompt"].encode("utf-8")) <= 3600 for t in tasks):
-        raise ValueError("Unexpected work item size")
+    prompt = jobs[2]["prompt"]
+    if not isinstance(prompt, str) or not 0 < len(prompt.encode("utf-8")) <= 3600:
+        raise ValueError("Unexpected prompt")
     key = os.environ.get("DEEPSEEK_KEY")
-    ssl = Path("/usr/bin/openssl")
-    if not key or not ssl.is_file() or not os.access(ssl, os.X_OK):
-        raise ValueError("Unable to use configured API or sealed return channel")
-    answers = []
-    blocked = False
-    for task in tasks:
-        solved = {"id": task["id"], "status": "NOT_STARTED"} if blocked else resolve_one(task, key)
-        answers.append(solved)
-        blocked = blocked or solved.get("http_status") in (401, 402, 403, 429)
-    envelope = json.dumps({"schema": "engineering-replies/v1", "answers": answers},
-                          ensure_ascii=False).encode("utf-8")
-    cms = subprocess.run(
-        [str(ssl), "cms", "-encrypt", "-binary", "-aes256", "-outform", "DER", str(BATCH / "receiver.pem")],
-        input=envelope, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+    openssl = Path("/usr/bin/openssl")
+    if not key or not openssl.is_file() or not os.access(openssl, os.X_OK):
+        raise ValueError("Required secret or sealed return channel unavailable")
+    answer = request_once(prompt, key)
+    clear = json.dumps({"schema": "engineering-replies/v1", "answers": [answer]}, ensure_ascii=False).encode("utf-8")
+    sealed = subprocess.run(
+        [str(openssl), "cms", "-encrypt", "-binary", "-aes256", "-outform", "DER", str(batch / "receiver.pem")],
+        input=clear, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
         env={"PATH": "/usr/bin:/bin", "LC_ALL": "C"}, timeout=20, check=True,
     ).stdout
-    if not 0 < len(cms) <= 165000:
+    if not 0 < len(sealed) <= 165000:
         raise ValueError("Invalid encrypted reply size")
-    encoded = base64.b64encode(cms).decode("ascii")
+    encoded = base64.b64encode(sealed).decode("ascii")
     parts = [encoded[i:i+3500] for i in range(0, len(encoded), 3500)]
-    print("ENGINEERING_RESULT " + json.dumps({"counts": dict(collections.Counter(a["status"] for a in answers)),
-                                               "parts": len(parts), "sha256": hashlib.sha256(cms).hexdigest()}))
+    summary = {k: v for k, v in answer.items() if k != "answer"}
+    summary.update(parts=len(parts), sha256=hashlib.sha256(sealed).hexdigest())
+    print("ENGINEERING_RESULT " + json.dumps(summary, ensure_ascii=True))
     for index, part in enumerate(parts):
         print(f"ENGINEERING_CMS {index:03d} {part}")
-    if any(answer["status"] != "DONE" for answer in answers):
-        raise ValueError("One or more work items require review")
+    if answer["status"] != "DONE":
+        raise ValueError("Engineering answer not completed")
 
 
 if __name__ == "__main__":
