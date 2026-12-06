@@ -1,0 +1,37 @@
+{
+  "schema": "chat-cloud-result/v2",
+  "job_id": "deepseek-qa1000-review-20261206-0055-visual",
+  "stream_id": "stream_a66fa78ade",
+  "stream_name": "ВикСейл · DeepSeek 2",
+  "agent_id": "deepseek-review",
+  "agent_name": "DeepSeek — проверка готовности",
+  "agent_role": "Разбор результатов QA",
+  "repository": "Garik1974/chatgpt-cloud-agent",
+  "branch": "main",
+  "status": "completed",
+  "local_sandbox_job_id": "8934e11ccb21453e937ce5c47d1787e2",
+  "duration_seconds": 10.925,
+  "started_at": "2026-12-06T10:28:19Z",
+  "finished_at": "2026-12-06T10:28:19Z",
+  "source_sha": "38ec43535380ceeef470a2e31d931f2629e8199d",
+  "input_files": [],
+  "output_files": [
+    {
+      "name": "deepseek_response.md",
+      "path": "artifacts/deepseek-qa1000-review-20261206-0055-visual/deepseek_response.md",
+      "size": 1302,
+      "sha256": "a6270919835f5e507688f20c868d4d9059d5cdd0b4e32008c6e98edafbb399ce"
+    }
+  ],
+  "output_warnings": [],
+  "report": {
+    "status": "ok",
+    "exit_code": 0,
+    "stdout": "{\"agent_result\":{\"status\":\"ok\",\"provider\":\"DeepSeek\",\"model\":\"deepseek-v4-pro\",\"thinking\":\"enabled\",\"finish_reason\":\"stop\",\"usage\":{\"prompt_tokens\":330,\"completion_tokens\":652,\"total_tokens\":982,\"prompt_cache_hit_tokens\":128,\"prompt_cache_miss_tokens\":202},\"answer\":\"**Карта наблюдений (ширина 360px)**\\n\\n1. **Проверка:** отсутствие горизонтальной прокрутки.  \\n   **Ожидаемый исход:** контент умещается, прокрутки нет.  \\n   **Доказательство:** журнал `UI-360-014`, событие `viewport_overflow=false`.\\n\\n2. **Проверка:** контраст текста ≥ 4.5:1.  \\n   **Ожидаемый исход:** все пары «текст/фон» проходят.  \\n   **Доказательство:** API `/render?width=360`, запись `contrast_check=passed` в БД `checks` (id 8821).\\n\\n3. **Проверка:** видимый фокус у ссылок и кнопок.  \\n   **Ожидаемый исход:** индикатор фокуса заметен.  \\n   **Доказательство:** лог `focus-visible` для `USER-042`, экран `SCREEN-HOME`.\\n\\n4. **Проверка:** иерархия заголовков.  \\n   **Ожидаемый исход:** H1 → H2 без пропусков.  \\n   **Доказательство:** отчёт `a11y-tree-17`, узлы `h1=1`, `h2=3`.\",\"sources\":[],\"web_search_requested\":false,\"url_reading_enabled\":false,\"output_file\":\"deepseek_response.md\",\"automatic_retries\":0}}\r\n",
+    "stderr": "",
+    "duration_sec": 7.559,
+    "files": [],
+    "files_skipped": [],
+    "job": "8934e11ccb21453e937ce5c47d1787e2"
+  }
+}
