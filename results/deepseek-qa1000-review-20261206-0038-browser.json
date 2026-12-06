@@ -1,0 +1,37 @@
+{
+  "schema": "chat-cloud-result/v2",
+  "job_id": "deepseek-qa1000-review-20261206-0038-browser",
+  "stream_id": "stream_a66fa78ade",
+  "stream_name": "ВикСейл · DeepSeek 2",
+  "agent_id": "deepseek-review",
+  "agent_name": "DeepSeek — проверка готовности",
+  "agent_role": "Разбор результатов QA",
+  "repository": "Garik1974/chatgpt-cloud-agent",
+  "branch": "main",
+  "status": "completed",
+  "local_sandbox_job_id": "9c12e3a87aab4c62aaf8569282b8bb1f",
+  "duration_seconds": 17.335,
+  "started_at": "2026-12-06T10:15:25Z",
+  "finished_at": "2026-12-06T10:15:25Z",
+  "source_sha": "c4e9fda192ac0f6c3f4e483d860b2234b755546e",
+  "input_files": [],
+  "output_files": [
+    {
+      "name": "deepseek_response.md",
+      "path": "artifacts/deepseek-qa1000-review-20261206-0038-browser/deepseek_response.md",
+      "size": 1381,
+      "sha256": "5339e84bf6c3dbdc6373955982523b6ce941264a110e7f6bbf373ec22ca504ea"
+    }
+  ],
+  "output_warnings": [],
+  "report": {
+    "status": "ok",
+    "exit_code": 0,
+    "stdout": "{\"agent_result\":{\"status\":\"ok\",\"provider\":\"DeepSeek\",\"model\":\"deepseek-v4-pro\",\"thinking\":\"enabled\",\"finish_reason\":\"stop\",\"usage\":{\"prompt_tokens\":319,\"completion_tokens\":1028,\"total_tokens\":1347,\"prompt_cache_hit_tokens\":128,\"prompt_cache_miss_tokens\":191},\"answer\":\"Проверка: «Запуск браузера в песочнице — драйвер найден, стартует с пустой страницей».\\n\\nПример 1. Условие: `sandbox_mode=on`.  \\nДействие: запуск драйвера с `start_url=about:blank`.  \\nОжидаемый исход: вкладка остаётся пустой, профиль не пишется, в журнале фиксируется `sandbox: active; page=blank`.  \\nМинимальное доказательство: строка лога `driver ready; sandbox=on; url=about:blank`.\\n\\nПример 2. Условие: `sandbox_mode=off` — единственное отличие.  \\nОжидаемый исход: вкладка также пустая, но создаётся локальный профиль `profile_default/` и появляется журнальная запись `profile_write=yes`.  \\nМинимальное доказательство: наличие каталога профиля и строка `driver ready; sandbox=off; url=about:blank`.\\n\\nОжидаемое различие — только поведение песочницы: запрет или разрешение записи профиля.\",\"sources\":[],\"web_search_requested\":false,\"url_reading_enabled\":false,\"output_file\":\"deepseek_response.md\",\"automatic_retries\":0}}\r\n",
+    "stderr": "",
+    "duration_sec": 11.916,
+    "files": [],
+    "files_skipped": [],
+    "job": "9c12e3a87aab4c62aaf8569282b8bb1f"
+  }
+}
