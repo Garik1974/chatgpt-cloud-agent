@@ -1,0 +1,37 @@
+{
+  "schema": "chat-cloud-result/v2",
+  "job_id": "deepseek-resume-20261206-review-1-browser",
+  "stream_id": "stream_a66fa78ade",
+  "stream_name": "ВикСейл · DeepSeek 2",
+  "agent_id": "deepseek-review",
+  "agent_name": "DeepSeek — проверка готовности",
+  "agent_role": "Разбор результатов QA",
+  "repository": "Garik1974/chatgpt-cloud-agent",
+  "branch": "main",
+  "status": "completed",
+  "local_sandbox_job_id": "f16e022db5a34c2fb3d733b8870d8862",
+  "duration_seconds": 35.041,
+  "started_at": "2026-12-06T06:33:21Z",
+  "finished_at": "2026-12-06T06:33:21Z",
+  "source_sha": "39415f457ccde04fedb665eb85d561dc589089ee",
+  "input_files": [],
+  "output_files": [
+    {
+      "name": "deepseek_response.md",
+      "path": "artifacts/deepseek-resume-20261206-review-1-browser/deepseek_response.md",
+      "size": 2418,
+      "sha256": "71290779c552f03f22ab53fe46774af55442b060e53523769a1f90f8eb85277a"
+    }
+  ],
+  "output_warnings": [],
+  "report": {
+    "status": "ok",
+    "exit_code": 0,
+    "stdout": "{\"agent_result\":{\"status\":\"ok\",\"provider\":\"DeepSeek\",\"model\":\"deepseek-v4-pro\",\"thinking\":\"enabled\",\"finish_reason\":\"length\",\"usage\":{\"prompt_tokens\":295,\"completion_tokens\":3200,\"total_tokens\":3495,\"prompt_cache_hit_tokens\":128,\"prompt_cache_miss_tokens\":167},\"answer\":\"Ниже приведены минимальные стадии диагностики (гипотетический сценарий, без обращения к внешним ресурсам).\\n\\n| Сценарий (стадия) | Ожидаемый результат | Доказательство (сигналы) |\\n|---|---|---|\\n| 1. Запуск браузерного процесса в песочнице | Процесс стартует, не завершается аварийно, инициализирует базовые компоненты | PID в списке процессов, код возврата 0, отсутствие segfault/abort в stderr и dmesg |\\n| 2. Инициализация профиля и чтение конфигурации | Профиль создаётся/загружается, параметры применяются без ошибок доступа | Логи браузера об успешной загрузке профиля, отсутствие «permission denied» / «file not found» |\\n| 3. Инициализация сетевого стека и проверка локальных ресурсов | Сокеты создаются, loopback и системные файлы (`/dev/urandom`, `/etc/resolv.conf`) доступны | Успешные вызовы `socket()`, чтение `resolv.conf`, наличие энтропии, отсутствие ошибок «network unreachable» |\\n| 4. DNS-резолвинг целевого хоста (если URL задан) | DNS-запрос отправлен, получен ответ или корректная ошибка, нет таймаута | Дамп DNS-трафика (запрос/ответ), запись в кэше, время ответа ниже порога |\\n| 5. Установление TCP-соединения | Тройное рукопожатие завершено, соединение ESTABLISHED, нет RST | tcpdump: SYN, SYN-ACK, ACK; состояние сокета ESTABLISHED в `netstat`/`ss` |\\n| 6. TLS-рукопожатие (для HTTPS) | ClientHello/ServerHello обменены, сертификат проверен, рукопожатие завершено | Логи TLS (браузерные net-in\",\"sources\":[],\"web_search_requested\":false,\"url_reading_enabled\":false,\"output_file\":\"deepseek_response.md\",\"automatic_retries\":0}}\r\n",
+    "stderr": "",
+    "duration_sec": 31.28,
+    "files": [],
+    "files_skipped": [],
+    "job": "f16e022db5a34c2fb3d733b8870d8862"
+  }
+}
