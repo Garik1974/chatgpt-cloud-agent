@@ -1,0 +1,37 @@
+{
+  "schema": "chat-cloud-result/v2",
+  "job_id": "deepseek-qa1000-review-20261206-0024-photo",
+  "stream_id": "stream_a66fa78ade",
+  "stream_name": "ВикСейл · DeepSeek 2",
+  "agent_id": "deepseek-review",
+  "agent_name": "DeepSeek — проверка готовности",
+  "agent_role": "Разбор результатов QA",
+  "repository": "Garik1974/chatgpt-cloud-agent",
+  "branch": "main",
+  "status": "completed",
+  "local_sandbox_job_id": "2ad163ff95864017a807ea5683b132c0",
+  "duration_seconds": 17.871,
+  "started_at": "2026-12-06T07:08:24Z",
+  "finished_at": "2026-12-06T07:08:24Z",
+  "source_sha": "35cc3ed0a05b8b67fd2a301681ab1848a45fb2f1",
+  "input_files": [],
+  "output_files": [
+    {
+      "name": "deepseek_response.md",
+      "path": "artifacts/deepseek-qa1000-review-20261206-0024-photo/deepseek_response.md",
+      "size": 1262,
+      "sha256": "bbbf7793c9fa330bd624b5f11d450f683bfe56675f6b5bb1134636d87b0d3ab8"
+    }
+  ],
+  "output_warnings": [],
+  "report": {
+    "status": "ok",
+    "exit_code": 0,
+    "stdout": "{\"agent_result\":{\"status\":\"ok\",\"provider\":\"DeepSeek\",\"model\":\"deepseek-v4-pro\",\"thinking\":\"enabled\",\"finish_reason\":\"stop\",\"usage\":{\"prompt_tokens\":314,\"completion_tokens\":1162,\"total_tokens\":1476,\"prompt_cache_hit_tokens\":128,\"prompt_cache_miss_tokens\":186},\"answer\":\"Проверка (вымышленный сервис «Каталог-Тест»): загрузка одной синтетической фотографии в объявление.\\n\\nПример 1: PNG 1000×700, 200 КБ — в допустимом диапазоне. Ожидаемый исход: файл принят, миниатюра показана, статус «активно». Минимальное доказательство: запись журнала `photo_valid` и миниатюра в карточке.\\n\\nПример 2: тот же файл, изменено одно условие — размер 6 МБ при лимите 5 МБ. Ожидаемый исход: загрузка отклонена, сообщение «Файл превышает допустимый размер». Минимальное доказательство: запись `photo_rejected: size_limit`, миниатюра отсутствует.\\n\\nОжидаемое различие: пропуск при допустимом размере, блокировка при нарушении одного параметра.\",\"sources\":[],\"web_search_requested\":false,\"url_reading_enabled\":false,\"output_file\":\"deepseek_response.md\",\"automatic_retries\":0}}\r\n",
+    "stderr": "",
+    "duration_sec": 13.87,
+    "files": [],
+    "files_skipped": [],
+    "job": "2ad163ff95864017a807ea5683b132c0"
+  }
+}
