@@ -1,9 +1,9 @@
-name: Restore configuration bindings review
+name: Queue finalization recovery review
 
 on:
   push:
     branches:
-      - codex/deepseek-cloud-restore-bindings-20261206
+      - codex/deepseek-cloud-queue-finalization-20261206
     paths:
       - .github/workflows/portable-release-verify-20261206.yml
 
@@ -19,7 +19,7 @@ jobs:
     if: >-
       github.repository == 'Garik1974/chatgpt-cloud-agent' &&
       github.event_name == 'push' &&
-      github.event.before == '4db4eeb71aa8bdf69db6db73b85f74d41135af8a' &&
+      github.event.before == '87faeb8a8363964f94eea53e206986cb85d443b7' &&
       github.run_attempt == 1
     runs-on: ubuntu-slim
     timeout-minutes: 18
@@ -44,11 +44,11 @@ jobs:
 
           os.umask(0o077)
           repo = "Garik1974/chatgpt-cloud-agent"
-          branch = "codex/deepseek-cloud-restore-bindings-20261206"
+          branch = "codex/deepseek-cloud-queue-finalization-20261206"
           revision = os.environ["GITHUB_SHA"]
           if os.environ["GITHUB_REPOSITORY"] != repo or os.environ["GITHUB_REF_NAME"] != branch or not re.fullmatch(r"[a-f0-9]{40}", revision):
               raise SystemExit("Unexpected GitHub context")
-          directory = Path(os.environ["RUNNER_TEMP"]) / "deepseek-cloud-restore-bindings-20261206"
+          directory = Path(os.environ["RUNNER_TEMP"]) / "deepseek-cloud-queue-finalization-20261206"
           directory.mkdir(mode=0o700)
           headers = {
               "Authorization": "Bearer " + os.environ["SETUP_GITHUB_TOKEN"],
@@ -57,8 +57,8 @@ jobs:
           }
           opener = build_opener(NoRedirects())
           for filename, digest in (
-              ("jobs.json", "b0593f807d828e9cec4d2cb34c413c34d8d696c128b7739dc40793a012702d1b"),
-              ("runner.py", "4912214da49dbf876ffcbd45578ed2347a4a6c0aa1d34dc48be747986511c91b"),
+              ("jobs.json", "8f147790bc384507df384137800584aaaf768a8693e167d1e8a79cd9da4f172d"),
+              ("runner.py", "efcb46543b1ab08d6f7197d47d4cbea2ad72564cc4b9ead52579e9b04a49e3e8"),
               ("receiver.pem", "736f6b75298f0d6e8078b74ad1d8d77357a5261a906976c26787aaf494778475"),
           ):
               url = f"https://api.github.com/repos/{repo}/contents/engineering/portable-release-verify-20261206/{filename}?" + urlencode({"ref": revision})
@@ -74,4 +74,4 @@ jobs:
         timeout-minutes: 5
         env:
           DEEPSEEK_KEY: ${{ secrets.DEEPSEEK_CLOUD_PILOT_KEY }}
-        run: python3 -I "$RUNNER_TEMP/deepseek-cloud-restore-bindings-20261206/runner.py"
+        run: python3 -I "$RUNNER_TEMP/deepseek-cloud-queue-finalization-20261206/runner.py"
