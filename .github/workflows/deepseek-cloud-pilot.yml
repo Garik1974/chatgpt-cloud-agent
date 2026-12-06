@@ -1,0 +1,120 @@
+name: DeepSeek cloud pilot
+
+on:
+  push:
+    branches:
+      - codex/deepseek-cloud-pilot
+    paths:
+      - .github/workflows/deepseek-cloud-pilot.yml
+
+permissions: {}
+
+concurrency:
+  group: deepseek-cloud-pilot
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    if: >-
+      github.repository == 'Garik1974/chatgpt-cloud-agent' &&
+      github.event_name == 'push' &&
+      github.event.before == 'a64d698c48e1dc1ba41a7cf867ebd5212edc9234' &&
+      github.run_attempt == 1
+    name: Probe ${{ matrix.role }}
+    runs-on: ubuntu-slim
+    timeout-minutes: 3
+    strategy:
+      max-parallel: 2
+      fail-fast: false
+      matrix:
+        include:
+          - role: primary
+            expected: CLOUD_PRIMARY_OK
+          - role: reviewer
+            expected: CLOUD_REVIEWER_OK
+    steps:
+      - name: Make one bounded synthetic request
+        shell: bash
+        env:
+          PILOT_ROLE: ${{ matrix.role }}
+          PILOT_EXPECTED: ${{ matrix.expected }}
+          DEEPSEEK_PILOT_KEY: ${{ secrets.DEEPSEEK_CLOUD_PILOT_KEY }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import sys
+          import time
+          from urllib.error import HTTPError, URLError
+          from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+
+          class NoRedirects(HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, new_url):
+                  return None
+
+
+          role = os.environ["PILOT_ROLE"]
+          expected = os.environ["PILOT_EXPECTED"]
+          started = time.monotonic()
+
+
+          def finish(status, **fields):
+              print(json.dumps({
+                  "role": role,
+                  "status": status,
+                  "elapsed_ms": int((time.monotonic() - started) * 1000),
+                  **fields,
+              }, sort_keys=True))
+              sys.exit(0 if status == "PASS" else 1)
+
+
+          key = os.environ.get("DEEPSEEK_PILOT_KEY")
+          if not key:
+              finish("BLOCKED_MISSING_SECRET")
+
+          payload = {
+              "model": "deepseek-v4-pro",
+              "messages": [
+                  {"role": "user", "content": f"Reply with exactly this text: {expected}"}
+              ],
+              "max_tokens": 1024,
+              "stream": False,
+              "thinking": {"type": "disabled"},
+          }
+          request = Request(
+              "https://api.deepseek.com/chat/completions",
+              data=json.dumps(payload).encode("utf-8"),
+              headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+              method="POST",
+          )
+          try:
+              with build_opener(NoRedirects()).open(request, timeout=70) as response:
+                  data = json.loads(response.read(262144))
+          except HTTPError as error:
+              finish("BLOCKED_HTTP", http_status=error.code)
+          except (URLError, TimeoutError, OSError):
+              finish("BLOCKED_TRANSPORT")
+          except (ValueError, UnicodeError):
+              finish("FAIL_RESPONSE_FORMAT")
+
+          if not isinstance(data, dict):
+              finish("FAIL_RESPONSE_FORMAT")
+          try:
+              content = data["choices"][0]["message"]["content"]
+              usage = data["usage"]
+              prompt_tokens = usage["prompt_tokens"]
+              completion_tokens = usage["completion_tokens"]
+              if not isinstance(content, str) or type(prompt_tokens) is not int or type(completion_tokens) is not int:
+                  finish("FAIL_RESPONSE_FORMAT")
+          except (KeyError, IndexError, TypeError):
+              finish("FAIL_RESPONSE_FORMAT")
+
+          if not 0 <= prompt_tokens <= 512 or not 0 <= completion_tokens <= 1024:
+              finish("FAIL_USAGE_BOUNDS", prompt_tokens=prompt_tokens, completion_tokens=completion_tokens)
+          finish(
+              "PASS" if content == expected else "FAIL_RESPONSE_CONTENT",
+              prompt_tokens=prompt_tokens,
+              completion_tokens=completion_tokens,
+          )
+          PY
