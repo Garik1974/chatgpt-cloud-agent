@@ -1,0 +1,37 @@
+{
+  "schema": "chat-cloud-result/v2",
+  "job_id": "deepseek-qa1000-review-20261206-0056-migration",
+  "stream_id": "stream_a66fa78ade",
+  "stream_name": "ВикСейл · DeepSeek 2",
+  "agent_id": "deepseek-review",
+  "agent_name": "DeepSeek — проверка готовности",
+  "agent_role": "Разбор результатов QA",
+  "repository": "Garik1974/chatgpt-cloud-agent",
+  "branch": "main",
+  "status": "completed",
+  "local_sandbox_job_id": "5970ecdcda2c45af8371753f69cefa05",
+  "duration_seconds": 14.936,
+  "started_at": "2026-12-06T10:29:03Z",
+  "finished_at": "2026-12-06T10:29:03Z",
+  "source_sha": "398de9f63ca86c12a09be48e74415e45eb3a7ce5",
+  "input_files": [],
+  "output_files": [
+    {
+      "name": "deepseek_response.md",
+      "path": "artifacts/deepseek-qa1000-review-20261206-0056-migration/deepseek_response.md",
+      "size": 1195,
+      "sha256": "7e2da2bf4c08ca440366c5745f9b0d68532a5946e4df09d94e9fe0cdc35df8bc"
+    }
+  ],
+  "output_warnings": [],
+  "report": {
+    "status": "ok",
+    "exit_code": 0,
+    "stdout": "{\"agent_result\":{\"status\":\"ok\",\"provider\":\"DeepSeek\",\"model\":\"deepseek-v4-pro\",\"thinking\":\"enabled\",\"finish_reason\":\"stop\",\"usage\":{\"prompt_tokens\":329,\"completion_tokens\":915,\"total_tokens\":1244,\"prompt_cache_hit_tokens\":128,\"prompt_cache_miss_tokens\":201},\"answer\":\"**Проверка:** Относительный путь медиа на вложенной странице P-7812 (путь `/docs/guide/`). Штатное действие: открыть страницу и просмотреть изображение с `media_id = M-45231`.  \\n**Ожидаемый исход:** Ресурс загружается корректно; целостность переноса не нарушена, переписывание URL не требуется.  \\n**Минимальное доказательство:** В журнале API зафиксирован запрос `GET /api/media/M-45231?context=P-7812` → код 200, поле `resolved_path = \\\"docs/guide/img/photo.jpg\\\"`. В БД для пары (P-7812, M-45231) хранится относительный путь `img/photo.jpg` с флагом `integrity_check = ok`. Экран отображает изображение без ошибок 404; консоль браузера не содержит сообщений о недоступности ресурса.\",\"sources\":[],\"web_search_requested\":false,\"url_reading_enabled\":false,\"output_file\":\"deepseek_response.md\",\"automatic_retries\":0}}\r\n",
+    "stderr": "",
+    "duration_sec": 11.424,
+    "files": [],
+    "files_skipped": [],
+    "job": "5970ecdcda2c45af8371753f69cefa05"
+  }
+}
