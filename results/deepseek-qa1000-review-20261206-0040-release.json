@@ -1,0 +1,37 @@
+{
+  "schema": "chat-cloud-result/v2",
+  "job_id": "deepseek-qa1000-review-20261206-0040-release",
+  "stream_id": "stream_a66fa78ade",
+  "stream_name": "ВикСейл · DeepSeek 2",
+  "agent_id": "deepseek-review",
+  "agent_name": "DeepSeek — проверка готовности",
+  "agent_role": "Разбор результатов QA",
+  "repository": "Garik1974/chatgpt-cloud-agent",
+  "branch": "main",
+  "status": "completed",
+  "local_sandbox_job_id": "d44e9a85e44c410aa2ca96f550b9f362",
+  "duration_seconds": 12.659,
+  "started_at": "2026-12-06T10:16:59Z",
+  "finished_at": "2026-12-06T10:16:59Z",
+  "source_sha": "2eb749aae76d33e026c9fee16cbf090e03ffac66",
+  "input_files": [],
+  "output_files": [
+    {
+      "name": "deepseek_response.md",
+      "path": "artifacts/deepseek-qa1000-review-20261206-0040-release/deepseek_response.md",
+      "size": 1478,
+      "sha256": "af4ff61ac6471310ce6e80e8a02736cc55982ad8cc3d467e062798225942ae23"
+    }
+  ],
+  "output_warnings": [],
+  "report": {
+    "status": "ok",
+    "exit_code": 0,
+    "stdout": "{\"agent_result\":{\"status\":\"ok\",\"provider\":\"DeepSeek\",\"model\":\"deepseek-v4-pro\",\"thinking\":\"enabled\",\"finish_reason\":\"stop\",\"usage\":{\"prompt_tokens\":319,\"completion_tokens\":683,\"total_tokens\":1002,\"prompt_cache_hit_tokens\":128,\"prompt_cache_miss_tokens\":191},\"answer\":\"**Проверка:** После выпуска версии 2.0 читаем тестовую запись, созданную в версии 1.4.\\n\\n**Пример А (условие: поле переименовано).** Запись «Клиент-7» содержит поле `nickname`. Ожидаемый исход: запись открывается штатно, значение автоматически переносится в новое поле `displayName`. Минимальное доказательство: карточка записи показывает `displayName: Клиент-7`, ошибок нет.\\n\\n**Пример Б (условие: поле удалено).** Запись «Клиент-9» содержит поле `legacyCode`. Ожидаемый исход: запись открывается с предупреждением «поле не поддерживается», поле скрыто или заменено заглушкой. Минимальное доказательство: в карточке записи отсутствует `legacyCode`, в логе нет сбоя чтения.\\n\\nРазличие обусловлено наличием правила миграции для переименованного поля и его отсутствием для удалённого.\",\"sources\":[],\"web_search_requested\":false,\"url_reading_enabled\":false,\"output_file\":\"deepseek_response.md\",\"automatic_retries\":0}}\r\n",
+    "stderr": "",
+    "duration_sec": 7.696,
+    "files": [],
+    "files_skipped": [],
+    "job": "d44e9a85e44c410aa2ca96f550b9f362"
+  }
+}
