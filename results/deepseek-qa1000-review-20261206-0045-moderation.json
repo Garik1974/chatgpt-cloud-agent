@@ -1,0 +1,37 @@
+{
+  "schema": "chat-cloud-result/v2",
+  "job_id": "deepseek-qa1000-review-20261206-0045-moderation",
+  "stream_id": "stream_a66fa78ade",
+  "stream_name": "ВикСейл · DeepSeek 2",
+  "agent_id": "deepseek-review",
+  "agent_name": "DeepSeek — проверка готовности",
+  "agent_role": "Разбор результатов QA",
+  "repository": "Garik1974/chatgpt-cloud-agent",
+  "branch": "main",
+  "status": "completed",
+  "local_sandbox_job_id": "6eb6ef62498b429fb57627f963cf69cc",
+  "duration_seconds": 20.98,
+  "started_at": "2026-12-06T10:21:08Z",
+  "finished_at": "2026-12-06T10:21:08Z",
+  "source_sha": "10a6050961eb4c03fcd384b071159ec39b98c23c",
+  "input_files": [],
+  "output_files": [
+    {
+      "name": "deepseek_response.md",
+      "path": "artifacts/deepseek-qa1000-review-20261206-0045-moderation/deepseek_response.md",
+      "size": 963,
+      "sha256": "e384b7b9c3452cc40ad46dd0c517efb6a593f1720f0697dae33ac5b91fdfe649"
+    }
+  ],
+  "output_warnings": [],
+  "report": {
+    "status": "ok",
+    "exit_code": 0,
+    "stdout": "{\"agent_result\":{\"status\":\"ok\",\"provider\":\"DeepSeek\",\"model\":\"deepseek-v4-pro\",\"thinking\":\"enabled\",\"finish_reason\":\"stop\",\"usage\":{\"prompt_tokens\":323,\"completion_tokens\":1323,\"total_tokens\":1646,\"prompt_cache_hit_tokens\":128,\"prompt_cache_miss_tokens\":195},\"answer\":\"Проверка: МП-07. Черновик D-4821 опубликован после одобрения заявки A-7713.\\n\\nКарта наблюдений:\\n- Экран «Контент»: D-4821 → статус «Опубликовано».\\n- Журнал модерации: u_mod_09 → действие approve → A-7713 → D-4821.\\n- API: GET /api/v1/content/D-4821 → `state=published`.\\n- БД: `content.id=D-4821, state=published`; `moderation.draft_id=D-4821, decision=approved`.\\n\\nОжидаемый исход: статус D-4821 изменён с draft на published, запись доступна в публичном списке, связь с A-7713 сохранена.\\n\\nМинимальное доказательство: скриншот экрана + строка журнала или ответ API/БД.\",\"sources\":[],\"web_search_requested\":false,\"url_reading_enabled\":false,\"output_file\":\"deepseek_response.md\",\"automatic_retries\":0}}\r\n",
+    "stderr": "",
+    "duration_sec": 14.087,
+    "files": [],
+    "files_skipped": [],
+    "job": "6eb6ef62498b429fb57627f963cf69cc"
+  }
+}
