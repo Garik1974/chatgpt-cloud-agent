@@ -1,0 +1,37 @@
+{
+  "schema": "chat-cloud-result/v2",
+  "job_id": "deepseek-qa1000-review-20261206-0044-photo",
+  "stream_id": "stream_a66fa78ade",
+  "stream_name": "ВикСейл · DeepSeek 2",
+  "agent_id": "deepseek-review",
+  "agent_name": "DeepSeek — проверка готовности",
+  "agent_role": "Разбор результатов QA",
+  "repository": "Garik1974/chatgpt-cloud-agent",
+  "branch": "main",
+  "status": "completed",
+  "local_sandbox_job_id": "2d7cb8b2c80a479cb879016399e229a5",
+  "duration_seconds": 14.824,
+  "started_at": "2026-12-06T10:20:14Z",
+  "finished_at": "2026-12-06T10:20:14Z",
+  "source_sha": "c21d37fe07d1435072f85a46b71bca04200bdb9f",
+  "input_files": [],
+  "output_files": [
+    {
+      "name": "deepseek_response.md",
+      "path": "artifacts/deepseek-qa1000-review-20261206-0044-photo/deepseek_response.md",
+      "size": 908,
+      "sha256": "04064b94600bebb7145921138288cdf9e4d1a1a7d5d7519a38de6935b3c402eb"
+    }
+  ],
+  "output_warnings": [],
+  "report": {
+    "status": "ok",
+    "exit_code": 0,
+    "stdout": "{\"agent_result\":{\"status\":\"ok\",\"provider\":\"DeepSeek\",\"model\":\"deepseek-v4-pro\",\"thinking\":\"enabled\",\"finish_reason\":\"stop\",\"usage\":{\"prompt_tokens\":326,\"completion_tokens\":754,\"total_tokens\":1080,\"prompt_cache_hit_tokens\":128,\"prompt_cache_miss_tokens\":198},\"answer\":\"Проверка: загрузка одного синтетического изображения 1200×800 JPEG, 450 КБ, в допустимом диапазоне для объявления ADV-20931.\\n\\nОжидаемый исход: превью создаётся, файл сохраняется, в карточке объявления отображается одна фотография без ошибок.\\n\\nМинимальное доказательство:\\n- ID PH-7841 — экран формы загрузки;\\n- журнал: `upload_ok image_id=PH-7841 size=450KB mime=image/jpeg`;\\n- API: `GET /listings/ADV-20931/photos` → `[{\\\"id\\\":\\\"PH-7841\\\",\\\"status\\\":\\\"active\\\"}]`;\\n- БД: `photos(id=PH-7841, listing_id=ADV-20931, width=1200, height=800, state='valid')`.\",\"sources\":[],\"web_search_requested\":false,\"url_reading_enabled\":false,\"output_file\":\"deepseek_response.md\",\"automatic_retries\":0}}\r\n",
+    "stderr": "",
+    "duration_sec": 8.63,
+    "files": [],
+    "files_skipped": [],
+    "job": "2d7cb8b2c80a479cb879016399e229a5"
+  }
+}
