@@ -1,0 +1,101 @@
+name: DeepSeek cloud batch 20261206-18
+
+on:
+  push:
+    branches:
+      - codex/deepseek-cloud-batch-20261206-18
+    paths:
+      - .github/workflows/deepseek-cloud-batch-20261206-18.yml
+
+permissions: {}
+
+concurrency:
+  group: deepseek-cloud-work
+  cancel-in-progress: false
+
+jobs:
+  batch:
+    if: >-
+      github.repository == 'Garik1974/chatgpt-cloud-agent' &&
+      github.event_name == 'push' &&
+      github.event.before == 'a64d698c48e1dc1ba41a7cf867ebd5212edc9234' &&
+      github.run_attempt == 1
+    runs-on: ubuntu-slim
+    timeout-minutes: 18
+    permissions:
+      contents: write
+    steps:
+      - name: Verify the two pinned input files
+        id: prepare
+        shell: bash
+        env:
+          SETUP_GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import hashlib
+          import os
+          from pathlib import Path
+          import re
+          from urllib.error import HTTPError
+          from urllib.parse import urlencode
+          from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+
+          class NoRedirects(HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, new_url):
+                  return None
+
+
+          os.umask(0o077)
+          root = Path(os.environ["RUNNER_TEMP"]) / "deepseek-cloud-20261206-18"
+          revision = os.environ["GITHUB_SHA"]
+          repo = "Garik1974/chatgpt-cloud-agent"
+          if os.environ["GITHUB_REPOSITORY"] != repo or not re.fullmatch(r"[a-f0-9]{40}", revision):
+              raise SystemExit("Unexpected GitHub context")
+          origin = f"https://api.github.com/repos/{repo}/contents/"
+          headers = {
+              "Authorization": "Bearer " + os.environ["SETUP_GITHUB_TOKEN"],
+              "Accept": "application/vnd.github.raw+json",
+              "X-GitHub-Api-Version": "2022-11-28",
+          }
+          opener = build_opener(NoRedirects())
+          existing = Request(
+              origin + "deepseek-cloud/results/20261206-18.json?" + urlencode({"ref": os.environ["GITHUB_REF_NAME"]}),
+              headers=headers,
+          )
+          try:
+              with opener.open(existing, timeout=30):
+                  raise SystemExit("Batch result already exists")
+          except HTTPError as error:
+              if error.code != 404:
+                  raise SystemExit(f"Result presence check blocked with HTTP {error.code}")
+          root.mkdir(mode=0o700)
+          for source, filename, digest in (
+              ("deepseek-cloud/20261206-18/batch.json", "batch.json", "e6667abb2e4aeff5468d9bc6d2806b61cd168695b0acf0782ca693cee6b50b15"),
+              ("deepseek-cloud/20261206-18/runner.py", "runner.py", "80de59725c3f856dba70affb978c08dd6d15a11adfa696ef95d1899b7760fac8"),
+          ):
+              request = Request(origin + source + "?ref=" + revision, headers=headers)
+              try:
+                  with opener.open(request, timeout=30) as response:
+                      data = response.read(512 * 1024 + 1)
+              except HTTPError as error:
+                  raise SystemExit(f"Pinned input fetch blocked with HTTP {error.code}")
+              if len(data) > 512 * 1024 or hashlib.sha256(data).hexdigest() != digest:
+                  raise SystemExit("Pinned input verification failed")
+              destination = root / filename
+              with destination.open("xb") as file:
+                  file.write(data)
+          PY
+      - name: Execute each synthetic request once
+        shell: bash
+        timeout-minutes: 13
+        env:
+          DEEPSEEK_KEY: ${{ secrets.DEEPSEEK_CLOUD_PILOT_KEY }}
+        run: python3 "$RUNNER_TEMP/deepseek-cloud-20261206-18/runner.py" run
+      - name: Persist the private batch outcome
+        if: always() && steps.prepare.outcome == 'success'
+        shell: bash
+        timeout-minutes: 2
+        env:
+          RESULT_GITHUB_TOKEN: ${{ github.token }}
+        run: python3 "$RUNNER_TEMP/deepseek-cloud-20261206-18/runner.py" publish
