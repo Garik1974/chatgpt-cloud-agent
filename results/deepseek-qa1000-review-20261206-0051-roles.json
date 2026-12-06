@@ -1,0 +1,37 @@
+{
+  "schema": "chat-cloud-result/v2",
+  "job_id": "deepseek-qa1000-review-20261206-0051-roles",
+  "stream_id": "stream_a66fa78ade",
+  "stream_name": "ВикСейл · DeepSeek 2",
+  "agent_id": "deepseek-review",
+  "agent_name": "DeepSeek — проверка готовности",
+  "agent_role": "Разбор результатов QA",
+  "repository": "Garik1974/chatgpt-cloud-agent",
+  "branch": "main",
+  "status": "completed",
+  "local_sandbox_job_id": "14b002f4d17146a491ac22bb55993587",
+  "duration_seconds": 18.447,
+  "started_at": "2026-12-06T10:25:32Z",
+  "finished_at": "2026-12-06T10:25:32Z",
+  "source_sha": "460e8422a1b041594af6ddb6d8ea8284aa6b2967",
+  "input_files": [],
+  "output_files": [
+    {
+      "name": "deepseek_response.md",
+      "path": "artifacts/deepseek-qa1000-review-20261206-0051-roles/deepseek_response.md",
+      "size": 999,
+      "sha256": "af93a93a36d97961707497ce7e7d6520294e0d6f5a783ef2b5c4bd23dc10aa55"
+    }
+  ],
+  "output_warnings": [],
+  "report": {
+    "status": "ok",
+    "exit_code": 0,
+    "stdout": "{\"agent_result\":{\"status\":\"ok\",\"provider\":\"DeepSeek\",\"model\":\"deepseek-v4-pro\",\"thinking\":\"enabled\",\"finish_reason\":\"stop\",\"usage\":{\"prompt_tokens\":327,\"completion_tokens\":1054,\"total_tokens\":1381,\"prompt_cache_hit_tokens\":128,\"prompt_cache_miss_tokens\":199},\"answer\":\"Вымышленная проверка. Штатное действие: покупатель `buyer_7f3a` входит в сервис и открывает «Мои заказы».\\n\\n**Проверка:** роль «Покупатель» фильтрует заказы по обезличенному ID `buyer_7f3a`.\\n\\n**Ожидаемый исход:** видны только собственные тестовые заказы `TST-101`, `TST-102`; чужие записи скрыты.\\n\\n**Минимальное доказательство:**\\n- Экран: список содержит только `TST-101`, `TST-102`.\\n- Журнал API: `GET /api/orders?owner_id=buyer_7f3a` → 200, в ответе только `owner_id=buyer_7f3a`.\\n- БД (read-only): `SELECT order_id FROM orders WHERE owner_id='buyer_7f3a'` возвращает `TST-101`, `TST-102`.\",\"sources\":[],\"web_search_requested\":false,\"url_reading_enabled\":false,\"output_file\":\"deepseek_response.md\",\"automatic_retries\":0}}\r\n",
+    "stderr": "",
+    "duration_sec": 10.047,
+    "files": [],
+    "files_skipped": [],
+    "job": "14b002f4d17146a491ac22bb55993587"
+  }
+}
