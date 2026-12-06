@@ -1,0 +1,37 @@
+{
+  "schema": "chat-cloud-result/v2",
+  "job_id": "deepseek-qa1000-review-20261206-0050-orderstatus",
+  "stream_id": "stream_a66fa78ade",
+  "stream_name": "ВикСейл · DeepSeek 2",
+  "agent_id": "deepseek-review",
+  "agent_name": "DeepSeek — проверка готовности",
+  "agent_role": "Разбор результатов QA",
+  "repository": "Garik1974/chatgpt-cloud-agent",
+  "branch": "main",
+  "status": "completed",
+  "local_sandbox_job_id": "67af4670127e4eb78bbc9ceb80fa1c7a",
+  "duration_seconds": 19.761,
+  "started_at": "2026-12-06T10:24:52Z",
+  "finished_at": "2026-12-06T10:24:52Z",
+  "source_sha": "ea6abd749689df40056151cb692dd370779d1c34",
+  "input_files": [],
+  "output_files": [
+    {
+      "name": "deepseek_response.md",
+      "path": "artifacts/deepseek-qa1000-review-20261206-0050-orderstatus/deepseek_response.md",
+      "size": 942,
+      "sha256": "067037d4b2c864a4e5153e15de52f4a0965b09fc8ee38aceb2510234d94145d1"
+    }
+  ],
+  "output_warnings": [],
+  "report": {
+    "status": "ok",
+    "exit_code": 0,
+    "stdout": "{\"agent_result\":{\"status\":\"ok\",\"provider\":\"DeepSeek\",\"model\":\"deepseek-v4-pro\",\"thinking\":\"enabled\",\"finish_reason\":\"stop\",\"usage\":{\"prompt_tokens\":326,\"completion_tokens\":1189,\"total_tokens\":1515,\"prompt_cache_hit_tokens\":128,\"prompt_cache_miss_tokens\":198},\"answer\":\"Все ID вымышленные.  \\n**Проверка:** после оформления заказа покупателем usr_7f3a (заказ ord_9c2e) у продавца seller_04 в админке появляется карточка заказа.  \\n**Ожидаемый исход:** карточка видна в списке в течение ≤5 с; статус «Новый»; сумма совпадает с оформлением.  \\n**Минимальное доказательство:**  \\n- Экран админки seller_04: ord_9c2e в списке.  \\n- Журнал events: order.created, usr_7f3a → seller_04, 14:02:11.  \\n- Ответ API `GET /admin/orders`: содержит ord_9c2e, status=new.  \\n- БД: строка orders (id=ord_9c2e, seller_id=seller_04, created_at=14:02:11).\",\"sources\":[],\"web_search_requested\":false,\"url_reading_enabled\":false,\"output_file\":\"deepseek_response.md\",\"automatic_retries\":0}}\r\n",
+    "stderr": "",
+    "duration_sec": 12.351,
+    "files": [],
+    "files_skipped": [],
+    "job": "67af4670127e4eb78bbc9ceb80fa1c7a"
+  }
+}
