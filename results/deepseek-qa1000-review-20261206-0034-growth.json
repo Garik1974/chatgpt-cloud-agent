@@ -1,0 +1,37 @@
+{
+  "schema": "chat-cloud-result/v2",
+  "job_id": "deepseek-qa1000-review-20261206-0034-growth",
+  "stream_id": "stream_a66fa78ade",
+  "stream_name": "ВикСейл · DeepSeek 2",
+  "agent_id": "deepseek-review",
+  "agent_name": "DeepSeek — проверка готовности",
+  "agent_role": "Разбор результатов QA",
+  "repository": "Garik1974/chatgpt-cloud-agent",
+  "branch": "main",
+  "status": "completed",
+  "local_sandbox_job_id": "cfdee415582a4986a0d7b3d42b4f04c2",
+  "duration_seconds": 14.686,
+  "started_at": "2026-12-06T07:14:03Z",
+  "finished_at": "2026-12-06T07:14:03Z",
+  "source_sha": "10503b361c96a538e69497b0409116198faece08",
+  "input_files": [],
+  "output_files": [
+    {
+      "name": "deepseek_response.md",
+      "path": "artifacts/deepseek-qa1000-review-20261206-0034-growth/deepseek_response.md",
+      "size": 1262,
+      "sha256": "bdb9ba7d6f9bcabc49ce821b54f8514f01c17ece17f1ce174b576ca2e75975fb"
+    }
+  ],
+  "output_warnings": [],
+  "report": {
+    "status": "ok",
+    "exit_code": 0,
+    "stdout": "{\"agent_result\":{\"status\":\"ok\",\"provider\":\"DeepSeek\",\"model\":\"deepseek-v4-pro\",\"thinking\":\"enabled\",\"finish_reason\":\"stop\",\"usage\":{\"prompt_tokens\":320,\"completion_tokens\":804,\"total_tokens\":1124,\"prompt_cache_hit_tokens\":128,\"prompt_cache_miss_tokens\":192},\"answer\":\"Проверка раздела «Метрики, согласие и атрибуция» сервиса «Лаванда». Одна сессия, источник перехода `partner-42`.\\n\\n| Условие | Ожидаемый исход | Минимальное доказательство |\\n|---|---|---|\\n| А. Пользователь в баннере принимает согласие на метрики | Событие `session_start` атрибутировано `partner-42`, поле `consent=granted` | Выгрузка события: `session_id=test-01`, `traffic_source=partner-42`, `consent=granted` |\\n| Б. Пользователь отклоняет согласие | `session_start` засчитано без атрибуции источника, поле `consent=denied` | Выгрузка события: `session_id=test-02`, `traffic_source=null`, `consent=denied` |\\n\\nШтатные действия: вход по ссылке, выбор в баннере согласия. Различие ожидается только в полях согласия и атрибуции источника.\",\"sources\":[],\"web_search_requested\":false,\"url_reading_enabled\":false,\"output_file\":\"deepseek_response.md\",\"automatic_retries\":0}}\r\n",
+    "stderr": "",
+    "duration_sec": 11.035,
+    "files": [],
+    "files_skipped": [],
+    "job": "cfdee415582a4986a0d7b3d42b4f04c2"
+  }
+}
