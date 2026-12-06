@@ -1,4 +1,4 @@
-"""Submit the approved ENG-03 once and return a sealed reply with diagnostics."""
+"""Submit one approved recovery-roles task and return a sealed reply with diagnostics."""
 import base64
 import hashlib
 import json
@@ -9,10 +9,10 @@ from urllib.error import HTTPError, URLError
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 REPOSITORY = "Garik1974/chatgpt-cloud-agent"
-BRANCH = "codex/portable-release-verify-20261206-receipt"
+BRANCH = "codex/deepseek-cloud-backup-roles-20261206"
 API = "https://api.deepseek.com/chat/completions"
 MODEL = "deepseek-v4-pro"
-TASK_ID = "ENG-03"
+TASK_ID = "CLOUD-BACKUP-ROLES-01"
 MAX_RESPONSE_BYTES = 512 * 1024
 MAX_ANSWER_BYTES = 50000
 FINISH_REASONS = frozenset({"stop", "length", "content_filter", "tool_calls", "insufficient_system_resource"})
@@ -64,9 +64,13 @@ def classify(reply, http_status, key):
         result["status"] = "OVERSIZE_ANSWER"
     elif key in answer:
         result["status"] = "OUTPUT_REJECTED"
-    elif reason in ("stop", "length"):
-        result["status"] = "DONE" if reason == "stop" else "PARTIAL_LIMIT"
+    elif reason == "length":
+        result["status"] = "PARTIAL_LIMIT"
+    elif reason == "stop" and answer.strip().splitlines()[-1].strip() == f"END {TASK_ID}":
+        result["status"] = "DONE"
         result["answer"] = answer
+    elif reason == "stop":
+        result["status"] = "MISSING_END"
     else:
         result["status"] = "UNEXPECTED_FINISH"
     return result
@@ -75,7 +79,7 @@ def classify(reply, http_status, key):
 def request_once(prompt, key):
     body = {
         "model": MODEL,
-        "max_tokens": 12000,
+        "max_tokens": 8000,
         "stream": False,
         "thinking": {"type": "enabled"},
         "reasoning_effort": "low",
@@ -107,12 +111,12 @@ def main():
     os.umask(0o077)
     if os.environ.get("GITHUB_REPOSITORY") != REPOSITORY or os.environ.get("GITHUB_REF_NAME") != BRANCH:
         raise ValueError("Unexpected repository or branch")
-    batch = Path(os.environ["RUNNER_TEMP"]) / "portable-release-verify-20261206-receipt"
+    batch = Path(os.environ["RUNNER_TEMP"]) / "deepseek-cloud-backup-roles-20261206"
     data = json.loads((batch / "jobs.json").read_text(encoding="utf-8"))
     jobs = data["jobs"]
-    if data["schema"] != "engineering-delivery/v1" or [job["id"] for job in jobs] != ["ENG-01", "ENG-02", TASK_ID]:
+    if data["schema"] != "engineering-delivery/v1" or [job["id"] for job in jobs] != [TASK_ID]:
         raise ValueError("Unexpected work items")
-    prompt = jobs[2]["prompt"]
+    prompt = jobs[0]["prompt"]
     if not isinstance(prompt, str) or not 0 < len(prompt.encode("utf-8")) <= 3600:
         raise ValueError("Unexpected prompt")
     key = os.environ.get("DEEPSEEK_KEY")

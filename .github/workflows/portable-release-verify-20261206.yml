@@ -1,9 +1,9 @@
-name: Portable release verification receipt
+name: Backup recovery roles review
 
 on:
   push:
     branches:
-      - codex/portable-release-verify-20261206-receipt
+      - codex/deepseek-cloud-backup-roles-20261206
     paths:
       - .github/workflows/portable-release-verify-20261206.yml
 
@@ -19,7 +19,7 @@ jobs:
     if: >-
       github.repository == 'Garik1974/chatgpt-cloud-agent' &&
       github.event_name == 'push' &&
-      github.event.before == '78a6fdaf1232e656b22f42b38d4a934ee815ab53' &&
+      github.event.before == '87175918d7e46b017f18db21465cbfb4ea7133b9' &&
       github.run_attempt == 1
     runs-on: ubuntu-slim
     timeout-minutes: 18
@@ -44,11 +44,11 @@ jobs:
 
           os.umask(0o077)
           repo = "Garik1974/chatgpt-cloud-agent"
-          branch = "codex/portable-release-verify-20261206-receipt"
+          branch = "codex/deepseek-cloud-backup-roles-20261206"
           revision = os.environ["GITHUB_SHA"]
           if os.environ["GITHUB_REPOSITORY"] != repo or os.environ["GITHUB_REF_NAME"] != branch or not re.fullmatch(r"[a-f0-9]{40}", revision):
               raise SystemExit("Unexpected GitHub context")
-          directory = Path(os.environ["RUNNER_TEMP"]) / "portable-release-verify-20261206-receipt"
+          directory = Path(os.environ["RUNNER_TEMP"]) / "deepseek-cloud-backup-roles-20261206"
           directory.mkdir(mode=0o700)
           headers = {
               "Authorization": "Bearer " + os.environ["SETUP_GITHUB_TOKEN"],
@@ -57,8 +57,8 @@ jobs:
           }
           opener = build_opener(NoRedirects())
           for filename, digest in (
-              ("jobs.json", "ee7a0d35a734777c09f5f58e041239ef68feea93a2697cc9ce67a432d950d551"),
-              ("runner.py", "090f7eba0bbd180e544fa7078a1e4869345e8a935bbc8bc947fccb8180ce3bb7"),
+              ("jobs.json", "7b5c063ead875abc14cdebd09c1f8a5fd143da6f472a2627d0d16a026f0058ef"),
+              ("runner.py", "a1ff6c58c50cf642a7bd6b8cad093539bde0f5c156094ca45aa0d7249a13632b"),
               ("receiver.pem", "736f6b75298f0d6e8078b74ad1d8d77357a5261a906976c26787aaf494778475"),
           ):
               url = f"https://api.github.com/repos/{repo}/contents/engineering/portable-release-verify-20261206/{filename}?" + urlencode({"ref": revision})
@@ -69,9 +69,9 @@ jobs:
               with (directory / filename).open("xb") as target:
                   target.write(data)
           PY
-      - name: Process ENG-03 once and seal the reply
+      - name: Process one approved task and seal the reply
         shell: bash --noprofile --norc -e {0}
         timeout-minutes: 5
         env:
           DEEPSEEK_KEY: ${{ secrets.DEEPSEEK_CLOUD_PILOT_KEY }}
-        run: python3 -I "$RUNNER_TEMP/portable-release-verify-20261206-receipt/runner.py"
+        run: python3 -I "$RUNNER_TEMP/deepseek-cloud-backup-roles-20261206/runner.py"
