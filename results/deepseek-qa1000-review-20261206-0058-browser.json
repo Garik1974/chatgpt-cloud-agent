@@ -1,0 +1,37 @@
+{
+  "schema": "chat-cloud-result/v2",
+  "job_id": "deepseek-qa1000-review-20261206-0058-browser",
+  "stream_id": "stream_a66fa78ade",
+  "stream_name": "ВикСейл · DeepSeek 2",
+  "agent_id": "deepseek-review",
+  "agent_name": "DeepSeek — проверка готовности",
+  "agent_role": "Разбор результатов QA",
+  "repository": "Garik1974/chatgpt-cloud-agent",
+  "branch": "main",
+  "status": "completed",
+  "local_sandbox_job_id": "6723235966a346378fa51650c37a2546",
+  "duration_seconds": 11.928,
+  "started_at": "2026-12-06T10:30:11Z",
+  "finished_at": "2026-12-06T10:30:11Z",
+  "source_sha": "e927178cec530efac32fb917f0268197a9bd8d59",
+  "input_files": [],
+  "output_files": [
+    {
+      "name": "deepseek_response.md",
+      "path": "artifacts/deepseek-qa1000-review-20261206-0058-browser/deepseek_response.md",
+      "size": 1315,
+      "sha256": "b5b4446cbf637c6d9f4a8f8848a3fba03978707724e44d15f85aaab7e224b562"
+    }
+  ],
+  "output_warnings": [],
+  "report": {
+    "status": "ok",
+    "exit_code": 0,
+    "stdout": "{\"agent_result\":{\"status\":\"ok\",\"provider\":\"DeepSeek\",\"model\":\"deepseek-v4-pro\",\"thinking\":\"enabled\",\"finish_reason\":\"stop\",\"usage\":{\"prompt_tokens\":331,\"completion_tokens\":702,\"total_tokens\":1033,\"prompt_cache_hit_tokens\":128,\"prompt_cache_miss_tokens\":203},\"answer\":\"**Проверка:** Запуск браузера в песочнице при обнаруженном драйвере (сценарий: пустая стартовая страница).\\n\\n**Обезличенный ID сессии:** `sndbx-7f3a-9c2e`\\n\\n**Карта наблюдений:**\\n- **Экран:** скриншот `sndbx-7f3a-9c2e_home.png` — чистая белая страница (about:blank), адресная строка пуста.\\n- **Журнал:** запись `[sandbox] driver=chromium-112 ready; url=about:blank; session=sndbx-7f3a-9c2e`.\\n- **API:** `GET /v1/sandbox/status` → `200 OK`, тело: `{\\\"session\\\":\\\"sndbx-7f3a-9c2e\\\",\\\"state\\\":\\\"active\\\",\\\"page\\\":\\\"blank\\\"}`.\\n- **БД (таблица sandbox_sessions):** строка `session_id=sndbx-7f3a-9c2e, started_at=14:02:11, status=running`.\\n\\n**Ожидаемый исход:** драйвер инициализирован, браузер открыт с пустой страницей, во всех источниках согласованные данные.\\n\\n**Минимальное доказательство:** скриншот + запись журнала с тем же ID сессии.\",\"sources\":[],\"web_search_requested\":false,\"url_reading_enabled\":false,\"output_file\":\"deepseek_response.md\",\"automatic_retries\":0}}\r\n",
+    "stderr": "",
+    "duration_sec": 7.795,
+    "files": [],
+    "files_skipped": [],
+    "job": "6723235966a346378fa51650c37a2546"
+  }
+}
