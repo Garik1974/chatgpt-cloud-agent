@@ -1,4 +1,4 @@
-name: Queue finalization recovery review
+name: Vhost receipt evidence review
 
 on:
   push:
@@ -19,7 +19,7 @@ jobs:
     if: >-
       github.repository == 'Garik1974/chatgpt-cloud-agent' &&
       github.event_name == 'push' &&
-      github.event.before == '87faeb8a8363964f94eea53e206986cb85d443b7' &&
+      github.event.before == '729c887da2a5c892c49c2695ff71aa884b3d23de' &&
       github.run_attempt == 1
     runs-on: ubuntu-slim
     timeout-minutes: 18
@@ -48,7 +48,7 @@ jobs:
           revision = os.environ["GITHUB_SHA"]
           if os.environ["GITHUB_REPOSITORY"] != repo or os.environ["GITHUB_REF_NAME"] != branch or not re.fullmatch(r"[a-f0-9]{40}", revision):
               raise SystemExit("Unexpected GitHub context")
-          directory = Path(os.environ["RUNNER_TEMP"]) / "deepseek-cloud-queue-finalization-20261206"
+          directory = Path(os.environ["RUNNER_TEMP"]) / "deepseek-cloud-vhost-receipt-20261206"
           directory.mkdir(mode=0o700)
           headers = {
               "Authorization": "Bearer " + os.environ["SETUP_GITHUB_TOKEN"],
@@ -57,8 +57,8 @@ jobs:
           }
           opener = build_opener(NoRedirects())
           for filename, digest in (
-              ("jobs.json", "8f147790bc384507df384137800584aaaf768a8693e167d1e8a79cd9da4f172d"),
-              ("runner.py", "efcb46543b1ab08d6f7197d47d4cbea2ad72564cc4b9ead52579e9b04a49e3e8"),
+              ("jobs.json", "d5ac7cb3a241f9926fbb6eaa7e3f997c0577509c3f91f7293ec8eb0574e68a64"),
+              ("runner.py", "223697b8286adca079c8ae29822727544e2da8571e3b046c7432efb9a019891c"),
               ("receiver.pem", "736f6b75298f0d6e8078b74ad1d8d77357a5261a906976c26787aaf494778475"),
           ):
               url = f"https://api.github.com/repos/{repo}/contents/engineering/portable-release-verify-20261206/{filename}?" + urlencode({"ref": revision})
@@ -74,4 +74,4 @@ jobs:
         timeout-minutes: 5
         env:
           DEEPSEEK_KEY: ${{ secrets.DEEPSEEK_CLOUD_PILOT_KEY }}
-        run: python3 -I "$RUNNER_TEMP/deepseek-cloud-queue-finalization-20261206/runner.py"
+        run: python3 -I "$RUNNER_TEMP/deepseek-cloud-vhost-receipt-20261206/runner.py"

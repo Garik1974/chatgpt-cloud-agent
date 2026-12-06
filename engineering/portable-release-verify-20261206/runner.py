@@ -1,4 +1,4 @@
-"""Submit one approved queue-finalization task and return a sealed reply with diagnostics."""
+"""Submit one approved vhost receipt task and return a sealed reply with diagnostics."""
 import base64
 import hashlib
 import json
@@ -12,7 +12,7 @@ REPOSITORY = "Garik1974/chatgpt-cloud-agent"
 BRANCH = "codex/deepseek-cloud-queue-finalization-20261206"
 API = "https://api.deepseek.com/chat/completions"
 MODEL = "deepseek-v4-pro"
-TASK_ID = "CLOUD-QUEUE-FINALIZATION-03"
+TASK_ID = "CLOUD-001"
 MAX_RESPONSE_BYTES = 512 * 1024
 MAX_ANSWER_BYTES = 50000
 FINISH_REASONS = frozenset({"stop", "length", "content_filter", "tool_calls", "insufficient_system_resource"})
@@ -111,7 +111,7 @@ def main():
     os.umask(0o077)
     if os.environ.get("GITHUB_REPOSITORY") != REPOSITORY or os.environ.get("GITHUB_REF_NAME") != BRANCH:
         raise ValueError("Unexpected repository or branch")
-    batch = Path(os.environ["RUNNER_TEMP"]) / "deepseek-cloud-queue-finalization-20261206"
+    batch = Path(os.environ["RUNNER_TEMP"]) / "deepseek-cloud-vhost-receipt-20261206"
     data = json.loads((batch / "jobs.json").read_text(encoding="utf-8"))
     jobs = data["jobs"]
     if data["schema"] != "engineering-delivery/v1" or [job["id"] for job in jobs] != [TASK_ID]:
