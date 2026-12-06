@@ -1,0 +1,37 @@
+{
+  "schema": "chat-cloud-result/v2",
+  "job_id": "deepseek-qa1000-review-20261206-0048-goods",
+  "stream_id": "stream_a66fa78ade",
+  "stream_name": "ВикСейл · DeepSeek 2",
+  "agent_id": "deepseek-review",
+  "agent_name": "DeepSeek — проверка готовности",
+  "agent_role": "Разбор результатов QA",
+  "repository": "Garik1974/chatgpt-cloud-agent",
+  "branch": "main",
+  "status": "completed",
+  "local_sandbox_job_id": "9ecc720a632a47838c3136dc1bea3181",
+  "duration_seconds": 19.949,
+  "started_at": "2026-12-06T10:23:25Z",
+  "finished_at": "2026-12-06T10:23:25Z",
+  "source_sha": "cc24ca72d001c8efdbc0db6d19062417df6d4790",
+  "input_files": [],
+  "output_files": [
+    {
+      "name": "deepseek_response.md",
+      "path": "artifacts/deepseek-qa1000-review-20261206-0048-goods/deepseek_response.md",
+      "size": 1079,
+      "sha256": "d972ce5392d7d3530308f4b0367e6e223c60eee2087465feeba2755ed4b7b019"
+    }
+  ],
+  "output_warnings": [],
+  "report": {
+    "status": "ok",
+    "exit_code": 0,
+    "stdout": "{\"agent_result\":{\"status\":\"ok\",\"provider\":\"DeepSeek\",\"model\":\"deepseek-v4-pro\",\"thinking\":\"enabled\",\"finish_reason\":\"stop\",\"usage\":{\"prompt_tokens\":323,\"completion_tokens\":1491,\"total_tokens\":1814,\"prompt_cache_hit_tokens\":128,\"prompt_cache_miss_tokens\":195},\"answer\":\"Проверка (сценарий): карточка товара T-104 «Куртка SoftShell», вариации M (SKU-104-M, остаток 3) и L (SKU-104-L, остаток 0). Пользователь anon-7712 выбирает M, затем L.\\n\\nОжидаемый исход: для M экран показывает «В наличии: 3», кнопка активна; для L — «Нет в наличии», кнопка неактивна. API GET /stock возвращает 3 и 0 соответственно. Журнал фиксирует size_select для обоих SKU. При добавлении M создаётся резерв R-8821 на 1 шт., остаток в БД становится 2.\\n\\nМинимальное доказательство: журнал anon-7712: size_select=SKU-104-M, size_select=SKU-104-L, add_to_cart=SKU-104-M; ответ API: {\\\"sku\\\":\\\"104-M\\\",\\\"qty\\\":2}; БД: reserve R-8821, sku=104-M, qty=1.\",\"sources\":[],\"web_search_requested\":false,\"url_reading_enabled\":false,\"output_file\":\"deepseek_response.md\",\"automatic_retries\":0}}\r\n",
+    "stderr": "",
+    "duration_sec": 14.33,
+    "files": [],
+    "files_skipped": [],
+    "job": "9ecc720a632a47838c3136dc1bea3181"
+  }
+}
