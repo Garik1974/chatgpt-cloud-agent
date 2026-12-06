@@ -1,0 +1,37 @@
+{
+  "schema": "chat-cloud-result/v2",
+  "job_id": "deepseek-qa1000-review-20261206-0059-restore",
+  "stream_id": "stream_a66fa78ade",
+  "stream_name": "ВикСейл · DeepSeek 2",
+  "agent_id": "deepseek-review",
+  "agent_name": "DeepSeek — проверка готовности",
+  "agent_role": "Разбор результатов QA",
+  "repository": "Garik1974/chatgpt-cloud-agent",
+  "branch": "main",
+  "status": "completed",
+  "local_sandbox_job_id": "2dd209ea080248e789a049db56997065",
+  "duration_seconds": 15.607,
+  "started_at": "2026-12-06T10:30:53Z",
+  "finished_at": "2026-12-06T10:30:53Z",
+  "source_sha": "41362aa3ceab94c097a3600e75cb18dab9ccd6e6",
+  "input_files": [],
+  "output_files": [
+    {
+      "name": "deepseek_response.md",
+      "path": "artifacts/deepseek-qa1000-review-20261206-0059-restore/deepseek_response.md",
+      "size": 1387,
+      "sha256": "fecfad3fca8ebf3a68dac8e845c29f266f49b6e8268c3187def879b45aa1baa6"
+    }
+  ],
+  "output_warnings": [],
+  "report": {
+    "status": "ok",
+    "exit_code": 0,
+    "stdout": "{\"agent_result\":{\"status\":\"ok\",\"provider\":\"DeepSeek\",\"model\":\"deepseek-v4-pro\",\"thinking\":\"enabled\",\"finish_reason\":\"stop\",\"usage\":{\"prompt_tokens\":331,\"completion_tokens\":1061,\"total_tokens\":1392,\"prompt_cache_hit_tokens\":128,\"prompt_cache_miss_tokens\":203},\"answer\":\"**Проверка:** резервная копия содержит ожидаемые файлы и пустые каталоги.\\n\\n**Карта наблюдений**\\n\\n| Шаг | Наблюдение | Ожидаемый исход | Минимальное доказательство |\\n|---|---|---|---|\\n| 1. Создать задачу B‑7713 для пользователя U‑4821 | На экране «Резервные копии» показано дерево: файлы F‑1042, F‑1043 и пустой каталог D‑0915 | Все элементы отображаются | Скриншот дерева |\\n| 2. Запросить `GET /backups/B‑7713/contents` | Ответ API: 2 файла, 1 каталог с `type=dir`, `size=0` | Пустой каталог сохранён | Ответ API |\\n| 3. Открыть журнал | Строка: `B‑7713: 2 files, 1 empty dir, checksum OK` | Контрольная сумма подтверждена | Строка журнала |\\n\\nОжидаемый исход: файлы присутствуют, пустой каталог восстановится. Минимальное доказательство: скриншот + строка журнала + ответ API.\",\"sources\":[],\"web_search_requested\":false,\"url_reading_enabled\":false,\"output_file\":\"deepseek_response.md\",\"automatic_retries\":0}}\r\n",
+    "stderr": "",
+    "duration_sec": 11.911,
+    "files": [],
+    "files_skipped": [],
+    "job": "2dd209ea080248e789a049db56997065"
+  }
+}
