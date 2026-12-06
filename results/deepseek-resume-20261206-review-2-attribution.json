@@ -1,0 +1,37 @@
+{
+  "schema": "chat-cloud-result/v2",
+  "job_id": "deepseek-resume-20261206-review-2-attribution",
+  "stream_id": "stream_a66fa78ade",
+  "stream_name": "ВикСейл · DeepSeek 2",
+  "agent_id": "deepseek-review",
+  "agent_name": "DeepSeek — проверка готовности",
+  "agent_role": "Разбор результатов QA",
+  "repository": "Garik1974/chatgpt-cloud-agent",
+  "branch": "main",
+  "status": "completed",
+  "local_sandbox_job_id": "e5d7960240f84d838f51c08a127cd71b",
+  "duration_seconds": 42.14,
+  "started_at": "2026-12-06T06:34:25Z",
+  "finished_at": "2026-12-06T06:34:25Z",
+  "source_sha": "e685168e51b9ed1ad1ec81b5cf379a96c66a2c00",
+  "input_files": [],
+  "output_files": [
+    {
+      "name": "deepseek_response.md",
+      "path": "artifacts/deepseek-resume-20261206-review-2-attribution/deepseek_response.md",
+      "size": 1876,
+      "sha256": "6a05d1a7c11f207bd0327234a9bae202fdff66d35d32f767e7cd51c353a07a61"
+    }
+  ],
+  "output_warnings": [],
+  "report": {
+    "status": "ok",
+    "exit_code": 0,
+    "stdout": "{\"agent_result\":{\"status\":\"ok\",\"provider\":\"DeepSeek\",\"model\":\"deepseek-v4-pro\",\"thinking\":\"enabled\",\"finish_reason\":\"length\",\"usage\":{\"prompt_tokens\":288,\"completion_tokens\":3200,\"total_tokens\":3488,\"prompt_cache_hit_tokens\":128,\"prompt_cache_miss_tokens\":160},\"answer\":\"Ниже — письменная подготовка приёмочных сценариев на вымышленных данных. Фактическая проверка не выполнялась, внешние сервисы не использовались.\\n\\nДопущения модели:  \\n- площадка: `demo-market.local`;  \\n- объявления: `A1`, `A2`;  \\n- событие перехода: `click`;  \\n- источник перехода: параметр `source` / `utm_source`;  \\n- API: `POST /events`;  \\n- панель: `panel.demo.local`;  \\n- повторное событие определяется по одинаковому `event_id` / `request_id`.\\n\\n| Сценарий | Ожидаемый результат | Доказательство |\\n|---|---|---|\\n| 1. A1 опубликовано, переход по ссылке с источником `source=a1` | В API создаётся событие: `ad_id=A1`, `source=a1`, `type=click`, статус `accepted`. В панели у A1 фиксируется +1 переход | Ответ API `200/201` с `event_id`; в панели счётчик A1 увеличился на 1 |\\n| 2. A2 опубликовано, переход по ссылке с источником `source=a2` | Событие записывается для A2: `ad_id=A2`, `source=a2`. Метрика A2 увеличивается на 1, метрика A1 не изменяется | Ответ API с `event_id`; в панели A2 +1, A1 без изменений |\\n| 3. Переход без источника: `source`/`utm_source` отсутствует или пустой | Событие не теряется. Оно записывается с `source=\",\"sources\":[],\"web_search_requested\":false,\"url_reading_enabled\":false,\"output_file\":\"deepseek_response.md\",\"automatic_retries\":0}}\r\n",
+    "stderr": "",
+    "duration_sec": 35.71,
+    "files": [],
+    "files_skipped": [],
+    "job": "e5d7960240f84d838f51c08a127cd71b"
+  }
+}
