@@ -1,0 +1,37 @@
+{
+  "schema": "chat-cloud-result/v2",
+  "job_id": "deepseek-resume-20261206-main-2-bot",
+  "stream_id": "stream_224b355297",
+  "stream_name": "Тестовый ВикСайл/VikSale",
+  "agent_id": "deepseek",
+  "agent_name": "DeepSeek",
+  "agent_role": "Универсальный текстовый ИИ-ассистент для анализа, объяснений и подготовки текстов",
+  "repository": "Garik1974/chatgpt-cloud-agent",
+  "branch": "main",
+  "status": "completed",
+  "local_sandbox_job_id": "ef54e97fe68e450b96726268cad762b8",
+  "duration_seconds": 6.947,
+  "started_at": "2026-12-06T06:44:26Z",
+  "finished_at": "2026-12-06T06:44:26Z",
+  "source_sha": "31dd97de65e11af7832a8dd2662fbf8bb166c14c",
+  "input_files": [],
+  "output_files": [
+    {
+      "name": "deepseek_response.md",
+      "path": "artifacts/deepseek-resume-20261206-main-2-bot/deepseek_response.md",
+      "size": 3589,
+      "sha256": "01d1d62265ae67c6ff648bc77f08f197e3dbf92e8eef9adc4310ee9b29d1e140"
+    }
+  ],
+  "output_warnings": [],
+  "report": {
+    "status": "ok",
+    "exit_code": 0,
+    "stdout": "{\"agent_result\":{\"status\":\"ok\",\"provider\":\"DeepSeek\",\"model\":\"deepseek-flash\",\"thinking\":\"disabled\",\"finish_reason\":\"length\",\"usage\":{\"prompt_tokens\":195,\"completion_tokens\":700,\"total_tokens\":895,\"prompt_cache_hit_tokens\":0,\"prompt_cache_miss_tokens\":195},\"answer\":\"# Штатный тест: конвейер «команда → фоновый помощник → журнал → безопасный повтор»\\n\\n**Оговорка:** ниже — проект теста на вымышленных данных, для письменной подготовки. Ничего не запускалось, внешние службы не использовались; фактов о реальном поведении системы не приводится.\\n\\n## Идея теста\\n\\nСотрудник даёт команду, фоновый помощник её обрабатывает и пишет одну строку журнала, затем та же команда повторяется. Ключевой вопрос: как отличить **новую обработку** (новый запуск, новый результат) от **повтора прежнего результата** (идемпотентный возврат уже сделанного, без нового побочного эффекта).\\n\\n## Различитель: ключ идемпотентности + признак источника\\n\\nПредлагается, чтобы каждая команда несла `command_id`, а помощник возвращал `result_id` и флаг `replayed`:\\n\\n- **Новая обработка:** новый `result_id`, `replayed = false`, в журнале новая строка с новым `result_id` и новым временем.\\n- **Повтор прежнего результата:** тот же `result_id`, `replayed = true`, в журнале — ссылка на исходную строку (`origin_log_id`), новых побочных эффектов нет.\\n\\nДополнительно сверяется счётчик побочных эффектов (например, число записей в целевом хранилище): при повторе он не растёт.\\n\\n## Таблица\\n\\n| Сценарий | Ожидаемый результат | Доказательство |\\n|---|---|---|\\n| 1. Сотрудник отправляет команду `cmd-001` впервые | Помощник обрабатывает, выдаёт `result_id = res-A`, `replayed = false`; побочный эффект применён один раз | Строка журнала `log-1`: `cmd-001`, `res-A`, `replayed=false`, время `t1`; счётчик эффектов = 1 |\\n| 2. Тот же сотрудник повторяет `cmd-001` (тот же ключ идемпотентности) | Возвращается `res-A`, `replayed = true`; новых эффектов нет | Строка журнала `log-2`: `cmd-001`, `res-A`, `replayed=true`, `origin_log_id = log-1`, время `t2 > t1`; счётчик эффектов остаётся = 1 |\\n| 3. Контроль различимости: новая команда `cmd-002` | Новый `result_id = res-B`, `replayed = false`; эффект применён | Строка журнала `log-3`: `cmd-002`, `res-B`, `replayed=false`; счётчик эффектов = 2 |\\n\\n**Вывод по различию:** повтор узнаётся по совпадению `result_id` при `replayed = true` и ссылке на исходную строку журнала; новая обработка — по новому `result_id`\",\"sources\":[],\"web_search_requested\":false,\"url_reading_enabled\":false,\"output_file\":\"deepseek_response.md\",\"automatic_retries\":0}}\r\n",
+    "stderr": "",
+    "duration_sec": 3.627,
+    "files": [],
+    "files_skipped": [],
+    "job": "ef54e97fe68e450b96726268cad762b8"
+  }
+}
