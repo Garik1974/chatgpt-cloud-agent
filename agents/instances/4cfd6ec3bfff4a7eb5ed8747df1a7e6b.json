@@ -18,6 +18,25 @@
       ],
       "role": "Универсальный текстовый ИИ-ассистент для анализа, объяснений и подготовки текстов",
       "secret_references_present": true
+    },
+    {
+      "description": "Разбирает отложенные задачи и сверяет критерии приёмки на вымышленных примерах.",
+      "enabled": true,
+      "id": "deepseek-review",
+      "instructions": "Помогай довести сайт до готовности к выпуску. Работай с вымышленными примерами. Готовь проверки сравнения с эталоном и сквозные сценарии: регистрация и вход, объявление с фото, модерация и публикация, заказ в магазине, синхронизация с админками и работа ботов. По каждому сбою укажи шаг, ожидаемый и наблюдаемый результат, влияние на запуск и минимальное исправление. Для защитных проверок включай права ролей, обработку файлов и отсутствие реальных оплат или уведомлений в тесте. Отмечай, какое подтверждение ещё нужно получить на хостинге. Для сложных задач вызывай deepseek-v4-pro с thinking=enabled и reasoning_effort=max.",
+      "local_module_available": true,
+      "module_ready": false,
+      "module_status": "not_implemented",
+      "name": "DeepSeek — проверка готовности",
+      "required_secrets": [
+        {
+          "label": "DEEPSEEK_API_KEY",
+          "name": "DEEPSEEK_API_KEY",
+          "placeholder": "{{DEEPSEEK_API_KEY}}"
+        }
+      ],
+      "role": "Разбор результатов QA",
+      "secret_references_present": true
     }
   ],
   "catalog_version": 1,
@@ -26,5 +45,5 @@
   "managed_by": "Cloud Agent",
   "schema": "cloud-agent-agent-instance/v1",
   "tombstones": [],
-  "updated_at": "2026-12-05T13:14:01Z"
+  "updated_at": "2026-12-06T06:23:12Z"
 }
