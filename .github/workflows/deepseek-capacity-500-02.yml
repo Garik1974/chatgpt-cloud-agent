@@ -1,0 +1,81 @@
+name: DeepSeek synthetic capacity 500
+
+on:
+  push:
+    branches:
+      - codex/deepseek-capacity-500-02
+    paths:
+      - .github/workflows/deepseek-capacity-500-02.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deepseek-capacity-test
+  cancel-in-progress: false
+
+jobs:
+  benchmark:
+    if: >-
+      github.repository == 'Garik1974/chatgpt-cloud-agent' &&
+      github.event_name == 'push' &&
+      github.event.before == '46443e0071867cb365050afa042720a8327a5840' &&
+      github.run_attempt == 1
+    runs-on: ubuntu-slim
+    timeout-minutes: 18
+    steps:
+      - name: Fetch and verify the two pinned synthetic inputs
+        id: prepare
+        shell: bash --noprofile --norc -e {0}
+        env:
+          SETUP_GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 -I - <<'PY'
+          import hashlib
+          import os
+          from pathlib import Path
+          import re
+          from urllib.parse import urlencode
+          from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+          class NoRedirects(HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, new_url):
+                  return None
+
+          os.umask(0o077)
+          repo = "Garik1974/chatgpt-cloud-agent"
+          branch = "codex/deepseek-capacity-500-02"
+          revision = os.environ["GITHUB_SHA"]
+          if os.environ["GITHUB_REPOSITORY"] != repo or os.environ["GITHUB_REF_NAME"] != branch or not re.fullmatch(r"[a-f0-9]{40}", revision):
+              raise SystemExit("Unexpected GitHub context")
+          directory = Path(os.environ["RUNNER_TEMP"]) / "deepseek-capacity-500-02"
+          directory.mkdir(mode=0o700)
+          headers = {
+              "Authorization": "Bearer " + os.environ["SETUP_GITHUB_TOKEN"],
+              "Accept": "application/vnd.github.raw+json",
+              "X-GitHub-Api-Version": "2022-11-28",
+          }
+          opener = build_opener(NoRedirects())
+          for filename, digest in (
+              ("batch.json", "b0b360398554de7b624532dd39a8593e6e9303fe8dc0769c13002a222bda8624"),
+              ("runner.py", "32dd60def302d067c00d96f0c54b54463dc87e50e77708a2fa586e804e54e2d9"),
+          ):
+              url = f"https://api.github.com/repos/{repo}/contents/synthetic/deepseek-capacity-500-02/{filename}?" + urlencode({"ref": revision})
+              with opener.open(Request(url, headers=headers), timeout=30) as response:
+                  data = response.read(1024 * 1024 + 1)
+              if len(data) > 1024 * 1024 or hashlib.sha256(data).hexdigest() != digest:
+                  raise SystemExit("Pinned input verification failed")
+              with (directory / filename).open("xb") as target:
+                  target.write(data)
+          PY
+      - name: Execute each synthetic request once
+        shell: bash --noprofile --norc -e {0}
+        timeout-minutes: 13
+        env:
+          DEEPSEEK_KEY: ${{ secrets.DEEPSEEK_CLOUD_PILOT_KEY }}
+        run: python3 -I "$RUNNER_TEMP/deepseek-capacity-500-02/runner.py" run
+      - name: Report aggregate counts without model responses
+        if: always() && steps.prepare.outcome == 'success'
+        shell: bash --noprofile --norc -e {0}
+        timeout-minutes: 2
+        run: python3 -I "$RUNNER_TEMP/deepseek-capacity-500-02/runner.py" report
