@@ -1,20 +1,21 @@
-"""Submit the approved ENG-03 once and return a sealed reply with diagnostics."""
+"""Submit the six release-engineering tasks in two bounded waves."""
 import base64
 import hashlib
 import json
 import os
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import subprocess
 from urllib.error import HTTPError, URLError
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 REPOSITORY = "Garik1974/chatgpt-cloud-agent"
-BRANCH = "codex/portable-release-verify-20261206-receipt"
+BRANCH = "codex/release-readiness-20261206"
 API = "https://api.deepseek.com/chat/completions"
 MODEL = "deepseek-v4-pro"
-TASK_ID = "ENG-03"
+TASK_IDS = ("ENG-07", "ENG-08", "ENG-09", "ENG-10", "ENG-11", "ENG-12")
 MAX_RESPONSE_BYTES = 512 * 1024
-MAX_ANSWER_BYTES = 50000
+MAX_ANSWER_BYTES = 22000
 FINISH_REASONS = frozenset({"stop", "length", "content_filter", "tool_calls", "insufficient_system_resource"})
 
 
@@ -39,8 +40,8 @@ def token_usage(reply):
     return result
 
 
-def classify(reply, http_status, key):
-    result = {"id": TASK_ID, "status": "UNEXPECTED_RESPONSE", "http_status": http_status}
+def classify(reply, http_status, key, task_id):
+    result = {"id": task_id, "status": "UNEXPECTED_RESPONSE", "http_status": http_status}
     if not isinstance(reply, dict):
         return result
     result["usage"] = token_usage(reply)
@@ -72,10 +73,12 @@ def classify(reply, http_status, key):
     return result
 
 
-def request_once(prompt, key):
+def request_once(task, key):
+    task_id = task["id"]
+    prompt = task["prompt"]
     body = {
         "model": MODEL,
-        "max_tokens": 12000,
+        "max_tokens": 9000,
         "stream": False,
         "thinking": {"type": "enabled"},
         "reasoning_effort": "low",
@@ -92,35 +95,42 @@ def request_once(prompt, key):
             http_status = response.getcode()
             raw = response.read(MAX_RESPONSE_BYTES + 1)
     except HTTPError as error:
-        return {"id": TASK_ID, "status": "HTTP_ERROR", "http_status": error.code}
+        return {"id": task_id, "status": "HTTP_ERROR", "http_status": error.code}
     except (URLError, OSError, TimeoutError):
-        return {"id": TASK_ID, "status": "TRANSPORT_OUTCOME_UNKNOWN"}
+        return {"id": task_id, "status": "TRANSPORT_OUTCOME_UNKNOWN"}
     if len(raw) > MAX_RESPONSE_BYTES:
-        return {"id": TASK_ID, "status": "OVERSIZE_RESPONSE", "http_status": http_status}
+        return {"id": task_id, "status": "OVERSIZE_RESPONSE", "http_status": http_status}
     try:
-        return classify(json.loads(raw), http_status, key)
+        return classify(json.loads(raw), http_status, key, task_id)
     except (ValueError, UnicodeError):
-        return {"id": TASK_ID, "status": "INVALID_RESPONSE", "http_status": http_status}
+        return {"id": task_id, "status": "INVALID_RESPONSE", "http_status": http_status}
 
 
 def main():
     os.umask(0o077)
     if os.environ.get("GITHUB_REPOSITORY") != REPOSITORY or os.environ.get("GITHUB_REF_NAME") != BRANCH:
         raise ValueError("Unexpected repository or branch")
-    batch = Path(os.environ["RUNNER_TEMP"]) / "portable-release-verify-20261206-receipt"
+    batch = Path(os.environ["RUNNER_TEMP"]) / "release-readiness-20261206"
     data = json.loads((batch / "jobs.json").read_text(encoding="utf-8"))
     jobs = data["jobs"]
-    if data["schema"] != "engineering-delivery/v1" or [job["id"] for job in jobs] != ["ENG-01", "ENG-02", TASK_ID]:
+    if data["schema"] != "engineering-batch/v2" or tuple(job["id"] for job in jobs) != TASK_IDS:
         raise ValueError("Unexpected work items")
-    prompt = jobs[2]["prompt"]
-    if not isinstance(prompt, str) or not 0 < len(prompt.encode("utf-8")) <= 3600:
+    if any(not isinstance(job["prompt"], str) or not 0 < len(job["prompt"].encode("utf-8")) <= 3600 for job in jobs):
         raise ValueError("Unexpected prompt")
     key = os.environ.get("DEEPSEEK_KEY")
     openssl = Path("/usr/bin/openssl")
     if not key or not openssl.is_file() or not os.access(openssl, os.X_OK):
         raise ValueError("Required secret or sealed return channel unavailable")
-    answer = request_once(prompt, key)
-    clear = json.dumps({"schema": "engineering-replies/v1", "answers": [answer]}, ensure_ascii=False).encode("utf-8")
+    def run_one(task):
+        return request_once(task, key)
+
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        answers = list(pool.map(run_one, jobs[:3]))
+        if any(result.get("http_status") in (401, 402, 403, 429) for result in answers):
+            answers.extend({"id": job["id"], "status": "NOT_STARTED"} for job in jobs[3:])
+        else:
+            answers.extend(pool.map(run_one, jobs[3:]))
+    clear = json.dumps({"schema": "engineering-replies/v1", "answers": answers}, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     sealed = subprocess.run(
         [str(openssl), "cms", "-encrypt", "-binary", "-aes256", "-outform", "DER", str(batch / "receiver.pem")],
         input=clear, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
@@ -130,12 +140,12 @@ def main():
         raise ValueError("Invalid encrypted reply size")
     encoded = base64.b64encode(sealed).decode("ascii")
     parts = [encoded[i:i+3500] for i in range(0, len(encoded), 3500)]
-    summary = {k: v for k, v in answer.items() if k != "answer"}
+    summary = {"jobs": [{k: v for k, v in answer.items() if k != "answer"} for answer in answers]}
     summary.update(parts=len(parts), sha256=hashlib.sha256(sealed).hexdigest())
     print("ENGINEERING_RESULT " + json.dumps(summary, ensure_ascii=True))
     for index, part in enumerate(parts):
         print(f"ENGINEERING_CMS {index:03d} {part}")
-    if answer["status"] != "DONE":
+    if any(answer["status"] != "DONE" for answer in answers):
         raise ValueError("Engineering answer not completed")
 
 
