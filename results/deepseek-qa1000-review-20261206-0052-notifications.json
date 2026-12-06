@@ -1,0 +1,37 @@
+{
+  "schema": "chat-cloud-result/v2",
+  "job_id": "deepseek-qa1000-review-20261206-0052-notifications",
+  "stream_id": "stream_a66fa78ade",
+  "stream_name": "ВикСейл · DeepSeek 2",
+  "agent_id": "deepseek-review",
+  "agent_name": "DeepSeek — проверка готовности",
+  "agent_role": "Разбор результатов QA",
+  "repository": "Garik1974/chatgpt-cloud-agent",
+  "branch": "main",
+  "status": "completed",
+  "local_sandbox_job_id": "a6e4230d36404fa1ad143776ae87f625",
+  "duration_seconds": 11.852,
+  "started_at": "2026-12-06T10:26:08Z",
+  "finished_at": "2026-12-06T10:26:08Z",
+  "source_sha": "a4f489c71fca19646161e56f11c0fa666e8d14ff",
+  "input_files": [],
+  "output_files": [
+    {
+      "name": "deepseek_response.md",
+      "path": "artifacts/deepseek-qa1000-review-20261206-0052-notifications/deepseek_response.md",
+      "size": 1031,
+      "sha256": "88fdf24f1a8447cac1cefcf645568d3f91604addfb133e50890bf77dc310326e"
+    }
+  ],
+  "output_warnings": [],
+  "report": {
+    "status": "ok",
+    "exit_code": 0,
+    "stdout": "{\"agent_result\":{\"status\":\"ok\",\"provider\":\"DeepSeek\",\"model\":\"deepseek-v4-pro\",\"thinking\":\"enabled\",\"finish_reason\":\"stop\",\"usage\":{\"prompt_tokens\":327,\"completion_tokens\":606,\"total_tokens\":933,\"prompt_cache_hit_tokens\":128,\"prompt_cache_miss_tokens\":199},\"answer\":\"**Проверка:** Отправка первого кода тестового уведомления во внутренний приёмник сервиса «Пульс» для обезличенного ID U-7391.\\n\\n**Ожидаемый исход:** Код появляется на экране приёмника, событие фиксируется в журнале `notify.log`, а в БД (таблица `notifications`) статус меняется на `delivered`.\\n\\n**Минимальное доказательство:**\\n- Скриншот экрана приёмника с кодом 483‑102.\\n- Строка журнала: `U-7391 → internal_channel: code=483‑102, status=sent, ts=14:02:11`.\\n- Ответ API `POST /v1/internal/notify`: `{\\\"id\\\":\\\"U-7391\\\",\\\"delivered\\\":true}`.\\n- Запись в БД: `notification_id=7712, user_id=U-7391, channel=internal, state=delivered`.\",\"sources\":[],\"web_search_requested\":false,\"url_reading_enabled\":false,\"output_file\":\"deepseek_response.md\",\"automatic_retries\":0}}\r\n",
+    "stderr": "",
+    "duration_sec": 6.677,
+    "files": [],
+    "files_skipped": [],
+    "job": "a6e4230d36404fa1ad143776ae87f625"
+  }
+}
