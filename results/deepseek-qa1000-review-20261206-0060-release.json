@@ -1,0 +1,37 @@
+{
+  "schema": "chat-cloud-result/v2",
+  "job_id": "deepseek-qa1000-review-20261206-0060-release",
+  "stream_id": "stream_a66fa78ade",
+  "stream_name": "ВикСейл · DeepSeek 2",
+  "agent_id": "deepseek-review",
+  "agent_name": "DeepSeek — проверка готовности",
+  "agent_role": "Разбор результатов QA",
+  "repository": "Garik1974/chatgpt-cloud-agent",
+  "branch": "main",
+  "status": "completed",
+  "local_sandbox_job_id": "8a1f58d9dd9f4189b158ca79d6679e89",
+  "duration_seconds": 13.29,
+  "started_at": "2026-12-06T10:31:25Z",
+  "finished_at": "2026-12-06T10:31:25Z",
+  "source_sha": "c80d1121f948d8853f60494d358042a2781b8fdf",
+  "input_files": [],
+  "output_files": [
+    {
+      "name": "deepseek_response.md",
+      "path": "artifacts/deepseek-qa1000-review-20261206-0060-release/deepseek_response.md",
+      "size": 1317,
+      "sha256": "67a456c7691e679e5ab2deff40c633fb59f788f37eb99c38141d2dacd87b5aee"
+    }
+  ],
+  "output_warnings": [],
+  "report": {
+    "status": "ok",
+    "exit_code": 0,
+    "stdout": "{\"agent_result\":{\"status\":\"ok\",\"provider\":\"DeepSeek\",\"model\":\"deepseek-v4-pro\",\"thinking\":\"enabled\",\"finish_reason\":\"stop\",\"usage\":{\"prompt_tokens\":331,\"completion_tokens\":875,\"total_tokens\":1206,\"prompt_cache_hit_tokens\":128,\"prompt_cache_miss_tokens\":203},\"answer\":\"**Проверка (вымышленный сервис «Заметки»):** после выпуска v2.3 открыть старую тестовую запись #R-1042 (создана в v1.9) через веб-интерфейс штатным действием пользователя — клик по записи в списке.\\n\\n**Ожидаемый исход:** запись читается без ошибок; заголовок, текст и метки отображаются без искажений; в журнале нет исключений; API возвращает 200 с корректной схемой; строка в БД с ID R-1042 не изменена.\\n\\n**Минимальное доказательство:**\\n- Экран: скриншот просмотра записи с видимым ID #R-1042 и текстом «Старый черновик».\\n- Журнал: `GET /records/R-1042 → 200 OK`.\\n- API: ответ `{\\\"id\\\":\\\"R-1042\\\",\\\"title\\\":\\\"Старый черновик\\\",\\\"tags\\\":[\\\"архив\\\"]}`.\\n- БД: `SELECT title, content FROM records WHERE id='R-1042'` — поля не пустые и совпадают с исходными.\",\"sources\":[],\"web_search_requested\":false,\"url_reading_enabled\":false,\"output_file\":\"deepseek_response.md\",\"automatic_retries\":0}}\r\n",
+    "stderr": "",
+    "duration_sec": 9.412,
+    "files": [],
+    "files_skipped": [],
+    "job": "8a1f58d9dd9f4189b158ca79d6679e89"
+  }
+}
